@@ -84,4 +84,4 @@ Check new screens with TalkBack and the Accessibility Scanner on the tablet.
 
 - Zoomed in to annotate, the page only moves by gesture (two fingers). Zoom in and Whole page are buttons, but without fingers only the middle of the page can be enlarged. Decided with the musician on 2026-11-28 to leave it so for now.
 
-Verified on the emulator only; check pedal, TalkBack and the edge stroke on the tablet.
+The instrumented tests (keys, Back, Esc, pen input) pass on the tablet too (2026-11-29). Still to check by hand there: a pedal, TalkBack, and the edge stroke (the tablet uses three-button navigation, so that test skips).

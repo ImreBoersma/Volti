@@ -17,6 +17,7 @@ The finished milestones below are short lists. Their full write-ups (measurement
 
 - A page turn shows a bitmap that is already rendered. No blank frame.
 - Cold start to the library in under one second.
+  Measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, not fresh: it keeps the tablet's data), six runs after the first: first frame 210-238 ms, library fully drawn 225-253 ms.
 
 **Battery.** A page that is not changing costs zero CPU. No animations, no background work. Milestone 3's sync runs only when the library is opened or pulled, never in the background.
 

@@ -59,4 +59,4 @@ The budgets are in `plan.md`, Priorities. They are measured by hand, not in a te
 
 ## Not yet following this
 
-- Cold start since milestone 3 is measured on the emulator and a Fairphone 6, not on the tablet (`plan.md`, milestone 3).
+Nothing known.
