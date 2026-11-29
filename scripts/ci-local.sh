@@ -5,6 +5,7 @@
 #
 # The emulator is the host's architecture (arm64 on Apple silicon), CI's is x86_64: the same Android, not the same
 # binary. It is started without a window and stopped again, unless one called volti-ci was running already.
+# CI starts its emulator from a cached snapshot; here it cold-boots in seconds, so no snapshot is kept.
 set -e
 cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
