@@ -302,4 +302,11 @@
     <string name="opening_previous_piece">Vorige stuk openen…</string>
     <string name="end_of_setlist">Einde van de setlist</string>
     <string name="start_of_setlist">Begin van de setlist</string>
+    <string name="learned_heading">Wat Volti heeft geleerd</string>
+    <string name="learned_empty">Nog niets geleerd. Volti leert van de partijen die je als de jouwe markeert en de voorstellen die je afwijst, en stelt daarna betere partijen voor.</string>
+    <string name="learned_yes">Stelt partijen voor met</string>
+    <string name="learned_no">Stelt geen partijen voor met</string>
+    <string name="forget_word">%1$s vergeten</string>
+    <string name="learned_forgotten">Vergeten: tik om terug te halen</string>
+    <string name="remember_word">%1$s terughalen</string>
 </resources>

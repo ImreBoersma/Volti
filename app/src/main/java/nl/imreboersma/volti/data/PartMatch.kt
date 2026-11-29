@@ -50,6 +50,10 @@ private val ORDINAL = setOf("e", "ste", "de", "st", "nd", "rd", "th")
 internal fun partWords(text: String): List<String> =
     Regex("[\\p{L}]+|[0-9]+|-").findAll(searchable(text)).map { it.value }.toList()
 
+/** Whether the rules already read [word]: an instrument, voice, key, filler, ordinal or Roman numeral. Not a lesson. */
+internal fun knownToRules(word: String) =
+    familyOf(word) != null || voiceOf(word) != null || word in FILLER || word in KEYS || word in ORDINAL || word in ROMAN
+
 private fun familyOf(word: String) = FAMILIES.entries.firstOrNull { word in it.value }?.key
 private fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.value }?.key
 
@@ -119,14 +123,17 @@ fun parseInstrument(text: String): Instrument {
 }
 
 /**
- * Whether a file looks like my part: my instrument is named in its name or a folder on the way; next to it, no
- * other key than mine and no other voice than mine (none if I named none: a bass clarinet is not my clarinet); and
- * its part numbers, if it has any, include mine. A suggestion only: I decide.
+ * What the rules see in a file for what I play: where my instrument is named ([inName]: in the file name, else a
+ * folder on the way), whether another voice or key stands next to it, and its part numbers there. Null when my
+ * instrument isn't named at all.
  */
-fun looksLikeMyPart(me: Instrument, name: String, folders: List<String>): Boolean {
-    if (me.family == null && me.words.isEmpty()) return false
+data class Signals(val inName: Boolean, val otherVoice: Boolean, val otherKey: Boolean, val parts: Set<Int>)
+
+fun signals(me: Instrument, name: String, folders: List<String>): Signals? {
+    if (me.family == null && me.words.isEmpty()) return null
     // The file name first: its part number counts; a folder only says the instrument.
-    for (text in listOf(name.removeSuffix(".pdf").removeSuffix(".PDF")) + folders.reversed()) {
+    val texts = listOf(name.removeSuffix(".pdf").removeSuffix(".PDF")) + folders.reversed()
+    for ((i, text) in texts.withIndex()) {
         val words = partWords(text)
         val at = words.indexOfFirst { word ->
             if (me.family != null) familyOf(word) == me.family else word in me.words
@@ -134,11 +141,24 @@ fun looksLikeMyPart(me: Instrument, name: String, folders: List<String>): Boolea
         if (at < 0) continue
         val near = around(words, at)
         val voice = near.firstNotNullOfOrNull(::voiceOf)
-        if (voice != me.voice && voice != null) return false
         val key = near.firstNotNullOfOrNull { KEYS[it] }
-        if (me.key != null && key != null && key != me.key) return false
-        val parts = partsOf(words, at)
-        return me.parts.isEmpty() || parts.isEmpty() || parts.any { it in me.parts }
+        return Signals(
+            inName = i == 0,
+            otherVoice = voice != me.voice && voice != null,
+            otherKey = me.key != null && key != null && key != me.key,
+            parts = partsOf(words, at),
+        )
     }
-    return false
+    return null
+}
+
+/**
+ * Whether a file looks like my part: my instrument is named in its name or a folder on the way; next to it, no
+ * other key than mine and no other voice than mine (none if I named none: a bass clarinet is not my clarinet); and
+ * its part numbers, if it has any, include mine. A suggestion only: I decide.
+ */
+fun looksLikeMyPart(me: Instrument, name: String, folders: List<String>): Boolean {
+    val seen = signals(me, name, folders) ?: return false
+    if (seen.otherVoice || seen.otherKey) return false
+    return me.parts.isEmpty() || seen.parts.isEmpty() || seen.parts.any { it in me.parts }
 }

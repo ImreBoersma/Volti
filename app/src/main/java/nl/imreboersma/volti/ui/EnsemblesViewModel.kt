@@ -20,8 +20,10 @@ import nl.imreboersma.volti.data.EnsembleRow
 import nl.imreboersma.volti.data.ensembleRows
 import nl.imreboersma.volti.data.existingPath
 import nl.imreboersma.volti.data.searchEnsemble
-import nl.imreboersma.volti.data.looksLikeMyPart
-import nl.imreboersma.volti.data.parseInstrument
+import nl.imreboersma.volti.data.PartLearning
+import nl.imreboersma.volti.data.commonWords
+import nl.imreboersma.volti.data.instrumentGroup
+import nl.imreboersma.volti.data.suggested
 import nl.imreboersma.volti.data.sortedByPlace
 import kotlinx.coroutines.flow.combine
 import nl.imreboersma.volti.db.Ensemble
@@ -172,11 +174,15 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Files that look like my part and that I haven't decided on: matched against what I play in the ensemble. */
-    val suggestions: StateFlow<List<EnsembleFile>> = combine(files, ensemble) { files, ensemble ->
+    /**
+     * Files that look like my part and that I haven't decided on: matched against what I play in the ensemble, by
+     * what was learned from my decisions in every ensemble where I play that instrument (the rules, until then).
+     */
+    val suggestions: StateFlow<List<EnsembleFile>> = combine(files, ensemble, PartLearning.get(app).models) { files, ensemble, models ->
         if (files == null || ensemble == null) return@combine emptyList()
-        val me = parseInstrument(ensemble.instrument)
-        sortedByPlace(files.filter { !it.mine && !it.decided && !it.removed && looksLikeMyPart(me, it.name, it.folders) })
+        val model = models[instrumentGroup(ensemble.instrument)]
+        val common = commonWords(files)
+        sortedByPlace(files.filter { !it.mine && !it.decided && !it.removed && suggested(model, ensemble.instrument, it, common) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun showAll(all: Boolean) {

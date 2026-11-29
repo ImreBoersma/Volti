@@ -2934,7 +2934,10 @@
     long getSetlistId();
 }
 #noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.Settings
+-keep class nl.imreboersma.volti.Settings {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.Settings INSTANCE;
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationDao {
     #noinspection ShrinkerUnresolvedReference
@@ -3080,6 +3083,13 @@
     androidx.datastore.preferences.core.Preferences$Key getFOLDER_URI();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.ForgottenWords {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(android.content.Context, androidx.datastore.core.DataStore, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object remember(java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.FoundEntry {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.LibraryEntry getEntry();
@@ -3115,6 +3125,11 @@
     nl.imreboersma.volti.data.PageArea getArea();
     #noinspection ShrinkerUnresolvedReference
     int getPaper();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.PartLearnerKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String instrumentGroup(java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.PixelSize {

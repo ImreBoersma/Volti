@@ -132,6 +132,16 @@ Built:
 - A search icon on the library, and "Your parts" above the ensembles; rows as in an ensemble (download, Your part, Rename, Delete).
 - Opening a part is one piece of code for both screens (`PartOpener`), keyed by ensemble and file, since one Drive file can be in two ensembles.
 
+### Milestone 12: learning my parts (2026-11-28)
+
+Decisions: machine learning on the device, from my own decisions only: a small logistic regression in plain Kotlin, no new library, no network. It learns per instrument family across all ensembles, starts out as the rules and moves away from them only with evidence (a word counts once it is in two of my decisions); words in parts I turn down stop suggestions. What it learned shows in Settings, each word with Forget.
+
+Built:
+
+- Every part I mark as mine or turn down trains it again, in milliseconds; the suggestions in an ensemble come from it.
+- A file is read as the words in its name and folders, and the rules' signals relative to what I play in that ensemble (so Hoorn 1 here and Hoorn 2 there don't contradict); a word followed by another part number counts against.
+- Settings, "What Volti learned": per instrument, the words that suggest a part and those that stop it, each with Forget.
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.
@@ -147,10 +157,9 @@ Built:
   - Milestone 9: a first sync of a big folder: files open meanwhile, sheets come in one by one.
   - Milestone 10: every screen in Dutch at font scale 2.0. Choices to review: Delete = Verwijderen, Remove = Weghalen, Clear = Wissen; Rename = Hernoemen; "1 partij is waarschijnlijk van jou"; Up to date = Bijgewerkt; Play = Spelen; Undo = Ongedaan maken (long); "Gecontroleerd" for Marks checked; the symbol names (Ademteken, Herstellingsteken, Let op de dirigent, Gum, Kruis, Mol).
   - Milestone 11: a part found from the library's search and opened; my parts from two ensembles in one list.
+  - Milestone 12: in a real ensemble, a part named in the orchestra's own way suggested after marking two like it.
 
 ## Later milestones (not planned yet)
-
-- Learn my parts from my corrections. Every suggestion I accept or turn down, and every file I mark by hand, is stored per file already; a later version can learn from those which names mean my part (a new abbreviation, an orchestra's own naming) instead of relying on the fixed word list.
 
 - Page-turner pedal: Bluetooth page turners send key presses. (Was milestone 2, step 3; not wanted now.)
 - Play order and jump markers, stored alongside the PDF.

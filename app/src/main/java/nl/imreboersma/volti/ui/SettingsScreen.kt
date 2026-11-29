@@ -1,5 +1,15 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.data.PartLearning
+import nl.imreboersma.volti.data.instrumentGroup
+import nl.imreboersma.volti.data.Learned
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.flow.combine
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.InputChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +78,33 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val ensembles: StateFlow<List<Ensemble>?> =
         dao.all().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val learning = PartLearning.get(app)
+
+    /**
+     * What was learned about my parts, per instrument, named by what I typed for it ("Hoorn 1, F Horn 2"), with the
+     * words I told it to forget.
+     */
+    val learned: StateFlow<List<LearnedFor>> = combine(dao.all(), learning.models, learning.forgotten.words) { ensembles, models, forgotten ->
+        (models.keys + forgotten.keys).mapNotNull { group ->
+            val words = models[group]?.learned ?: Learned(emptyList(), emptyList())
+            val gone = forgotten[group].orEmpty().sorted()
+            if (words.yes.isEmpty() && words.no.isEmpty() && gone.isEmpty()) return@mapNotNull null
+            val instruments = ensembles.filter { instrumentGroup(it.instrument) == group }.map { it.instrument }.distinct()
+            if (instruments.isEmpty()) return@mapNotNull null // No ensemble plays it any more.
+            LearnedFor(group, instruments.joinToString(", "), words, gone)
+        }.sortedBy { it.instruments }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** A wrong lesson undone: [word] no longer counts for [group]. */
+    fun forget(group: String, word: String) {
+        viewModelScope.launch { learning.forgotten.forget(group, word) }
+    }
+
+    /** Forgotten by mistake: [word] counts again. */
+    fun remember(group: String, word: String) {
+        viewModelScope.launch { learning.forgotten.remember(group, word) }
+    }
+
     /** The ensembles holding parts I imported: removing one says those go for good. */
     val withImports: StateFlow<Set<Long>> = VoltiDatabase.get(app).files().withImports().map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -92,12 +129,16 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
+/** The words learned for one instrument [group], shown under [instruments], and those I told it to [forgotten]. */
+data class LearnedFor(val group: String, val instruments: String, val words: Learned, val forgotten: List<String>)
+
 /** How scores open, and my ensembles: their names, what I play in each, and removing one. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val withImports by viewModel.withImports.collectAsStateWithLifecycle()
+    val learned by viewModel.learned.collectAsStateWithLifecycle()
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -139,6 +180,47 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
                     EnsembleSettings(ensemble, hasImports = ensemble.id in withImports, onSave = viewModel::rename, onRemove = viewModel::remove)
                     HorizontalDivider()
+                }
+                // Where suggestions come from, so a wrong lesson can be seen and undone.
+                item { Section(stringResource(R.string.learned_heading)) }
+                if (learned.isEmpty()) {
+                    item { Text(stringResource(R.string.learned_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(learned, key = { "learned:" + it.group }) { group ->
+                    LearnedWords(group, onForget = { viewModel.forget(group.group, it) }, onRemember = { viewModel.remember(group.group, it) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * For one instrument: the words that make Volti suggest a part, and those that stop it, each to forget; and the words
+ * forgotten, each to bring back. Nothing is lost by a tap: a forgotten word stays here until I bring it back.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRemember: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(group.instruments, style = MaterialTheme.typography.bodyLarge, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+        listOf(
+            Triple(R.string.learned_yes, group.words.yes, false),
+            Triple(R.string.learned_no, group.words.no, false),
+            Triple(R.string.learned_forgotten, group.forgotten, true),
+        ).forEach { (label, words, forgotten) ->
+            if (words.isEmpty()) return@forEach
+            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                words.forEach { word ->
+                    val action = stringResource(if (forgotten) R.string.remember_word else R.string.forget_word, word)
+                    InputChip(
+                        selected = false,
+                        onClick = { if (forgotten) onRemember(word) else onForget(word) },
+                        label = { Text(word) },
+                        // What a tap does, said once: the mark beside the word isn't read out as a sign of its own.
+                        trailingIcon = { Text(if (forgotten) "+" else "×", modifier = Modifier.clearAndSetSemantics {}) },
+                        modifier = Modifier.semantics { contentDescription = action },
+                    )
                 }
             }
         }

@@ -335,4 +335,11 @@
     <!-- Where I am in the setlist: piece 2 of 9, and its name. -->
     <string name="setlist_here" translatable="false">%1$s / %2$s · %3$s</string>
     <string name="setlist_here_unnamed" translatable="false">%1$s / %2$s</string>
+    <string name="learned_heading">What Volti learned</string>
+    <string name="learned_empty">Nothing learned yet. Volti learns from the parts you mark as yours and the suggestions you turn down, and suggests better parts from then on.</string>
+    <string name="learned_yes">Suggests parts with</string>
+    <string name="learned_no">Doesn\'t suggest parts with</string>
+    <string name="forget_word">Forget %1$s</string>
+    <string name="learned_forgotten">Forgotten: tap to bring back</string>
+    <string name="remember_word">Bring back %1$s</string>
 </resources>
