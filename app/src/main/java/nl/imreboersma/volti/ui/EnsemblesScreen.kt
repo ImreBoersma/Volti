@@ -606,7 +606,7 @@ internal fun DeleteImported(file: EnsembleFile, onDelete: () -> Unit, onCancel: 
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.delete_title, file.shownName), maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis) },
-        text = { Text(stringResource(R.string.delete_imported_text)) },
+        text = { Text(stringResource(device().pick(R.string.delete_imported_text_tablet, R.string.delete_imported_text_phone, R.string.delete_imported_text_device))) },
         confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )

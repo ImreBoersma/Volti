@@ -176,7 +176,9 @@
     <string name="replaces_text">Vervangen: de nieuwe komt in de plaats van de oude, en je aantekeningen blijven erop. Allebei houden: de nieuwe komt ernaast, met (2) achter de naam.</string>
     <string name="replace">Vervangen</string>
     <string name="keep_both">Allebei houden</string>
-    <string name="delete_imported_text">De partij verdwijnt uit dit ensemble en de setlists, met je aantekeningen erop.</string>
+    <string name="delete_imported_text_tablet">De partij wordt van deze tablet verwijderd en uit alle setlists gehaald. Je aantekeningen erop worden ook verwijderd. Wil je hem weer gebruiken, importeer hem dan opnieuw.</string>
+    <string name="delete_imported_text_phone">De partij wordt van deze telefoon verwijderd en uit alle setlists gehaald. Je aantekeningen erop worden ook verwijderd. Wil je hem weer gebruiken, importeer hem dan opnieuw.</string>
+    <string name="delete_imported_text_device">De partij wordt van dit apparaat verwijderd en uit alle setlists gehaald. Je aantekeningen erop worden ook verwijderd. Wil je hem weer gebruiken, importeer hem dan opnieuw.</string>
     <string name="review_title">Zijn dit jouw partijen?</string>
     <plurals name="review_confirm">
         <item quantity="one">%1$s is van jou</item>

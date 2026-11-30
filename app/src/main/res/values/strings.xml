@@ -188,7 +188,9 @@
     <string name="replaces_text">Replace: the new one takes its place, and your marks stay on it. Keep both: it comes in next to it, with (2) after its name.</string>
     <string name="replace">Replace</string>
     <string name="keep_both">Keep both</string>
-    <string name="delete_imported_text">It goes from this ensemble and its setlists, with your marks on it.</string>
+    <string name="delete_imported_text_tablet">The part is deleted from this tablet, and taken out of every setlist it is in. Your marks on it are deleted too. To use it again, import it again.</string>
+    <string name="delete_imported_text_phone">The part is deleted from this phone, and taken out of every setlist it is in. Your marks on it are deleted too. To use it again, import it again.</string>
+    <string name="delete_imported_text_device">The part is deleted from this device, and taken out of every setlist it is in. Your marks on it are deleted too. To use it again, import it again.</string>
     <string name="review_title">Are these your parts?</string>
     <plurals name="review_confirm">
         <item quantity="one">%1$s is yours</item>
