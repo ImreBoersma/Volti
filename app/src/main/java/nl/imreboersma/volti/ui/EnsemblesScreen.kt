@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -472,7 +473,9 @@ private fun RowList(
     file: @Composable (EnsembleFile) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        top?.let { item(key = "top") { Column(content = it) } }
+        // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
+        // list would open at the first part, with the setlists above it out of view once they come in.
+        top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         items(rows, key = { row ->
             when (row) {
                 is EnsembleRow.Folder -> "folder:" + row.name
@@ -501,7 +504,9 @@ private fun RowList(
 @Composable
 private fun FoundList(files: List<EnsembleFile>, top: (@Composable ColumnScope.() -> Unit)? = null, file: @Composable (EnsembleFile) -> Unit) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        top?.let { item(key = "top") { Column(content = it) } }
+        // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
+        // list would open at the first part, with the setlists above it out of view once they come in.
+        top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         items(files, key = { it.fileId }) { f ->
             file(f)
             HorizontalDivider()

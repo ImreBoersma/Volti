@@ -111,4 +111,24 @@ class SetlistsInEnsembleTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Overture.pdf"))
         compose.onNodeWithText("Overture.pdf").assertIsDisplayed()
     }
+
+    /** With many parts, the ensemble still opens at its top: the setlists in view, not scrolled past. */
+    @Test
+    fun anEnsembleWithManyPartsOpensAtTheSetlists() {
+        val ensemble = runBlocking {
+            val id = db.ensembles().add(Ensemble(name = "Setlists in ensemble", instrument = "Horn"))
+            db.files().save((1..30).map { EnsembleFile(id, "f$it", null, "Part $it.pdf", emptyList(), "0".repeat(32), 1, imported = true, mine = it % 2 == 0, decided = true) })
+            db.setlists().add(Setlist(ensembleId = id, name = "Tonight", createdAt = 1))
+            id
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
+        compose.waitUntil(10_000) { shows("Part 2.pdf") }
+        compose.waitForIdle()
+        Thread.sleep(1_000) // Whatever loads later has come in.
+        compose.onNodeWithText("Tonight").assertIsDisplayed()
+    }
 }
