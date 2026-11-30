@@ -457,8 +457,9 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
             )
             FilterChip(
                 selected = tool == Tool.Eraser,
+                // Again: back to the pen, as the symbols chip does.
                 onClick = {
-                    viewModel.pick(Tool.Eraser)
+                    viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
                     open = Choosing.Nothing
                 },
                 label = { Text(stringResource(R.string.eraser)) },

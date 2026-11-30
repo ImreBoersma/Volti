@@ -16,6 +16,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -271,5 +273,22 @@ class AnnotationInputTest {
         compose.waitUntil(5_000) { !zoomedIn() }
         compose.onNodeWithText("Whole page").assertIsNotEnabled()
         assertEquals("nothing drawn", 0, strokes())
+    }
+
+    /** The eraser chip toggles: a second tap is the pen again, and the pen draws. */
+    @Test
+    fun theEraserTappedAgainIsThePen() {
+        startAnnotating()
+        compose.onNodeWithText("Eraser").performClick()
+        compose.onNodeWithText("Eraser").assertIsSelected()
+        compose.onNodeWithText("Eraser").performClick()
+        compose.onNodeWithText("Eraser").assertIsNotSelected()
+        val pen = pen()
+        send(MotionEvent.ACTION_DOWN, pen)
+        pen.x += 40f
+        send(MotionEvent.ACTION_MOVE, pen)
+        send(MotionEvent.ACTION_UP, pen)
+        finished()
+        assertEquals("the pen drew", 1, strokes())
     }
 }
