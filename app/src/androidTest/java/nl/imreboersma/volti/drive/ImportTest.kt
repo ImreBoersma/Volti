@@ -119,7 +119,8 @@ class ImportTest {
         assertEquals(listOf("Already.pdf", "Shared part.pdf"), files(ensemble).map { it.name }.sorted())
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Import here").fetchSemanticsNodes().isEmpty() }
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the library, not to the question.
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Add an ensemble").fetchSemanticsNodes().isNotEmpty() }
+        // Its title: always in view, where Add an ensemble can be below the setlists on a low window.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Library").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
