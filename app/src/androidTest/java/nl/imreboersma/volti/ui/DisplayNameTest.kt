@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.setlist.PieceKey
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -42,7 +43,11 @@ class DisplayNameTest {
 
     @After
     fun clean() = runBlocking {
-        db.ensembles().all().first().filter { it.name == "Name test" }.forEach { db.ensembles().remove(it) }
+        db.ensembles().all().first().filter { it.name == "Name test" }.forEach { ensemble ->
+            // Setlists outlive their ensemble now: this test's go with it.
+            db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
+            db.ensembles().remove(ensemble)
+        }
     }
 
     private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -59,7 +64,7 @@ class DisplayNameTest {
             val ensemble = db.ensembles().add(Ensemble(name = "Name test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
             db.files().save(listOf(EnsembleFile(ensemble, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1)))
             ensemble to db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                db.setlists().setPieces(it, listOf(fileId))
+                db.setlists().setPieces(it, listOf(fileId).map { PieceKey(ensemble, it) })
             }
         }
         compose.setContent {

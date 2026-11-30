@@ -42,7 +42,11 @@ class SetlistsInEnsembleTest {
 
     @After
     fun clean() = runBlocking {
-        db.ensembles().all().first().filter { it.name == "Setlists in ensemble" }.forEach { db.ensembles().remove(it) }
+        db.ensembles().all().first().filter { it.name == "Setlists in ensemble" }.forEach { ensemble ->
+            // Setlists outlive their ensemble now: this test's go with it.
+            db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
+            db.ensembles().remove(ensemble)
+        }
     }
 
     private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

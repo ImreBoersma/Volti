@@ -1455,13 +1455,22 @@
     java.lang.String getRoute();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.navigation.NavGraph {
+    #noinspection ShrinkerUnresolvedReference
+    int getStartDestinationId();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.navigation.NavHostController {
     #noinspection ShrinkerUnresolvedReference
     androidx.navigation.NavBackStackEntry getCurrentBackStackEntry();
     #noinspection ShrinkerUnresolvedReference
     androidx.navigation.NavDestination getCurrentDestination();
     #noinspection ShrinkerUnresolvedReference
+    androidx.navigation.NavGraph getGraph();
+    #noinspection ShrinkerUnresolvedReference
     boolean popBackStack();
+    #noinspection ShrinkerUnresolvedReference
+    boolean popBackStack(int, boolean);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.navigation.NavOptions
@@ -3188,6 +3197,8 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.Long, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
+    long getId();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String getName();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getResourceKey();
@@ -3219,6 +3230,8 @@
     boolean getDecided();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getDisplayName();
+    #noinspection ShrinkerUnresolvedReference
+    long getEnsembleId();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getFileId();
     #noinspection ShrinkerUnresolvedReference
@@ -3293,6 +3306,8 @@
     nl.imreboersma.volti.db.EnsembleFileDao files();
     #noinspection ShrinkerUnresolvedReference
     androidx.sqlite.db.SupportSQLiteOpenHelper getOpenHelper();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object removeEnsemble(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SetlistDao setlists();
 }
@@ -3398,9 +3413,20 @@
     nl.imreboersma.volti.data.ScoreDocument openIsolated(android.content.Context, android.net.Uri);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.PieceKey {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(long, java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    long getEnsembleId();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getFileId();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.Setlist {
     #noinspection ShrinkerUnresolvedReference
-    <init>(long, long, java.lang.String, long, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(long, java.lang.Long, java.lang.String, long, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Long getEnsembleId();
     #noinspection ShrinkerUnresolvedReference
     long getId();
     #noinspection ShrinkerUnresolvedReference
@@ -3413,13 +3439,21 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object addPieces(long, java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.Flow all();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object fileIds(long, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow forEnsemble(long);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object keys(long, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.Flow observe(long);
+    #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow pieces(long);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.Object removePiece(long, java.lang.String, kotlin.coroutines.Continuation);
+    java.lang.Object remove(long, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object removePiece(long, nl.imreboersma.volti.setlist.PieceKey, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object reorder(long, java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
@@ -3427,6 +3461,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistPiece {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getEnsembleName();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.db.EnsembleFile getFile();
     #noinspection ShrinkerUnresolvedReference

@@ -72,7 +72,7 @@ private fun DriveProblem.skipReason(): Pair<SkipReason, Int> = when (this) {
  */
 suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): Reached {
     val db = VoltiDatabase.get(app)
-    val setlist = db.setlists().observe(setlistId).first() ?: return Reached(null, emptyList())
+    if (db.setlists().observe(setlistId).first() == null) return Reached(null, emptyList())
     val pieces = db.setlists().pieces(setlistId).first()
     val syncer = Syncer.get(app)
     val skipped = mutableListOf<Skip>()
@@ -83,10 +83,10 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
         if (piece.file != null) {
             problem = SkipReason.TooSlow to 0
             withTimeoutOrNull(REACH_TIMEOUT) {
-                problem = syncer.fetch(setlist.ensembleId, piece.fileId, open = true)?.skipReason()
+                problem = syncer.fetch(piece.ensembleId, piece.fileId, open = true)?.skipReason()
             }
         }
-        val md5 = if (problem == null) db.files().all(setlist.ensembleId).firstOrNull { it.fileId == piece.fileId }?.seenMd5 else null
+        val md5 = if (problem == null) db.files().all(piece.ensembleId).firstOrNull { it.fileId == piece.fileId }?.seenMd5 else null
         if (md5 != null) {
             val uri = Uri.fromFile(syncer.fileFor(md5)).toString()
             val reader = Reader(uri, fileKey(piece.fileId), fromEnd = step < 0, setlistId = setlistId, position = position, skipped = skipped.toList())

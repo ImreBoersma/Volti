@@ -143,6 +143,17 @@ Built:
 - A file is read as the words in its name and folders, and the rules' signals relative to what I play in that ensemble (so Hoorn 1 here and Hoorn 2 there don't contradict); a word followed by another part number counts against.
 - Settings, "What Volti learned": per instrument, the words that suggest a part and those that stop it, each with Forget.
 
+### After the first concert (2026-11-30)
+
+Decisions: setlists are their own thing: a setlist holds parts from any ensemble, shows in the library and in every ensemble it uses (or was made in), and stays when an ensemble goes (database version 11). Adding pieces lists my parts from every ensemble, the one it was made in first, with a search. A part not on the device shows a cloud and is faded, not only greyer.
+
+Built:
+
+- Rename: the suggested name, saved as it is, is kept (it looked unsaved).
+- An ensemble opens at its top, setlists in view; inside a folder, the first row goes up.
+- The eraser toggles back to the pen; deleting an imported part says plainly that it and its marks go.
+- All parts from every ensemble, beside Your parts.
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.

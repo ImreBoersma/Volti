@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.db
 
+import nl.imreboersma.volti.setlist.PieceKey
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -188,7 +189,7 @@ class EnsembleFileDaoTest {
         migrations.createDatabase(name, 1).use {
             it.execSQL("INSERT INTO ensemble (name, instrument, folderId) VALUES ('Harmonie', 'Horn', 'folderAAAAAA')")
         }
-        migrations.runMigrationsAndValidate(name, 10, true).close()
+        migrations.runMigrationsAndValidate(name, 11, true).close()
         val migrated = Room.databaseBuilder(context, VoltiDatabase::class.java, name).build()
         try {
             val all = runBlocking { migrated.ensembles().all().first() }
@@ -213,5 +214,27 @@ class EnsembleFileDaoTest {
             }
         }
         context.deleteDatabase(name)
+    }
+
+    /** A setlist from before setlists were their own: its pieces get its ensemble, and it keeps where it was made. */
+    @Test
+    fun aSetlistsPiecesKnowTheirEnsembleAfterTheMigration() {
+        val name = "migration-setlists"
+        migrations.createDatabase(name, 10).use {
+            it.execSQL("INSERT INTO ensemble (id, name, instrument, folderId) VALUES (7, 'Harmonie', 'Horn', 'folderAAAAAA')")
+            it.execSQL("INSERT INTO setlist (id, ensembleId, name, createdAt) VALUES (3, 7, 'Concert', 1)")
+            it.execSQL("INSERT INTO setlist_entry (setlistId, fileId, position) VALUES (3, 'a', 0), (3, 'b', 1)")
+        }
+        migrations.runMigrationsAndValidate(name, 11, true).close()
+        val migrated = Room.databaseBuilder(context, VoltiDatabase::class.java, name).build()
+        try {
+            runBlocking {
+                assertEquals(7L, migrated.setlists().observe(3).first()?.ensembleId)
+                assertEquals(listOf(PieceKey(7, "a"), PieceKey(7, "b")), migrated.setlists().keys(3))
+            }
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
     }
 }

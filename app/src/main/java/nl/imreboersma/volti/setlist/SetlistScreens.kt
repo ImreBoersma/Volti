@@ -68,7 +68,8 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.Reader
-import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.data.PartIn
+import nl.imreboersma.volti.data.searchEverywhere
 import nl.imreboersma.volti.ui.AppBackButton
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.skippedText
@@ -83,15 +84,17 @@ import java.util.Date
 private const val SHOWN_SETLISTS = 3
 
 /**
- * An ensemble's setlists, the newest first, in its screen above (or beside) its scores, and a way to make one. The
- * three newest show; the rest unfold. A row opens its setlist.
+ * Setlists, the newest first, and a way to make one: in the library all of them, in an ensemble's screen (above or
+ * beside its parts) those made there or holding its parts. The three newest show; the rest unfold. A row opens its
+ * setlist.
  */
 @Composable
-fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, viewModel: SetlistsViewModel = viewModel()) {
+fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, showEmpty: Boolean = true, viewModel: SetlistsViewModel = viewModel()) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val all by viewModel.showAll.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf(false) }
     val list = setlists ?: return
+    if (list.isEmpty() && !showEmpty) return // An empty library: nothing to make a setlist from yet.
     val locale = LocalConfiguration.current.locales[0]
     // A heading: TalkBack can jump from the setlists to the scores.
     Text(
@@ -158,7 +161,6 @@ fun SetlistScreen(
 ) {
     val setlist by viewModel.setlist.collectAsStateWithLifecycle()
     val pieces by viewModel.pieces.collectAsStateWithLifecycle()
-    val candidates by viewModel.candidates.collectAsStateWithLifecycle()
     val downloading by viewModel.downloading.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -169,16 +171,19 @@ fun SetlistScreen(
     // The order on screen: one state for the screen's life, so a drag always works on the current list. It follows
     // the stored order, except during a drag: an update then (a sync) mustn't move the piece under the finger.
     var order by remember { mutableStateOf(emptyList<SetlistPiece>()) }
-    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragging by remember { mutableStateOf<PieceKey?>(null) }
     LaunchedEffect(pieces, dragging) { if (dragging == null) order = pieces.orEmpty() }
     var offset by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { ROW.toPx() }
-    fun save() = viewModel.order(order.map { it.fileId })
+    fun save() = viewModel.order(order.map { it.key })
+    // The ensemble on each piece only when they come from more than one: else it says the same on every row.
+    val mixed = order.map { it.ensembleId }.distinct().size > 1
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppBackButton(onBack, stringResource(R.string.back_to_ensemble))
+                // Back to where I came from: the library or an ensemble.
+                AppBackButton(onBack, stringResource(R.string.back))
                 Text(
                     setlist?.name.orEmpty(),
                     style = MaterialTheme.typography.headlineLarge,
@@ -206,13 +211,14 @@ fun SetlistScreen(
             }
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 order.forEachIndexed { index, piece ->
-                    key(piece.fileId) {
-                        val dragged = dragging == piece.fileId
+                    key(piece.key) {
+                        val dragged = dragging == piece.key
                         PieceRow(
                             downloading = piece.fileId in downloading,
                             number = index + 1,
                             piece = piece,
-                            onRemove = { viewModel.remove(piece.fileId) },
+                            mixed = mixed,
+                            onRemove = { viewModel.remove(piece.key) },
                             onRename = { renamingFile = piece.fileId },
                             onMove = { to ->
                                 order = order.moved(index, to)
@@ -220,17 +226,17 @@ fun SetlistScreen(
                             },
                             last = order.lastIndex,
                             index = index,
-                            handle = { DragHandle(Modifier.pointerInput(piece.fileId) {
+                            handle = { DragHandle(Modifier.pointerInput(piece.key) {
                                 detectDragGestures(
                                     onDragStart = {
-                                        dragging = piece.fileId
+                                        dragging = piece.key
                                         offset = 0f
                                     },
                                     onDrag = { change, amount ->
                                         change.consume()
                                         offset += amount.y
                                         // Past half a row: the piece takes its neighbour's place.
-                                        val at = order.indexOfFirst { it.fileId == piece.fileId }
+                                        val at = order.indexOfFirst { it.key == piece.key }
                                         if (offset > rowPx / 2 && at < order.lastIndex) {
                                             order = order.moved(at, at + 1)
                                             offset -= rowPx
@@ -275,6 +281,8 @@ fun SetlistScreen(
         }
     }
     if (adding) {
+        // Only while choosing: every part of every ensemble, sorted, isn't worth keeping up to date during a sync.
+        val candidates by viewModel.candidates.collectAsStateWithLifecycle()
         AddPieces(candidates, onAdd = { ids ->
             adding = false
             viewModel.add(ids)
@@ -307,6 +315,7 @@ private fun PieceRow(
     downloading: Boolean,
     number: Int,
     piece: SetlistPiece,
+    mixed: Boolean,
     index: Int,
     last: Int,
     onRemove: () -> Unit,
@@ -342,7 +351,7 @@ private fun PieceRow(
                 } else {
                     stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device))
                 }
-                else -> file.folders.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+                else -> (listOfNotNull(piece.ensembleName.takeIf { mixed }) + file.folders).takeIf { it.isNotEmpty() }?.joinToString(" / ")
             }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
@@ -368,42 +377,71 @@ private fun DragHandle(modifier: Modifier) {
     }
 }
 
-/** The ensemble's files to add: my parts, or everything; ticked ones go at the end, in the order shown. */
+/**
+ * The parts to add, from every ensemble, each with its ensemble (the one the setlist was made in first): my parts, or
+ * everything, and a search through them. Ticked ones go at the end, in the order shown.
+ */
 @Composable
-private fun AddPieces(candidates: List<EnsembleFile>, onAdd: (List<String>) -> Unit, onCancel: () -> Unit) {
+private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit, onCancel: () -> Unit) {
     // My parts unless I have none; until I pick, also while they load.
     var picked by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val all = picked ?: candidates.none { it.mine }
-    var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val shown = if (all) candidates else candidates.filter { it.mine }
+    val all = picked ?: candidates.none { it.file.mine }
+    var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) } // "ensembleId:fileId": saveable.
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(candidates, query, all) {
+        when {
+            query.isNotBlank() -> searchEverywhere(candidates, query) // Through every part, mine first.
+            all -> candidates
+            else -> candidates.filter { it.file.mine }
+        }
+    }
+    fun PartIn.id() = "${file.ensembleId}:${file.fileId}"
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.add_pieces)) },
         text = {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !all, onClick = { picked = false }, label = { Text(stringResource(R.string.your_parts)) })
-                    FilterChip(selected = all, onClick = { picked = true }, label = { Text(stringResource(R.string.all_parts)) })
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.search_every_ensemble)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+                if (query.isBlank()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !all, onClick = { picked = false }, label = { Text(stringResource(R.string.your_parts)) })
+                        FilterChip(selected = all, onClick = { picked = true }, label = { Text(stringResource(R.string.all_parts)) })
+                    }
                 }
-                if (shown.isEmpty()) Text(stringResource(R.string.nothing_left_to_add), modifier = Modifier.padding(top = 16.dp))
+                if (shown.isEmpty()) {
+                    Text(
+                        if (query.isNotBlank()) stringResource(R.string.nothing_found, query) else stringResource(R.string.nothing_left_to_add),
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
                 LazyColumn {
-                    items(shown, key = { it.fileId }) { file ->
-                        val on = file.fileId in ticked
+                    items(shown, key = { it.id() }) { part ->
+                        val file = part.file
+                        val on = part.id() in ticked
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .toggleable(value = on, role = Role.Checkbox) {
-                                    ticked = if (it) ticked + file.fileId else ticked - file.fileId
+                                    ticked = if (it) ticked + part.id() else ticked - part.id()
                                 }
                                 .padding(vertical = 8.dp),
                         ) {
                             Checkbox(checked = on, onCheckedChange = null)
                             Column(modifier = Modifier.padding(start = 8.dp)) {
                                 Text(file.shownName, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                                if (file.folders.isNotEmpty()) {
-                                    Text(file.folders.joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                                }
+                                Text(
+                                    (listOf(part.ensemble) + file.folders).joinToString(" / "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = NAME_LINES,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -411,8 +449,10 @@ private fun AddPieces(candidates: List<EnsembleFile>, onAdd: (List<String>) -> U
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(shown.map { it.fileId }.filter { it in ticked }) }, enabled = ticked.isNotEmpty()) {
-                Text(pluralStringResource(R.plurals.add_count, ticked.size, count(LocalResources.current, ticked.size)))
+            // In the order shown, also ones ticked before a search hid them.
+            val keys = candidates.filter { it.id() in ticked }.map { PieceKey(it.file.ensembleId, it.file.fileId) }
+            TextButton(onClick = { onAdd(keys) }, enabled = keys.isNotEmpty()) {
+                Text(pluralStringResource(R.plurals.add_count, keys.size, count(LocalResources.current, keys.size)))
             }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },

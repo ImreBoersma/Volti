@@ -240,12 +240,12 @@
     <string name="no_ensembles">None yet. Add one from the library.</string>
     <string name="what_you_play">What you play</string>
     <string name="remove_title">Remove %1$s?</string>
-    <string name="remove_ensemble_text_tablet">Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is. Your marks and names on its parts from Drive stay too: add the folder again and they come back.</string>
-    <string name="remove_ensemble_text_phone">Its parts and which of them are yours are deleted from this phone. The folder in Google Drive stays as it is. Your marks and names on its parts from Drive stay too: add the folder again and they come back.</string>
-    <string name="remove_ensemble_text_device">Its parts and which of them are yours are deleted from this device. The folder in Google Drive stays as it is. Your marks and names on its parts from Drive stay too: add the folder again and they come back.</string>
-    <string name="remove_imports_text_tablet">Parts you imported are deleted from this tablet, with your marks on them. To use them again, import them again.</string>
-    <string name="remove_imports_text_phone">Parts you imported are deleted from this phone, with your marks on them. To use them again, import them again.</string>
-    <string name="remove_imports_text_device">Parts you imported are deleted from this device, with your marks on them. To use them again, import them again.</string>
+    <string name="remove_ensemble_text_tablet">Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is. Your marks, names and places in setlists of its parts from Drive stay too: add the folder again and they come back.</string>
+    <string name="remove_ensemble_text_phone">Its parts and which of them are yours are deleted from this phone. The folder in Google Drive stays as it is. Your marks, names and places in setlists of its parts from Drive stay too: add the folder again and they come back.</string>
+    <string name="remove_ensemble_text_device">Its parts and which of them are yours are deleted from this device. The folder in Google Drive stays as it is. Your marks, names and places in setlists of its parts from Drive stay too: add the folder again and they come back.</string>
+    <string name="remove_imports_text_tablet">Parts you imported are deleted from this tablet, with your marks on them, and taken out of setlists. To use them again, import them again.</string>
+    <string name="remove_imports_text_phone">Parts you imported are deleted from this phone, with your marks on them, and taken out of setlists. To use them again, import them again.</string>
+    <string name="remove_imports_text_device">Parts you imported are deleted from this device, with your marks on them, and taken out of setlists. To use them again, import them again.</string>
 
     <!-- The reader. -->
     <string name="next_page">Next page</string>
@@ -316,12 +316,12 @@
     </plurals>
     <string name="new_setlist">New setlist</string>
     <string name="make_it">Make it</string>
-    <string name="back_to_ensemble">Back to the ensemble</string>
+    <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="add_pieces">Add pieces</string>
     <string name="no_pieces">No pieces yet. Add them from your parts.</string>
     <string name="rename_setlist">Rename setlist</string>
-    <string name="delete_setlist_text">Only the setlist goes; its pieces stay in the ensemble.</string>
+    <string name="delete_setlist_text">Only the setlist goes; its pieces stay in their ensembles.</string>
     <string name="no_longer_in_drive">No longer in Google Drive</string>
     <string name="more_for_piece">More for this piece</string>
     <string name="remove_from_setlist">Remove from the setlist</string>

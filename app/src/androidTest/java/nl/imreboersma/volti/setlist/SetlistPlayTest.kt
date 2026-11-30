@@ -65,7 +65,11 @@ class SetlistPlayTest {
 
     @After
     fun clean() = runBlocking {
-        db.ensembles().all().first().filter { it.name == "Setlist play test" }.forEach { db.ensembles().remove(it) }
+        db.ensembles().all().first().filter { it.name == "Setlist play test" }.forEach { ensemble ->
+            // Setlists outlive their ensemble now: this test's go with it.
+            db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
+            db.ensembles().remove(ensemble)
+        }
     }
 
     private fun showing(description: String) = compose.onAllNodes(
@@ -84,7 +88,7 @@ class SetlistPlayTest {
             val ensemble = db.ensembles().add(Ensemble(name = "Setlist play test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
             db.files().save(listOf(piece(ensemble, "first", pages = 2), piece(ensemble, "second", pages = 3)))
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                db.setlists().setPieces(it, listOf("first", "second"))
+                db.setlists().setPieces(it, listOf("first", "second").map { PieceKey(ensemble, it) })
             }.also { db.files().rename("second", "Bizet - Farandole") } // The reader's line says my name.
         }
         // Whole-page turns, whatever is set on the device.
@@ -121,7 +125,7 @@ class SetlistPlayTest {
             val ensemble = db.ensembles().add(Ensemble(name = "Setlist play test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
             db.files().save(listOf(piece(ensemble, "only", pages = 2)))
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                db.setlists().setPieces(it, listOf("gone", "only")) // "gone" left the ensemble.
+                db.setlists().setPieces(it, listOf("gone", "only").map { PieceKey(ensemble, it) }) // "gone" left the ensemble.
             }
         }
         runBlocking { nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(false) }

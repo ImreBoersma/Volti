@@ -12,20 +12,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.data.sortedByPlace
-import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.Ensemble
+import nl.imreboersma.volti.data.NaturalOrder
+import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 
-/** An ensemble's setlists, and making a new one: in the ensemble's screen, so its route says which ensemble. */
+/**
+ * Setlists, and making a new one: in the library, all of them; in an ensemble's screen, those made there or holding
+ * its parts. The ensemble's route says which ensemble (its `id`); the library's has none.
+ */
 class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
-    private val ensembleId = handle.toRoute<EnsembleFiles>().id
+    private val ensembleId: Long? = handle.get<Long>(ENSEMBLE_ID)
 
     /** All setlists unfolded, not only the newest: kept while a search hides them, and across process death. */
     val showAll: StateFlow<Boolean> = handle.getStateFlow(SHOW_ALL, false)
@@ -35,8 +39,8 @@ class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) 
     }
     private val db = VoltiDatabase.get(app)
 
-    val setlists: StateFlow<List<Setlist>?> =
-        db.setlists().forEnsemble(ensembleId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val setlists: StateFlow<List<Setlist>?> = (ensembleId?.let { db.setlists().forEnsemble(it) } ?: db.setlists().all())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun create(name: String, onCreated: (Long) -> Unit) {
         if (name.isBlank()) return
@@ -56,8 +60,9 @@ sealed interface PlayProblem {
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
     private val setlistId = handle.toRoute<SetlistPieces>().setlistId
-    private val dao = VoltiDatabase.get(app).setlists()
-    private val files = VoltiDatabase.get(app).files()
+    private val db = VoltiDatabase.get(app)
+    private val dao = db.setlists()
+    private val files = db.files()
 
     val setlist: StateFlow<Setlist?> = dao.observe(setlistId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -66,27 +71,31 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 
     val pieces: StateFlow<List<SetlistPiece>?> = dao.pieces(setlistId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** What can be added: the ensemble's files not in the setlist yet, by place; my parts are marked as such. */
-    val candidates: StateFlow<List<EnsembleFile>> = setlist.filterNotNull()
-        .flatMapLatest { files.shown(it.ensembleId) }
-        .combine(pieces) { all, pieces ->
-            val inList = pieces.orEmpty().mapTo(HashSet()) { it.fileId }
-            sortedByPlace(all.filter { it.fileId !in inList && !it.removed })
+    /**
+     * What can be added: the files of every ensemble not in the setlist yet, each with its ensemble. The ensemble the
+     * setlist was made in first, by place; then the others, by ensemble name and place.
+     */
+    val candidates: StateFlow<List<PartIn>> = combine(setlist.filterNotNull(), db.ensembles().all(), files.everywhere(), pieces) { setlist, ensembles, all, pieces ->
+        val inList = pieces.orEmpty().mapTo(HashSet()) { it.key }
+        val order = NaturalOrder()
+        ensembles.sortedWith(compareBy<Ensemble> { it.id != setlist.ensembleId }.thenBy(order) { it.name }).flatMap { ensemble ->
+            sortedByPlace(all.filter { it.ensembleId == ensemble.id && PieceKey(it.ensembleId, it.fileId) !in inList && !it.removed })
+                .map { PartIn(it, ensemble.name) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** At the end, in the order given. */
-    fun add(fileIds: List<String>) {
-        viewModelScope.launch { dao.addPieces(setlistId, fileIds) }
+    fun add(keys: List<PieceKey>) {
+        viewModelScope.launch { dao.addPieces(setlistId, keys) }
     }
 
-    fun remove(fileId: String) {
-        viewModelScope.launch { dao.removePiece(setlistId, fileId) }
+    fun remove(key: PieceKey) {
+        viewModelScope.launch { dao.removePiece(setlistId, key) }
     }
 
     /** The pieces in this order, as dragged into it. */
-    fun order(fileIds: List<String>) {
-        viewModelScope.launch { dao.reorder(setlistId, fileIds) }
+    fun order(keys: List<PieceKey>) {
+        viewModelScope.launch { dao.reorder(setlistId, keys) }
     }
 
     private val _problem = MutableStateFlow<PlayProblem?>(null)
@@ -133,3 +142,6 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 }
 
 private const val SHOW_ALL = "showAllSetlists"
+
+/** The ensemble's id in its route ([EnsembleFiles.id]); the library's route has none. */
+private const val ENSEMBLE_ID = "id"

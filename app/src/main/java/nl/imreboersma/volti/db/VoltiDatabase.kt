@@ -29,6 +29,7 @@ import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistDao
 import nl.imreboersma.volti.setlist.SetlistEntry
+import nl.imreboersma.volti.setlist.SetlistPiecesKnowTheirEnsemble
 
 /**
  * An orchestra, and what I play in it. Its files come from its shared Drive folder ([folderId]), from imports, or
@@ -269,7 +270,18 @@ interface EnsembleFileDao {
         clear(ensembleId)
         save(updated)
         applyNames(ensembleId)
+        relinkPieces(ensembleId)
     }
+
+    /**
+     * Pieces of an ensemble that was removed, whose Drive file is in [ensembleId] now: the folder was added again, and
+     * they are its pieces again, in their places. A Drive file id is the same in every ensemble it is in.
+     */
+    @Query(
+        "UPDATE OR IGNORE setlist_entry SET ensembleId = :ensembleId WHERE ensembleId NOT IN (SELECT id FROM ensemble) " +
+            "AND fileId IN (SELECT fileId FROM ensemble_file WHERE ensembleId = :ensembleId)",
+    )
+    suspend fun relinkPieces(ensembleId: Long)
 }
 
 @Database(
@@ -277,7 +289,7 @@ interface EnsembleFileDao {
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
         Setlist::class, SetlistEntry::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -288,6 +300,7 @@ interface EnsembleFileDao {
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9, spec = DriveKeysToFileKeys::class),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11, spec = SetlistPiecesKnowTheirEnsemble::class),
     ],
 )
 @TypeConverters(Converters::class)
@@ -313,6 +326,7 @@ abstract class VoltiDatabase : RoomDatabase() {
      * marks and names go too; a Drive part's stay, for when its folder is added again.
      */
     suspend fun removeEnsemble(ensemble: Ensemble) = withTransaction {
+        setlists().removeImportsOf(ensemble.id) // Before its rows go: they say which parts were imported.
         files().all(ensemble.id).filter { it.imported }.forEach {
             annotations().removeScore(it.scoreKey)
             files().forgetName(it.scoreKey)

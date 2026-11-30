@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.drive
 
+import nl.imreboersma.volti.setlist.PieceKey
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -74,7 +75,11 @@ class ImportTest {
 
     @After
     fun clean() = runBlocking {
-        db.ensembles().all().first().filter { it.name == "Import test" }.forEach { db.ensembles().remove(it) }
+        db.ensembles().all().first().filter { it.name == "Import test" }.forEach { ensemble ->
+            // Setlists outlive their ensemble now: this test's go with it.
+            db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
+            db.ensembles().remove(ensemble)
+        }
     }
 
     @Test
@@ -211,7 +216,7 @@ class ImportTest {
         val file = files(ensemble).single()
         val setlist = runBlocking {
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                db.setlists().setPieces(it, listOf(file.fileId))
+                db.setlists().setPieces(it, listOf(file.fileId).map { PieceKey(ensemble, it) })
             }
         }
         runBlocking { db.annotations().addSymbols(listOf(AnnotationSymbol("s", file.scoreKey, 0, "Fermata", 1f, 1f, 0))) }

@@ -18,7 +18,7 @@ All three are in internal storage and excluded from backup and device transfer (
 
 **Positions are in page units, pages are 0-based in storage.** The log and the UI count from 1 ([messages.md](messages.md)).
 
-**Marks outlive the ensemble.** Removing an ensemble deletes its rows, but its marks and my names for its files stay, so adding the same folder again brings them back. They are small, so nothing cleans them up. The delete dialogue says they are kept. Deleting an imported file is different: there is no folder to add again, so `deleteImported` removes its marks, its name and its places in setlists in one transaction.
+**Marks outlive the ensemble.** Removing an ensemble deletes its rows, but the marks and my names on its parts from Drive stay, so adding the same folder again brings them back. They are small, so nothing cleans them up. So do its parts' places in setlists: they wait, shown as gone, and a sync of the same folder added again takes them back (`relinkPieces`, by Drive file id). Its imported parts can't come back, so their marks, names and places in setlists go with it (`removeEnsemble`). Its setlists stay. The remove dialogue says all of this. Deleting an imported file is different: there is no folder to add again, so `deleteImported` removes its marks, its name and its places in setlists in one transaction.
 
 **Stored names are frozen.** A symbol is stored by its `Symbol` name, a colour as its ARGB value. Renaming an enum entry loses every stamp of it; add a new entry and keep the old one, or write a migration. A name the app doesn't know is skipped when drawing, never deleted.
 

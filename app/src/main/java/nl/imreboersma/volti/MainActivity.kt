@@ -231,6 +231,8 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 onImportOldFolder = { batch -> navController.navigate(ImportInto(batch)) },
                 onOpenSettings = { go(Settings) },
                 onOpenParts = { search -> go(Parts(search)) },
+                // Every setlist, from setlist/: the library only gives them room.
+                setlists = { anyEnsemble -> SetlistsSection(onOpen = { id -> go(SetlistPieces(id)) }, showEmpty = anyEnsemble) },
             )
         }
         composable<Parts> { entry ->

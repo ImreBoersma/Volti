@@ -20,6 +20,7 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -210,6 +211,7 @@ fun HomeScreen(
     onImportOldFolder: (batch: String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenParts: (search: Boolean) -> Unit,
+    setlists: @Composable ColumnScope.(anyEnsemble: Boolean) -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
@@ -256,6 +258,9 @@ fun HomeScreen(
                     OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
                 }
             }
+            // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
+            // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
+            item(key = "setlists") { Column(modifier = Modifier.padding(top = 24.dp)) { setlists(!ensembles.isNullOrEmpty()) } }
             item { Heading(stringResource(R.string.ensembles)) }
             needsConsent?.let { intent ->
                 item {
