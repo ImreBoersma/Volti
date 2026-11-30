@@ -89,8 +89,9 @@ class EnsembleBrowseTest {
     @Test
     fun savingTheStartUnchangedKeepsFollowingTheFileName() {
         val file = pdf("Farandole-Hoorn_in_F.pdf")
-        assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "Farandole - Hoorn in F")) // The cleaned start,
-        assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "Farandole-Hoorn_in_F.pdf")) // the file name,
+        // The cleaned start, saved as it is, is the name I chose: the list shows it (it looked unsaved otherwise).
+        assertEquals("Farandole - Hoorn in F", nl.imreboersma.volti.ui.chosenName(file, "Farandole - Hoorn in F"))
+        assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "Farandole-Hoorn_in_F.pdf")) // The file name itself,
         assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "   ")) // or nothing: no name of my own.
         assertEquals("Bizet - Farandole", nl.imreboersma.volti.ui.chosenName(file, " Bizet - Farandole "))
         // Once I have a name, saving the cleaned one is a choice of mine.

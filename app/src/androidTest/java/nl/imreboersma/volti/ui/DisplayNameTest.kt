@@ -86,4 +86,27 @@ class DisplayNameTest {
         waitFor("Farandole-Hoorn_in_F.pdf")
         assertEquals(null, runBlocking { db.files().all(ensemble).single().displayName })
     }
+
+    /** The suggested name, saved as it is, is the name I chose: the list shows it, not the file name. */
+    @Test
+    fun theSuggestedNameSavedAsItIsIsKept() {
+        val fileId = "f" + UUID.randomUUID()
+        val ensemble = runBlocking {
+            val id = db.ensembles().add(Ensemble(name = "Name test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            db.files().save(listOf(EnsembleFile(id, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1)))
+            id
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
+        waitFor("Farandole-Hoorn_in_F.pdf")
+        compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F.pdf").performClick()
+        compose.onNodeWithText("Rename").performClick()
+        waitFor("Farandole - Hoorn in F")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitUntil(10_000) { !shows("Farandole-Hoorn_in_F.pdf") || runBlocking { db.files().all(ensemble).single().displayName } != null }
+        assertEquals("Farandole - Hoorn in F", runBlocking { db.files().all(ensemble).single().displayName })
+    }
 }

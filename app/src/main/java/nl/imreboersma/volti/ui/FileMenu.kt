@@ -105,11 +105,10 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
 }
 
 /**
- * The name [typed] for [file] means: null (its file name) when empty, or when it is only the file name or its cleaned
- * form while I had no name of my own: saving the start unchanged mustn't stop the file following renames in Drive.
+ * The name [typed] for [file] means: null (its file name, following renames in Drive) when empty or when it is the
+ * file name itself. The cleaned name the dialogue starts from, saved as it is, is a name I chose: the list shows it.
  */
 fun chosenName(file: EnsembleFile, typed: String): String? {
     val name = typed.trim()
-    val unchanged = file.displayName == null && (name == cleanName(file.name) || name == file.name)
-    return name.takeUnless { it.isEmpty() || unchanged }
+    return name.takeUnless { it.isEmpty() || it == file.name }
 }
