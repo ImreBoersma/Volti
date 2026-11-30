@@ -59,6 +59,13 @@ android {
     }
     // Minified by default, also on CI. For a quicker local run: -Pvolti.testBuildType=debug (connectedDebugAndroidTest).
     testBuildType = providers.gradleProperty("volti.testBuildType").getOrElse("minified")
+    // The only native libraries are AndroidX's, which come stripped already: without an NDK, AGP would only warn
+    // that it can't strip them again.
+    packaging {
+        jniLibs {
+            keepDebugSymbols += "**/*.so"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
