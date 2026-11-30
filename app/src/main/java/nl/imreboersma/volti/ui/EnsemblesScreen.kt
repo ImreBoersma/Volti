@@ -1,5 +1,9 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.theme.CreamFaded
+import nl.imreboersma.volti.ui.theme.InkFaded
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.luminance
 import android.app.PendingIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -537,15 +541,24 @@ internal fun FileRow(
             .clickable { onOpen(file) }
             .padding(vertical = if (folders == null) 16.dp else 12.dp),
     ) {
+        // Not on the device yet: a cloud in front, and faded, so it shows at a glance and not by colour alone. TalkBack
+        // reads the cloud as words; no text for it at the end, where it took the name's room on a phone.
+        val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
+        val notHere = stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device))
+        Box(modifier = Modifier.padding(end = 12.dp).size(24.dp), contentAlignment = Alignment.Center) {
+            if (!downloaded) Icon(CloudOutline, contentDescription = notHere, tint = faded)
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 file.shownName,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (downloaded) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (downloaded) Color.Unspecified else faded,
                 maxLines = NAME_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
-            folders?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis) }
+            folders?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = if (downloaded) Color.Unspecified else faded, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+            }
         }
         when {
             download == Download.Now -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -555,7 +568,7 @@ internal fun FileRow(
             // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
             !downloaded && download == Download.Waiting ->
                 Icon(DownloadArrow, contentDescription = stringResource(R.string.waiting_to_download), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            !downloaded -> Text(stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            !downloaded -> Unit // The cloud says it.
             file.removed -> Text(stringResource(R.string.removed_from_drive), color = MaterialTheme.colorScheme.onSurfaceVariant)
             file.changed -> Text(stringResource(R.string.changed), color = MaterialTheme.colorScheme.secondary)
             new -> Text(stringResource(R.string.new_label), color = MaterialTheme.colorScheme.secondary)
@@ -660,6 +673,18 @@ fun downloadOf(fileId: String, sync: SyncState, downloading: Set<String>): Downl
     sync is SyncState.Downloading && fileId in sync.waiting -> Download.Waiting
     else -> null
 }
+
+/** Material's "cloud" outline: a part that is in Google Drive (or was imported) but not on the device yet. */
+private val CloudOutline: ImageVector = ImageVector.Builder("Cloud", 24.dp, 24.dp, 24f, 24f)
+    .addPath(
+        addPathNodes(
+            "M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13" +
+                "c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96zM19,18H6c-2.21,0 -4,-1.79 -4,-4s1.79,-4 4,-4h0.71" +
+                "C7.37,7.69 9.48,6 12,6c3.04,0 5.5,2.46 5.5,5.5v0.5H19c1.66,0 3,1.34 3,3s-1.34,3 -3,3z",
+        ),
+        fill = SolidColor(Color.Black),
+    )
+    .build()
 
 /** Material's "download" arrow: no icon library for it, as for the back arrow. */
 private val DownloadArrow: ImageVector = ImageVector.Builder("Download", 20.dp, 20.dp, 24f, 24f)
