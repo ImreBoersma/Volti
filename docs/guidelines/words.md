@@ -8,17 +8,17 @@ Text speaks to the musician as "you" (see [android.md](android.md), Settings).
 
 One thing, one word, on every screen. The musician's word, not the system's: a musician doesn't think in files.
 
-| Word | Means | Not | Dutch |
-|---|---|---|---|
-| **ensemble** | A band or orchestra I play in: its shared Google Drive folder, or only what I imported into it. | band, group, library | ensemble |
-| **part** | One PDF in an ensemble: what I open and play from. `All parts`, `Your parts`, `This part changed`. | score, file, sheet | partij |
-| **piece** | A part's place in a setlist. `Add pieces`, `Opening the next piece…` | item, entry, song | stuk |
-| **setlist** | The pieces of one concert or rehearsal, in playing order. | programme, playlist | setlist |
-| **marks** | What I draw or stamp on a part: strokes and symbols. | annotations (the code's word), notes, ink | aantekeningen |
-| **PDF** | A file before it is in an ensemble (picked, shared, in a folder being imported), or when the format is the point (`This PDF is password-protected.`). | document | pdf |
-| **file** | Only for the file itself: its file name, a link that is to a file instead of a folder. | | bestand |
-| **score** | Not used. Volti can't tell a conductor's score from a part, so everything in an ensemble is a part. | | partituur |
-| **Google Drive**, **device** | See [messages.md](messages.md), Wording. | | Google Drive, apparaat |
+| Word                         | Means                                                                                                                                                 | Not                                       | Dutch                  |
+|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|------------------------|
+| **ensemble**                 | A band or orchestra I play in: its shared Google Drive folder, or only what I imported into it.                                                       | band, group, library                      | ensemble               |
+| **part**                     | One PDF in an ensemble: what I open and play from. `All parts`, `Your parts`, `This part changed`.                                                    | score, file, sheet                        | partij                 |
+| **piece**                    | A part's place in a setlist. `Add pieces`, `Opening the next piece…`                                                                                  | item, entry, song                         | stuk                   |
+| **setlist**                  | The pieces of one concert or rehearsal, in playing order.                                                                                             | programme, playlist                       | setlist                |
+| **marks**                    | What I draw or stamp on a part: strokes and symbols.                                                                                                  | annotations (the code's word), notes, ink | aantekeningen          |
+| **PDF**                      | A file before it is in an ensemble (picked, shared, in a folder being imported), or when the format is the point (`This PDF is password-protected.`). | document                                  | pdf                    |
+| **file**                     | Only for the file itself: its file name, a link that is to a file instead of a folder.                                                                |                                           | bestand                |
+| **score**                    | Not used. Volti can't tell a conductor's score from a part, so everything in an ensemble is a part.                                                   |                                           | partituur              |
+| **Google Drive**, **device** | See [messages.md](messages.md), Wording.                                                                                                              |                                           | Google Drive, apparaat |
 
 **Code may keep its own names** (`EnsembleFile`, `scoreKey`, annotations): renaming a stored name is a migration (see [data.md](data.md)). The rule is for what the musician reads.
 

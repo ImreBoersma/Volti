@@ -92,8 +92,8 @@ class ImportTest {
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Quartet.pdf").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Quartet.pdf").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Quartet").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Quartet").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Page 1 of 2"))
                 .fetchSemanticsNodes().isNotEmpty()

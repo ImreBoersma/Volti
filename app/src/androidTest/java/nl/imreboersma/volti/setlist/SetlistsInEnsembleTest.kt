@@ -65,7 +65,7 @@ class SetlistsInEnsembleTest {
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
         compose.waitUntil(10_000) { shows("Concert 5") }
-        listOf("Concert 5", "Concert 4", "Concert 3", "Overture.pdf").forEach { assert(shows(it)) { "$it shows" } }
+        listOf("Concert 5", "Concert 4", "Concert 3", "Overture").forEach { assert(shows(it)) { "$it shows" } }
         assert(!shows("Concert 2")) { "only the newest three" }
 
         compose.onNodeWithText("All 5 setlists").performClick()
@@ -73,7 +73,7 @@ class SetlistsInEnsembleTest {
 
         compose.onNode(hasSetTextAction() and hasText("Search this ensemble")).performTextInput("overture")
         compose.waitUntil(5_000) { !shows("Concert 5") } // A search shows only what it found.
-        assert(shows("Overture.pdf"))
+        assert(shows("Overture"))
     }
 
     @Test
@@ -112,8 +112,8 @@ class SetlistsInEnsembleTest {
         compose.waitUntil(5_000) { shows("Concert 1") }
         // The search field stays on screen, and the score is in the list below the setlists (or beside them).
         compose.onNode(hasSetTextAction() and hasText("Search this ensemble")).assertIsDisplayed()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Overture.pdf"))
-        compose.onNodeWithText("Overture.pdf").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Overture"))
+        compose.onNodeWithText("Overture").assertIsDisplayed()
     }
 
     /** With many parts, the ensemble still opens at its top: the setlists in view, not scrolled past. */
@@ -130,7 +130,7 @@ class SetlistsInEnsembleTest {
             VoltiTheme { VoltiApp(nav) }
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        compose.waitUntil(10_000) { shows("Part 2.pdf") }
+        compose.waitUntil(10_000) { shows("Part 2") }
         compose.waitForIdle()
         Thread.sleep(1_000) // Whatever loads later has come in.
         compose.onNodeWithText("Tonight").assertIsDisplayed()

@@ -73,7 +73,7 @@ class EnsembleBrowseTest {
         // Sorted by the name it shows: "Arlésienne.pdf" before "Bizet - …", though "Farandole-…" would come after.
         assertEquals(listOf(other, renamed), sortedByPlace(listOf(renamed, other)))
         assertEquals("Bizet - Farandole - F Horn 1", renamed.shownName)
-        assertEquals("Arlésienne.pdf", other.shownName)
+        assertEquals("Arlésienne", other.shownName) // Without ".pdf": every part is one.
     }
 
     @Test

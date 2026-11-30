@@ -53,7 +53,7 @@ class DownloadedLookTest {
             VoltiTheme { VoltiApp(nav) }
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Farandole - Hoorn 1.pdf").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Farandole - Hoorn 1").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, compose.onAllNodes(hasContentDescription("Not on this", substring = true)).fetchSemanticsNodes().size)
     }
 }

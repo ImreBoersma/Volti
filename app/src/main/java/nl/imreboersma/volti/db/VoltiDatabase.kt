@@ -98,8 +98,8 @@ data class EnsembleFile(
      */
     val displayName: String? = null,
 ) {
-    /** The name it shows by: mine, else the file's. */
-    val shownName get() = displayName ?: name
+    /** The name it shows by: mine, else the file's without ".pdf" (every part is a PDF; it says nothing). */
+    val shownName get() = displayName ?: name.replace(PDF_SUFFIX, "")
 
     val changed get() = seenMd5 != null && localMd5 != null && seenMd5 != localMd5
 
@@ -113,6 +113,8 @@ data class EnsembleFile(
  */
 @Entity(tableName = "file_name")
 data class FileName(@PrimaryKey val fileKey: String, val name: String)
+
+private val PDF_SUFFIX = Regex("""\.pdf$""", RegexOption.IGNORE_CASE)
 
 /** The annotation key of an ensemble's file [fileId]. */
 fun fileKey(fileId: String) = "file:$fileId"

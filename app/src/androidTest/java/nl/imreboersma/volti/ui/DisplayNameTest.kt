@@ -72,9 +72,9 @@ class DisplayNameTest {
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        waitFor("Farandole-Hoorn_in_F.pdf")
+        waitFor("Farandole-Hoorn_in_F")
 
-        compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F.pdf").performClick()
+        compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F").performClick()
         compose.onNodeWithText("Rename").performClick()
         waitFor("Farandole - Hoorn in F") // Starts from the cleaned file name.
         nameField(holding = "Farandole - Hoorn in F").performTextReplacement("Bizet - Farandole - F Horn 1")
@@ -88,7 +88,7 @@ class DisplayNameTest {
         compose.onNodeWithContentDescription("More for Bizet - Farandole - F Horn 1").performClick()
         compose.onAllNodesWithText("Rename").onLast().performClick() // The menu's, over the setlist's own Rename.
         compose.onNodeWithText("Use the file name").performClick()
-        waitFor("Farandole-Hoorn_in_F.pdf")
+        waitFor("Farandole-Hoorn_in_F")
         assertEquals(null, runBlocking { db.files().all(ensemble).single().displayName })
     }
 
@@ -106,12 +106,12 @@ class DisplayNameTest {
             VoltiTheme { VoltiApp(nav) }
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        waitFor("Farandole-Hoorn_in_F.pdf")
-        compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F.pdf").performClick()
+        waitFor("Farandole-Hoorn_in_F")
+        compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F").performClick()
         compose.onNodeWithText("Rename").performClick()
         waitFor("Farandole - Hoorn in F")
         compose.onNodeWithText("Save").performClick()
-        compose.waitUntil(10_000) { !shows("Farandole-Hoorn_in_F.pdf") || runBlocking { db.files().all(ensemble).single().displayName } != null }
+        compose.waitUntil(10_000) { !shows("Farandole-Hoorn_in_F") || runBlocking { db.files().all(ensemble).single().displayName } != null }
         assertEquals("Farandole - Hoorn in F", runBlocking { db.files().all(ensemble).single().displayName })
     }
 }

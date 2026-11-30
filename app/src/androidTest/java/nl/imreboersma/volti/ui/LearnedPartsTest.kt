@@ -1,12 +1,12 @@
 package nl.imreboersma.volti.ui
 
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.navigation.NavHostController
@@ -77,7 +77,7 @@ class LearnedPartsTest {
         compose.waitUntil(10_000) { shows("1 part looks like yours ($instrument).") }
 
         compose.runOnUiThread { nav.navigate(Settings) }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("waldhoorn"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("waldhoorn"))
         compose.waitUntil(10_000) { shows("waldhoorn") }
         compose.onNodeWithContentDescription("Forget waldhoorn").performClick()
         compose.waitUntil(10_000) { exists("Bring back waldhoorn") } // Listed as forgotten: nothing lost by a tap.
@@ -86,7 +86,7 @@ class LearnedPartsTest {
         compose.waitUntil(10_000) { !shows("1 part looks like yours ($instrument).") }
 
         compose.runOnUiThread { nav.navigate(Settings) }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Bring back waldhoorn"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Bring back waldhoorn"))
         compose.onNodeWithContentDescription("Bring back waldhoorn").performClick()
         compose.waitUntil(10_000) { exists("Forget waldhoorn") }
     }

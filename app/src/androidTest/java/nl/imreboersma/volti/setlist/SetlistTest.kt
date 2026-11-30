@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.setlist
 
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -149,9 +151,9 @@ class SetlistTest {
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("one.pdf").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
         runBlocking { db.setlists().addPieces(setlist, listOf("two", "three").map { PieceKey(db.setlists().keys(setlist).first().ensembleId, it) }) } // A second round, while the screen shows.
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("three.pdf").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("three").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithContentDescription("Drag to move")[0].performTouchInput {
             swipe(center, center.copy(y = center.y + 80.dp.toPx()), durationMillis = 600)
         }
@@ -183,7 +185,7 @@ class SetlistTest {
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("one.pdf").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
         // The first piece's handle, dragged down a little over two rows (a row is 64 dp).
         compose.onAllNodesWithContentDescription("Drag to move")[0].performTouchInput {
             swipe(center, center.copy(y = center.y + 140.dp.toPx()), durationMillis = 600)
@@ -218,8 +220,10 @@ class SetlistTest {
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Add pieces").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Add pieces").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Bigband-solo.pdf").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Bigband-solo.pdf").performClick()
+        // Found by its name: on a device with ensembles of its own, it may be far down the list.
+        compose.onNode(hasSetTextAction()).performTextInput("Bigband")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Bigband-solo").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Bigband-solo").performClick()
         compose.onNodeWithText("Add 1").performClick()
         compose.waitUntil(10_000) { runBlocking { db.setlists().fileIds(setlist) } == listOf("Bigband-solo") }
 

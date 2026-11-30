@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
@@ -40,9 +42,9 @@ class PartsScreenTest {
 
     /** In every name, so other tests' ensembles on the device don't match. */
     private val tag = "zq" + UUID.randomUUID().toString().take(6)
-    private val hoorn = "Farandole $tag - Hoorn.pdf"
-    private val bolero = "Bolero $tag - Hoorn.pdf"
-    private val trompet = "Farandole $tag - Trompet.pdf"
+    private val hoorn = "Farandole $tag - Hoorn"
+    private val bolero = "Bolero $tag - Hoorn"
+    private val trompet = "Farandole $tag - Trompet"
 
     @Before
     fun seed() = runBlocking {
@@ -131,8 +133,9 @@ class PartsScreenTest {
         compose.onNodeWithText("Your parts").performClick()
         waitFor(hoorn)
         compose.onNodeWithText("All parts").performClick()
-        waitFor(bolero)
-        assertTrue(shows(trompet)) // Not mine, from the other ensemble.
+        // Scrolled to: on a device with ensembles of its own, every part of every ensemble is a long list.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(bolero))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(trompet)) // Not mine, from the other ensemble.
         compose.onNodeWithText("Your parts").performClick()
         compose.waitUntil(10_000) { !shows(bolero) }
     }

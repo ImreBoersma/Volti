@@ -93,7 +93,7 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
             return Reached(reader, skipped)
         }
         val (why, status) = problem ?: (SkipReason.NotOpened to 0)
-        skipped += Skip(piece.file?.shownName?.removeSuffix(".pdf"), why, status)
+        skipped += Skip(piece.file?.shownName, why, status)
         position += step
     }
     return Reached(null, skipped)
@@ -142,7 +142,7 @@ class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : Andro
         if (setlistId != null) {
             viewModelScope.launch {
                 val pieces = VoltiDatabase.get(app).setlists().pieces(setlistId).first()
-                val name = pieces.getOrNull(route.position)?.file?.shownName?.removeSuffix(".pdf")
+                val name = pieces.getOrNull(route.position)?.file?.shownName
                 _line.value = Line.Here(route.position, pieces.size, name, route.skipped)
             }
         }
