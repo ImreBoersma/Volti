@@ -1,9 +1,13 @@
 name: CI
+# Not for a push or pull request of only Markdown (the plan, the guidelines): nothing to build or test, as the
+# pre-push hook (scripts/ci-local.sh) skips it too.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md']
   pull_request:
     branches: [main]
+    paths-ignore: ['**/*.md']
 permissions: { contents: read }
 concurrency:
   group: ci-${{ github.ref }}
