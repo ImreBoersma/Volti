@@ -124,4 +124,16 @@ class PartsScreenTest {
         waitFor(hoorn)
         assertTrue(shows("Your parts") && !shows(trompet))
     }
+
+    @Test
+    fun allPartsListsEveryPartFromEveryEnsemble() {
+        waitFor("From every ensemble")
+        compose.onNodeWithText("Your parts").performClick()
+        waitFor(hoorn)
+        compose.onNodeWithText("All parts").performClick()
+        waitFor(bolero)
+        assertTrue(shows(trompet)) // Not mine, from the other ensemble.
+        compose.onNodeWithText("Your parts").performClick()
+        compose.waitUntil(10_000) { !shows(bolero) }
+    }
 }

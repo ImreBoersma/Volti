@@ -79,6 +79,9 @@ fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) ->
  */
 fun myParts(parts: List<PartIn>, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> = byName(parts.filter { mine(it.file) })
 
+/** Every part from every ensemble, by name. */
+fun allParts(parts: List<PartIn>): List<PartIn> = byName(parts)
+
 /** By the name it shows, then its ensemble and folder: the same part in two ensembles stays together. */
 private fun byName(parts: List<PartIn>): List<PartIn> {
     val order = NaturalOrder()

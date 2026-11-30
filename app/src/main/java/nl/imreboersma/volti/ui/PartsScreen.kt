@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.data.allParts
+import androidx.compose.material3.FilterChip
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
@@ -67,6 +69,7 @@ import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
 
 private const val QUERY = "query"
+private const val ALL = "all"
 
 /** My parts from every ensemble, and a search through all of them. */
 class PartsViewModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
@@ -75,18 +78,29 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 
     val query: StateFlow<String> = handle.getStateFlow(QUERY, "")
 
+    /** Every part from every ensemble, not just mine. */
+    val showAll: StateFlow<Boolean> = handle.getStateFlow(ALL, false)
+
+    fun showAll(all: Boolean) {
+        handle[ALL] = all
+    }
+
     /**
      * By ensemble and file id, whether a part I ticked or unticked on this visit was mine before: it keeps its place
      * until I leave, so a slip of the finger is undone where it happened.
      */
     private val asShown = MutableStateFlow<Map<Pair<Long, String>, Boolean>>(emptyMap())
 
-    /** While searching, what it found in every ensemble; else my parts. Null while loading. */
-    val rows: StateFlow<List<PartIn>?> = combine(db.ensembles().all(), db.files().everywhere(), query, asShown) { ensembles, files, query, shown ->
+    /** While searching, what it found in every ensemble; else my parts, or all of them. Null while loading. */
+    val rows: StateFlow<List<PartIn>?> = combine(db.ensembles().all(), db.files().everywhere(), query, asShown, showAll) { ensembles, files, query, shown, all ->
         val names = ensembles.associate { it.id to it.name }
         val parts = files.mapNotNull { file -> names[file.ensembleId]?.let { PartIn(file, it) } }
         val mine = { file: EnsembleFile -> shown[file.ensembleId to file.fileId] ?: file.mine }
-        if (query.isNotBlank()) searchEverywhere(parts, query, mine) else myParts(parts, mine)
+        when {
+            query.isNotBlank() -> searchEverywhere(parts, query, mine)
+            all -> allParts(parts)
+            else -> myParts(parts, mine)
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val syncStates: StateFlow<Map<Long, SyncState>> = syncer.states
@@ -151,6 +165,7 @@ fun PartsScreen(
     viewModel: PartsViewModel = viewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val syncStates by viewModel.syncStates.collectAsStateWithLifecycle()
     val downloading by viewModel.downloading.collectAsStateWithLifecycle()
@@ -197,7 +212,8 @@ fun PartsScreen(
                     },
                     description = stringResource(if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library),
                 )
-                Text(stringResource(R.string.your_parts), style = MaterialTheme.typography.headlineLarge)
+                // My parts or all of them, as the chips below say: the title is what both are from.
+                Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
             }
             OutlinedTextField(
                 value = query,
@@ -209,6 +225,13 @@ fun PartsScreen(
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).focusRequester(focus),
             )
+            // As in an ensemble: my parts, or every part; not while searching, which goes through all of them.
+            if (query.isBlank()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    FilterChip(selected = !showAll, onClick = { viewModel.showAll(false) }, label = { Text(stringResource(R.string.your_parts)) })
+                    FilterChip(selected = showAll, onClick = { viewModel.showAll(true) }, label = { Text(stringResource(R.string.all_parts)) })
+                }
+            }
             problem?.let { Text(fileProblemText(res, it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
             // A part that isn't here needs Google Drive: the way to sign in, where it was asked for.
             needsConsent?.let { intent ->
@@ -246,7 +269,13 @@ fun PartsScreen(
             val list = rows ?: return@Column
             if (list.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (query.isNotBlank()) stringResource(R.string.nothing_found, query) else stringResource(R.string.no_parts_yours))
+                    Text(
+                        when {
+                            query.isNotBlank() -> stringResource(R.string.nothing_found, query)
+                            showAll -> stringResource(R.string.no_parts_here)
+                            else -> stringResource(R.string.no_parts_yours)
+                        },
+                    )
                 }
                 return@Column
             }

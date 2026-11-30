@@ -20,6 +20,7 @@
     <string name="removed_from_drive">Verwijderd uit Google Drive</string>
     <string name="your_parts">Jouw partijen</string>
     <string name="all_parts">Alle partijen</string>
+    <string name="all_ensembles">Alle ensembles</string>
     <string name="move_up">Omhoog</string>
     <string name="move_down">Omlaag</string>
     <string name="more_for">Meer voor %1$s</string>
