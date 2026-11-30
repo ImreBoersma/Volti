@@ -407,7 +407,9 @@ fun EnsembleScreen(
                                                         )
                                                     }
                                                 } else {
-                                                    RowList(v.rows, onOpenFolder = viewModel::open, top = top, file = { rowFor(it, null) })
+                                                    // Inside a folder, the way up first: to the folder above, or the ensemble's top.
+                                                    val up = if (path.isEmpty()) null else path.dropLast(1).lastOrNull() ?: ensemble?.name.orEmpty()
+                                                    RowList(v.rows, onOpenFolder = viewModel::open, up = up, onUp = viewModel::up, top = top, file = { rowFor(it, null) })
                                                 }
                     is EnsembleView.Found ->
                         if (v.files.isEmpty()) {
@@ -473,6 +475,8 @@ private fun SyncLine(
 private fun RowList(
     rows: List<EnsembleRow>,
     onOpenFolder: (String) -> Unit,
+    up: String?,
+    onUp: () -> Unit,
     top: (@Composable ColumnScope.() -> Unit)?,
     file: @Composable (EnsembleFile) -> Unit,
 ) {
@@ -480,6 +484,19 @@ private fun RowList(
         // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
         // list would open at the first part, with the setlists above it out of view once they come in.
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
+        up?.let { parent ->
+            item(key = "up") {
+                Text(
+                    text = stringResource(R.string.up_to, parent),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onUp).padding(vertical = 16.dp),
+                )
+                HorizontalDivider()
+            }
+        }
         items(rows, key = { row ->
             when (row) {
                 is EnsembleRow.Folder -> "folder:" + row.name

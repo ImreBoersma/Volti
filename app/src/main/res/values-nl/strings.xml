@@ -137,6 +137,7 @@
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Zoekopdracht wissen</string>
     <string name="up_a_folder">Map omhoog</string>
+    <string name="up_to">Omhoog naar %1$s</string>
     <string name="import_button">Importeren</string>
     <string name="import_pdfs_menu">Pdf\'s</string>
     <string name="import_folder_menu">Een map</string>

@@ -144,6 +144,8 @@
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Clear the search</string>
     <string name="up_a_folder">Up a folder</string>
+    <!-- %1$s: the folder above, or the ensemble's name at its top. -->
+    <string name="up_to">Up to %1$s</string>
     <string name="import_button">Import</string>
     <string name="import_pdfs_menu">PDFs</string>
     <string name="import_folder_menu">A folder</string>
