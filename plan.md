@@ -222,6 +222,7 @@ Done when: a setlist made on one device opens on another with that player's own 
 
 - System-by-system view.
 - MusicXML as a second document type.
+- Sync across my own devices (2026-12-01): marks, parts, names and setlists the same on tablet and phone. Open: how, with no server of Volti's own, no background work and no new Drive scope (Drive's app folder would be one); what happens when the same page is marked on both. Milestone 13's backup file is the hand-carried version of this, and comes first.
 
 ## Out of scope
 
