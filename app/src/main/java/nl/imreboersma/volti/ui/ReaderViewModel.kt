@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.imreboersma.volti.BuildConfig
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.data.PageArea
@@ -392,10 +393,14 @@ class ReaderViewModel @JvmOverloads constructor(
             handle[SAVED_PAGE] = page
             handle[SAVED_HALF] = isHalf
         }
-        Log.d(
-            "Volti",
-            "Page ${current + 1}${if (half) "½" else ""}: ${if (ready) "ready" else "rendered"} ${SystemClock.uptimeMillis() - since} ms after the tap",
-        )
+        // Per page: debug builds only, where the time to the turn is measured.
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                "Volti",
+                "Page ${current + 1}${if (half) "½" else ""}: ${if (ready) "ready" else "rendered"} " +
+                    "${SystemClock.uptimeMillis() - since} ms after the tap",
+            )
+        }
         // Forward first: reading forward is the common case.
         for (i in (current + 1..windowRange.last) + (current - 1)) {
             currentCoroutineContext().ensureActive()

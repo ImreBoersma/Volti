@@ -571,8 +571,10 @@ class Syncer private constructor(context: Context) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: NotAFolder) {
+        Log.w("Volti", "Can't sync an ensemble: its link is to a file", e)
         Outcome.Failed(SyncState.Failed(DriveProblem.NotAFolder))
     } catch (e: DriveException) {
+        Log.w("Volti", "Can't sync an ensemble: Google Drive answered ${e.status}", e)
         Outcome.Failed(
             SyncState.Failed(
                 if (e.status == 403 || e.status == 404) DriveProblem.NotShared else DriveProblem.DriveError(e.status),
