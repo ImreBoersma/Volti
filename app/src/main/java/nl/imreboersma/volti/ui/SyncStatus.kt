@@ -1,17 +1,17 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.inSentence
 import android.content.res.Resources
 import nl.imreboersma.volti.R
-import nl.imreboersma.volti.drive.SyncState
-import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.DRIVE_WALK_LIMIT
+import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
 import nl.imreboersma.volti.drive.ImportStep
 import nl.imreboersma.volti.drive.MAX_PDF_BYTES
 import nl.imreboersma.volti.drive.Rejection
+import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.setlist.Skip
 import nl.imreboersma.volti.setlist.SkipReason
+import nl.imreboersma.volti.ui.components.inSentence
 import java.text.NumberFormat
 
 /**
@@ -23,9 +23,21 @@ fun synced(res: Resources, time: Long, now: Long, sentence: Boolean): String {
     fun plural(id: Int, n: Long) = res.getQuantityString(id, n.toInt(), count(res, n.toInt()))
     return when {
         minutes < 1 -> res.getString(if (sentence) R.string.synced_just_now_sentence else R.string.synced_just_now)
-        minutes < 60 -> plural(if (sentence) R.plurals.synced_minutes_ago_sentence else R.plurals.synced_minutes_ago, minutes)
-        minutes < 24 * 60 -> plural(if (sentence) R.plurals.synced_hours_ago_sentence else R.plurals.synced_hours_ago, minutes / 60)
-        else -> plural(if (sentence) R.plurals.synced_days_ago_sentence else R.plurals.synced_days_ago, minutes / (24 * 60))
+
+        minutes < 60 -> plural(
+            if (sentence) R.plurals.synced_minutes_ago_sentence else R.plurals.synced_minutes_ago,
+            minutes,
+        )
+
+        minutes < 24 * 60 -> plural(
+            if (sentence) R.plurals.synced_hours_ago_sentence else R.plurals.synced_hours_ago,
+            minutes / 60,
+        )
+
+        else -> plural(
+            if (sentence) R.plurals.synced_days_ago_sentence else R.plurals.synced_days_ago,
+            minutes / (24 * 60),
+        )
     }
 }
 
@@ -35,20 +47,42 @@ fun synced(res: Resources, time: Long, now: Long, sentence: Boolean): String {
  */
 fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): String = when (state) {
     SyncState.Listing -> res.getString(R.string.sync_checking)
+
     // Checked, waiting for the other ensembles' checks before its downloads start.
     is SyncState.Downloading -> if (state.now == null) {
         res.getQuantityString(R.plurals.sync_to_download, state.total, count(res, state.total))
     } else {
         res.getString(R.string.sync_downloading, count(res, state.done + 1), count(res, state.total))
     }
+
     is SyncState.Done -> when {
         state.failed > 0 && state.stopped ->
-            res.getQuantityString(R.plurals.sync_up_to_date_failed_stopped, state.failed, count(res, state.failed), count(res, DRIVE_WALK_LIMIT))
-        state.failed > 0 -> res.getQuantityString(R.plurals.sync_up_to_date_failed, state.failed, count(res, state.failed))
+            res.getQuantityString(
+                R.plurals.sync_up_to_date_failed_stopped,
+                state.failed,
+                count(res, state.failed),
+                count(res, DRIVE_WALK_LIMIT),
+            )
+
+        state.failed > 0 -> res.getQuantityString(
+            R.plurals.sync_up_to_date_failed,
+            state.failed,
+            count(res, state.failed),
+        )
+
         state.stopped -> res.getString(R.string.sync_up_to_date_stopped, count(res, DRIVE_WALK_LIMIT))
+
         else -> res.getString(R.string.sync_up_to_date)
     }
-    SyncState.Idle -> if (lastSynced == null) res.getString(R.string.sync_not_yet) else synced(res, lastSynced, now, sentence = false)
+
+    SyncState.Idle -> if (lastSynced == null) {
+        res.getString(
+            R.string.sync_not_yet,
+        )
+    } else {
+        synced(res, lastSynced, now, sentence = false)
+    }
+
     // Two sentences: what went wrong, then how fresh the copy here is.
     is SyncState.Failed -> syncProblemText(res, state.problem) + " " + when (lastSynced) {
         null -> res.getString(R.string.sync_nothing_yet_sentence)
@@ -59,10 +93,15 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
 /** What went wrong syncing an ensemble, in the musician's terms: one wording per situation. */
 fun syncProblemText(res: Resources, problem: DriveProblem): String = when (problem) {
     DriveProblem.Unreachable -> res.getString(R.string.drive_unreachable)
+
     DriveProblem.SignedOut -> res.getString(R.string.drive_signed_out)
+
     DriveProblem.NotShared -> res.getString(R.string.drive_not_shared)
+
     DriveProblem.NotAFolder -> res.getString(R.string.drive_not_a_folder)
+
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
+
     // Not from a sync, which handles folders; worded as for a file.
     DriveProblem.FileGone, DriveProblem.ImportGone -> fileProblemText(res, problem)
 }
@@ -82,7 +121,13 @@ fun fileProblemText(res: Resources, problem: DriveProblem): String = when (probl
  * part", and nothing to do mid-concert.
  */
 fun skippedText(res: Resources, skip: Skip): String {
-    val which = if (skip.name == null) res.getString(R.string.skipped_unnamed) else res.getString(R.string.skipped_named, skip.name)
+    val which = if (skip.name == null) {
+        res.getString(
+            R.string.skipped_unnamed,
+        )
+    } else {
+        res.getString(R.string.skipped_named, skip.name)
+    }
     val why = when (skip.why) {
         SkipReason.Unreachable -> res.getString(R.string.skipped_unreachable)
         SkipReason.SignedOut -> res.getString(R.string.skipped_signed_out)
@@ -99,21 +144,41 @@ fun skippedText(res: Resources, skip: Skip): String {
 /** "Copying 12 of 1,300…"; "Copying…" while the total isn't known yet (0). */
 fun importProgressText(res: Resources, progress: ImportProgress): String = when {
     progress.total == 0 && progress.step == ImportStep.Copying -> res.getString(R.string.copying)
+
     progress.total == 0 -> res.getString(R.string.importing)
-    progress.step == ImportStep.Copying -> res.getString(R.string.import_copying, count(res, progress.done + 1), count(res, progress.total))
+
+    progress.step == ImportStep.Copying -> res.getString(
+        R.string.import_copying,
+        count(res, progress.done + 1),
+        count(res, progress.total),
+    )
+
     else -> res.getString(R.string.import_importing, count(res, progress.done + 1), count(res, progress.total))
 }
 
 /** Per PDF that an import couldn't take in, why, in my terms: one sentence each. */
-fun notImportedText(res: Resources, problems: List<Pair<String, Rejection>>, device: Device) = problems.joinToString("\n") { (raw, why) ->
+fun notImportedText(res: Resources, problems: List<Pair<String, Rejection>>, device: Device) = problems.joinToString(
+    "\n",
+) { (raw, why) ->
     val name = inSentence(raw)
     when (why) {
-        Rejection.TooLarge -> res.getString(R.string.not_imported_too_large, name, count(res, (MAX_PDF_BYTES / 1024 / 1024).toInt()))
+        Rejection.TooLarge -> res.getString(
+            R.string.not_imported_too_large,
+            name,
+            count(res, (MAX_PDF_BYTES / 1024 / 1024).toInt()),
+        )
+
         Rejection.NotAPdf, Rejection.WrongChecksum -> res.getString(R.string.not_imported_not_a_pdf, name)
+
         Rejection.NoSpace -> res.getString(
-            device.pick(R.string.not_imported_no_space_tablet, R.string.not_imported_no_space_phone, R.string.not_imported_no_space_device),
+            device.pick(
+                R.string.not_imported_no_space_tablet,
+                R.string.not_imported_no_space_phone,
+                R.string.not_imported_no_space_device,
+            ),
             name,
         )
+
         Rejection.Unreadable -> res.getString(R.string.not_imported_unreadable, name)
     }
 }

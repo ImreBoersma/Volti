@@ -2,8 +2,6 @@ package nl.imreboersma.volti.setlist
 
 import androidx.room.ColumnInfo
 import androidx.room.Dao
-import androidx.room.migration.AutoMigrationSpec
-import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -12,6 +10,8 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
@@ -23,7 +23,14 @@ import nl.imreboersma.volti.db.EnsembleFile
  */
 @Entity(
     tableName = "setlist",
-    foreignKeys = [ForeignKey(entity = Ensemble::class, parentColumns = ["id"], childColumns = ["ensembleId"], onDelete = ForeignKey.SET_NULL)],
+    foreignKeys = [
+        ForeignKey(
+            entity = Ensemble::class,
+            parentColumns = ["id"],
+            childColumns = ["ensembleId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
     indices = [Index(value = ["ensembleId"])],
 )
 data class Setlist(
@@ -40,9 +47,23 @@ data class Setlist(
 @Entity(
     tableName = "setlist_entry",
     primaryKeys = ["setlistId", "ensembleId", "fileId"],
-    foreignKeys = [ForeignKey(entity = Setlist::class, parentColumns = ["id"], childColumns = ["setlistId"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [
+        ForeignKey(
+            entity = Setlist::class,
+            parentColumns = ["id"],
+            childColumns = ["setlistId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
 )
-data class SetlistEntry(val setlistId: Long, @ColumnInfo(defaultValue = "0") val ensembleId: Long, val fileId: String, val position: Int)
+data class SetlistEntry(
+    val setlistId: Long,
+    @ColumnInfo(
+        defaultValue = "0",
+    ) val ensembleId: Long,
+    val fileId: String,
+    val position: Int,
+)
 
 /** Which file a piece is: the same Drive file can be in two ensembles. */
 data class PieceKey(val ensembleId: Long, val fileId: String)
@@ -64,7 +85,9 @@ data class SetlistPiece(
 /** Setlists were an ensemble's, so were their pieces: each piece now says its ensemble, the one its setlist had. */
 class SetlistPiecesKnowTheirEnsemble : AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
-        db.execSQL("UPDATE setlist_entry SET ensembleId = (SELECT ensembleId FROM setlist WHERE setlist.id = setlist_entry.setlistId)")
+        db.execSQL(
+            "UPDATE setlist_entry SET ensembleId = (SELECT ensembleId FROM setlist WHERE setlist.id = setlist_entry.setlistId)",
+        )
     }
 }
 
@@ -76,7 +99,8 @@ interface SetlistDao {
 
     /** The setlists made in ensemble [ensembleId] or holding any of its parts, the newest first. */
     @Query(
-        "SELECT * FROM setlist WHERE ensembleId = :ensembleId OR id IN (SELECT setlistId FROM setlist_entry WHERE ensembleId = :ensembleId) " +
+        "SELECT * FROM setlist WHERE ensembleId = :ensembleId OR id IN (SELECT setlistId FROM " +
+            "setlist_entry WHERE ensembleId = :ensembleId) " +
             "ORDER BY createdAt DESC",
     )
     fun forEnsemble(ensembleId: Long): Flow<List<Setlist>>
@@ -95,7 +119,8 @@ interface SetlistDao {
 
     @Query(
         "SELECT e.ensembleId AS ensembleId, e.fileId AS fileId, e.position AS position, n.name AS ensembleName, " +
-            "f.ensembleId AS file_ensembleId, f.fileId AS file_fileId, f.resourceKey AS file_resourceKey, f.name AS file_name, " +
+            "f.ensembleId AS file_ensembleId, f.fileId AS file_fileId, f.resourceKey AS " +
+            "file_resourceKey, f.name AS file_name, " +
             "f.folders AS file_folders, f.md5 AS file_md5, f.size AS file_size, f.localMd5 AS file_localMd5, " +
             "f.seenMd5 AS file_seenMd5, f.removed AS file_removed, f.addedAt AS file_addedAt, f.mine AS file_mine, " +
             "f.decided AS file_decided, f.previousMd5 AS file_previousMd5, f.imported AS file_imported, " +

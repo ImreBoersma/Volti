@@ -9,9 +9,9 @@ import android.os.ext.SdkExtensions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -166,7 +166,10 @@ class ScoreDocumentTest {
             val whole = doc.renderPage(0, PixelSize(600, 600))
             val cropped = doc.renderPage(0, PixelSize(600, 600), area = doc.scanPage(0).area)
             assertTrue("a rotated A4 page is landscape: ${whole.width}x${whole.height}", whole.width > whole.height)
-            assertTrue("whole ${blackShareOfView(whole)}, cropped ${blackShareOfView(cropped)}", blackShareOfView(cropped) > blackShareOfView(whole) * 1.5)
+            assertTrue(
+                "whole ${blackShareOfView(whole)}, cropped ${blackShareOfView(cropped)}",
+                blackShareOfView(cropped) > blackShareOfView(whole) * 1.5,
+            )
         }
     }
 
@@ -195,7 +198,10 @@ class ScoreDocumentTest {
         nl.imreboersma.volti.render.openIsolated(context, Uri.fromFile(file)).use { doc ->
             val paper = doc.scanPage(0).paper
             for ((shift, expected) in listOf(16 to 0xee, 8 to 0xe2, 0 to 0xbe)) {
-                assertTrue("paper #%06X".format(paper and 0xffffff), kotlin.math.abs((paper shr shift and 0xff) - expected) <= 3)
+                assertTrue(
+                    "paper #%06X".format(paper and 0xffffff),
+                    kotlin.math.abs((paper shr shift and 0xff) - expected) <= 3,
+                )
             }
         }
     }

@@ -18,7 +18,12 @@ class Watchdog(
     private val memoryCheckMillis: Long = 50,
     private val onTrip: (reason: String) -> Unit,
 ) {
-    private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it, "volti-watchdog").apply { isDaemon = true } }
+    private val timer = Executors.newSingleThreadScheduledExecutor {
+        Thread(
+            it,
+            "volti-watchdog",
+        ).apply { isDaemon = true }
+    }
 
     /** The call being watched. A check that was already running when its call ended sees a newer id and does nothing. */
     private val current = AtomicLong()
@@ -32,7 +37,11 @@ class Watchdog(
         val alarm = timer.schedule({ trip("took longer than $timeoutMillis ms") }, timeoutMillis, TimeUnit.MILLISECONDS)
         val memory = timer.scheduleWithFixedDelay({
             val grown = memoryUsed() - before
-            if (grown > memoryGrowthLimitBytes) trip("grew ${grown shr 20} MB in one call, limit ${memoryGrowthLimitBytes shr 20} MB")
+            if (grown > memoryGrowthLimitBytes) {
+                trip(
+                    "grew ${grown shr 20} MB in one call, limit ${memoryGrowthLimitBytes shr 20} MB",
+                )
+            }
         }, memoryCheckMillis, memoryCheckMillis, TimeUnit.MILLISECONDS)
         try {
             return block()

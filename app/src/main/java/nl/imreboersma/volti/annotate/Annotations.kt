@@ -94,7 +94,10 @@ fun touches(points: List<Point>, at: Point, radius: Float): Boolean {
 }
 
 /** Whether the rubber at [at], [radius] wide, touches a symbol centred on [center]. All in page units. */
-fun touchesSymbol(center: Point, at: Point, radius: Float) = hypot(center.x - at.x, center.y - at.y) <= radius + SYMBOL_SIZE / 2
+fun touchesSymbol(center: Point, at: Point, radius: Float) = hypot(
+    center.x - at.x,
+    center.y - at.y,
+) <= radius + SYMBOL_SIZE / 2
 
 private fun distanceToSegment(p: Point, a: Point, b: Point): Float {
     val dx = b.x - a.x

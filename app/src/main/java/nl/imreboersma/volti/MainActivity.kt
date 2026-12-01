@@ -3,29 +3,23 @@ package nl.imreboersma.volti
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.StrictMode
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import android.graphics.Color
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import nl.imreboersma.volti.drive.Received
-import nl.imreboersma.volti.drive.Syncer
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -33,42 +27,48 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import androidx.navigation.NavType
-import kotlin.reflect.KType
-import kotlin.reflect.typeOf
-import nl.imreboersma.volti.setlist.Skip
-import nl.imreboersma.volti.ui.EnsembleScreen
 import nl.imreboersma.volti.annotate.AnnotationControls
 import nl.imreboersma.volti.annotate.AnnotationViewModel
 import nl.imreboersma.volti.annotate.PageAnnotations
 import nl.imreboersma.volti.annotate.PageZoom
 import nl.imreboersma.volti.annotate.zoomToAnnotate
+import nl.imreboersma.volti.drive.Received
+import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.setlist.SetlistLine
 import nl.imreboersma.volti.setlist.SetlistPlayerViewModel
 import nl.imreboersma.volti.setlist.SetlistScreen
 import nl.imreboersma.volti.setlist.SetlistsSection
+import nl.imreboersma.volti.setlist.Skip
 import nl.imreboersma.volti.ui.AddEnsembleScreen
-import nl.imreboersma.volti.ui.HomeScreen
-import nl.imreboersma.volti.ui.PartsScreen
-import nl.imreboersma.volti.ui.ImportIntoScreen
-import nl.imreboersma.volti.ui.SettingsScreen
-import nl.imreboersma.volti.ui.ReaderScreen
 import nl.imreboersma.volti.ui.Enlarged
+import nl.imreboersma.volti.ui.EnsembleScreen
+import nl.imreboersma.volti.ui.HomeScreen
+import nl.imreboersma.volti.ui.ImportIntoScreen
+import nl.imreboersma.volti.ui.PartsScreen
+import nl.imreboersma.volti.ui.ReaderScreen
 import nl.imreboersma.volti.ui.ReaderState
 import nl.imreboersma.volti.ui.ReaderViewModel
+import nl.imreboersma.volti.ui.SettingsScreen
 import nl.imreboersma.volti.ui.StageMode
 import nl.imreboersma.volti.ui.theme.VoltiTheme
+import kotlin.reflect.KType
+import kotlin.reflect.typeOf
 
 /** Where the app opens: the ensembles. */
 @Serializable
@@ -123,8 +123,13 @@ data class Reader(
 /** How [Reader.skipped] travels in the route: as JSON. Given to every `toRoute<Reader>` on a SavedStateHandle. */
 val ReaderTypes: Map<KType, NavType<*>> = mapOf(
     typeOf<List<Skip>>() to object : NavType<List<Skip>>(isNullableAllowed = false) {
-        override fun put(bundle: Bundle, key: String, value: List<Skip>) = bundle.putString(key, Json.encodeToString(value))
-        override fun get(bundle: Bundle, key: String): List<Skip>? = bundle.getString(key)?.let { Json.decodeFromString(it) }
+        override fun put(bundle: Bundle, key: String, value: List<Skip>) = bundle.putString(
+            key,
+            Json.encodeToString(value),
+        )
+        override fun get(bundle: Bundle, key: String): List<Skip>? = bundle.getString(
+            key,
+        )?.let { Json.decodeFromString(it) }
         override fun parseValue(value: String): List<Skip> = Json.decodeFromString(value)
         override fun serializeAsValue(value: List<Skip>): String = Uri.encode(Json.encodeToString(value))
     },
@@ -232,14 +237,24 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 onOpenSettings = { go(Settings) },
                 onOpenParts = { search -> go(Parts(search)) },
                 // Every setlist, from setlist/: the library only gives them room.
-                setlists = { anyEnsemble -> SetlistsSection(onOpen = { id -> go(SetlistPieces(id)) }, showEmpty = anyEnsemble) },
+                setlists = { anyEnsemble ->
+                    SetlistsSection(
+                        onOpen = { id -> go(SetlistPieces(id)) },
+                        showEmpty = anyEnsemble,
+                    )
+                },
             )
         }
         composable<Parts> { entry ->
             PartsScreen(
                 search = entry.toRoute<Parts>().search,
                 onOpenScore = { uri, scoreKey ->
-                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(Reader(uri, scoreKey))
+                    if (entry.lifecycle.currentState.isAtLeast(
+                            Lifecycle.State.RESUMED,
+                        )
+                    ) {
+                        navController.navigate(Reader(uri, scoreKey))
+                    }
                 },
                 onBack = dropUnlessResumed { navController.popBackStack() },
             )
@@ -254,7 +269,9 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         // In place of the form: back from the new ensemble goes to the library, not to the form.
                         val importing = entry.toRoute<AddEnsemble>().importing
-                        navController.navigate(EnsembleFiles(id, importing)) { popUpTo<AddEnsemble> { inclusive = true } }
+                        navController.navigate(
+                            EnsembleFiles(id, importing),
+                        ) { popUpTo<AddEnsemble> { inclusive = true } }
                     }
                 },
             )
@@ -266,6 +283,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 value = Syncer.get(context).received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
             }
             val batch = received ?: return@composable
+
             // In place of this question: back from the ensemble goes to the library.
             fun go(next: Any) {
                 if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -294,7 +312,12 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 // Its setlists above (or beside) its scores, from setlist/: the ensemble screen only gives them room.
                 setlists = {
                     SetlistsSection(onOpen = { id ->
-                        if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(SetlistPieces(id))
+                        if (entry.lifecycle.currentState.isAtLeast(
+                                Lifecycle.State.RESUMED,
+                            )
+                        ) {
+                            navController.navigate(SetlistPieces(id))
+                        }
                     })
                 },
                 onBack = dropUnlessResumed { navController.popBackStack() },
@@ -340,7 +363,13 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                             if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                                 // To look at only: not as a piece of a setlist, and from its start.
                                 navController.navigate(
-                                    entry.toRoute<Reader>().copy(uri = uri, previous = true, fromEnd = false, setlistId = null, skipped = emptyList()),
+                                    entry.toRoute<Reader>().copy(
+                                        uri = uri,
+                                        previous = true,
+                                        fromEnd = false,
+                                        setlistId = null,
+                                        skipped = emptyList(),
+                                    ),
                                 )
                             }
                         },
@@ -351,7 +380,15 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 onEdge = setlist?.let { player ->
                     { step ->
                         // Found while the screen was off: opened once I'm back, not dropped.
-                        player.go(step) { next -> entry.lifecycle.withResumed { navController.navigate(next) { popUpTo<Reader> { inclusive = true } } } }
+                        player.go(
+                            step,
+                        ) { next ->
+                            entry.lifecycle.withResumed {
+                                navController.navigate(
+                                    next,
+                                ) { popUpTo<Reader> { inclusive = true } }
+                            }
+                        }
                     }
                 },
             )

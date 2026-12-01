@@ -27,7 +27,8 @@ class EraserTest {
         val center = Point(100f, 100f)
         assertTrue(touchesSymbol(center, Point(100f, 100f), 0f))
         assertTrue(touchesSymbol(center, Point(100f + SYMBOL_SIZE / 2, 100f), 0f)) // Its edge.
-        assertTrue(touchesSymbol(center, Point(100f + SYMBOL_SIZE / 2 + 9f, 100f), 10f)) // Just beside, with the eraser's width.
+        // Just beside, with the eraser's width.
+        assertTrue(touchesSymbol(center, Point(100f + SYMBOL_SIZE / 2 + 9f, 100f), 10f))
         assertFalse(touchesSymbol(center, Point(100f + SYMBOL_SIZE, 100f), 10f))
     }
 

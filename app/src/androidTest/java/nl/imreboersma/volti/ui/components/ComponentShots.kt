@@ -53,7 +53,11 @@ class ComponentShots {
 
     private class Variant(val name: String, val dark: Boolean, val fontScale: Float)
 
-    private val variants = listOf(Variant("light", false, 1f), Variant("dark", true, 1f), Variant("large-text", false, 2f))
+    private val variants = listOf(
+        Variant("light", false, 1f),
+        Variant("dark", true, 1f),
+        Variant("large-text", false, 2f),
+    )
 
     private val write = InstrumentationRegistry.getArguments().getString("writeShots") == "1"
     private val out = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "component-shots")
@@ -76,16 +80,25 @@ class ComponentShots {
             }
         }
         if (write) out.mkdirs()
-        for ((name, _) in catalog) for (variant in variants) {
-            compose.runOnUiThread { current = name to variant }
-            compose.waitForIdle()
-            val bitmap = compose.onNodeWithTag(SHOT).captureToImage().asAndroidBitmap()
-            assertTrue("$name ${variant.name} drew nothing", bitmap.width > 0 && bitmap.height > 0)
-            if (write) File(out, "$name-${variant.name}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        for ((name, _) in catalog) {
+            for (variant in variants) {
+                compose.runOnUiThread { current = name to variant }
+                compose.waitForIdle()
+                val bitmap = compose.onNodeWithTag(SHOT).captureToImage().asAndroidBitmap()
+                assertTrue("$name ${variant.name} drew nothing", bitmap.width > 0 && bitmap.height > 0)
+                if (write) {
+                    File(
+                        out,
+                        "$name-${variant.name}.png",
+                    ).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
         }
     }
 
-    private fun mutableComponent() = androidx.compose.runtime.mutableStateOf<Pair<String, Variant>>(catalog.first().first to variants.first())
+    private fun mutableComponent() = androidx.compose.runtime.mutableStateOf<Pair<String, Variant>>(
+        catalog.first().first to variants.first(),
+    )
 
     private companion object {
         const val SHOT = "shot"

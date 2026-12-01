@@ -10,7 +10,10 @@ import androidx.compose.ui.platform.LocalConfiguration
  * Dutch says "deze tablet" and "deze telefoon", but "dit apparaat".
  */
 enum class Device {
-    Tablet, Phone, Other;
+    Tablet,
+    Phone,
+    Other,
+    ;
 
     /** The string for this device, out of one per device. */
     @StringRes
@@ -28,6 +31,10 @@ enum class Device {
 @Composable
 fun device(): Device {
     val configuration = LocalConfiguration.current
-    if (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK != Configuration.UI_MODE_TYPE_NORMAL) return Device.Other
+    if (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK !=
+        Configuration.UI_MODE_TYPE_NORMAL
+    ) {
+        return Device.Other
+    }
     return if (configuration.smallestScreenWidthDp >= 600) Device.Tablet else Device.Phone
 }

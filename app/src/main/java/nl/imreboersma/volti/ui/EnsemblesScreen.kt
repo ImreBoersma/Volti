@@ -1,46 +1,33 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.AppBackButton
-import nl.imreboersma.volti.ui.components.NAME_LINES
-import nl.imreboersma.volti.ui.components.downloadOf
-import nl.imreboersma.volti.ui.components.PartRow
-import nl.imreboersma.volti.ui.components.FolderRow
-import nl.imreboersma.volti.ui.components.UpRow
-import nl.imreboersma.volti.ui.components.SearchField
-import nl.imreboersma.volti.ui.components.MineOrAllChips
-import nl.imreboersma.volti.ui.components.StatusLine
-import nl.imreboersma.volti.ui.components.Space
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.ui.graphics.vector.path
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,27 +45,39 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
-import nl.imreboersma.volti.data.WALK_LIMIT
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.EnsembleRow
+import nl.imreboersma.volti.data.WALK_LIMIT
 import nl.imreboersma.volti.db.EnsembleFile
-import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.DriveProblem
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import nl.imreboersma.volti.drive.SyncState
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.FolderRow
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.PartRow
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.UpRow
+import nl.imreboersma.volti.ui.components.downloadOf
+import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /** A form to add an ensemble from a shared folder's link. */
 @Composable
@@ -171,7 +171,7 @@ fun EnsembleScreen(
     val notImported by viewModel.notImported.collectAsStateWithLifecycle()
     val placing by viewModel.placing.collectAsStateWithLifecycle()
     var choosingImport by remember { mutableStateOf(false) }
-        var searching by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<EnsembleFile?>(null) }
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // The file id.
     // Into the folder I'm in; from my parts or a search, into the ensemble's top.
@@ -227,9 +227,18 @@ fun EnsembleScreen(
                     },
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(ensemble?.name.orEmpty(), style = MaterialTheme.typography.headlineLarge, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
                     Text(
-                        (listOfNotNull(ensemble?.instrument) + if (view is EnsembleView.Folder) path else emptyList()).joinToString(" / "),
+                        ensemble?.name.orEmpty(),
+                        style = MaterialTheme.typography.headlineLarge,
+                        maxLines = NAME_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        (
+                            listOfNotNull(
+                                ensemble?.instrument,
+                            ) + if (view is EnsembleView.Folder) path else emptyList()
+                            ).joinToString(" / "),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         // Cut from the front: the folder I'm in is the end of the path.
                         maxLines = 1,
@@ -237,7 +246,10 @@ fun EnsembleScreen(
                     )
                 }
                 Box {
-                    OutlinedButton(onClick = { choosingImport = true }, enabled = importing == null && !reading) { Text(stringResource(R.string.import_button)) }
+                    OutlinedButton(
+                        onClick = { choosingImport = true },
+                        enabled = importing == null && !reading,
+                    ) { Text(stringResource(R.string.import_button)) }
                     DropdownMenu(expanded = choosingImport, onDismissRequest = { choosingImport = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.import_pdfs_menu)) }, onClick = {
                             choosingImport = false
@@ -262,18 +274,29 @@ fun EnsembleScreen(
                 )
                 val signIn = needsConsent
                 when {
-                    signIn != null -> StatusLine(text, Modifier.padding(vertical = Space.s4), stringResource(R.string.sign_in_to_drive)) {
+                    signIn != null -> StatusLine(
+                        text,
+                        Modifier.padding(vertical = Space.s4),
+                        stringResource(R.string.sign_in_to_drive),
+                    ) {
                         consent.launch(IntentSenderRequest.Builder(signIn).build())
                     }
-                    sync is SyncState.Failed -> StatusLine(text, Modifier.padding(vertical = Space.s4), stringResource(R.string.try_again), filled = false) {
+
+                    sync is SyncState.Failed -> StatusLine(
+                        text,
+                        Modifier.padding(vertical = Space.s4),
+                        stringResource(R.string.try_again),
+                        filled = false,
+                    ) {
                         viewModel.sync(force = true)
                     }
+
                     else -> StatusLine(text, Modifier.padding(vertical = Space.s4))
                 }
             }
             // Everything about the scores: the search, the chips and the list. With the setlists beside or above it.
             // [top]: what goes first in the list and scrolls away with it (the setlists, on a narrow window).
-                        val scores: @Composable ColumnScope.(top: (@Composable ColumnScope.() -> Unit)?) -> Unit = { top ->
+            val scores: @Composable ColumnScope.(top: (@Composable ColumnScope.() -> Unit)?) -> Unit = { top ->
                 if (!files.isNullOrEmpty()) {
                     SearchField(
                         query,
@@ -292,7 +315,12 @@ fun EnsembleScreen(
                     ) {
                         val where = if (into.isEmpty()) ensemble?.name.orEmpty() else into.joinToString(" / ")
                         Text(
-                            pluralStringResource(R.plurals.shared_to_import, shared.size, count(res, shared.size), where),
+                            pluralStringResource(
+                                R.plurals.shared_to_import,
+                                shared.size,
+                                count(res, shared.size),
+                                where,
+                            ),
                             modifier = Modifier.weight(1f, fill = false),
                             maxLines = NAME_LINES + 1, // The sentence around the folder's name.
                             overflow = TextOverflow.Ellipsis,
@@ -301,21 +329,43 @@ fun EnsembleScreen(
                         TextButton(onClick = viewModel::dontPlace) { Text(stringResource(R.string.cancel)) }
                     }
                 }
-                val progress = importing?.let { importProgressText(res, it) } ?: stringResource(R.string.reading_folder).takeIf { reading }
+                val progress = importing?.let {
+                    importProgressText(
+                        res,
+                        it,
+                    )
+                } ?: stringResource(R.string.reading_folder).takeIf { reading }
                 progress?.let { Text(it, modifier = Modifier.padding(bottom = 8.dp)) }
                 message?.let {
                     val text = when (it) {
                         is EnsembleMessage.Open -> fileProblemText(res, it.problem)
+
                         EnsembleMessage.FolderUnreadable -> stringResource(R.string.file_unreadable_folder)
-                        EnsembleMessage.FolderTooLarge -> stringResource(R.string.folder_too_large, count(res, WALK_LIMIT))
+
+                        EnsembleMessage.FolderTooLarge -> stringResource(
+                            R.string.folder_too_large,
+                            count(res, WALK_LIMIT),
+                        )
+
                         EnsembleMessage.NoPdfs -> stringResource(R.string.folder_no_pdfs)
                     }
                     Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
                 }
                 if (notImported.isNotEmpty()) {
-                    Text(notImportedText(res, notImported, device), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(
+                        notImportedText(res, notImported, device),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
                 }
-                pending?.let { ImportReplaces(it.replacing, onReplace = { viewModel.confirmImport(true) }, onKeep = { viewModel.confirmImport(false) }, onCancel = viewModel::cancelImport) }
+                pending?.let {
+                    ImportReplaces(
+                        it.replacing,
+                        onReplace = { viewModel.confirmImport(true) },
+                        onKeep = { viewModel.confirmImport(false) },
+                        onCancel = viewModel::cancelImport,
+                    )
+                }
                 renaming?.let { fileId ->
                     // The file as it is now: a sync meanwhile may have renamed it in Drive. Only once the list is in: back
                     // after the process ended, it is still loading, and the dialogue (with what I typed) must wait for it.
@@ -349,10 +399,17 @@ fun EnsembleScreen(
                     ) {
                         val count = suggestions.size
                         Text(
-                            pluralStringResource(R.plurals.suggestions, count, count(res, count), ensemble?.instrument.orEmpty()),
+                            pluralStringResource(
+                                R.plurals.suggestions,
+                                count,
+                                count(res, count),
+                                ensemble?.instrument.orEmpty(),
+                            ),
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        Button(onClick = { reviewing = suggestions.map { it.fileId } }) { Text(stringResource(R.string.review)) }
+                        Button(
+                            onClick = { reviewing = suggestions.map { it.fileId } },
+                        ) { Text(stringResource(R.string.review)) }
                     }
                 }
                 reviewing?.let { ids ->
@@ -375,8 +432,14 @@ fun EnsembleScreen(
                 val isNew = { file: EnsembleFile -> file.addedAt != null && file.addedAt > since }
                 val rowFor = @Composable { file: EnsembleFile, folders: String? ->
                     PartRow(
-                        file, isNew(file), folders, download = downloadOf(file.fileId, sync, downloading), onOpen = open,
-                        onMine = { viewModel.setMine(file, it) }, onRename = { renaming = file.fileId }, onDelete = { deleting = file },
+                        file,
+                        isNew(file),
+                        folders,
+                        download = downloadOf(file.fileId, sync, downloading),
+                        onOpen = open,
+                        onMine = { viewModel.setMine(file, it) },
+                        onRename = { renaming = file.fileId },
+                        onDelete = { deleting = file },
                     )
                 }
                 // Pulled: sync now, also if it just did.
@@ -386,58 +449,107 @@ fun EnsembleScreen(
                     onRefresh = { viewModel.sync(force = true) },
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                when (val v = view) {
-                    null -> Unit
-                    is EnsembleView.Folder ->
-                        if (v.rows.isEmpty()) {
-                            // Before the first sync has brought anything in, or a folder without PDFs.
-                                                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                                                        top?.invoke(this)
-                                                        Text(
-                                                            if (ensemble?.folderId == null) {
-                                                                stringResource(device.pick(R.string.no_pdfs_import_tablet, R.string.no_pdfs_import_phone, R.string.no_pdfs_import_device))
-                                                            } else {
-                                                                stringResource(R.string.no_parts_here)
-                                                            },
-                                                            modifier = Modifier.padding(vertical = 24.dp),
-                                                        )
-                                                    }
-                                                } else {
-                                                    // Inside a folder, the way up first: to the folder above, or the ensemble's top.
-                                                    val up = if (path.isEmpty()) null else path.dropLast(1).lastOrNull() ?: ensemble?.name.orEmpty()
-                                                    RowList(v.rows, onOpenFolder = viewModel::open, up = up, onUp = viewModel::up, top = top, file = { rowFor(it, null) })
-                                                }
-                    is EnsembleView.Found ->
-                        if (v.files.isEmpty()) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.nothing_found, query))
+                    when (val v = view) {
+                        null -> Unit
+
+                        is EnsembleView.Folder ->
+                            if (v.rows.isEmpty()) {
+                                // Before the first sync has brought anything in, or a folder without PDFs.
+                                Column(
+                                    modifier = Modifier.fillMaxSize().verticalScroll(
+                                        rememberScrollState(),
+                                    ),
+                                ) {
+                                    top?.invoke(this)
+                                    Text(
+                                        if (ensemble?.folderId == null) {
+                                            stringResource(
+                                                device.pick(
+                                                    R.string.no_pdfs_import_tablet,
+                                                    R.string.no_pdfs_import_phone,
+                                                    R.string.no_pdfs_import_device,
+                                                ),
+                                            )
+                                        } else {
+                                            stringResource(R.string.no_parts_here)
+                                        },
+                                        modifier = Modifier.padding(vertical = 24.dp),
+                                    )
+                                }
+                            } else {
+                                // Inside a folder, the way up first: to the folder above, or the ensemble's top.
+                                val up = if (path.isEmpty()) {
+                                    null
+                                } else {
+                                    path.dropLast(
+                                        1,
+                                    ).lastOrNull() ?: ensemble?.name.orEmpty()
+                                }
+                                RowList(
+                                    v.rows,
+                                    onOpenFolder = viewModel::open,
+                                    up = up,
+                                    onUp = viewModel::up,
+                                    top = top,
+                                    file = { rowFor(it, null) },
+                                )
                             }
-                        } else {
-                            FoundList(v.files, file = { rowFor(it, it.folders.takeIf { f -> f.isNotEmpty() }?.joinToString(" / ")) })
-                        }
-                    is EnsembleView.Mine ->
-                                        FoundList(v.files, top = top, file = { rowFor(it, it.folders.takeIf { f -> f.isNotEmpty() }?.joinToString(" / ")) })
-                }
+
+                        is EnsembleView.Found ->
+                            if (v.files.isEmpty()) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(stringResource(R.string.nothing_found, query))
+                                }
+                            } else {
+                                FoundList(
+                                    v.files,
+                                    file = {
+                                        rowFor(
+                                            it,
+                                            it.folders.takeIf { f -> f.isNotEmpty() }?.joinToString(" / "),
+                                        )
+                                    },
+                                )
+                            }
+
+                        is EnsembleView.Mine ->
+                            FoundList(
+                                v.files,
+                                top = top,
+                                file = {
+                                    rowFor(
+                                        it,
+                                        it.folders.takeIf { f -> f.isNotEmpty() }?.joinToString(" / "),
+                                    )
+                                },
+                            )
+                    }
                 }
             }
             // An expanded window (the tablet in landscape) by its width class, never by the device: the setlists in a
-                        // narrow pane beside the scores. Else they are the top of the scores' list, and scroll away with it.
-                        val window = LocalWindowInfo.current.containerSize
-                        val expanded = with(LocalDensity.current) { window.width.toDp() } >= EXPANDED_WIDTH
-                        if (expanded) {
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                // Not while searching: a search shows only what it found.
-                                if (query.isBlank()) {
-                                    Column(modifier = Modifier.width(SETLISTS_WIDTH).padding(end = 24.dp).verticalScroll(rememberScrollState())) {
-                                        setlists()
-                                    }
-                                }
-                                Column(modifier = Modifier.weight(1f)) { scores(null) }
-                            }
-                        } else {
-                            // Not while searching, nor while the search field has the keyboard: room for what is being found.
-                            Column(modifier = Modifier.fillMaxSize()) { scores(setlists.takeIf { query.isBlank() && !searching }) }
+            // narrow pane beside the scores. Else they are the top of the scores' list, and scroll away with it.
+            val window = LocalWindowInfo.current.containerSize
+            val expanded = with(LocalDensity.current) { window.width.toDp() } >= EXPANDED_WIDTH
+            if (expanded) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // Not while searching: a search shows only what it found.
+                    if (query.isBlank()) {
+                        Column(
+                            modifier = Modifier.width(
+                                SETLISTS_WIDTH,
+                            ).padding(end = 24.dp).verticalScroll(rememberScrollState()),
+                        ) {
+                            setlists()
                         }
+                    }
+                    Column(modifier = Modifier.weight(1f)) { scores(null) }
+                }
+            } else {
+                // Not while searching, nor while the search field has the keyboard: room for what is being found.
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                ) { scores(setlists.takeIf { query.isBlank() && !searching }) }
+            }
         }
     }
 }
@@ -478,7 +590,11 @@ private fun RowList(
 }
 
 @Composable
-private fun FoundList(files: List<EnsembleFile>, top: (@Composable ColumnScope.() -> Unit)? = null, file: @Composable (EnsembleFile) -> Unit) {
+private fun FoundList(
+    files: List<EnsembleFile>,
+    top: (@Composable ColumnScope.() -> Unit)? = null,
+    file: @Composable (EnsembleFile) -> Unit,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
         // list would open at the first part, with the setlists above it out of view once they come in.
@@ -521,8 +637,24 @@ private fun ImportReplaces(names: List<String>, onReplace: () -> Unit, onKeep: (
 internal fun DeleteImported(file: EnsembleFile, onDelete: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.delete_title, file.shownName), maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis) },
-        text = { Text(stringResource(device().pick(R.string.delete_imported_text_tablet, R.string.delete_imported_text_phone, R.string.delete_imported_text_device))) },
+        title = {
+            Text(
+                stringResource(R.string.delete_title, file.shownName),
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Text(
+                stringResource(
+                    device().pick(
+                        R.string.delete_imported_text_tablet,
+                        R.string.delete_imported_text_phone,
+                        R.string.delete_imported_text_device,
+                    ),
+                ),
+            )
+        },
         confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
@@ -552,7 +684,14 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
                         Checkbox(checked = on, onCheckedChange = null)
                         Column(modifier = Modifier.padding(start = 8.dp)) {
                             Text(file.shownName, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                            if (file.folders.isNotEmpty()) Text(file.folders.joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+                            if (file.folders.isNotEmpty()) {
+                                Text(
+                                    file.folders.joinToString(" / "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = NAME_LINES,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -560,15 +699,18 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
         },
         confirmButton = {
             TextButton(onClick = { onDone(chosen) }) {
-                Text(pluralStringResource(R.plurals.review_confirm, chosen.size, count(LocalResources.current, chosen.size)))
+                Text(
+                    pluralStringResource(
+                        R.plurals.review_confirm,
+                        chosen.size,
+                        count(LocalResources.current, chosen.size),
+                    ),
+                )
             }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.not_now)) } },
     )
 }
-
-
-
 
 /** The expanded window width class starts here: the setlists get a pane of their own (the tablet in landscape). */
 private val EXPANDED_WIDTH = 840.dp

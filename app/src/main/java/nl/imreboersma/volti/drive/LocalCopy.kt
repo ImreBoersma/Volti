@@ -44,14 +44,28 @@ fun reconcile(
             md5 = file.md5Checksum!!,
             size = size,
             removed = false,
-        ) ?: EnsembleFile(ensembleId, file.id, file.resourceKey, file.name, entry.folders, file.md5Checksum!!, size, addedAt = addedAt)
+        ) ?: EnsembleFile(
+            ensembleId,
+            file.id,
+            file.resourceKey,
+            file.name,
+            entry.folders,
+            file.md5Checksum!!,
+            size,
+            addedAt = addedAt,
+        )
     }
     val seen = now.mapTo(HashSet()) { it.fileId }
     val missing = fromDrive.filter { it.fileId !in seen }
     return imported + now + when {
         !complete -> missing
+
         // Mine but never downloaded: nothing to play from, so it goes like the rest.
-        else -> missing.filter { it.seenMd5 != null || (it.mine && it.localMd5 != null) }.map { it.copy(removed = true) }
+        else -> missing.filter { it.seenMd5 != null || (it.mine && it.localMd5 != null) }.map {
+            it.copy(
+                removed = true,
+            )
+        }
     }
 }
 
@@ -75,7 +89,14 @@ fun freeName(name: String, taken: Set<String>): String {
  * tablet is what Drive said it would be. [check] runs between buffers and may throw to stop (a cancelled sync).
  * Returns the md5.
  */
-fun copyChecked(input: InputStream, target: File, expectedMd5: String?, limit: Long = MAX_PDF_BYTES, check: () -> Unit = {}): String {
+fun copyChecked(
+    input: InputStream,
+    target: File,
+    expectedMd5: String?,
+    limit: Long = MAX_PDF_BYTES,
+    check: () -> Unit = {
+    },
+): String {
     val digest = MessageDigest.getInstance("MD5")
     try {
         target.outputStream().use { out ->
@@ -97,10 +118,21 @@ fun copyChecked(input: InputStream, target: File, expectedMd5: String?, limit: L
                 digest.update(buffer, 0, n)
                 out.write(buffer, 0, n)
             }
-            if (!head.copyOf(headSize).decodeToString().contains("%PDF-")) throw DownloadRejected(Rejection.NotAPdf, "Not a PDF")
+            if (!head.copyOf(
+                    headSize,
+                ).decodeToString().contains("%PDF-")
+            ) {
+                throw DownloadRejected(Rejection.NotAPdf, "Not a PDF")
+            }
         }
         val md5 = digest.digest().joinToString("") { "%02x".format(it) }
-        if (expectedMd5 != null && !md5.equals(expectedMd5, ignoreCase = true)) throw DownloadRejected(Rejection.WrongChecksum, "Checksum doesn't match")
+        if (expectedMd5 != null && !md5.equals(
+                expectedMd5,
+                ignoreCase = true,
+            )
+        ) {
+            throw DownloadRejected(Rejection.WrongChecksum, "Checksum doesn't match")
+        }
         return md5
     } catch (e: Exception) {
         target.delete()
@@ -123,7 +155,12 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
      */
     fun download(md5: String, size: Long, input: InputStream, check: () -> Unit = {}): File {
         incoming.mkdirs()
-        if (freeBytes() < size + KEEP_FREE_BYTES) throw DownloadRejected(Rejection.NoSpace, "Not enough space on this device")
+        if (freeBytes() < size + KEEP_FREE_BYTES) {
+            throw DownloadRejected(
+                Rejection.NoSpace,
+                "Not enough space on this device",
+            )
+        }
         val temp = File(incoming, "${UUID.randomUUID()}.tmp")
         copyChecked(input, temp, md5, check = check)
         return temp

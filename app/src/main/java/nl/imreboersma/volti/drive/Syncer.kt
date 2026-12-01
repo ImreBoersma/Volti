@@ -11,12 +11,12 @@ import android.provider.OpenableColumns
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,12 +29,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nl.imreboersma.volti.annotate.MarkWrites
+import nl.imreboersma.volti.data.FolderStore
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.localKey
-import nl.imreboersma.volti.annotate.MarkWrites
-import nl.imreboersma.volti.data.FolderStore
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -42,8 +42,14 @@ import java.util.UUID
 sealed interface SyncState {
     data object Idle : SyncState
     data object Listing : SyncState
+
     /** File [done] of [total]: [now] is downloading, [waiting] are still to come in this sync. */
-    data class Downloading(val done: Int, val total: Int, val now: String? = null, val waiting: Set<String> = emptySet()) : SyncState
+    data class Downloading(
+        val done: Int,
+        val total: Int,
+        val now: String? = null,
+        val waiting: Set<String> = emptySet(),
+    ) : SyncState
 
     /** [stopped]: the folder was too big to list completely. [failed]: downloads that will be tried next time. */
     data class Done(val stopped: Boolean, val failed: Int) : SyncState
@@ -105,6 +111,7 @@ class Syncer private constructor(context: Context) {
     private val app = context.applicationContext
     private val db = VoltiDatabase.get(app)
     private val auth = DriveAuth(app)
+
     // filesDir, from the data directory's path: the getter reads the disk, and Syncer is made on the main thread.
     private val files = File(app.applicationInfo.dataDir, "files")
     private val store = File(files, "drive").let { dir ->
@@ -162,8 +169,11 @@ class Syncer private constructor(context: Context) {
                 if (!force && last != null && System.currentTimeMillis() - last < RESYNC_AFTER_MS) continue
                 set(id, SyncState.Listing)
                 when (val result = withAccess { token -> list(ensemble, token) }) {
-                    null -> return@launch signedOut(id) // Waiting for consent: the rest waits too.
+                    null -> return@launch signedOut(id)
+
+                    // Waiting for consent: the rest waits too.
                     is Outcome.Failed -> set(id, result.state)
+
                     is Outcome.Ok -> {
                         listed += ensemble to result.value
                         set(id, planned(result.value))
@@ -187,8 +197,17 @@ class Syncer private constructor(context: Context) {
     }
 
     /** Nothing is listed or downloaded any more: no ensemble, and no sheet, says it is. */
-    private fun settle() =
-        _states.update { states -> states.mapValues { (_, s) -> if (s is SyncState.Listing || s is SyncState.Downloading) SyncState.Idle else s } }
+    private fun settle() = _states.update { states ->
+        states.mapValues { (_, s) ->
+            if (s is SyncState.Listing ||
+                s is SyncState.Downloading
+            ) {
+                SyncState.Idle
+            } else {
+                s
+            }
+        }
+    }
 
     /** [owner] went away. Its sync stops; a half-done download is cleaned up next time. */
     fun stop(owner: Any) {
@@ -231,7 +250,10 @@ class Syncer private constructor(context: Context) {
         }
         when {
             file?.localMd5 != null && (open || file.imported) -> null
-            file?.imported == true -> DriveProblem.ImportGone // An import only ever was here.
+
+            file?.imported == true -> DriveProblem.ImportGone
+
+            // An import only ever was here.
             else -> fetchWithAccess(ensembleId, fileId, open, retry = true)
         }
     } catch (e: CancellationException) {
@@ -260,43 +282,49 @@ class Syncer private constructor(context: Context) {
         oldFolder: Boolean = false,
         into: Long? = null,
         progress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): Deferred<Received> = scope.async { try {
-        val resolver = app.contentResolver
-        val copies = mutableListOf<Incoming>()
-        val problems = mutableListOf<Pair<String, Rejection>>()
-        for ((i, pair) in uris.zip(folders).withIndex()) {
-            val (uri, inFolders) = pair
-            progress(i, uris.size)
-            showImport(into, ImportProgress(ImportStep.Copying, i, uris.size))
-            val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
-            try {
-                val (copy, md5) = withContext(Dispatchers.IO) {
-                    (resolver.openInputStream(uri) ?: throw IOException("Can't read a shared PDF")).use(store::receive)
+    ): Deferred<Received> = scope.async {
+        try {
+            val resolver = app.contentResolver
+            val copies = mutableListOf<Incoming>()
+            val problems = mutableListOf<Pair<String, Rejection>>()
+            for ((i, pair) in uris.zip(folders).withIndex()) {
+                val (uri, inFolders) = pair
+                progress(i, uris.size)
+                showImport(into, ImportProgress(ImportStep.Copying, i, uris.size))
+                val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
+                try {
+                    val (copy, md5) = withContext(Dispatchers.IO) {
+                        (
+                            resolver.openInputStream(
+                                uri,
+                            ) ?: throw IOException("Can't read a shared PDF")
+                            ).use(store::receive)
+                    }
+                    copies += Incoming(name, copy.name, md5, inFolders)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: DownloadRejected) {
+                    Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
+                    problems += name to e.reason
+                } catch (e: Exception) {
+                    // Another app's provider can fail in any way: that file isn't imported, the rest are.
+                    Log.w("Volti", "Can't import a PDF", e)
+                    problems += name to Rejection.Unreadable
                 }
-                copies += Incoming(name, copy.name, md5, inFolders)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: DownloadRejected) {
-                Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
-                problems += name to e.reason
-            } catch (e: Exception) {
-                // Another app's provider can fail in any way: that file isn't imported, the rest are.
-                Log.w("Volti", "Can't import a PDF", e)
-                problems += name to Rejection.Unreadable
             }
-        }
-        val batch = "batch-${UUID.randomUUID()}"
-        Received(batch, copies, problems, oldFolder).also { received ->
-            withContext(Dispatchers.IO) {
-                // Whole or not at all: a process ending mid-write leaves no half batch.
-                val temp = store.incoming("$batch.tmp")
-                temp.writeText(Json.encodeToString(received))
-                if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
+            val batch = "batch-${UUID.randomUUID()}"
+            Received(batch, copies, problems, oldFolder).also { received ->
+                withContext(Dispatchers.IO) {
+                    // Whole or not at all: a process ending mid-write leaves no half batch.
+                    val temp = store.incoming("$batch.tmp")
+                    temp.writeText(Json.encodeToString(received))
+                    if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
+                }
             }
+        } finally {
+            showImport(into, null)
         }
-    } finally {
-        showImport(into, null)
-    } }
+    }
 
     /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
     suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
@@ -322,8 +350,8 @@ class Syncer private constructor(context: Context) {
         received: Received,
         replace: Boolean,
         progress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): Deferred<List<Pair<String, Rejection>>> =
-        scope.async { try {
+    ): Deferred<List<Pair<String, Rejection>>> = scope.async {
+        try {
             val problems = mutableListOf<Pair<String, Rejection>>()
             // Read once, kept up to date here: a folder of thousands doesn't read the table thousands of times.
             val rows = db.files().all(ensembleId).toMutableList()
@@ -340,8 +368,15 @@ class Syncer private constructor(context: Context) {
                         val here = rows.filter { it.folders == folders }
                         val replaced = if (replace) here.firstOrNull { it.imported && it.name == file.name } else null
                         val row = replaced?.copy(md5 = file.md5, localMd5 = file.md5, size = size) ?: EnsembleFile(
-                            ensembleId, UUID.randomUUID().toString(), null, freeName(file.name, here.mapTo(HashSet()) { it.name }),
-                            folders, file.md5, size, localMd5 = file.md5, addedAt = System.currentTimeMillis(), imported = true,
+                            ensembleId, UUID.randomUUID().toString(), null,
+                            freeName(
+                                file.name,
+                                here.mapTo(HashSet()) { it.name },
+                            ),
+                            folders, file.md5, size,
+                            localMd5 = file.md5,
+                            addedAt = System.currentTimeMillis(),
+                            imported = true,
                         )
                         db.files().save(listOf(row))
                         rows.remove(replaced)
@@ -362,7 +397,8 @@ class Syncer private constructor(context: Context) {
             problems
         } finally {
             showImport(ensembleId, null)
-        } }
+        }
+    }
 
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
 
@@ -414,27 +450,32 @@ class Syncer private constructor(context: Context) {
         scope.launch { fetch(ensembleId, fileId, open = false) }
     }
 
-    private suspend fun fetchWithAccess(ensembleId: Long, fileId: String, open: Boolean, retry: Boolean): DriveProblem? =
-        when (val access = auth.authorize()) {
-            is DriveAccess.NeedsConsent -> {
-                _consent.value = access.intent
-                DriveProblem.SignedOut
-            }
-            is DriveAccess.Granted -> try {
-                val file = db.files().all(ensembleId).firstOrNull { it.fileId == fileId }
-                if (file == null) {
-                    DriveProblem.FileGone
-                } else {
-                    // Beside whatever the sync downloads: neither waits for the other's transfer.
-                    download(DriveApi(access.token), file) { if (open) db.files().opened(ensembleId, fileId, file.md5) }
-                    null
-                }
-            } catch (e: DriveException) {
-                if (e.status != 401 || !retry) throw e
-                auth.forget(access.token)
-                fetchWithAccess(ensembleId, fileId, open, retry = false)
-            }
+    private suspend fun fetchWithAccess(
+        ensembleId: Long,
+        fileId: String,
+        open: Boolean,
+        retry: Boolean,
+    ): DriveProblem? = when (val access = auth.authorize()) {
+        is DriveAccess.NeedsConsent -> {
+            _consent.value = access.intent
+            DriveProblem.SignedOut
         }
+
+        is DriveAccess.Granted -> try {
+            val file = db.files().all(ensembleId).firstOrNull { it.fileId == fileId }
+            if (file == null) {
+                DriveProblem.FileGone
+            } else {
+                // Beside whatever the sync downloads: neither waits for the other's transfer.
+                download(DriveApi(access.token), file) { if (open) db.files().opened(ensembleId, fileId, file.md5) }
+                null
+            }
+        } catch (e: DriveException) {
+            if (e.status != 401 || !retry) throw e
+            auth.forget(access.token)
+            fetchWithAccess(ensembleId, fileId, open, retry = false)
+        }
+    }
 
     /** Downloads [file]'s version in Drive into the store, unless it is there already. Under [storeLock]. */
     private suspend fun download(api: DriveApi, file: EnsembleFile, alsoUnderLock: suspend () -> Unit = {}) {
@@ -499,6 +540,7 @@ class Syncer private constructor(context: Context) {
                 _consent.value = access.intent
                 null
             }
+
             is DriveAccess.Granted -> try {
                 Outcome.Ok(step(access.token))
             } catch (e: DriveException) {
@@ -512,7 +554,11 @@ class Syncer private constructor(context: Context) {
     } catch (e: NotAFolder) {
         Outcome.Failed(SyncState.Failed(DriveProblem.NotAFolder))
     } catch (e: DriveException) {
-        Outcome.Failed(SyncState.Failed(if (e.status == 403 || e.status == 404) DriveProblem.NotShared else DriveProblem.DriveError(e.status)))
+        Outcome.Failed(
+            SyncState.Failed(
+                if (e.status == 403 || e.status == 404) DriveProblem.NotShared else DriveProblem.DriveError(e.status),
+            ),
+        )
     } catch (e: IOException) {
         Log.w("Volti", "Can't sync an ensemble", e) // Not the folder id: for a link-shared folder, that is the link.
         Outcome.Failed(SyncState.Failed(DriveProblem.Unreachable))
@@ -528,9 +574,16 @@ class Syncer private constructor(context: Context) {
     private class Listed(val todo: List<EnsembleFile>, val stopped: Boolean)
 
     /** Before its downloads start: what is to come, or done already. */
-    private fun planned(listed: Listed): SyncState =
-        if (listed.todo.isEmpty()) SyncState.Done(listed.stopped, 0)
-        else SyncState.Downloading(0, listed.todo.size, now = null, waiting = listed.todo.mapTo(HashSet()) { it.fileId })
+    private fun planned(listed: Listed): SyncState = if (listed.todo.isEmpty()) {
+        SyncState.Done(listed.stopped, 0)
+    } else {
+        SyncState.Downloading(
+            0,
+            listed.todo.size,
+            now = null,
+            waiting = listed.todo.mapTo(HashSet()) { it.fileId },
+        )
+    }
 
     /** Lists the ensemble's folder and updates its rows (see [reconcile]); what is to be downloaded. */
     private suspend fun list(ensemble: Ensemble, token: String): Listed {
@@ -546,7 +599,13 @@ class Syncer private constructor(context: Context) {
             val now = System.currentTimeMillis()
             files.replace(id) { old ->
                 // Imports don't count: the first listing of Drive's files still finds nothing new.
-                reconcile(id, old, listing.pdfs, complete = !listing.stopped, addedAt = now.takeIf { old.any { !it.imported } })
+                reconcile(
+                    id,
+                    old,
+                    listing.pdfs,
+                    complete = !listing.stopped,
+                    addedAt = now.takeIf { old.any { !it.imported } },
+                )
             }
             val all = files.all(id)
             // Only what I play, and what I have opened, stays on the device; the rest comes when I open it. Until

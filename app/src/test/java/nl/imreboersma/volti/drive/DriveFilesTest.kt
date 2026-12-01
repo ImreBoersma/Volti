@@ -54,15 +54,24 @@ class DriveFilesTest {
     fun walksSubfoldersAndPagesAndSkipsOtherTypes() = runBlocking {
         val drive = FakeDrive(
             mapOf(
-                "root" to listOf(pdf("score"), folder("clarinets"), DriveFile("doc", "Notes", "application/vnd.google-apps.document")),
+                "root" to listOf(
+                    pdf("score"),
+                    folder("clarinets"),
+                    DriveFile("doc", "Notes", "application/vnd.google-apps.document"),
+                ),
                 "clarinets" to listOf(pdf("cl1"), pdf("cl2"), pdf("cl3"), folder("old")),
                 "old" to listOf(pdf("cl1-2019")),
             ),
         )
         val listing = walkDriveFolder(DriveFolderLink("root")) { f, t -> drive.list(f, t) }
         assertEquals(
-            listOf("score" to listOf(), "cl1" to listOf("clarinets"), "cl2" to listOf("clarinets"),
-                "cl3" to listOf("clarinets"), "cl1-2019" to listOf("clarinets", "old")),
+            listOf(
+                "score" to listOf(),
+                "cl1" to listOf("clarinets"),
+                "cl2" to listOf("clarinets"),
+                "cl3" to listOf("clarinets"),
+                "cl1-2019" to listOf("clarinets", "old"),
+            ),
             listing.pdfs.map { it.file.id to it.folders },
         )
         assertEquals(2, listing.folders)
@@ -111,7 +120,9 @@ class DriveFilesTest {
                         DriveFile("goodFile0001", "Good.pdf", PDF_TYPE),
                     ),
                 )
-            } else DrivePage()
+            } else {
+                DrivePage()
+            }
         }
         assertEquals(listOf("rootFolder01"), asked)
         assertEquals(listOf("goodFile0001"), listing.pdfs.map { it.file.id })
@@ -122,7 +133,13 @@ class DriveFilesTest {
         val asked = mutableListOf<DriveFolderLink>()
         walkDriveFolder(DriveFolderLink("root")) { f, _ ->
             asked += f
-            if (f.id == "root") DrivePage(listOf(DriveFile("sub", "Sub", FOLDER_TYPE, resourceKey = "0-k"))) else DrivePage()
+            if (f.id == "root") {
+                DrivePage(
+                    listOf(DriveFile("sub", "Sub", FOLDER_TYPE, resourceKey = "0-k")),
+                )
+            } else {
+                DrivePage()
+            }
         }
         assertEquals(DriveFolderLink("sub", "0-k"), asked[1])
     }

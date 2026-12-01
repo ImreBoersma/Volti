@@ -2,17 +2,17 @@ package nl.imreboersma.volti.annotate
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 
 /** The most the page is enlarged while annotating: a note head about the size of the pen's tip. */
@@ -107,7 +107,10 @@ fun Modifier.zoomToAnnotate(zoom: PageZoom, enabled: Boolean) = onSizeChanged {
 /** Where the fingers' middle is now, and was before this event. */
 private fun List<PointerInputChange>.centroids() =
     Offset(sumOf { it.position.x.toDouble() }.toFloat() / size, sumOf { it.position.y.toDouble() }.toFloat() / size) to
-        Offset(sumOf { it.previousPosition.x.toDouble() }.toFloat() / size, sumOf { it.previousPosition.y.toDouble() }.toFloat() / size)
+        Offset(
+            sumOf { it.previousPosition.x.toDouble() }.toFloat() / size,
+            sumOf { it.previousPosition.y.toDouble() }.toFloat() / size,
+        )
 
 /** How far apart the fingers are: their mean distance from [middle]. */
 private fun List<PointerInputChange>.spread(middle: Offset, at: (PointerInputChange) -> Offset) =

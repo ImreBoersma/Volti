@@ -4,48 +4,48 @@ import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import android.database.sqlite.SQLiteConstraintException
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.data.EnsembleRow
+import nl.imreboersma.volti.data.PartLearning
+import nl.imreboersma.volti.data.WALK_LIMIT
+import nl.imreboersma.volti.data.commonWords
 import nl.imreboersma.volti.data.ensembleRows
 import nl.imreboersma.volti.data.existingPath
-import nl.imreboersma.volti.data.searchEnsemble
-import nl.imreboersma.volti.data.PartLearning
-import nl.imreboersma.volti.data.commonWords
 import nl.imreboersma.volti.data.instrumentGroup
-import nl.imreboersma.volti.data.suggested
+import nl.imreboersma.volti.data.pdfsIn
+import nl.imreboersma.volti.data.searchEnsemble
 import nl.imreboersma.volti.data.sortedByPlace
-import kotlinx.coroutines.flow.combine
+import nl.imreboersma.volti.data.suggested
 import nl.imreboersma.volti.db.Ensemble
+import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
-import nl.imreboersma.volti.drive.parseFolderLink
-import nl.imreboersma.volti.drive.SyncState
-import nl.imreboersma.volti.drive.Syncer
-import nl.imreboersma.volti.drive.Rejection
-import nl.imreboersma.volti.drive.Received
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
-import nl.imreboersma.volti.data.pdfsIn
-import nl.imreboersma.volti.data.WALK_LIMIT
-import android.util.Log
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.map
-import android.net.Uri
-import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.drive.Received
+import nl.imreboersma.volti.drive.Rejection
+import nl.imreboersma.volti.drive.SyncState
+import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.drive.parseFolderLink
 
 /** What is wrong with the form to add an ensemble: one at a time, worded by the screen. */
 enum class AddProblem { NotALink, NoName, NoInstrument, AlreadyAdded }
@@ -178,11 +178,24 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
      * Files that look like my part and that I haven't decided on: matched against what I play in the ensemble, by
      * what was learned from my decisions in every ensemble where I play that instrument (the rules, until then).
      */
-    val suggestions: StateFlow<List<EnsembleFile>> = combine(files, ensemble, PartLearning.get(app).models) { files, ensemble, models ->
+    val suggestions: StateFlow<List<EnsembleFile>> = combine(
+        files,
+        ensemble,
+        PartLearning.get(app).models,
+    ) { files, ensemble, models ->
         if (files == null || ensemble == null) return@combine emptyList()
         val model = models[instrumentGroup(ensemble.instrument)]
         val common = commonWords(files)
-        sortedByPlace(files.filter { !it.mine && !it.decided && !it.removed && suggested(model, ensemble.instrument, it, common) })
+        sortedByPlace(
+            files.filter {
+                !it.mine && !it.decided && !it.removed && suggested(
+                    model,
+                    ensemble.instrument,
+                    it,
+                    common,
+                )
+            },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun showAll(all: Boolean) {
@@ -227,7 +240,11 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     /** Why the last file I tapped didn't open, or what is wrong with the folder I picked to import. */
     val message: StateFlow<EnsembleMessage?> = _message.asStateFlow()
 
-    private val opener = PartOpener(viewModelScope, db, syncer) { problem -> _message.value = problem?.let(EnsembleMessage::Open) }
+    private val opener = PartOpener(
+        viewModelScope,
+        db,
+        syncer,
+    ) { problem -> _message.value = problem?.let(EnsembleMessage::Open) }
 
     /** See [PartOpener.open]. */
     fun open(file: EnsembleFile, onOpen: (uri: String, scoreKey: String) -> Unit) = opener.open(file, onOpen)
@@ -255,7 +272,12 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }
 
     /** Copied-in PDFs for [into], waiting for me to say whether [replacing] are new versions. [shared]: the shared batch. */
-    class PendingImport(val received: Received, val into: List<String>, val replacing: List<String>, val shared: Boolean)
+    class PendingImport(
+        val received: Received,
+        val into: List<String>,
+        val replacing: List<String>,
+        val shared: Boolean,
+    )
 
     private val _pending = MutableStateFlow<PendingImport?>(null)
     val pending: StateFlow<PendingImport?> = _pending.asStateFlow()
@@ -320,7 +342,16 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     /** When some have the name of an imported file where they go, I'm asked first; else they go in. */
     private suspend fun ask(received: Received, into: List<String>, shared: Boolean) {
         val replacing = syncer.alreadyImported(id, into, received)
-        if (replacing.isEmpty()) take(received, into, replace = false, shared) else _pending.value = PendingImport(received, into, replacing, shared)
+        if (replacing.isEmpty()) {
+            take(
+                received,
+                into,
+                replace = false,
+                shared,
+            )
+        } else {
+            _pending.value = PendingImport(received, into, replacing, shared)
+        }
     }
 
     /** [replace]: the ones with a name already here are new versions; else they come in next to them. */
@@ -365,5 +396,4 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }
 
     fun consented(data: Intent?) = syncer.consented(data)
-
 }

@@ -106,7 +106,9 @@ private abstract class PdfiumDocument : ScoreDocument {
 
     override fun scanPage(index: Int): PageScan = withPage(index, ::scan)
 
-    override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap = withPage(index) { page ->
+    override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap = withPage(
+        index,
+    ) { page ->
         val cropWidth = page.width * (area.right - area.left)
         val cropHeight = page.height * (area.bottom - area.top)
         require(cropWidth > 0 && cropHeight > 0) { "Nothing of the page to render: $area" }
@@ -114,12 +116,18 @@ private abstract class PdfiumDocument : ScoreDocument {
         // Fitted in exact numbers, at the scale of the side that limits it: a small area at a large size (zoomed
         // in) keeps its exact shape, so the render lines up with the page and the marks to the pixel.
         val scale = minOf(max.width / cropWidth, max.height / cropHeight)
-        val size = PixelSize((cropWidth * scale).roundToInt().coerceIn(1, max.width), (cropHeight * scale).roundToInt().coerceIn(1, max.height))
+        val size = PixelSize(
+            (cropWidth * scale).roundToInt().coerceIn(1, max.width),
+            (cropHeight * scale).roundToInt().coerceIn(1, max.height),
+        )
         blankBitmap(size, reuse).also { bitmap ->
-            page.render(bitmap, Matrix().apply {
-                setScale(scale, scale)
-                preTranslate(-page.width * area.left, -page.height * area.top)
-            })
+            page.render(
+                bitmap,
+                Matrix().apply {
+                    setScale(scale, scale)
+                    preTranslate(-page.width * area.left, -page.height * area.top)
+                },
+            )
         }
     }
 

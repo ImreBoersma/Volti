@@ -1,7 +1,5 @@
 package nl.imreboersma.volti.setlist
 
-import nl.imreboersma.volti.ui.components.PreviewSurface
-import nl.imreboersma.volti.ui.components.ComponentPreviews
 import android.app.Application
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -35,16 +33,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.Reader
+import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileKey
-import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.drive.DriveProblem
-import nl.imreboersma.volti.R
-import nl.imreboersma.volti.ReaderTypes
+import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.skippedText
-import kotlinx.serialization.Serializable
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import kotlin.time.Duration.Companion.seconds
 
@@ -88,10 +88,23 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
                 problem = syncer.fetch(piece.ensembleId, piece.fileId, open = true)?.skipReason()
             }
         }
-        val md5 = if (problem == null) db.files().all(piece.ensembleId).firstOrNull { it.fileId == piece.fileId }?.seenMd5 else null
+        val md5 = if (problem == null) {
+            db.files().all(
+                piece.ensembleId,
+            ).firstOrNull { it.fileId == piece.fileId }?.seenMd5
+        } else {
+            null
+        }
         if (md5 != null) {
             val uri = Uri.fromFile(syncer.fileFor(md5)).toString()
-            val reader = Reader(uri, fileKey(piece.fileId), fromEnd = step < 0, setlistId = setlistId, position = position, skipped = skipped.toList())
+            val reader = Reader(
+                uri,
+                fileKey(piece.fileId),
+                fromEnd = step < 0,
+                setlistId = setlistId,
+                position = position,
+                skipped = skipped.toList(),
+            )
             return Reached(reader, skipped)
         }
         val (why, status) = problem ?: (SkipReason.NotOpened to 0)
@@ -192,11 +205,20 @@ fun BoxScope.SetlistLine(viewModel: SetlistPlayerViewModel) {
             val here = if (shown.name == null) {
                 stringResource(R.string.setlist_here_unnamed, count(res, shown.position + 1), count(res, shown.size))
             } else {
-                stringResource(R.string.setlist_here, count(res, shown.position + 1), count(res, shown.size), shown.name)
+                stringResource(
+                    R.string.setlist_here,
+                    count(res, shown.position + 1),
+                    count(res, shown.size),
+                    shown.name,
+                )
             }
             (shown.skipped.map { skippedText(res, it) } + here).joinToString("\n")
         }
-        is Line.Opening -> stringResource(if (shown.step > 0) R.string.opening_next_piece else R.string.opening_previous_piece)
+
+        is Line.Opening -> stringResource(
+            if (shown.step > 0) R.string.opening_next_piece else R.string.opening_previous_piece,
+        )
+
         is Line.End -> {
             val end = stringResource(if (shown.step > 0) R.string.end_of_setlist else R.string.start_of_setlist)
             (shown.skipped.map { skippedText(res, it) } + end).joinToString("\n")
@@ -237,5 +259,8 @@ fun SetlistBanner(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun SetlistBannerPreview() = PreviewSurface {
     SetlistBanner("2 of 5: Stille Nacht - Hoorn 1")
-    SetlistBanner("Finlandia - Hoorn 1 was skipped: it isn't on this tablet, and Google Drive can't be reached.\nEnd of the setlist", Modifier.padding(top = 8.dp))
+    SetlistBanner(
+        "Finlandia - Hoorn 1 was skipped: it isn't on this tablet, and Google Drive can't be reached.\nEnd of the setlist",
+        Modifier.padding(top = 8.dp),
+    )
 }

@@ -1,17 +1,5 @@
 package nl.imreboersma.volti.setlist
 
-import androidx.compose.foundation.layout.heightIn
-import nl.imreboersma.volti.db.EnsembleFile
-import nl.imreboersma.volti.ui.components.PreviewSurface
-import nl.imreboersma.volti.ui.components.ComponentPreviews
-import nl.imreboersma.volti.ui.components.AppBackButton
-import nl.imreboersma.volti.ui.components.MoreMenu
-import nl.imreboersma.volti.ui.components.NAME_LINES
-import nl.imreboersma.volti.ui.components.ListItemRow
-import nl.imreboersma.volti.ui.components.SearchField
-import nl.imreboersma.volti.ui.components.MineOrAllChips
-import nl.imreboersma.volti.ui.components.SectionHeading
-import nl.imreboersma.volti.ui.components.Space
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,9 +33,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,29 +46,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.data.searchEverywhere
-import nl.imreboersma.volti.ui.count
-import nl.imreboersma.volti.ui.skippedText
-import nl.imreboersma.volti.ui.device
+import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.ui.RenameFile
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.ListItemRow
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.MoreMenu
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.count
+import nl.imreboersma.volti.ui.device
+import nl.imreboersma.volti.ui.skippedText
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import java.text.DateFormat
 import java.util.Date
@@ -94,7 +94,11 @@ private const val SHOWN_SETLISTS = 3
  * setlist.
  */
 @Composable
-fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, showEmpty: Boolean = true, viewModel: SetlistsViewModel = viewModel()) {
+fun ColumnScope.SetlistsSection(
+    onOpen: (Long) -> Unit,
+    showEmpty: Boolean = true,
+    viewModel: SetlistsViewModel = viewModel(),
+) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val all by viewModel.showAll.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -115,13 +119,32 @@ fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, showEmpty: Boolean = tru
             setlist.name,
             onClick = { onOpen(setlist.id) },
             onClickLabel = stringResource(R.string.open_setlist, setlist.name),
-            detail = stringResource(R.string.setlist_made, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt))),
+            detail = stringResource(
+                R.string.setlist_made,
+                DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt)),
+            ),
         )
         HorizontalDivider()
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
         if (list.size > SHOWN_SETLISTS) {
-            TextButton(onClick = { viewModel.showAll(!all) }) { Text(if (all) stringResource(R.string.fewer) else pluralStringResource(R.plurals.all_setlists, list.size, count(LocalResources.current, list.size))) }
+            TextButton(
+                onClick = { viewModel.showAll(!all) },
+            ) {
+                Text(
+                    if (all) {
+                        stringResource(
+                            R.string.fewer,
+                        )
+                    } else {
+                        pluralStringResource(
+                            R.plurals.all_setlists,
+                            list.size,
+                            count(LocalResources.current, list.size),
+                        )
+                    },
+                )
+            }
         }
         OutlinedButton(onClick = { naming = true }) { Text(stringResource(R.string.new_setlist)) }
     }
@@ -190,13 +213,23 @@ fun SetlistScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
                 // From the first piece on, turning straight into the next.
-                if (!pieces.isNullOrEmpty()) Button(onClick = { viewModel.play(onPlay) }) { Text(stringResource(R.string.play)) }
+                if (!pieces.isNullOrEmpty()) {
+                    Button(
+                        onClick = { viewModel.play(onPlay) },
+                    ) { Text(stringResource(R.string.play)) }
+                }
                 OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.add_pieces)) }
             }
             problem?.let {
                 val text = when (it) {
                     PlayProblem.NoPieces -> stringResource(R.string.setlist_no_pieces)
-                    is PlayProblem.Skipped -> it.skipped.map { skip -> skippedText(LocalResources.current, skip) }.joinToString("\n")
+
+                    is PlayProblem.Skipped -> it.skipped.map { skip ->
+                        skippedText(
+                            LocalResources.current,
+                            skip,
+                        )
+                    }.joinToString("\n")
                 }
                 Text(text, color = MaterialTheme.colorScheme.error)
             }
@@ -220,37 +253,41 @@ fun SetlistScreen(
                             },
                             last = order.lastIndex,
                             index = index,
-                            handle = { DragHandle(Modifier.pointerInput(piece.key) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        dragging = piece.key
-                                        offset = 0f
-                                    },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        offset += amount.y
-                                        // Past half a row: the piece takes its neighbour's place.
-                                        val at = order.indexOfFirst { it.key == piece.key }
-                                        if (offset > rowPx / 2 && at < order.lastIndex) {
-                                            order = order.moved(at, at + 1)
-                                            offset -= rowPx
-                                        } else if (offset < -rowPx / 2 && at > 0) {
-                                            order = order.moved(at, at - 1)
-                                            offset += rowPx
-                                        }
-                                    },
-                                    onDragEnd = {
-                                        dragging = null
-                                        offset = 0f
-                                        save()
-                                    },
-                                    onDragCancel = {
-                                        dragging = null
-                                        offset = 0f
-                                        save()
+                            handle = {
+                                DragHandle(
+                                    Modifier.pointerInput(piece.key) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                dragging = piece.key
+                                                offset = 0f
+                                            },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                offset += amount.y
+                                                // Past half a row: the piece takes its neighbour's place.
+                                                val at = order.indexOfFirst { it.key == piece.key }
+                                                if (offset > rowPx / 2 && at < order.lastIndex) {
+                                                    order = order.moved(at, at + 1)
+                                                    offset -= rowPx
+                                                } else if (offset < -rowPx / 2 && at > 0) {
+                                                    order = order.moved(at, at - 1)
+                                                    offset += rowPx
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                dragging = null
+                                                offset = 0f
+                                                save()
+                                            },
+                                            onDragCancel = {
+                                                dragging = null
+                                                offset = 0f
+                                                save()
+                                            },
+                                        )
                                     },
                                 )
-                            }) },
+                            },
                             modifier = Modifier
                                 .zIndex(if (dragged) 1f else 0f)
                                 .graphicsLayer { translationY = if (dragged) offset else 0f },
@@ -283,10 +320,18 @@ fun SetlistScreen(
         }, onCancel = { adding = false })
     }
     if (renaming) {
-        NameDialog(stringResource(R.string.rename_setlist), setlist?.name.orEmpty(), stringResource(R.string.rename), onDone = {
-            renaming = false
-            viewModel.rename(it)
-        }, onCancel = { renaming = false })
+        NameDialog(
+            stringResource(
+                R.string.rename_setlist,
+            ),
+            setlist?.name.orEmpty(),
+            stringResource(R.string.rename),
+            onDone = {
+                renaming = false
+                viewModel.rename(it)
+            },
+            onCancel = { renaming = false },
+        )
     }
     if (deleting) {
         AlertDialog(
@@ -328,31 +373,73 @@ private fun PieceRow(
             .heightIn(min = ROW) // Taller with large text: a second line cut in half helps no one.
             .semantics {
                 customActions = listOfNotNull(
-                    CustomAccessibilityAction(moveUp) { onMove(index - 1); true }.takeIf { index > 0 },
-                    CustomAccessibilityAction(moveDown) { onMove(index + 1); true }.takeIf { index < last },
+                    CustomAccessibilityAction(moveUp) {
+                        onMove(index - 1)
+                        true
+                    }.takeIf { index > 0 },
+                    CustomAccessibilityAction(moveDown) {
+                        onMove(index + 1)
+                        true
+                    }.takeIf { index < last },
                 )
             },
     ) {
         handle()
-        Text(count(LocalResources.current, number), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(32.dp))
+        Text(
+            count(LocalResources.current, number),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.width(32.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
-            Text(file?.shownName ?: stringResource(R.string.no_longer_in_drive), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                file?.shownName ?: stringResource(R.string.no_longer_in_drive),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             val note = when {
                 file == null -> null
+
                 file.removed -> stringResource(R.string.removed_from_drive)
+
                 file.localMd5 == null -> if (downloading) {
                     stringResource(R.string.downloading)
                 } else {
-                    stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device))
+                    stringResource(
+                        device().pick(
+                            R.string.not_on_this_tablet,
+                            R.string.not_on_this_phone,
+                            R.string.not_on_this_device,
+                        ),
+                    )
                 }
-                else -> (listOfNotNull(piece.ensembleName.takeIf { mixed }) + file.folders).takeIf { it.isNotEmpty() }?.joinToString(" / ")
+
+                else -> (
+                    listOfNotNull(
+                        piece.ensembleName.takeIf { mixed },
+                    ) + file.folders
+                    ).takeIf { it.isNotEmpty() }?.joinToString(" / ")
             }
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            note?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         MoreMenu(
-            if (file == null) stringResource(R.string.more_for_piece) else stringResource(R.string.more_for, file.shownName),
+            if (file == null) {
+                stringResource(
+                    R.string.more_for_piece,
+                )
+            } else {
+                stringResource(R.string.more_for, file.shownName)
+            },
             // A piece whose file is gone has no name left to give.
-            listOfNotNull((stringResource(R.string.rename) to onRename).takeIf { file != null }, stringResource(R.string.remove_from_setlist) to onRemove),
+            listOfNotNull(
+                (stringResource(R.string.rename) to onRename).takeIf { file != null },
+                stringResource(R.string.remove_from_setlist) to onRemove,
+            ),
         )
     }
 }
@@ -361,11 +448,19 @@ private fun PieceRow(
 @Composable
 private fun DragHandle(modifier: Modifier) {
     val dragToMove = stringResource(R.string.drag_to_move)
-    Box(contentAlignment = Alignment.Center, modifier = modifier.size(48.dp).semantics { contentDescription = dragToMove }) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(48.dp).semantics { contentDescription = dragToMove },
+    ) {
         val ink = MaterialTheme.colorScheme.onSurfaceVariant
         Canvas(modifier = Modifier.size(24.dp)) {
             listOf(0.3f, 0.5f, 0.7f).forEach { y ->
-                drawLine(ink, Offset(0f, size.height * y), Offset(size.width, size.height * y), strokeWidth = 2.dp.toPx())
+                drawLine(
+                    ink,
+                    Offset(0f, size.height * y),
+                    Offset(size.width, size.height * y),
+                    strokeWidth = 2.dp.toPx(),
+                )
             }
         }
     }
@@ -384,8 +479,11 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(candidates, query, all) {
         when {
-            query.isNotBlank() -> searchEverywhere(candidates, query) // Through every part, mine first.
+            query.isNotBlank() -> searchEverywhere(candidates, query)
+
+            // Through every part, mine first.
             all -> candidates
+
             else -> candidates.filter { it.file.mine }
         }
     }
@@ -395,11 +493,23 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
         title = { Text(stringResource(R.string.add_pieces)) },
         text = {
             Column {
-                SearchField(query, { query = it }, stringResource(R.string.search_every_ensemble), Modifier.padding(bottom = Space.s2))
+                SearchField(
+                    query,
+                    { query = it },
+                    stringResource(R.string.search_every_ensemble),
+                    Modifier.padding(bottom = Space.s2),
+                )
                 if (query.isBlank()) MineOrAllChips(all, { picked = it })
                 if (shown.isEmpty()) {
                     Text(
-                        if (query.isNotBlank()) stringResource(R.string.nothing_found, query) else stringResource(R.string.nothing_left_to_add),
+                        if (query.isNotBlank()) {
+                            stringResource(
+                                R.string.nothing_found,
+                                query,
+                            )
+                        } else {
+                            stringResource(R.string.nothing_left_to_add)
+                        },
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 }
@@ -443,7 +553,13 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
 }
 
 @Composable
-private fun NameDialog(title: String, initial: String, confirm: String, onDone: (String) -> Unit, onCancel: () -> Unit) {
+private fun NameDialog(
+    title: String,
+    initial: String,
+    confirm: String,
+    onDone: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onCancel,
@@ -468,10 +584,28 @@ private fun NameDialog(title: String, initial: String, confirm: String, onDone: 
 @Composable
 internal fun PieceRowPreview() = PreviewSurface {
     fun piece(position: Int, name: String?, here: Boolean = true) = SetlistPiece(
-        1, "f$position", position, "Harmonieorkest",
-        name?.let { EnsembleFile(1, "f$position", null, "$it.pdf", listOf("Kerstconcert"), "1".repeat(32), 1, localMd5 = if (here) "1".repeat(32) else null) },
+        1,
+        "f$position",
+        position,
+        "Harmonieorkest",
+        name?.let {
+            EnsembleFile(
+                1,
+                "f$position",
+                null,
+                "$it.pdf",
+                listOf("Kerstconcert"),
+                "1".repeat(32),
+                1,
+                localMd5 = if (here) "1".repeat(32) else null,
+            )
+        },
     )
-    listOf(piece(0, "Kerstmedley - Hoorn 1"), piece(1, "Stille Nacht - Hoorn 1", here = false), piece(2, null)).forEachIndexed { i, p ->
+    listOf(
+        piece(0, "Kerstmedley - Hoorn 1"),
+        piece(1, "Stille Nacht - Hoorn 1", here = false),
+        piece(2, null),
+    ).forEachIndexed { i, p ->
         PieceRow(
             downloading = false, number = i + 1, piece = p, mixed = true, index = i, last = 2,
             onRemove = {}, onRename = {}, onMove = {}, handle = { DragHandle(Modifier) },

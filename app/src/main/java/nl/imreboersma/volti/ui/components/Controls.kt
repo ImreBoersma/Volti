@@ -1,8 +1,5 @@
 package nl.imreboersma.volti.ui.components
 
-import nl.imreboersma.volti.ui.theme.BauhausRedShadow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,11 +15,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.ui.theme.BauhausRedShadow
 
 /**
  * What is new about a part, or how many parts are ("New", "Changed", "2 new"): a word, outlined in red. Not filled:
@@ -31,7 +31,13 @@ import nl.imreboersma.volti.R
  */
 @Composable
 fun StatusLabel(text: String, modifier: Modifier = Modifier) {
-    val red = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) BauhausRedShadow else MaterialTheme.colorScheme.secondary
+    val red = if (MaterialTheme.colorScheme.background.luminance() >
+        0.5f
+    ) {
+        BauhausRedShadow
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
@@ -61,8 +67,16 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
 @Composable
 fun MineOrAllChips(showAll: Boolean, onShowAll: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = modifier) {
-        FilterChip(selected = !showAll, onClick = { onShowAll(false) }, label = { Text(stringResource(R.string.your_parts)) })
-        FilterChip(selected = showAll, onClick = { onShowAll(true) }, label = { Text(stringResource(R.string.all_parts)) })
+        FilterChip(
+            selected = !showAll,
+            onClick = { onShowAll(false) },
+            label = { Text(stringResource(R.string.your_parts)) },
+        )
+        FilterChip(
+            selected = showAll,
+            onClick = { onShowAll(true) },
+            label = { Text(stringResource(R.string.all_parts)) },
+        )
     }
 }
 
@@ -82,7 +96,14 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier, top: Dp = Space.
  * one thing to do about it: [action] filled when it is what I'm expected to do (sign in), else outlined (try again).
  */
 @Composable
-fun StatusLine(text: String, modifier: Modifier = Modifier, action: String? = null, filled: Boolean = true, onAction: () -> Unit = {}) {
+fun StatusLine(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    filled: Boolean = true,
+    onAction: () -> Unit = {
+    },
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s4),
@@ -104,8 +125,17 @@ internal fun ControlsPreview() = PreviewSurface {
         StatusLabel("Changed")
         StatusLabel("2 new")
     }
-    SearchField("farandole", onQuery = {}, placeholder = "Search every ensemble", modifier = Modifier.padding(vertical = Space.s2))
+    SearchField(
+        "farandole",
+        onQuery = {},
+        placeholder = "Search every ensemble",
+        modifier = Modifier.padding(vertical = Space.s2),
+    )
     MineOrAllChips(showAll = false, onShowAll = {})
-    StatusLine("Signed out of Google Drive.", action = "Sign in to Google Drive", modifier = Modifier.padding(vertical = Space.s3))
+    StatusLine(
+        "Signed out of Google Drive.",
+        action = "Sign in to Google Drive",
+        modifier = Modifier.padding(vertical = Space.s3),
+    )
     StatusLine("Can't reach Google Drive. Synced 2 hours ago.", action = "Try again", filled = false)
 }

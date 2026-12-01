@@ -48,7 +48,20 @@ class FolderUpTest {
     fun theFirstRowGoesUpAFolder() {
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Folder test", instrument = "Horn"))
-            db.files().save(listOf(EnsembleFile(id, "f1", null, "Mas que Nada.pdf", listOf("Pop", "Latin"), "0".repeat(32), 1, imported = true)))
+            db.files().save(
+                listOf(
+                    EnsembleFile(
+                        id,
+                        "f1",
+                        null,
+                        "Mas que Nada.pdf",
+                        listOf("Pop", "Latin"),
+                        "0".repeat(32),
+                        1,
+                        imported = true,
+                    ),
+                ),
+            )
             id
         }
         compose.setContent {

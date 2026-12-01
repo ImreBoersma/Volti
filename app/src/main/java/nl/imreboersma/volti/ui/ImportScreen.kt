@@ -1,7 +1,5 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.AppBackButton
-import nl.imreboersma.volti.ui.components.NAME_LINES
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,17 +18,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.MAX_SHARED
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.drive.Rejection
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /**
@@ -64,7 +64,11 @@ fun ImportIntoScreen(
                 )
             }
             if (notReceived.isNotEmpty()) {
-                Text(notImportedText(res, notReceived, device()), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 16.dp))
+                Text(
+                    notImportedText(res, notReceived, device()),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
             }
             if (dropped > 0) {
                 Text(
@@ -80,16 +84,27 @@ fun ImportIntoScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = stringResource(R.string.import_into, ensemble.name)) { onChoose(ensemble.id) }
+                            .clickable(
+                                onClickLabel = stringResource(R.string.import_into, ensemble.name),
+                            ) { onChoose(ensemble.id) }
                             .padding(vertical = 12.dp),
                     ) {
-                        Text(ensemble.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            ensemble.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = NAME_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(ensemble.instrument, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
                 }
             }
-            OutlinedButton(onClick = onNewEnsemble, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.new_ensemble)) }
+            OutlinedButton(
+                onClick = onNewEnsemble,
+                modifier = Modifier.padding(top = 12.dp),
+            ) { Text(stringResource(R.string.new_ensemble)) }
         }
     }
 }

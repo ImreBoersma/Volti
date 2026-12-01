@@ -95,14 +95,26 @@ class SyncStatusTest {
 
     @Test
     fun aSkippedPieceSaysWhichThenWhy() {
-        assertEquals("Farandole skipped. Downloading it took too long.", skippedText(res, Skip("Farandole", SkipReason.TooSlow)))
-        assertEquals("A piece skipped. Google Drive answered with an error (503).", skippedText(res, Skip(null, SkipReason.DriveError, 503)))
+        assertEquals(
+            "Farandole skipped. Downloading it took too long.",
+            skippedText(res, Skip("Farandole", SkipReason.TooSlow)),
+        )
+        assertEquals(
+            "A piece skipped. Google Drive answered with an error (503).",
+            skippedText(res, Skip(null, SkipReason.DriveError, 503)),
+        )
     }
 
     @Test
     fun eachDeviceHasItsOwnPhrase() {
         val full = listOf("a.pdf" to Rejection.NoSpace)
-        assertEquals("a.pdf wasn't imported: there isn't enough space on this tablet.", notImportedText(res, full, Device.Tablet))
-        assertEquals("a.pdf wasn't imported: there isn't enough space on this device.", notImportedText(res, full, Device.Other))
+        assertEquals(
+            "a.pdf wasn't imported: there isn't enough space on this tablet.",
+            notImportedText(res, full, Device.Tablet),
+        )
+        assertEquals(
+            "a.pdf wasn't imported: there isn't enough space on this device.",
+            notImportedText(res, full, Device.Other),
+        )
     }
 }

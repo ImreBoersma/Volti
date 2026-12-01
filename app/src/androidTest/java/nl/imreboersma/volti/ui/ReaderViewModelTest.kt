@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PixelSize
@@ -39,6 +37,8 @@ import java.util.IdentityHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class ReaderViewModelTest {
@@ -85,8 +85,12 @@ class ReaderViewModelTest {
                         (left != null && SystemClock.uptimeMillis() - left < REUSE_DELAY_MS)
                     ) {
                         val id = { b: Bitmap -> System.identityHashCode(b).toString(16) }
-                        events += "drew into a bitmap on screen: ${id(reuse)} for page $index; on screen ${onScreen.map(id)}, " +
-                            "pending ${notYetPresented.map(id)}, left ${left?.let { SystemClock.uptimeMillis() - it }} ms ago"
+                        events += "drew into a bitmap on screen: ${id(
+                            reuse,
+                        )} for page $index; on screen ${onScreen.map(id)}, " +
+                            "pending ${notYetPresented.map(
+                                id,
+                            )}, left ${left?.let { SystemClock.uptimeMillis() - it }} ms ago"
                     }
                 }
             }
@@ -114,13 +118,18 @@ class ReaderViewModelTest {
         open: () -> ScoreDocument,
     ): ReaderViewModel {
         // A content URI with an encoded slash, as the library passes it.
-        val handle = SavedStateHandle(mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf"))
+        val handle = SavedStateHandle(
+            mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf"),
+        )
         val factory = viewModelFactory {
             initializer {
                 ReaderViewModel(
                     app,
                     handle,
-                    open = { events += "open $it"; open() },
+                    open = {
+                        events += "open $it"
+                        open()
+                    },
                     openTimeoutMs = openTimeoutMs,
                     loadSettings = { settings },
                 )
@@ -301,7 +310,10 @@ class ReaderViewModelTest {
         Thread.sleep(300)
 
         val seen = synchronized(screenLock) { states.dropWhile { it !is ReaderState.Page } }
-        assertTrue("a non-page state after the first page: $seen", seen.all { it is ReaderState.Page && it.bitmap != null })
+        assertTrue(
+            "a non-page state after the first page: $seen",
+            seen.all { it is ReaderState.Page && it.bitmap != null },
+        )
         val indices = seen.map { (it as ReaderState.Page).index }
         val forward = indices.takeWhile { it < 6 } + 6
         assertEquals(forward.sorted(), forward)
@@ -364,7 +376,10 @@ class ReaderViewModelTest {
     @Test
     fun aFileThatHangsGivesUpAndStaysGivenUp() {
         val hang = CountDownLatch(1)
-        viewModel(openTimeoutMs = 200) { hang.await(5, TimeUnit.SECONDS); FakeDocument() }
+        viewModel(openTimeoutMs = 200) {
+            hang.await(5, TimeUnit.SECONDS)
+            FakeDocument()
+        }
 
         vm.render(size)
         assertEquals(ReaderState.Failed(ReaderState.Problem.TooSlow), awaitState { it is ReaderState.Failed })
@@ -486,7 +501,13 @@ class ReaderViewModelTest {
         awaitState { it is ReaderState.Page && it.half }
         vm.render(PixelSize(2560, 1500))
         awaitEvents(events.size + 1)
-        val rotated = awaitState { it is ReaderState.Page && events.any { e -> e.endsWith("2560x1500") } } as ReaderState.Page
+        val rotated = awaitState {
+            it is ReaderState.Page && events.any { e ->
+                e.endsWith(
+                    "2560x1500",
+                )
+            }
+        } as ReaderState.Page
         Thread.sleep(200)
 
         val now = vm.state.value as ReaderState.Page

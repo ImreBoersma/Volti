@@ -1,7 +1,8 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.setlist.PieceKey
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -9,8 +10,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,14 +22,15 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.setlist.PieceKey
 import nl.imreboersma.volti.setlist.Setlist
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** My own name for a file, given in its ensemble: shown there and in its setlists, and given back. */
 @RunWith(AndroidJUnit4::class)
@@ -61,8 +61,18 @@ class DisplayNameTest {
     fun aNameIGiveShowsInTheEnsembleAndTheSetlistAndCanGoBack() {
         val fileId = "f" + UUID.randomUUID()
         val (ensemble, setlist) = runBlocking {
-            val ensemble = db.ensembles().add(Ensemble(name = "Name test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
-            db.files().save(listOf(EnsembleFile(ensemble, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1)))
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Name test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(
+                listOf(
+                    EnsembleFile(ensemble, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1),
+                ),
+            )
             ensemble to db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
                 db.setlists().setPieces(it, listOf(fileId).map { PieceKey(ensemble, it) })
             }
@@ -97,8 +107,16 @@ class DisplayNameTest {
     fun theSuggestedNameSavedAsItIsIsKept() {
         val fileId = "f" + UUID.randomUUID()
         val ensemble = runBlocking {
-            val id = db.ensembles().add(Ensemble(name = "Name test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
-            db.files().save(listOf(EnsembleFile(id, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1)))
+            val id = db.ensembles().add(
+                Ensemble(
+                    name = "Name test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(
+                listOf(EnsembleFile(id, fileId, null, "Farandole-Hoorn_in_F.pdf", emptyList(), "0".repeat(32), 1)),
+            )
             id
         }
         compose.setContent {
@@ -111,7 +129,9 @@ class DisplayNameTest {
         compose.onNodeWithText("Rename").performClick()
         waitFor("Farandole - Hoorn in F")
         compose.onNodeWithText("Save").performClick()
-        compose.waitUntil(10_000) { !shows("Farandole-Hoorn_in_F") || runBlocking { db.files().all(ensemble).single().displayName } != null }
+        compose.waitUntil(
+            10_000,
+        ) { !shows("Farandole-Hoorn_in_F") || runBlocking { db.files().all(ensemble).single().displayName } != null }
         assertEquals("Farandole - Hoorn in F", runBlocking { db.files().all(ensemble).single().displayName })
     }
 }

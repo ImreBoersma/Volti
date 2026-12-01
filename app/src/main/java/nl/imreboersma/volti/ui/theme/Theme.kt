@@ -85,7 +85,12 @@ val LocalReaderColors = staticCompositionLocalOf { LightReader }
  * with ink or cream on it, whichever contrasts more with that paper, whatever the theme.
  */
 fun readerColorsOn(paper: Color): ReaderColors {
-    fun contrast(a: Color) = (maxOf(a.luminance(), paper.luminance()) + 0.05f) / (minOf(a.luminance(), paper.luminance()) + 0.05f)
+    fun contrast(a: Color) = (
+        maxOf(
+            a.luminance(),
+            paper.luminance(),
+        ) + 0.05f
+        ) / (minOf(a.luminance(), paper.luminance()) + 0.05f)
     // The line too: on mid-grey paper a muted line all but disappears.
     val ink = if (contrast(Ink) >= contrast(Cream)) Ink else Cream
     return ReaderColors(surround = paper, line = ink, message = ink)
@@ -96,10 +101,7 @@ fun readerColorsOn(paper: Color): ReaderColors {
  * the palette that makes the app recognisable.
  */
 @Composable
-fun VoltiTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun VoltiTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalReaderColors provides if (darkTheme) DarkReader else LightReader) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,

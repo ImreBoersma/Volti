@@ -17,7 +17,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlin.time.Duration.Companion.seconds
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
 import org.junit.After
@@ -30,6 +29,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 /** The files in assets/hostile (made by make_hostile_pdfs.py), through the real ViewModel and renderer. */
 @RunWith(AndroidJUnit4::class)
@@ -52,7 +52,15 @@ class HostileInputTest {
     private fun open(name: String): ReaderViewModel {
         val handle = SavedStateHandle(mapOf("uri" to Uri.fromFile(fixture(name)).toString()))
         // The default reader settings, not whatever the device has: half-page turns would change what next() does.
-        val factory = viewModelFactory { initializer { ReaderViewModel(app, handle, loadSettings = { ReaderSettings() }) } }
+        val factory = viewModelFactory {
+            initializer {
+                ReaderViewModel(
+                    app,
+                    handle,
+                    loadSettings = { ReaderSettings() },
+                )
+            }
+        }
         return ViewModelProvider.create(store, factory)[ReaderViewModel::class].also { it.render(size) }
     }
 
@@ -110,9 +118,17 @@ class HostileInputTest {
         val vm = open("broken-page.pdf")
         assertNotNull((vm.settled() as ReaderState.Page).bitmap)
         vm.next()
-        val second = runBlocking { withTimeout(10.seconds) { vm.state.first { it is ReaderState.Page && it.index == 1 } } }
+        val second = runBlocking {
+            withTimeout(
+                10.seconds,
+            ) { vm.state.first { it is ReaderState.Page && it.index == 1 } }
+        }
         vm.next()
-        val third = runBlocking { withTimeout(10.seconds) { vm.state.first { it is ReaderState.Page && it.index == 2 } } }
+        val third = runBlocking {
+            withTimeout(
+                10.seconds,
+            ) { vm.state.first { it is ReaderState.Page && it.index == 2 } }
+        }
         // PDFium doesn't throw on a broken content stream: it draws what it can. So "Can't show page N."
         // is never reached with the real renderer; ReaderViewModelTest covers it with a fake.
         assertNotNull((second as ReaderState.Page).bitmap)
@@ -138,11 +154,19 @@ class HostileInputTest {
         assertNotNull((vm.settled() as ReaderState.Page).bitmap)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { vm.next() }
-        val second = runBlocking { withTimeout(60.seconds) { vm.state.first { it is ReaderState.Page && it.index == 1 } } }
+        val second = runBlocking {
+            withTimeout(
+                60.seconds,
+            ) { vm.state.first { it is ReaderState.Page && it.index == 1 } }
+        }
         assertEquals("page 2 should show as unreadable", null, (second as ReaderState.Page).bitmap)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { vm.next() }
-        val third = runBlocking { withTimeout(60.seconds) { vm.state.first { it is ReaderState.Page && it.index == 2 } } }
+        val third = runBlocking {
+            withTimeout(
+                60.seconds,
+            ) { vm.state.first { it is ReaderState.Page && it.index == 2 } }
+        }
         assertNotNull("page 3 should render in a fresh renderer", (third as ReaderState.Page).bitmap)
     }
 }

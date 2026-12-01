@@ -1,15 +1,15 @@
 package nl.imreboersma.volti.setlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -55,8 +55,14 @@ class SetlistsInEnsembleTest {
     fun theNewestThreeShowAboveTheScoresTheRestUnfoldAndSearchHidesThem() {
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Setlists in ensemble", instrument = "Horn"))
-            db.files().save(listOf(EnsembleFile(id, "f1", null, "Overture.pdf", emptyList(), "0".repeat(32), 1, imported = true)))
-            (1..5).forEach { db.setlists().add(Setlist(ensembleId = id, name = "Concert $it", createdAt = it.toLong())) }
+            db.files().save(
+                listOf(EnsembleFile(id, "f1", null, "Overture.pdf", emptyList(), "0".repeat(32), 1, imported = true)),
+            )
+            (1..5).forEach {
+                db.setlists().add(
+                    Setlist(ensembleId = id, name = "Concert $it", createdAt = it.toLong()),
+                )
+            }
             id
         }
         compose.setContent {
@@ -98,8 +104,14 @@ class SetlistsInEnsembleTest {
     fun manySetlistsUnfoldedLeaveTheSearchAndTheScoresWithinReach() {
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Setlists in ensemble", instrument = "Horn"))
-            db.files().save(listOf(EnsembleFile(id, "f1", null, "Overture.pdf", emptyList(), "0".repeat(32), 1, imported = true)))
-            (1..20).forEach { db.setlists().add(Setlist(ensembleId = id, name = "Concert $it", createdAt = it.toLong())) }
+            db.files().save(
+                listOf(EnsembleFile(id, "f1", null, "Overture.pdf", emptyList(), "0".repeat(32), 1, imported = true)),
+            )
+            (1..20).forEach {
+                db.setlists().add(
+                    Setlist(ensembleId = id, name = "Concert $it", createdAt = it.toLong()),
+                )
+            }
             id
         }
         compose.setContent {
@@ -121,7 +133,17 @@ class SetlistsInEnsembleTest {
     fun anEnsembleWithManyPartsOpensAtTheSetlists() {
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Setlists in ensemble", instrument = "Horn"))
-            db.files().save((1..30).map { EnsembleFile(id, "f$it", null, "Part $it.pdf", emptyList(), "0".repeat(32), 1, imported = true, mine = it % 2 == 0, decided = true) })
+            db.files().save(
+                (1..30).map {
+                    EnsembleFile(
+                        id, "f$it", null, "Part $it.pdf", emptyList(),
+                        "0".repeat(
+                            32,
+                        ),
+                        1, imported = true, mine = it % 2 == 0, decided = true,
+                    )
+                },
+            )
             db.setlists().add(Setlist(ensembleId = id, name = "Tonight", createdAt = 1))
             id
         }

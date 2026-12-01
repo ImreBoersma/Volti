@@ -28,8 +28,12 @@ fun parseFolderLink(text: String): DriveFolderLink? {
         it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8")
     }
     val id = when {
-        segments.firstOrNull() == "drive" && "folders" in segments -> segments.getOrNull(segments.indexOf("folders") + 1)
+        segments.firstOrNull() == "drive" && "folders" in segments -> segments.getOrNull(
+            segments.indexOf("folders") + 1,
+        )
+
         segments == listOf("open") -> query["id"]
+
         else -> null
     }
     if (id == null || !DRIVE_ID.matches(id)) return null

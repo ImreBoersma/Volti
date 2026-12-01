@@ -1,86 +1,92 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.PreviewSurface
-import nl.imreboersma.volti.ui.components.ComponentPreviews
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import android.graphics.Bitmap
-import androidx.compose.ui.Modifier
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.geometry.Size
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import nl.imreboersma.volti.data.PixelSize
-import nl.imreboersma.volti.data.PageArea
-import androidx.compose.foundation.layout.BoxScope
-import nl.imreboersma.volti.ui.theme.LocalReaderColors
-import nl.imreboersma.volti.ui.theme.readerColorsOn
-import androidx.compose.foundation.focusable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.PageArea
+import nl.imreboersma.volti.data.PixelSize
+import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import nl.imreboersma.volti.ui.theme.readerColorsOn
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where a page is on screen, for whatever is drawn over it (annotations): page [index], showing [area] of it as a
  * [bitmapWidth] x [bitmapHeight] bitmap fitted in the box, seen in [region]. Only a [Region.Whole] page takes input.
  */
-data class PageOverlay(val index: Int, val area: PageArea, val bitmapWidth: Int, val bitmapHeight: Int, val region: Region)
+data class PageOverlay(
+    val index: Int,
+    val area: PageArea,
+    val bitmapWidth: Int,
+    val bitmapHeight: Int,
+    val region: Region,
+)
 
 /**
  * The reader. [overlay] is drawn over each page and [controls] over the reader, for what the reader itself doesn't
@@ -127,8 +133,14 @@ fun ReaderScreen(
                 // On the node TalkBack focuses (the focusable one): the tap halves aren't reachable with TalkBack.
                 .semantics {
                     customActions = listOf(
-                        CustomAccessibilityAction(nextPage) { viewModel.next(); true },
-                        CustomAccessibilityAction(previousPage) { viewModel.previous(); true },
+                        CustomAccessibilityAction(nextPage) {
+                            viewModel.next()
+                            true
+                        },
+                        CustomAccessibilityAction(previousPage) {
+                            viewModel.previous()
+                            true
+                        },
                     )
                 }
                 .focusRequester(focus)
@@ -137,6 +149,7 @@ fun ReaderScreen(
         ) {
             when (val s = state) {
                 ReaderState.Loading -> Unit
+
                 is ReaderState.Failed -> Text(
                     text = when (s.problem) {
                         ReaderState.Problem.PasswordProtected -> stringResource(R.string.pdf_password_protected)
@@ -145,6 +158,7 @@ fun ReaderScreen(
                     },
                     color = LocalReaderColors.current.message,
                 )
+
                 is ReaderState.Page -> PageView(s, viewModel, overlay, enlarged)
             }
             controls()
@@ -176,16 +190,32 @@ private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
  * in the corner brings it back. Either way the corner takes its own taps, so it doesn't turn the page back.
  */
 @Composable
-private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) =
-    CornerButton(stringResource(R.string.back_to_library), stringResource(R.string.show_back_button), onBack, modifier) { ink ->
-        val stroke = 2.5.dp.toPx()
-        val arrow = Size(20.dp.toPx(), 20.dp.toPx())
-        val left = (size.width - arrow.width) / 2
-        val mid = size.height / 2
-        drawLine(ink, Offset(left + arrow.width, mid), Offset(left, mid), stroke, StrokeCap.Round)
-        drawLine(ink, Offset(left, mid), Offset(left + arrow.width * 0.45f, mid - arrow.height * 0.4f), stroke, StrokeCap.Round)
-        drawLine(ink, Offset(left, mid), Offset(left + arrow.width * 0.45f, mid + arrow.height * 0.4f), stroke, StrokeCap.Round)
-    }
+private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = CornerButton(
+    stringResource(R.string.back_to_library),
+    stringResource(R.string.show_back_button),
+    onBack,
+    modifier,
+) { ink ->
+    val stroke = 2.5.dp.toPx()
+    val arrow = Size(20.dp.toPx(), 20.dp.toPx())
+    val left = (size.width - arrow.width) / 2
+    val mid = size.height / 2
+    drawLine(ink, Offset(left + arrow.width, mid), Offset(left, mid), stroke, StrokeCap.Round)
+    drawLine(
+        ink,
+        Offset(left, mid),
+        Offset(left + arrow.width * 0.45f, mid - arrow.height * 0.4f),
+        stroke,
+        StrokeCap.Round,
+    )
+    drawLine(
+        ink,
+        Offset(left, mid),
+        Offset(left + arrow.width * 0.45f, mid + arrow.height * 0.4f),
+        stroke,
+        StrokeCap.Round,
+    )
+}
 
 /**
  * A round button in a corner of the reader, over the music: it shows for [SHOWN] and then gets out of the way; a tap
@@ -262,8 +292,11 @@ private fun PageView(
         snapshotFlow { enlarged() }.collectLatest { now ->
             resting = null
             val bitmap = page.bitmap
-            val part = if (bitmap == null || page.half || box == IntSize.Zero) null
-            else sharpPart(now, page.area, bitmap.width, bitmap.height, box.width.toFloat(), box.height.toFloat())
+            val part = if (bitmap == null || page.half || box == IntSize.Zero) {
+                null
+            } else {
+                sharpPart(now, page.area, bitmap.width, bitmap.height, box.width.toFloat(), box.height.toFloat())
+            }
             if (part != null) delay(SHARPEN_AFTER)
             viewModel.sharpen(page.index, part)
             resting = part
@@ -274,7 +307,12 @@ private fun PageView(
     val view = LocalView.current
     val res = LocalResources.current
     val shownPage = if (page.half) {
-        stringResource(R.string.page_and_top_of, count(res, page.index + 1), count(res, page.index + 2), count(res, page.pageCount))
+        stringResource(
+            R.string.page_and_top_of,
+            count(res, page.index + 1),
+            count(res, page.index + 2),
+            count(res, page.pageCount),
+        )
     } else {
         stringResource(R.string.page_of, count(res, page.index + 1), count(res, page.pageCount))
     }
@@ -325,7 +363,12 @@ private fun PageView(
                             drawRect(background) // Covers this page's top half, also beside a narrower next page.
                             this@drawWithContent.drawContent()
                         }
-                        drawLine(line, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 3f)
+                        drawLine(
+                            line,
+                            Offset(0f, size.height / 2),
+                            Offset(size.width, size.height / 2),
+                            strokeWidth = 3f,
+                        )
                     },
             ) {
                 PageImage(page.top, page.index + 1, Region.TopHalf, pageModifier)
@@ -354,7 +397,10 @@ private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Mod
                     .align(if (region == Region.BottomHalf) Alignment.BottomCenter else Alignment.TopCenter),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = stringResource(R.string.cant_show_page, count(LocalResources.current, index + 1)), color = LocalReaderColors.current.message)
+                Text(
+                    text = stringResource(R.string.cant_show_page, count(LocalResources.current, index + 1)),
+                    color = LocalReaderColors.current.message,
+                )
             }
         }
     } else {

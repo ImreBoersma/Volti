@@ -26,7 +26,12 @@ class ThemeContrastTest {
     )
 
     private fun check(name: String, scheme: ColorScheme) {
-        val low = scheme.textPairs().mapValues { (_, pair) -> contrast(pair.first, pair.second) }.filterValues { it < 4.5 }
+        val low = scheme.textPairs().mapValues { (_, pair) ->
+            contrast(
+                pair.first,
+                pair.second,
+            )
+        }.filterValues { it < 4.5 }
         assertTrue("$name: below 4.5:1: ${low.mapValues { "%.2f".format(it.value) }}", low.isEmpty())
     }
 
@@ -68,7 +73,7 @@ class ThemeContrastTest {
         for (paper in papers.map { Color(it) }) {
             val colors = readerColorsOn(paper)
             val text = contrast(colors.message, paper)
-            assertTrue("text on paper ${paper}: %.2f".format(text), text >= 4.5)
+            assertTrue("text on paper $paper: %.2f".format(text), text >= 4.5)
             assertTrue("the half-turn line on paper $paper", contrast(colors.line, paper) >= 3.0)
         }
         // Mid-grey, where ink and cream contrast equally (and least): neither reaches 4.5:1 there, but text, line
@@ -76,7 +81,10 @@ class ThemeContrastTest {
         for (grey in 0x60..0x90 step 4) {
             val paper = Color(0xFF000000 or (grey.toLong() * 0x010101))
             val colors = readerColorsOn(paper)
-            assertTrue("text on grey #%02X: %.2f".format(grey, contrast(colors.message, paper)), contrast(colors.message, paper) >= 3.0)
+            assertTrue(
+                "text on grey #%02X: %.2f".format(grey, contrast(colors.message, paper)),
+                contrast(colors.message, paper) >= 3.0,
+            )
             assertTrue("line on grey #%02X".format(grey), contrast(colors.line, paper) >= 3.0)
         }
     }

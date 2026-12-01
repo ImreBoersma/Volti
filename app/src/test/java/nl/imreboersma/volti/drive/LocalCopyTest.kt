@@ -66,11 +66,19 @@ class LocalCopyTest {
     fun aBatchReadsBackAsItWasWrittenWhateverTheNamesHoldIn() {
         val received = Received(
             "batch-1",
-            listOf(Incoming("Kerst | Hoorn 1.pdf", "a.tmp", v1, listOf("Bach | Suites", "Two\nlines")), Incoming("Solo.pdf", "b.tmp", v2)),
+            listOf(
+                Incoming("Kerst | Hoorn 1.pdf", "a.tmp", v1, listOf("Bach | Suites", "Two\nlines")),
+                Incoming("Solo.pdf", "b.tmp", v2),
+            ),
             listOf("Notes.txt" to Rejection.NotAPdf),
             oldFolder = true,
         )
-        assertEquals(received, kotlinx.serialization.json.Json.decodeFromString<Received>(kotlinx.serialization.json.Json.encodeToString(received)))
+        assertEquals(
+            received,
+            kotlinx.serialization.json.Json.decodeFromString<Received>(
+                kotlinx.serialization.json.Json.encodeToString(received),
+            ),
+        )
     }
 
     @Test
@@ -154,12 +162,19 @@ class LocalCopyTest {
         val rows = reconcile(
             1,
             emptyList(),
-            listOf(found("a", null), found("b", "../../evil"), found("c", v1, folders = listOf("x")), found("c", v1, folders = listOf("y"))),
+            listOf(
+                found("a", null),
+                found("b", "../../evil"),
+                found("c", v1, folders = listOf("x")),
+                found("c", v1, folders = listOf("y")),
+            ),
         )
         assertEquals(listOf("c" to listOf("x")), rows.map { it.fileId to it.folders })
     }
 
-    private fun md5(bytes: ByteArray) = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun md5(bytes: ByteArray) = MessageDigest.getInstance(
+        "MD5",
+    ).digest(bytes).joinToString("") { "%02x".format(it) }
 
     private val pdf = "%PDF-1.7\n...the rest of a score...".toByteArray()
 
@@ -200,7 +215,11 @@ class LocalCopyTest {
         val target = File(tmp.root, "stopped.pdf")
         var reads = 0
         try {
-            copyChecked(pdf.inputStream(), target, md5(pdf)) { if (++reads > 0) throw java.util.concurrent.CancellationException() }
+            copyChecked(
+                pdf.inputStream(),
+                target,
+                md5(pdf),
+            ) { if (++reads > 0) throw java.util.concurrent.CancellationException() }
             fail("kept going")
         } catch (_: java.util.concurrent.CancellationException) {
         }

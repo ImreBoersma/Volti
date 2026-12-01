@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -16,7 +17,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** Stage mode in the real app: on in the reader, off in the library, whatever the navigation timing. */
 @RunWith(AndroidJUnit4::class)
@@ -87,7 +87,9 @@ class StageModeNavigationTest {
     fun offWhenTheFileCannotBeOpened() {
         val fake = File(tmp.root, "fake.pdf").apply { writeText("hello") }
         onMain { nav.navigate(Reader(Uri.fromFile(fake).toString())) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Can't open this part.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) { compose.onAllNodesWithText("Can't open this part.").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         assertEquals(false, screenOn())
     }

@@ -72,26 +72,43 @@ fun DrawScope.drawSymbol(symbol: Symbol, center: Offset, size: Float, color: Col
             }
             drawPath(tail, color, style = line)
         }
+
         Symbol.Fermata -> {
             drawArc(
-                color, startAngle = 180f, sweepAngle = 180f, useCenter = false,
-                topLeft = Offset(cx - size * 0.5f, cy - size * 0.35f), size = Size(size, size * 0.8f), style = line,
+                color,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(cx - size * 0.5f, cy - size * 0.35f),
+                size = Size(size, size * 0.8f),
+                style = line,
             )
             drawCircle(color, radius = size * 0.09f, center = Offset(cx, cy + size * 0.12f))
         }
+
         Symbol.Glasses -> {
             val r = size * 0.2f
             drawCircle(color, radius = r, center = Offset(cx - size * 0.27f, cy), style = line)
             drawCircle(color, radius = r, center = Offset(cx + size * 0.27f, cy), style = line)
             drawArc(
-                color, startAngle = 200f, sweepAngle = 140f, useCenter = false,
-                topLeft = Offset(cx - size * 0.1f, cy - size * 0.1f), size = Size(size * 0.2f, size * 0.2f), style = line,
+                color,
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(cx - size * 0.1f, cy - size * 0.1f),
+                size = Size(size * 0.2f, size * 0.2f),
+                style = line,
             )
         }
+
         Symbol.Sharp -> text("♯", accidentalPaint, size)
+
         // The system font draws these two smaller than the sharp.
         Symbol.Flat -> text("♭", accidentalPaint, size * 1.4f)
+
         Symbol.Natural -> text("♮", accidentalPaint, size * 1.3f)
-        else -> text(symbol.name.lowercase(), dynamicsPaint, size * 0.9f) // The dynamics: as printed, bold italic serif.
+
+        // The dynamics: as printed, bold italic serif.
+        else -> text(symbol.name.lowercase(), dynamicsPaint, size * 0.9f)
     }
 }

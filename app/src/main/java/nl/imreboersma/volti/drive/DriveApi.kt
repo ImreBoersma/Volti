@@ -25,7 +25,8 @@ class DriveApi(private val token: String) {
         parseFolderInfo(get("files/${folder.id}?fields=name,mimeType&supportsAllDrives=true", folder))
 
     suspend fun listPage(folder: DriveFolderLink, pageToken: String?): DrivePage {
-        val query = "'${folder.id}' in parents and trashed = false" // Ids are checked: parseFolderLink, walkDriveFolder.
+        // Ids are checked: parseFolderLink, walkDriveFolder.
+        val query = "'${folder.id}' in parents and trashed = false"
         val params = buildString {
             append("files?q=").append(encode(query))
             append("&fields=").append(encode("nextPageToken,files(id,name,mimeType,md5Checksum,size,resourceKey)"))

@@ -10,12 +10,12 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 @RunWith(AndroidJUnit4::class)
 class AppBackButtonTest {
@@ -43,7 +43,9 @@ class AppBackButtonTest {
     @Test
     fun backFromAnImportQuestionGoesHome() {
         compose.runOnUiThread { nav.navigate(ImportInto("batch-gone")) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Don't import").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) { compose.onAllNodesWithContentDescription("Don't import").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Don't import").performClick()
         compose.waitForIdle()
         assertTrue(on { it.hasRoute<Home>() })

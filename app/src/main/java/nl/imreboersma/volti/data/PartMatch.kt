@@ -35,10 +35,19 @@ private val VOICES: Map<String, Set<String>> = mapOf(
 )
 
 /** Words between an instrument and its part number that say nothing about the part: "Horn in F 1", "Hoorn F 1_2". */
-private val FILLER = setOf("in", "f", "bb", "b", "eb", "es", "bes", "c", "d", "a", "g", "e", "part", "partij", "stem", "nr", "no")
+private val FILLER =
+    setOf("in", "f", "bb", "b", "eb", "es", "bes", "c", "d", "a", "g", "e", "part", "partij", "stem", "nr", "no")
 
 /** Keys, as written next to an instrument: "Bb clarinet", "Es klarinet", "Hoorn in F". */
-private val KEYS: Map<String, String> = mapOf("bb" to "bb", "bes" to "bb", "b" to "bb", "eb" to "eb", "es" to "eb", "f" to "f", "c" to "c")
+private val KEYS: Map<String, String> = mapOf(
+    "bb" to "bb",
+    "bes" to "bb",
+    "b" to "bb",
+    "eb" to "eb",
+    "es" to "eb",
+    "f" to "f",
+    "c" to "c",
+)
 
 /** Part numbers in Roman numerals, as orchestral sets write them: "Corno II". */
 private val ROMAN = mapOf("i" to 1, "ii" to 2, "iii" to 3, "iv" to 4, "v" to 5, "vi" to 6, "vii" to 7, "viii" to 8)
@@ -51,8 +60,9 @@ internal fun partWords(text: String): List<String> =
     Regex("[\\p{L}]+|[0-9]+|-").findAll(searchable(text)).map { it.value }.toList()
 
 /** Whether the rules already read [word]: an instrument, voice, key, filler, ordinal or Roman numeral. Not a lesson. */
-internal fun knownToRules(word: String) =
-    familyOf(word) != null || voiceOf(word) != null || word in FILLER || word in KEYS || word in ORDINAL || word in ROMAN
+internal fun knownToRules(word: String) = familyOf(
+    word,
+) != null || voiceOf(word) != null || word in FILLER || word in KEYS || word in ORDINAL || word in ROMAN
 
 private fun familyOf(word: String) = FAMILIES.entries.firstOrNull { word in it.value }?.key
 private fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.value }?.key
@@ -64,7 +74,9 @@ private fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.valu
  */
 private fun around(words: List<String>, at: Int): List<String> {
     val before = words.subList(0, at).lastOrNull { it != "-" }
-    val after = words.drop(at + 1).filter { it != "-" }.let { rest -> if (rest.firstOrNull() == "in") rest.drop(1) else rest }.firstOrNull()
+    val after = words.drop(
+        at + 1,
+    ).filter { it != "-" }.let { rest -> if (rest.firstOrNull() == "in") rest.drop(1) else rest }.firstOrNull()
     return listOfNotNull(words[at], before, after)
 }
 
@@ -87,11 +99,14 @@ private fun partsOf(words: List<String>, at: Int): Set<Int> {
                 i++
                 continue
             }
+
             word.all(Char::isDigit) -> {
                 val digits = word.map { it.digitToInt() }
                 if (word.length > 1 && digits.all { it in 1..4 }) digits else listOf(word.toInt())
             }
+
             word in ROMAN -> listOf(ROMAN.getValue(word))
+
             else -> break
         }
         if (range && previous != null) (previous..numbers.first()).forEach { parts += it }
@@ -107,7 +122,13 @@ private fun partsOf(words: List<String>, at: Int): Set<Int> {
 }
 
 /** What I play, read from what I typed: "F Horn 1" is horn in F, part 1; "Alto sax" is saxophone, alto, any part. */
-data class Instrument(val family: String?, val voice: String?, val key: String?, val parts: Set<Int>, val words: List<String>)
+data class Instrument(
+    val family: String?,
+    val voice: String?,
+    val key: String?,
+    val parts: Set<Int>,
+    val words: List<String>,
+)
 
 fun parseInstrument(text: String): Instrument {
     val words = partWords(text)

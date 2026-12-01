@@ -1,28 +1,13 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.NAME_LINES
-import nl.imreboersma.volti.ui.components.ListItemRow
-import nl.imreboersma.volti.ui.components.StatusLabel
-import nl.imreboersma.volti.ui.components.SectionHeading
-import nl.imreboersma.volti.ui.components.StatusLine
-import nl.imreboersma.volti.ui.components.VoltiIcons
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import android.util.Log
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Button
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.ui.Alignment
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import nl.imreboersma.volti.drive.SyncState
-import nl.imreboersma.volti.drive.Syncer
-import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,50 +16,66 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.FolderStore
+import nl.imreboersma.volti.data.WALK_LIMIT
 import nl.imreboersma.volti.data.folderName
 import nl.imreboersma.volti.data.pdfsIn
-import nl.imreboersma.volti.drive.ImportProgress
-import nl.imreboersma.volti.drive.ImportStep
-import nl.imreboersma.volti.data.WALK_LIMIT
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.drive.ImportProgress
+import nl.imreboersma.volti.drive.ImportStep
+import nl.imreboersma.volti.drive.SyncState
+import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.ListItemRow
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.StatusLabel
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.VoltiIcons
 
 /** The local folder as the home screen shows it. */
 sealed interface LocalFolder {
     data object None : LocalFolder
+
     /** [name]: null when it can't be read. */
     data class Chosen(val name: String?) : LocalFolder
 }
@@ -87,7 +88,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         dao.all().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Per ensemble id, how many files are new since I last looked. */
-    val newFiles: StateFlow<Map<Long, Int>> = dao.newFiles().map { list -> list.associate { it.ensembleId to it.count } }
+    val newFiles: StateFlow<Map<Long, Int>> = dao.newFiles().map { list ->
+        list.associate { it.ensembleId to it.count }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val syncStates: StateFlow<Map<Long, SyncState>> = syncer.states
@@ -172,9 +175,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     found.uris.isEmpty() -> OldFolderProblem.NoPdfs
                     else -> null
                 }
-                if (_folderProblem.value == null) _copied.value = syncer.receive(found.uris, found.folders, oldFolder = true) { done, total ->
-                    _copying.value = ImportProgress(ImportStep.Copying, done, total)
-                }.await().batch
+                if (_folderProblem.value == null) {
+                    _copied.value = syncer.receive(
+                        found.uris,
+                        found.folders,
+                        oldFolder = true,
+                    ) { done, total ->
+                        _copying.value = ImportProgress(ImportStep.Copying, done, total)
+                    }.await().batch
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -246,91 +255,141 @@ fun HomeScreen(
             onRefresh = { viewModel.syncAll(force = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-                    // Through every part in every ensemble: the search an ensemble has, for all of them.
-                    // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
-                    IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = 8.dp)) {
-                        Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
-                    }
-                    OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
-                }
-            }
-            // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
-            // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
-            item(key = "setlists") { Column(modifier = Modifier.padding(top = 24.dp)) { setlists(!ensembles.isNullOrEmpty()) } }
-            item { SectionHeading(stringResource(R.string.ensembles)) }
-            needsConsent?.let { intent ->
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 item {
-                    StatusLine(stringResource(R.string.drive_signed_out), action = stringResource(R.string.sign_in_to_drive)) {
-                        consent.launch(IntentSenderRequest.Builder(intent).build())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.library),
+                            style = MaterialTheme.typography.headlineLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        // Through every part in every ensemble: the search an ensemble has, for all of them.
+                        // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
+                        IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = 8.dp)) {
+                            Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
+                        }
+                        OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
                     }
                 }
-            }
-            // My parts from every ensemble in one list, above the ensembles they come from.
-            if (!ensembles.isNullOrEmpty()) {
-                item(key = "parts") {
-                    ListItemRow(stringResource(R.string.your_parts), onClick = { onOpenParts(false) }, subtitle = stringResource(R.string.from_every_ensemble))
+                // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
+                // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
+                item(
+                    key = "setlists",
+                ) { Column(modifier = Modifier.padding(top = 24.dp)) { setlists(!ensembles.isNullOrEmpty()) } }
+                item { SectionHeading(stringResource(R.string.ensembles)) }
+                needsConsent?.let { intent ->
+                    item {
+                        StatusLine(
+                            stringResource(R.string.drive_signed_out),
+                            action = stringResource(R.string.sign_in_to_drive),
+                        ) {
+                            consent.launch(IntentSenderRequest.Builder(intent).build())
+                        }
+                    }
+                }
+                // My parts from every ensemble in one list, above the ensembles they come from.
+                if (!ensembles.isNullOrEmpty()) {
+                    item(key = "parts") {
+                        ListItemRow(
+                            stringResource(R.string.your_parts),
+                            onClick = { onOpenParts(false) },
+                            subtitle = stringResource(R.string.from_every_ensemble),
+                        )
+                        HorizontalDivider()
+                    }
+                }
+                items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
+                    val new = newFiles[ensemble.id] ?: 0
+                    ListItemRow(
+                        ensemble.name,
+                        onClick = { onOpenEnsemble(ensemble.id) },
+                        subtitle = ensemble.instrument,
+                        detail = if (ensemble.folderId == null) {
+                            stringResource(R.string.imported_parts_only)
+                        } else {
+                            syncText(
+                                res,
+                                syncStates[ensemble.id] ?: SyncState.Idle,
+                                ensemble.lastSynced,
+                                System.currentTimeMillis(),
+                            )
+                        },
+                        trailing = if (new > 0) {
+                            (
+                                {
+                                    StatusLabel(
+                                        pluralStringResource(R.plurals.new_parts, new, count(res, new)),
+                                    )
+                                }
+                                )
+                        } else {
+                            null
+                        },
+                    )
                     HorizontalDivider()
                 }
-            }
-            items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                val new = newFiles[ensemble.id] ?: 0
-                ListItemRow(
-                    ensemble.name,
-                    onClick = { onOpenEnsemble(ensemble.id) },
-                    subtitle = ensemble.instrument,
-                    detail = if (ensemble.folderId == null) {
-                        stringResource(R.string.imported_parts_only)
-                    } else {
-                        syncText(res, syncStates[ensemble.id] ?: SyncState.Idle, ensemble.lastSynced, System.currentTimeMillis())
-                    },
-                    trailing = if (new > 0) ({ StatusLabel(pluralStringResource(R.plurals.new_parts, new, count(res, new))) }) else null,
-                )
-                HorizontalDivider()
-            }
-            item {
-                OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.add_an_ensemble))
-                }
-            }
-            // The folder Volti read in place before every PDF became an ensemble's: once, the offer to import it.
-            (local as? LocalFolder.Chosen)?.let { folder ->
-                item { SectionHeading(stringResource(device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device))) }
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-                        Text(folder.name ?: stringResource(R.string.folder), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.old_folder_text))
-                        folderProblem?.let {
-                            val text = when (it) {
-                                OldFolderProblem.TooLarge -> stringResource(
-                                    R.string.old_folder_too_large,
-                                    count(res, WALK_LIMIT),
-                                    stringResource(R.string.import_button),
-                                    stringResource(R.string.import_folder_menu),
-                                )
-                                OldFolderProblem.NoPdfs -> stringResource(R.string.old_folder_no_pdfs)
-                                OldFolderProblem.Unreadable -> stringResource(R.string.old_folder_unreadable)
+                    OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(stringResource(R.string.add_an_ensemble))
+                    }
+                }
+                // The folder Volti read in place before every PDF became an ensemble's: once, the offer to import it.
+                (local as? LocalFolder.Chosen)?.let { folder ->
+                    item {
+                        SectionHeading(
+                            stringResource(
+                                device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device),
+                            ),
+                        )
+                    }
+                    item {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        ) {
+                            Text(
+                                folder.name ?: stringResource(R.string.folder),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = NAME_LINES,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(stringResource(R.string.old_folder_text))
+                            folderProblem?.let {
+                                val text = when (it) {
+                                    OldFolderProblem.TooLarge -> stringResource(
+                                        R.string.old_folder_too_large,
+                                        count(res, WALK_LIMIT),
+                                        stringResource(R.string.import_button),
+                                        stringResource(R.string.import_folder_menu),
+                                    )
+
+                                    OldFolderProblem.NoPdfs -> stringResource(R.string.old_folder_no_pdfs)
+
+                                    OldFolderProblem.Unreadable -> stringResource(R.string.old_folder_unreadable)
+                                }
+                                Text(text, color = MaterialTheme.colorScheme.error)
                             }
-                            Text(text, color = MaterialTheme.colorScheme.error)
-                        }
-                        val progress = copying
-                        if (progress != null) {
-                            Text(importProgressText(res, progress), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = viewModel::importOldFolder) { Text(stringResource(R.string.import_it)) }
-                                TextButton(onClick = viewModel::letGoOldFolder) { Text(stringResource(R.string.remove)) }
+                            val progress = copying
+                            if (progress != null) {
+                                Text(
+                                    importProgressText(res, progress),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = viewModel::importOldFolder,
+                                    ) { Text(stringResource(R.string.import_it)) }
+                                    TextButton(
+                                        onClick = viewModel::letGoOldFolder,
+                                    ) { Text(stringResource(R.string.remove)) }
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
-
-

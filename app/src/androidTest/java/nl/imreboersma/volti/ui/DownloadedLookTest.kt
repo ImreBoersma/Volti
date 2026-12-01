@@ -42,7 +42,16 @@ class DownloadedLookTest {
             val id = db.ensembles().add(Ensemble(name = "Cloud test", instrument = "Hoorn 1", folderId = "fcloud"))
             db.files().save(
                 listOf(
-                    EnsembleFile(id, "here", null, "Bolero - Hoorn 1.pdf", emptyList(), "0".repeat(32), 1, localMd5 = "1".repeat(32)),
+                    EnsembleFile(
+                        id,
+                        "here",
+                        null,
+                        "Bolero - Hoorn 1.pdf",
+                        emptyList(),
+                        "0".repeat(32),
+                        1,
+                        localMd5 = "1".repeat(32),
+                    ),
                     EnsembleFile(id, "there", null, "Farandole - Hoorn 1.pdf", emptyList(), "0".repeat(32), 1),
                 ),
             )
@@ -53,7 +62,12 @@ class DownloadedLookTest {
             VoltiTheme { VoltiApp(nav) }
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Farandole - Hoorn 1").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Not on this", substring = true)).fetchSemanticsNodes().size)
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodesWithText("Farandole - Hoorn 1").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(
+            1,
+            compose.onAllNodes(hasContentDescription("Not on this", substring = true)).fetchSemanticsNodes().size,
+        )
     }
 }

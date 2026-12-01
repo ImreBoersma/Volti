@@ -43,7 +43,17 @@ fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>) {
         IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
             val ink = MaterialTheme.colorScheme.onSurfaceVariant
             Canvas(modifier = Modifier.size(24.dp)) {
-                listOf(0.2f, 0.5f, 0.8f).forEach { y -> drawCircle(ink, radius = 2.dp.toPx(), center = Offset(size.width / 2, size.height * y)) }
+                listOf(
+                    0.2f,
+                    0.5f,
+                    0.8f,
+                ).forEach { y ->
+                    drawCircle(
+                        ink,
+                        radius = 2.dp.toPx(),
+                        center = Offset(size.width / 2, size.height * y),
+                    )
+                }
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

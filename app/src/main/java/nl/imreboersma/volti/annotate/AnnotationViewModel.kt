@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.annotate
 
 import android.app.Application
+import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.ink.brush.Brush
@@ -28,13 +29,10 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileIdOf
 import nl.imreboersma.volti.db.localKey
 import nl.imreboersma.volti.drive.Syncer
-import android.net.Uri
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.UUID
-
-/** The pen's colours: the reader's ink, and the icon's red and blue. */
 
 /** In page units, on a page 1000 wide: about half a millimetre on an A4 part. A finger draws this, evenly. */
 private const val PEN_SIZE = 3f
@@ -225,7 +223,14 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
      */
     fun finished(page: Int, stroke: Stroke) {
         val key = scoreKey ?: return // Not reached: input only starts once the key is known.
-        val row = AnnotationStroke(UUID.randomUUID().toString(), key, page, stroke.brush.colorIntArgb, stroke.brush.size, encode(stroke))
+        val row = AnnotationStroke(
+            UUID.randomUUID().toString(),
+            key,
+            page,
+            stroke.brush.colorIntArgb,
+            stroke.brush.size,
+            encode(stroke),
+        )
         // The stroke ink handed over, as it is: not decoded again, in the frame that must not flicker.
         add(listOf(Drawn(row, stroke, points(stroke.inputs))), emptyList())
         record(Change(added = true, listOf(row), emptyList()))
@@ -266,14 +271,29 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         val change = changes.removeLastOrNull() ?: return
         _canUndo.value = changes.isNotEmpty()
         // Erased strokes come back from their stored form; one that can't be read stays out, also of the database.
-        if (change.added) remove(change.strokes, change.symbols) else add(change.strokes.mapNotNull(::draw), change.symbols)
+        if (change.added) {
+            remove(
+                change.strokes,
+                change.symbols,
+            )
+        } else {
+            add(change.strokes.mapNotNull(::draw), change.symbols)
+        }
     }
 
     /** Onto the pages at once, into the database behind (in order, also when I leave the reader at once). */
     private fun add(drawn: List<Drawn>, symbols: List<AnnotationSymbol>) {
         val strokes = drawn.map { it.row }
-        _strokes.update { pages -> drawn.groupBy { it.row.page }.entries.fold(pages) { acc, (page, list) -> acc + (page to acc[page].orEmpty() + list) } }
-        _symbols.update { pages -> symbols.groupBy { it.page }.entries.fold(pages) { acc, (page, list) -> acc + (page to acc[page].orEmpty() + list) } }
+        _strokes.update { pages ->
+            drawn.groupBy { it.row.page }.entries.fold(
+                pages,
+            ) { acc, (page, list) -> acc + (page to acc[page].orEmpty() + list) }
+        }
+        _symbols.update { pages ->
+            symbols.groupBy { it.page }.entries.fold(
+                pages,
+            ) { acc, (page, list) -> acc + (page to acc[page].orEmpty() + list) }
+        }
         MarkWrites.write {
             if (strokes.isNotEmpty()) dao.add(strokes)
             if (symbols.isNotEmpty()) dao.addSymbols(symbols)
@@ -299,7 +319,11 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private fun brush(color: Int, size: Float): Brush =
         Brush.createWithColorIntArgb(StockBrushes.pressurePen(), color, size, epsilon = 0.1f)
 
-    private fun encode(stroke: Stroke): ByteArray = ByteArrayOutputStream().also { stroke.inputs.encode(it) }.toByteArray()
+    private fun encode(stroke: Stroke): ByteArray = ByteArrayOutputStream().also {
+        stroke.inputs.encode(
+            it,
+        )
+    }.toByteArray()
 
     /** A stored stroke drawn again; null if its data can't be read (it is then left out, not shown wrongly). */
     private fun draw(row: AnnotationStroke): Drawn? = try {

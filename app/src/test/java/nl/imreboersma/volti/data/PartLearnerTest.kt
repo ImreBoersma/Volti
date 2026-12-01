@@ -11,8 +11,19 @@ class PartLearnerTest {
     private val harmonie = Ensemble(id = 1, name = "Harmonie", instrument = "Hoorn 1")
     private val kwartet = Ensemble(id = 2, name = "Kwartet", instrument = "F Horn 2")
 
-    private fun file(name: String, ensemble: Ensemble = harmonie, mine: Boolean = false, decided: Boolean = false, folders: List<String> = emptyList()) =
-        EnsembleFile(ensemble.id, "$name@${ensemble.id}", null, name, folders, "0".repeat(32), 1, mine = mine, decided = decided)
+    private fun file(
+        name: String,
+        ensemble: Ensemble = harmonie,
+        mine: Boolean = false,
+        decided: Boolean = false,
+        folders: List<String> = emptyList(),
+    ) = EnsembleFile(
+        ensemble.id, "$name@${ensemble.id}", null, name, folders,
+        "0".repeat(
+            32,
+        ),
+        1, mine = mine, decided = decided,
+    )
 
     private fun mine(name: String, ensemble: Ensemble = harmonie) = file(name, ensemble, mine = true, decided = true)
     private fun turnedDown(name: String, ensemble: Ensemble = harmonie) = file(name, ensemble, decided = true)
@@ -20,13 +31,23 @@ class PartLearnerTest {
     private fun learned(vararg decisions: EnsembleFile, forgotten: Set<String> = emptySet()) =
         learnParts(listOf(harmonie, kwartet), decisions.toList(), mapOf("horn" to forgotten))["horn"]
 
-    private fun suggests(model: PartModel?, name: String, ensemble: Ensemble = harmonie) = suggested(model, ensemble.instrument, file(name, ensemble))
+    private fun suggests(model: PartModel?, name: String, ensemble: Ensemble = harmonie) = suggested(
+        model,
+        ensemble.instrument,
+        file(name, ensemble),
+    )
 
     @Test
     fun beforeAnyDecisionItSuggestsWhatTheRulesDo() {
         val names = listOf(
-            "Bolero - Hoorn 1.pdf", "Bolero - Hoorn 2.pdf", "Bolero - Hoorn 1-2.pdf", "Bolero - Trompet 1.pdf",
-            "Bolero - Waldhorn 1.pdf", "Bolero - Hoorn in Es 1.pdf", "Bolero.pdf", "1e hoorn.pdf",
+            "Bolero - Hoorn 1.pdf",
+            "Bolero - Hoorn 2.pdf",
+            "Bolero - Hoorn 1-2.pdf",
+            "Bolero - Trompet 1.pdf",
+            "Bolero - Waldhorn 1.pdf",
+            "Bolero - Hoorn in Es 1.pdf",
+            "Bolero.pdf",
+            "1e hoorn.pdf",
         )
         val me = parseInstrument(harmonie.instrument)
         for (name in names) assertEquals(name, looksLikeMyPart(me, name, emptyList()), suggests(null, name))
@@ -35,8 +56,10 @@ class PartLearnerTest {
     @Test
     fun aWordForMyPartIsLearnedFromTwoPartsIMarked() {
         val model = learned(
-            mine("Bolero - Waldhorn 1.pdf"), mine("Farandole - Waldhorn 1.pdf"),
-            turnedDown("Bolero - Waldhorn 2.pdf"), turnedDown("Farandole - Waldhorn 2.pdf"),
+            mine("Bolero - Waldhorn 1.pdf"),
+            mine("Farandole - Waldhorn 1.pdf"),
+            turnedDown("Bolero - Waldhorn 2.pdf"),
+            turnedDown("Farandole - Waldhorn 2.pdf"),
             mine("Hymne - Hoorn 1.pdf"),
         )
         assertTrue(suggests(model, "Danse macabre - Waldhorn 1.pdf"))
@@ -56,8 +79,10 @@ class PartLearnerTest {
     @Test
     fun aWordInPartsITurnDownStopsASuggestion() {
         val model = learned(
-            turnedDown("Bolero - Hoorn 1 solo.pdf"), turnedDown("Farandole - Hoorn 1 solo.pdf"),
-            mine("Bolero - Hoorn 1.pdf"), mine("Farandole - Hoorn 1.pdf"),
+            turnedDown("Bolero - Hoorn 1 solo.pdf"),
+            turnedDown("Farandole - Hoorn 1 solo.pdf"),
+            mine("Bolero - Hoorn 1.pdf"),
+            mine("Farandole - Hoorn 1.pdf"),
         )
         assertFalse(suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
         assertTrue(suggests(model, "Danse macabre - Hoorn 1.pdf"))
@@ -67,8 +92,10 @@ class PartLearnerTest {
     @Test
     fun aForgottenWordCountsNoMore() {
         val decisions = arrayOf(
-            turnedDown("Bolero - Hoorn 1 solo.pdf"), turnedDown("Farandole - Hoorn 1 solo.pdf"),
-            mine("Bolero - Hoorn 1.pdf"), mine("Farandole - Hoorn 1.pdf"),
+            turnedDown("Bolero - Hoorn 1 solo.pdf"),
+            turnedDown("Farandole - Hoorn 1 solo.pdf"),
+            mine("Bolero - Hoorn 1.pdf"),
+            mine("Farandole - Hoorn 1.pdf"),
         )
         val model = learned(*decisions, forgotten = setOf("solo"))
         assertTrue(suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
@@ -79,8 +106,12 @@ class PartLearnerTest {
     fun myPartNumberIsReadPerEnsemble() {
         // Part 1 in the harmonie, part 2 in the quartet: the same instrument, learning together, not contradicting.
         val model = learned(
-            mine("Bolero - Hoorn 1.pdf"), mine("Farandole - Hoorn 1.pdf"), turnedDown("Hymne - Hoorn 2.pdf", harmonie),
-            mine("Air - Horn 2.pdf", kwartet), mine("Gavotte - Horn 2.pdf", kwartet), turnedDown("Menuet - Horn 1.pdf", kwartet),
+            mine("Bolero - Hoorn 1.pdf"),
+            mine("Farandole - Hoorn 1.pdf"),
+            turnedDown("Hymne - Hoorn 2.pdf", harmonie),
+            mine("Air - Horn 2.pdf", kwartet),
+            mine("Gavotte - Horn 2.pdf", kwartet),
+            turnedDown("Menuet - Horn 1.pdf", kwartet),
         )
         assertTrue(suggests(model, "Danse - Hoorn 1.pdf", harmonie))
         assertFalse(suggests(model, "Danse - Hoorn 2.pdf", harmonie))
@@ -110,7 +141,12 @@ class PartLearnerTest {
         val common = commonWords(all)
         assertTrue("stemmen" in common)
         val model = models["horn"]
-        fun suggests(name: String, folders: List<String>) = suggested(model, harmonie.instrument, file(name, folders = folders), common)
+        fun suggests(name: String, folders: List<String>) = suggested(
+            model,
+            harmonie.instrument,
+            file(name, folders = folders),
+            common,
+        )
         assertTrue(suggests("Danse - Wh 1.pdf", listOf("Stemmen", "Danse")))
         assertFalse("not every part in the folder", suggests("Danse - Trompet 1.pdf", listOf("Stemmen", "Danse")))
         assertFalse(suggests("Danse - Fluit.pdf", listOf("Stemmen", "Danse")))

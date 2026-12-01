@@ -22,7 +22,9 @@ class LanguageTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private val locales = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(LocaleManager::class.java)
+    private val locales = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(
+        LocaleManager::class.java,
+    )
 
     private fun showing(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 

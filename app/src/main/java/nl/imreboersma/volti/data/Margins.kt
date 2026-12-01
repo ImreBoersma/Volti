@@ -35,7 +35,10 @@ fun contentArea(
     }
     val histogram = IntArray(256).also { h -> luminance.forEach { h[it]++ } }
     var seen = 0
-    val paper = histogram.indices.first { seen += histogram[it]; seen * 10 >= luminance.size * 9 }
+    val paper = histogram.indices.first {
+        seen += histogram[it]
+        seen * 10 >= luminance.size * 9
+    }
     val darkBelow = paper - contrast
     val rows = IntArray(height)
     val columns = IntArray(width)
@@ -66,9 +69,11 @@ fun contentArea(
  * Up to [count] pages spread over a score of [pageCount]: first, last and evenly in between. Their content areas
  * together give one crop for the whole score.
  */
-fun samplePages(pageCount: Int, count: Int = 6): List<Int> =
-    if (pageCount <= count) (0 until pageCount).toList()
-    else (0 until count).map { it * (pageCount - 1) / (count - 1) }.distinct()
+fun samplePages(pageCount: Int, count: Int = 6): List<Int> = if (pageCount <= count) {
+    (0 until pageCount).toList()
+} else {
+    (0 until count).map { it * (pageCount - 1) / (count - 1) }.distinct()
+}
 
 /**
  * An area that came over binder, from or to the renderer: a compromised side must not get a page area that is
@@ -78,7 +83,16 @@ fun checkArea(values: FloatArray?): PageArea {
     if (values == null || values.size != 4 || values.any { it.isNaN() }) return PageArea.WHOLE
     val (left, top, right, bottom) = values
     val fits = left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f
-    return if (fits && right - left >= 0.1f && bottom - top >= 0.1f) PageArea(left, top, right, bottom) else PageArea.WHOLE
+    return if (fits && right - left >= 0.1f && bottom - top >= 0.1f) {
+        PageArea(
+            left,
+            top,
+            right,
+            bottom,
+        )
+    } else {
+        PageArea.WHOLE
+    }
 }
 
 /** What a small render of a page shows: where the music is, and the colour of its paper (RGB, opaque). */
@@ -92,11 +106,20 @@ fun paperColor(pixels: IntArray, tolerance: Int = 6): Int {
     fun luminance(c: Int) = (((c shr 16) and 0xff) * 299 + ((c shr 8) and 0xff) * 587 + (c and 0xff) * 114) / 1000
     val histogram = IntArray(256).also { h -> pixels.forEach { h[luminance(it)]++ } }
     var seen = 0
-    val paper = histogram.indices.first { seen += histogram[it]; seen * 10 >= pixels.size * 9 }
-    var r = 0L; var g = 0L; var b = 0L; var n = 0L
+    val paper = histogram.indices.first {
+        seen += histogram[it]
+        seen * 10 >= pixels.size * 9
+    }
+    var r = 0L
+    var g = 0L
+    var b = 0L
+    var n = 0L
     for (c in pixels) {
         if (kotlin.math.abs(luminance(c) - paper) <= tolerance) {
-            r += (c shr 16) and 0xff; g += (c shr 8) and 0xff; b += c and 0xff; n++
+            r += (c shr 16) and 0xff
+            g += (c shr 8) and 0xff
+            b += c and 0xff
+            n++
         }
     }
     return (0xff shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()

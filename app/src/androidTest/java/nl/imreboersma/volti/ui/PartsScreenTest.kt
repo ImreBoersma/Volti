@@ -1,18 +1,18 @@
 package nl.imreboersma.volti.ui
 
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,7 +50,9 @@ class PartsScreenTest {
     fun seed() = runBlocking {
         // Only imports: no Drive folder, so the screens don't sync.
         val harmonie = db.ensembles().add(Ensemble(name = "Parts test Harmonie", instrument = "Horn", folderId = null))
-        val bigBand = db.ensembles().add(Ensemble(name = "Parts test Big Band", instrument = "Trumpet", folderId = null))
+        val bigBand = db.ensembles().add(
+            Ensemble(name = "Parts test Big Band", instrument = "Trumpet", folderId = null),
+        )
         fun file(ensemble: Long, name: String, mine: Boolean, id: String = "f" + UUID.randomUUID()) =
             EnsembleFile(ensemble, id, null, name, emptyList(), "0".repeat(32), 1, mine = mine, imported = true)
         val shared = "f" + UUID.randomUUID()
@@ -94,7 +96,9 @@ class PartsScreenTest {
             chip.top < name.bottom && chip.bottom > name.top
         }
         row[index].performClick()
-        compose.waitUntil(10_000) { runBlocking { db.files().everywhere().first().none { it.name == hoorn && it.mine } } }
+        compose.waitUntil(
+            10_000,
+        ) { runBlocking { db.files().everywhere().first().none { it.name == hoorn && it.mine } } }
         compose.waitForIdle()
         assertTrue("Still listed", shows(hoorn))
         row[index].assertIsNotSelected()
@@ -115,7 +119,8 @@ class PartsScreenTest {
 
         // The ensemble's name counts as a folder on the way.
         field.performTextReplacement("$tag big band")
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size == 1 } // Only Big Band's.
+        // Only Big Band's.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size == 1 }
         assertTrue(shows(trompet) && !shows("Parts test Harmonie"))
 
         field.performTextReplacement("$tag nothing")
@@ -135,7 +140,8 @@ class PartsScreenTest {
         compose.onNodeWithText("All parts").performClick()
         // Scrolled to: on a device with ensembles of its own, every part of every ensemble is a long list.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(bolero))
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(trompet)) // Not mine, from the other ensemble.
+        // Not mine, from the other ensemble.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(trompet))
         compose.onNodeWithText("Your parts").performClick()
         compose.waitUntil(10_000) { !shows(bolero) }
     }

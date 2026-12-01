@@ -27,7 +27,11 @@ class GrantedTreeTest {
 
     @Before
     fun setUp() {
-        val grant = resolver.persistedUriPermissions.firstOrNull { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
+        val grant = resolver.persistedUriPermissions.firstOrNull {
+            it.isReadPermission && DocumentsContract.isTreeUri(
+                it.uri,
+            )
+        }
         if (InstrumentationRegistry.getArguments().getString("requireGrant") == "true") {
             assertNotNull("no folder grant: pick a folder in the debug build first", grant)
         }
@@ -55,8 +59,15 @@ class GrantedTreeTest {
         val volume = top.substringBefore(':') + ":"
         val sibling = top + "2" // a folder whose name starts with the granted folder's name
         // These always exist, so the provider must refuse them as outside the tree.
-        for (id in listOf(top.substringBeforeLast('/', missingDelimiterValue = volume), volume, "$top/..").filter { it != top }) {
-            assertThrows("listing $id should be refused", SecurityException::class.java) { listFolder(resolver, tree, id) }
+        for (id in listOf(
+            top.substringBeforeLast('/', missingDelimiterValue = volume),
+            volume,
+            "$top/..",
+        ).filter { it != top }) {
+            assertThrows(
+                "listing $id should be refused",
+                SecurityException::class.java,
+            ) { listFolder(resolver, tree, id) }
         }
         // These may not exist on a device: refused, or reported missing, both mean nothing is listed. On the
         // tablet the sibling exists (Documents/VoltiTest2), so there it is the refusal that is tested.

@@ -1,22 +1,11 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.AppBackButton
-import nl.imreboersma.volti.ui.components.NAME_LINES
-import nl.imreboersma.volti.ui.components.SwitchRow
-import nl.imreboersma.volti.ui.components.SectionHeading
-import nl.imreboersma.volti.data.PartLearning
-import nl.imreboersma.volti.data.instrumentGroup
-import nl.imreboersma.volti.data.Learned
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import kotlinx.coroutines.flow.combine
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.material3.InputChip
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.Application
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,50 +13,61 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.map
+import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.Learned
+import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.instrumentGroup
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.SwitchRow
+import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val readerSettings = ReaderSettingsStore(app)
@@ -86,12 +86,20 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
      * What was learned about my parts, per instrument, named by what I typed for it ("Hoorn 1, F Horn 2"), with the
      * words I told it to forget.
      */
-    val learned: StateFlow<List<LearnedFor>> = combine(dao.all(), learning.models, learning.forgotten.words) { ensembles, models, forgotten ->
+    val learned: StateFlow<List<LearnedFor>> = combine(
+        dao.all(),
+        learning.models,
+        learning.forgotten.words,
+    ) { ensembles, models, forgotten ->
         (models.keys + forgotten.keys).mapNotNull { group ->
             val words = models[group]?.learned ?: Learned(emptyList(), emptyList())
             val gone = forgotten[group].orEmpty().sorted()
             if (words.yes.isEmpty() && words.no.isEmpty() && gone.isEmpty()) return@mapNotNull null
-            val instruments = ensembles.filter { instrumentGroup(it.instrument) == group }.map { it.instrument }.distinct()
+            val instruments = ensembles.filter {
+                instrumentGroup(
+                    it.instrument,
+                ) == group
+            }.map { it.instrument }.distinct()
             if (instruments.isEmpty()) return@mapNotNull null // No ensemble plays it any more.
             LearnedFor(group, instruments.joinToString(", "), words, gone)
         }.sortedBy { it.instruments }
@@ -177,19 +185,38 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 }
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
-                    item { Text(stringResource(R.string.no_ensembles), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item {
+                        Text(
+                            stringResource(R.string.no_ensembles),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                    EnsembleSettings(ensemble, hasImports = ensemble.id in withImports, onSave = viewModel::rename, onRemove = viewModel::remove)
+                    EnsembleSettings(
+                        ensemble,
+                        hasImports = ensemble.id in withImports,
+                        onSave = viewModel::rename,
+                        onRemove = viewModel::remove,
+                    )
                     HorizontalDivider()
                 }
                 // Where suggestions come from, so a wrong lesson can be seen and undone.
                 item { SectionHeading(stringResource(R.string.learned_heading)) }
                 if (learned.isEmpty()) {
-                    item { Text(stringResource(R.string.learned_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item {
+                        Text(
+                            stringResource(R.string.learned_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 items(learned, key = { "learned:" + it.group }) { group ->
-                    LearnedWords(group, onForget = { viewModel.forget(group.group, it) }, onRemember = { viewModel.remember(group.group, it) })
+                    LearnedWords(
+                        group,
+                        onForget = { viewModel.forget(group.group, it) },
+                        onRemember = { viewModel.remember(group.group, it) },
+                    )
                 }
             }
         }
@@ -204,14 +231,23 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
 @Composable
 private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRemember: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(group.instruments, style = MaterialTheme.typography.bodyLarge, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+        Text(
+            group.instruments,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
         listOf(
             Triple(R.string.learned_yes, group.words.yes, false),
             Triple(R.string.learned_no, group.words.no, false),
             Triple(R.string.learned_forgotten, group.forgotten, true),
         ).forEach { (label, words, forgotten) ->
             if (words.isEmpty()) return@forEach
-            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 words.forEach { word ->
                     val action = stringResource(if (forgotten) R.string.remember_word else R.string.forget_word, word)
@@ -220,7 +256,12 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
                         onClick = { if (forgotten) onRemember(word) else onForget(word) },
                         label = { Text(word) },
                         // What a tap does, said once: the mark beside the word isn't read out as a sign of its own.
-                        trailingIcon = { Text(if (forgotten) "+" else "×", modifier = Modifier.clearAndSetSemantics {}) },
+                        trailingIcon = {
+                            Text(
+                                if (forgotten) "+" else "×",
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        },
                         modifier = Modifier.semantics { contentDescription = action },
                     )
                 }
@@ -230,7 +271,12 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
 }
 
 @Composable
-private fun EnsembleSettings(ensemble: Ensemble, hasImports: Boolean, onSave: (Ensemble, String, String) -> Unit, onRemove: (Ensemble) -> Unit) {
+private fun EnsembleSettings(
+    ensemble: Ensemble,
+    hasImports: Boolean,
+    onSave: (Ensemble, String, String) -> Unit,
+    onRemove: (Ensemble) -> Unit,
+) {
     var name by rememberSaveable(ensemble.id, ensemble.name) { mutableStateOf(ensemble.name) }
     var instrument by rememberSaveable(ensemble.id, ensemble.instrument) { mutableStateOf(ensemble.instrument) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -264,13 +310,36 @@ private fun EnsembleSettings(ensemble: Ensemble, hasImports: Boolean, onSave: (E
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.remove_title, ensemble.name), maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis) },
+            title = {
+                Text(
+                    stringResource(R.string.remove_title, ensemble.name),
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             text = {
                 // What goes, and what stays to come back: marks on Drive's parts do, imported parts can't.
                 val device = device()
-                val drive = stringResource(device.pick(R.string.remove_ensemble_text_tablet, R.string.remove_ensemble_text_phone, R.string.remove_ensemble_text_device))
-                val imports = stringResource(device.pick(R.string.remove_imports_text_tablet, R.string.remove_imports_text_phone, R.string.remove_imports_text_device))
-                Text(listOfNotNull(drive.takeIf { ensemble.folderId != null }, imports.takeIf { hasImports || ensemble.folderId == null }).joinToString("\n\n"))
+                val drive = stringResource(
+                    device.pick(
+                        R.string.remove_ensemble_text_tablet,
+                        R.string.remove_ensemble_text_phone,
+                        R.string.remove_ensemble_text_device,
+                    ),
+                )
+                val imports = stringResource(
+                    device.pick(
+                        R.string.remove_imports_text_tablet,
+                        R.string.remove_imports_text_phone,
+                        R.string.remove_imports_text_device,
+                    ),
+                )
+                Text(
+                    listOfNotNull(
+                        drive.takeIf { ensemble.folderId != null },
+                        imports.takeIf { hasImports || ensemble.folderId == null },
+                    ).joinToString("\n\n"),
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -295,7 +364,11 @@ private fun LanguageRow() {
     var choosing by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = 12.dp)) {
         Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(current.label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(current.label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     if (choosing) {
         AlertDialog(

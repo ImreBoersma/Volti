@@ -8,20 +8,20 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -30,6 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,7 +41,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** A pen writing with a hand resting on the glass, as on a stand: the pen draws, the hand turns nothing. */
 @RunWith(AndroidJUnit4::class)
@@ -66,7 +66,9 @@ class AnnotationInputTest {
         }
         file.outputStream().use(doc::writeTo)
         doc.close()
-        scoreKey = "local:" + MessageDigest.getInstance("MD5").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        scoreKey = "local:" + MessageDigest.getInstance(
+            "MD5",
+        ).digest(file.readBytes()).joinToString("") { "%02x".format(it) }
         compose.setContent {
             nav = rememberNavController()
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
@@ -86,9 +88,14 @@ class AnnotationInputTest {
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description),
     ).fetchSemanticsNodes().isNotEmpty()
 
-    private fun strokes(): Int =
-        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
-            .use { it.moveToFirst(); it.getInt(0) }
+    private fun strokes(): Int = db.openHelper.readableDatabase.query(
+        "SELECT COUNT(*) FROM annotation_stroke WHERE scoreKey = ?",
+        arrayOf(scoreKey),
+    )
+        .use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
 
     /** A touch on screen: pointer [id] with [tool] at [x], [y]. */
     private class Touch(val id: Int, val tool: Int, var x: Float, var y: Float)
@@ -96,8 +103,19 @@ class AnnotationInputTest {
     private val downTime = SystemClock.uptimeMillis()
 
     private fun send(action: Int, vararg touches: Touch) {
-        val properties = touches.map { MotionEvent.PointerProperties().apply { id = it.id; toolType = it.tool } }.toTypedArray()
-        val coords = touches.map { MotionEvent.PointerCoords().apply { x = it.x; y = it.y; pressure = 1f } }.toTypedArray()
+        val properties = touches.map {
+            MotionEvent.PointerProperties().apply {
+                id = it.id
+                toolType = it.tool
+            }
+        }.toTypedArray()
+        val coords = touches.map {
+            MotionEvent.PointerCoords().apply {
+                x = it.x
+                y = it.y
+                pressure = 1f
+            }
+        }.toTypedArray()
         val event = MotionEvent.obtain(
             downTime, SystemClock.uptimeMillis(), action, touches.size, properties, coords,
             0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN or InputDevice.SOURCE_STYLUS, 0,
@@ -143,16 +161,27 @@ class AnnotationInputTest {
 
     /** Which page shows: the page's own state, not the toolbar's ("Colours hidden"). */
     private fun shown() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
-        .fetchSemanticsNodes().map { it.config[SemanticsProperties.StateDescription] }.filter { it.startsWith("Page ") }.joinToString()
+        .fetchSemanticsNodes().map { it.config[SemanticsProperties.StateDescription] }.filter {
+            it.startsWith(
+                "Page ",
+            )
+        }.joinToString()
 
-    private fun symbols(): Int =
-        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
-            .use { it.moveToFirst(); it.getInt(0) }
+    private fun symbols(): Int = db.openHelper.readableDatabase.query(
+        "SELECT COUNT(*) FROM annotation_symbol WHERE scoreKey = ?",
+        arrayOf(scoreKey),
+    )
+        .use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
 
     /** Where the stored symbols are, in page units, in the order they were placed. */
-    private fun symbolPlaces(): List<Pair<Float, Float>> =
-        db.openHelper.readableDatabase.query("SELECT x, y FROM annotation_symbol WHERE scoreKey = ? ORDER BY rowid", arrayOf(scoreKey))
-            .use { c -> generateSequence { if (c.moveToNext()) c.getFloat(0) to c.getFloat(1) else null }.toList() }
+    private fun symbolPlaces(): List<Pair<Float, Float>> = db.openHelper.readableDatabase.query(
+        "SELECT x, y FROM annotation_symbol WHERE scoreKey = ? ORDER BY rowid",
+        arrayOf(scoreKey),
+    )
+        .use { c -> generateSequence { if (c.moveToNext()) c.getFloat(0) to c.getFloat(1) else null }.toList() }
 
     /** [touch] lands somewhere else and is dragged to [x], [y], where it lifts. */
     private fun dragTo(touch: Touch, x: Float, y: Float) {
@@ -199,7 +228,9 @@ class AnnotationInputTest {
         }
         compose.onNodeWithContentDescription("Fermata").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Eraser").performTouchInput { click(Offset(-4.dp.toPx(), centerY)) } // In the gap before it.
+        compose.onNodeWithContentDescription("Eraser").performTouchInput {
+            click(Offset(-4.dp.toPx(), centerY))
+        } // In the gap before it.
         compose.waitForIdle()
         Thread.sleep(300)
         assertEquals(0, symbols())
@@ -237,7 +268,9 @@ class AnnotationInputTest {
         assertEquals("the hand didn't turn the page", true, showing("Page 1 of 2"))
     }
 
-    private fun zoomedIn() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Zoomed in"))
+    private fun zoomedIn() = compose.onAllNodes(
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Zoomed in"),
+    )
         .fetchSemanticsNodes().isNotEmpty()
 
     private fun startAnnotating() {
@@ -253,7 +286,14 @@ class AnnotationInputTest {
         val left = Touch(5, MotionEvent.TOOL_TYPE_FINGER, x - 60f, y)
         val right = Touch(6, MotionEvent.TOOL_TYPE_FINGER, x + 60f, y)
         val all = { arrayOf(*others, left, right) }
-        if (others.isEmpty()) send(MotionEvent.ACTION_DOWN, left) else send(pointer(MotionEvent.ACTION_POINTER_DOWN, others.size), *others, left)
+        if (others.isEmpty()) {
+            send(
+                MotionEvent.ACTION_DOWN,
+                left,
+            )
+        } else {
+            send(pointer(MotionEvent.ACTION_POINTER_DOWN, others.size), *others, left)
+        }
         send(pointer(MotionEvent.ACTION_POINTER_DOWN, others.size + 1), *all())
         repeat(6) {
             left.x -= 40f
@@ -262,7 +302,14 @@ class AnnotationInputTest {
             send(MotionEvent.ACTION_MOVE, *all())
         }
         send(pointer(MotionEvent.ACTION_POINTER_UP, others.size + 1), *all())
-        if (others.isEmpty()) send(MotionEvent.ACTION_UP, left) else send(pointer(MotionEvent.ACTION_POINTER_UP, others.size), *others, left)
+        if (others.isEmpty()) {
+            send(
+                MotionEvent.ACTION_UP,
+                left,
+            )
+        } else {
+            send(pointer(MotionEvent.ACTION_POINTER_UP, others.size), *others, left)
+        }
     }
 
     @Test
@@ -305,7 +352,9 @@ class AnnotationInputTest {
         compose.onNodeWithContentDescription("Zoom in").performClick()
         compose.waitUntil(5_000) { zoomedIn() }
         compose.onNodeWithContentDescription("Zoom in").performClick() // Four times: then no further.
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithContentDescription("Zoom in").assertIsNotEnabled() }.isSuccess }
+        compose.waitUntil(
+            5_000,
+        ) { runCatching { compose.onNodeWithContentDescription("Zoom in").assertIsNotEnabled() }.isSuccess }
         compose.onNodeWithContentDescription("Whole page").performClick()
         compose.waitUntil(5_000) { !zoomedIn() }
         compose.onNodeWithContentDescription("Whole page").assertIsNotEnabled()

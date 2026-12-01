@@ -38,13 +38,17 @@ fun existingPath(files: List<EnsembleFile>, path: List<String>): List<String> {
  */
 fun searchEnsemble(files: List<EnsembleFile>, query: String): List<EnsembleFile> {
     val words = searchWords(query)
-    return sortedByPlace(files.filter { matchesWords(words, (it.folders + it.name + listOfNotNull(it.displayName)).map(::searchable)) })
+    return sortedByPlace(
+        files.filter { matchesWords(words, (it.folders + it.name + listOfNotNull(it.displayName)).map(::searchable)) },
+    )
 }
 
 /** By folder, then name, in natural order: how a list across folders reads. */
 fun sortedByPlace(files: List<EnsembleFile>): List<EnsembleFile> {
     val order = NaturalOrder()
-    return files.sortedWith(compareBy<EnsembleFile, String>(order) { it.folders.joinToString("\u0000") }.thenBy(order) { it.shownName })
+    return files.sortedWith(
+        compareBy<EnsembleFile, String>(order) { it.folders.joinToString("\u0000") }.thenBy(order) { it.shownName },
+    )
 }
 
 /**
@@ -69,7 +73,16 @@ data class PartIn(val file: EnsembleFile, val ensemble: String)
  */
 fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> {
     val words = searchWords(query)
-    val found = parts.filter { matchesWords(words, (listOf(it.ensemble) + it.file.folders + it.file.name + listOfNotNull(it.file.displayName)).map(::searchable)) }
+    val found = parts.filter {
+        matchesWords(
+            words,
+            (
+                listOf(
+                    it.ensemble,
+                ) + it.file.folders + it.file.name + listOfNotNull(it.file.displayName)
+                ).map(::searchable),
+        )
+    }
     return byName(found).sortedByDescending { mine(it.file) }
 }
 
@@ -77,7 +90,9 @@ fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) ->
  * My parts from every ensemble, by name. [mine]: whether a part counts as mine here; the screen keeps one I untick
  * where it was until I leave, so a slip of the finger doesn't take it out from under me.
  */
-fun myParts(parts: List<PartIn>, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> = byName(parts.filter { mine(it.file) })
+fun myParts(parts: List<PartIn>, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> = byName(
+    parts.filter { mine(it.file) },
+)
 
 /** Every part from every ensemble, by name. */
 fun allParts(parts: List<PartIn>): List<PartIn> = byName(parts)
@@ -86,6 +101,8 @@ fun allParts(parts: List<PartIn>): List<PartIn> = byName(parts)
 private fun byName(parts: List<PartIn>): List<PartIn> {
     val order = NaturalOrder()
     return parts.sortedWith(
-        compareBy<PartIn, String>(order) { it.file.shownName }.thenBy(order) { it.ensemble }.thenBy(order) { it.file.folders.joinToString("\u0000") },
+        compareBy<PartIn, String>(
+            order,
+        ) { it.file.shownName }.thenBy(order) { it.ensemble }.thenBy(order) { it.file.folders.joinToString("\u0000") },
     )
 }

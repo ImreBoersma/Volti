@@ -1,20 +1,12 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.AppBackButton
-import nl.imreboersma.volti.ui.components.downloadOf
-import nl.imreboersma.volti.ui.components.PartRow
-import nl.imreboersma.volti.ui.components.SearchField
-import nl.imreboersma.volti.ui.components.MineOrAllChips
-import nl.imreboersma.volti.ui.components.StatusLine
-import nl.imreboersma.volti.ui.components.Space
-import nl.imreboersma.volti.data.allParts
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,11 +48,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.PartIn
+import nl.imreboersma.volti.data.allParts
 import nl.imreboersma.volti.data.myParts
 import nl.imreboersma.volti.data.searchEverywhere
 import nl.imreboersma.volti.db.EnsembleFile
@@ -68,6 +61,13 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.PartRow
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.downloadOf
 
 private const val QUERY = "query"
 private const val ALL = "all"
@@ -93,7 +93,13 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     private val asShown = MutableStateFlow<Map<Pair<Long, String>, Boolean>>(emptyMap())
 
     /** While searching, what it found in every ensemble; else my parts, or all of them. Null while loading. */
-    val rows: StateFlow<List<PartIn>?> = combine(db.ensembles().all(), db.files().everywhere(), query, asShown, showAll) { ensembles, files, query, shown, all ->
+    val rows: StateFlow<List<PartIn>?> = combine(
+        db.ensembles().all(),
+        db.files().everywhere(),
+        query,
+        asShown,
+        showAll,
+    ) { ensembles, files, query, shown, all ->
         val names = ensembles.associate { it.id to it.name }
         val parts = files.mapNotNull { file -> names[file.ensembleId]?.let { PartIn(file, it) } }
         val mine = { file: EnsembleFile -> shown[file.ensembleId to file.fileId] ?: file.mine }
@@ -211,7 +217,9 @@ fun PartsScreen(
                             else -> onBack()
                         }
                     },
-                    description = stringResource(if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library),
+                    description = stringResource(
+                        if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library,
+                    ),
                 )
                 // My parts or all of them, as the chips below say: the title is what both are from.
                 Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
@@ -226,10 +234,20 @@ fun PartsScreen(
             if (query.isBlank()) {
                 MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
             }
-            problem?.let { Text(fileProblemText(res, it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
+            problem?.let {
+                Text(
+                    fileProblemText(res, it),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             // A part that isn't here needs Google Drive: the way to sign in, where it was asked for.
             needsConsent?.let { intent ->
-                StatusLine(stringResource(R.string.drive_signed_out), Modifier.padding(bottom = Space.s2), stringResource(R.string.sign_in_to_drive)) {
+                StatusLine(
+                    stringResource(R.string.drive_signed_out),
+                    Modifier.padding(bottom = Space.s2),
+                    stringResource(R.string.sign_in_to_drive),
+                ) {
                     consent.launch(IntentSenderRequest.Builder(intent).build())
                 }
             }

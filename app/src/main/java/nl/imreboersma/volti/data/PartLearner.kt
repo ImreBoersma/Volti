@@ -9,18 +9,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import nl.imreboersma.volti.db.Ensemble
-import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.VoltiDatabase
 import kotlin.math.exp
 
 /*
@@ -34,7 +34,12 @@ import kotlin.math.exp
  * A file, as the learner sees it for what I play in its ensemble. [common]: the ensemble's words that are in most of
  * its files ([commonWords]), left out.
  */
-internal fun features(me: Instrument, name: String, folders: List<String>, common: Set<String> = emptySet()): Set<String> {
+internal fun features(
+    me: Instrument,
+    name: String,
+    folders: List<String>,
+    common: Set<String> = emptySet(),
+): Set<String> {
     val found = mutableSetOf<String>()
     if (looksLikeMyPart(me, name, folders)) found += MATCH
     signals(me, name, folders)?.let { seen ->
@@ -56,7 +61,14 @@ internal fun features(me: Instrument, name: String, folders: List<String>, commo
         val number = nameWords.getOrNull(i + 1)?.takeIf { n -> n.all(Char::isDigit) }
         // Common, but with a part number after it ("Waldhorn 2" in a horn ensemble): that still tells parts apart.
         if (word in common && number == null) return@forEachIndexed
-        found += if (number != null && me.parts.isNotEmpty() && partNumbers(number).none { it in me.parts }) OTHER + word else WORD + word
+        found += if (number != null && me.parts.isNotEmpty() && partNumbers(
+                number,
+            ).none { it in me.parts }
+        ) {
+            OTHER + word
+        } else {
+            WORD + word
+        }
     }
     folders.flatMap(::partWords).filter { isWord(it) && it !in common }.forEach { found += WORD + it }
     return found
@@ -72,7 +84,13 @@ private fun isWord(word: String) = word.length >= 2 && word.all(Char::isLetter) 
  */
 fun commonWords(files: List<EnsembleFile>): Set<String> {
     if (files.size < 4) return emptySet()
-    val inFiles = files.flatMap { file -> (partWords(file.name) + file.folders.flatMap(::partWords)).filter(::isWord).toSet() }
+    val inFiles = files.flatMap { file ->
+        (
+            partWords(
+                file.name,
+            ) + file.folders.flatMap(::partWords)
+            ).filter(::isWord).toSet()
+    }
     return inFiles.groupingBy { it }.eachCount().filterValues { it * 2 > files.size }.keys
 }
 
@@ -108,7 +126,9 @@ class PartModel internal constructor(private val bias: Double, private val weigh
         get() {
             val words = weights.filterKeys { it.startsWith(WORD) }.mapKeys { it.key.removePrefix(WORD) }
             return Learned(
-                yes = words.filterValues { it > SHOWN }.entries.sortedByDescending { it.value }.map { it.key }.take(SHOWN_MOST),
+                yes = words.filterValues { it > SHOWN }.entries.sortedByDescending { it.value }.map { it.key }.take(
+                    SHOWN_MOST,
+                ),
                 no = words.filterValues { it < -SHOWN }.entries.sortedBy { it.value }.map { it.key }.take(SHOWN_MOST),
             )
         }
@@ -175,13 +195,20 @@ internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet())
  * A model per instrument group, from every decision in every ensemble: what I marked mine, or turned down. [forgotten]:
  * per group, words I told Volti to forget.
  */
-fun learnParts(ensembles: List<Ensemble>, files: List<EnsembleFile>, forgotten: Map<String, Set<String>> = emptyMap()): Map<String, PartModel> {
+fun learnParts(
+    ensembles: List<Ensemble>,
+    files: List<EnsembleFile>,
+    forgotten: Map<String, Set<String>> = emptyMap(),
+): Map<String, PartModel> {
     val byId = ensembles.associateBy { it.id }
     val common = files.groupBy { it.ensembleId }.mapValues { commonWords(it.value) }
     return files.filter { it.decided || it.mine }
         .mapNotNull { file -> byId[file.ensembleId]?.let { it to file } }
         .groupBy({ (ensemble, _) -> instrumentGroup(ensemble.instrument) }) { (ensemble, file) ->
-            Example(features(parseInstrument(ensemble.instrument), file.name, file.folders, common[ensemble.id].orEmpty()), file.mine)
+            Example(
+                features(parseInstrument(ensemble.instrument), file.name, file.folders, common[ensemble.id].orEmpty()),
+                file.mine,
+            )
         }
         .mapValues { (group, examples) -> train(examples, forgotten[group].orEmpty()) }
 }
@@ -196,7 +223,10 @@ fun suggested(model: PartModel?, instrument: String, file: EnsembleFile, common:
 private val FORGOTTEN = stringSetPreferencesKey("forgotten_part_words")
 
 /** Words I told Volti to forget, per instrument group: a wrong lesson undone. A setting: it changes no row. */
-class ForgottenWords(context: Context, private val store: DataStore<Preferences> = context.applicationContext.dataStore) {
+class ForgottenWords(
+    context: Context,
+    private val store: DataStore<Preferences> = context.applicationContext.dataStore,
+) {
     val words: Flow<Map<String, Set<String>>> = store.data.map { prefs ->
         prefs[FORGOTTEN].orEmpty().mapNotNull { it.split(SEPARATOR, limit = 2).takeIf { pair -> pair.size == 2 } }
             .groupBy({ it[0] }, { it[1] }).mapValues { it.value.toSet() }
@@ -228,7 +258,9 @@ class PartLearning private constructor(context: Context) {
     @OptIn(FlowPreview::class)
     val models: SharedFlow<Map<String, PartModel>> = combine(
         db.ensembles().all(),
-        db.files().everywhere().map { files -> files.map { it.forLearning() } }.distinctUntilChanged().debounce(QUIET_MS),
+        db.files().everywhere().map { files -> files.map { it.forLearning() } }.distinctUntilChanged().debounce(
+            QUIET_MS,
+        ),
         forgotten.words,
         ::learnParts,
     ).flowOn(Dispatchers.Default).shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
@@ -247,4 +279,5 @@ class PartLearning private constructor(context: Context) {
 }
 
 /** Only what learning reads: a download, an opened version or a rename of mine changes nothing it learns. */
-private fun EnsembleFile.forLearning() = EnsembleFile(ensembleId, fileId, null, name, folders, "", 0, mine = mine, decided = decided)
+private fun EnsembleFile.forLearning() =
+    EnsembleFile(ensembleId, fileId, null, name, folders, "", 0, mine = mine, decided = decided)

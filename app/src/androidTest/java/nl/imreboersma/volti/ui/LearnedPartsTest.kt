@@ -1,14 +1,14 @@
 package nl.imreboersma.volti.ui
 
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,14 +50,21 @@ class LearnedPartsTest {
     }
 
     private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    private fun exists(description: String) = compose.onAllNodes(hasContentDescription(description)).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(description: String) = compose.onAllNodes(
+        hasContentDescription(description),
+    ).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun aWordLearnedFromMyPartsIsSuggestedShownAndForgotten() {
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Learn test", instrument = instrument, folderId = null))
-            fun file(name: String, mine: Boolean = false, decided: Boolean = false) =
-                EnsembleFile(id, "f" + UUID.randomUUID(), null, name, emptyList(), "0".repeat(32), 1, mine = mine, decided = decided, imported = true)
+            fun file(name: String, mine: Boolean = false, decided: Boolean = false) = EnsembleFile(
+                id, "f" + UUID.randomUUID(), null, name, emptyList(),
+                "0".repeat(
+                    32,
+                ),
+                1, mine = mine, decided = decided, imported = true,
+            )
             db.files().save(
                 listOf(
                     file("Bolero - Waldhoorn 1.pdf", mine = true, decided = true),

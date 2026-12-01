@@ -66,7 +66,15 @@ class PdfRenderService : Service() {
 
         override fun scanPage(doc: Int, index: Int): FloatArray = guarded {
             document(doc).scanPage(index).let { (a, c) ->
-                floatArrayOf(a.left, a.top, a.right, a.bottom, ((c shr 16) and 0xff).toFloat(), ((c shr 8) and 0xff).toFloat(), (c and 0xff).toFloat())
+                floatArrayOf(
+                    a.left,
+                    a.top,
+                    a.right,
+                    a.bottom,
+                    ((c shr 16) and 0xff).toFloat(),
+                    ((c shr 8) and 0xff).toFloat(),
+                    (c and 0xff).toFloat(),
+                )
             }
         }
 
@@ -80,8 +88,7 @@ class PdfRenderService : Service() {
             right: Float,
             bottom: Float,
             pixels: SharedMemory,
-        ): IntArray =
-            // Closes this process's copy of the descriptor, whatever happens.
+        ): IntArray = // Closes this process's copy of the descriptor, whatever happens.
             pixels.use {
                 guarded {
                     val area = checkArea(floatArrayOf(left, top, right, bottom))
@@ -96,7 +103,10 @@ class PdfRenderService : Service() {
                 }
             }
 
-        override fun close(doc: Int) = guarded { documents.remove(doc)?.close(); Unit }
+        override fun close(doc: Int) = guarded {
+            documents.remove(doc)?.close()
+            Unit
+        }
     }
 
     override fun onBind(intent: Intent): IBinder = binder
@@ -115,13 +125,11 @@ class PdfRenderService : Service() {
         private val pageSize = Os.sysconf(OsConstants._SC_PAGESIZE)
 
         /** Resident memory of this process, from /proc/self/statm: cheap enough to read every 50 ms. */
-        fun residentBytes(): Long =
-            File("/proc/self/statm").readText().split(' ')[1].toLong() * pageSize
+        fun residentBytes(): Long = File("/proc/self/statm").readText().split(' ')[1].toLong() * pageSize
 
         /** The most this process has had resident, from /proc/self/status (VmHWM). */
-        fun peakResidentBytes(): Long =
-            File("/proc/self/status").useLines { lines ->
-                lines.first { it.startsWith("VmHWM:") }.filter(Char::isDigit).toLong() * 1024
-            }
+        fun peakResidentBytes(): Long = File("/proc/self/status").useLines { lines ->
+            lines.first { it.startsWith("VmHWM:") }.filter(Char::isDigit).toLong() * 1024
+        }
     }
 }

@@ -27,7 +27,13 @@ class EnsembleBrowseTest {
     @Test
     fun theTopShowsFoldersFirstThenPdfsInNaturalOrder() {
         assertEquals(
-            listOf("Concert/", "Pop/", "Cassiopeia - F-hoorn 2.pdf", "Cassiopeia - F-hoorn 10.pdf", "Happy - F-hoorn 1.pdf"),
+            listOf(
+                "Concert/",
+                "Pop/",
+                "Cassiopeia - F-hoorn 2.pdf",
+                "Cassiopeia - F-hoorn 10.pdf",
+                "Happy - F-hoorn 1.pdf",
+            ),
             names(ensembleRows(files, emptyList())),
         )
     }
@@ -69,7 +75,8 @@ class EnsembleBrowseTest {
         val renamed = pdf("Farandole-Hoorn_in_F.pdf").copy(displayName = "Bizet - Farandole - F Horn 1")
         val other = pdf("Arlésienne.pdf")
         assertEquals(listOf(renamed), searchEnsemble(listOf(renamed, other), "bizet")) // By my name,
-        assertEquals(listOf(renamed), searchEnsemble(listOf(renamed, other), "farandole hoorn")) // and by its file name.
+        // and by its file name.
+        assertEquals(listOf(renamed), searchEnsemble(listOf(renamed, other), "farandole hoorn"))
         // Sorted by the name it shows: "Arlésienne.pdf" before "Bizet - …", though "Farandole-…" would come after.
         assertEquals(listOf(other, renamed), sortedByPlace(listOf(renamed, other)))
         assertEquals("Bizet - Farandole - F Horn 1", renamed.shownName)
@@ -80,10 +87,12 @@ class EnsembleBrowseTest {
     fun aFileNameIsCleanedToStartANameFrom() {
         assertEquals("Farandole - Hoorn in F", cleanName("Farandole-Hoorn_in_F.pdf"))
         assertEquals("Er is nog zomer - Hoorn in F", cleanName("Er is nog zomer-Hoorn_in_F.pdf"))
-        assertEquals("Saint-Saëns - Danse macabre", cleanName("Saint-Saëns - Danse macabre.PDF")) // A spaced dash: hyphens stay.
+        // A spaced dash: hyphens stay.
+        assertEquals("Saint-Saëns - Danse macabre", cleanName("Saint-Saëns - Danse macabre.PDF"))
         assertEquals("Hymne", cleanName("  Hymne__.pdf"))
         assertEquals("Trompet 1-2", cleanName("Trompet_1-2.pdf")) // A range keeps its dash,
-        assertEquals("Kerst 2024-12 - Hoorn", cleanName("Kerst_2024-12-Hoorn.Pdf")) // so does a date; any case of .pdf goes.
+        // so does a date; any case of .pdf goes.
+        assertEquals("Kerst 2024-12 - Hoorn", cleanName("Kerst_2024-12-Hoorn.Pdf"))
     }
 
     @Test
@@ -91,7 +100,8 @@ class EnsembleBrowseTest {
         val file = pdf("Farandole-Hoorn_in_F.pdf")
         // The cleaned start, saved as it is, is the name I chose: the list shows it (it looked unsaved otherwise).
         assertEquals("Farandole - Hoorn in F", nl.imreboersma.volti.ui.chosenName(file, "Farandole - Hoorn in F"))
-        assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "Farandole-Hoorn_in_F.pdf")) // The file name itself,
+        // The file name itself,
+        assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "Farandole-Hoorn_in_F.pdf"))
         assertEquals(null, nl.imreboersma.volti.ui.chosenName(file, "   ")) // or nothing: no name of my own.
         assertEquals("Bizet - Farandole", nl.imreboersma.volti.ui.chosenName(file, " Bizet - Farandole "))
         // Once I have a name, saving the cleaned one is a choice of mine.

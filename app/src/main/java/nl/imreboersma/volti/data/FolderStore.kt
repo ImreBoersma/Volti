@@ -11,8 +11,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -20,10 +20,7 @@ internal val Context.dataStore by preferencesDataStore(name = "settings")
 internal val FOLDER_URI = stringPreferencesKey("folder_uri")
 
 /** The one folder granted through the system picker, from when Volti read a folder in place (before milestone 6). */
-class FolderStore(
-    context: Context,
-    private val store: DataStore<Preferences> = context.applicationContext.dataStore,
-) {
+class FolderStore(context: Context, private val store: DataStore<Preferences> = context.applicationContext.dataStore) {
     private val appContext = context.applicationContext
 
     /** The stored folder, or null if none is stored or its read grant is gone. */

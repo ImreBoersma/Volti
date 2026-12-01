@@ -15,7 +15,12 @@ class MarginsTest {
     }
 
     private fun assertArea(expected: PageArea, actual: PageArea) {
-        listOf(expected.left to actual.left, expected.top to actual.top, expected.right to actual.right, expected.bottom to actual.bottom)
+        listOf(
+            expected.left to actual.left,
+            expected.top to actual.top,
+            expected.right to actual.right,
+            expected.bottom to actual.bottom,
+        )
             .forEach { (e, a) -> assertEquals("$expected vs $actual", e, a, 0.001f) }
     }
 
@@ -106,7 +111,9 @@ class MarginsTest {
             floatArrayOf(0.5f, 0.5f, 0.52f, 0.9f), // a sliver: would zoom absurdly
             floatArrayOf(-1f, 0f, 1f, 1f),
             floatArrayOf(0f, 0f, Float.NaN, 1f),
-        )) assertEquals(PageArea.WHOLE, checkArea(bad))
+        )) {
+            assertEquals(PageArea.WHOLE, checkArea(bad))
+        }
     }
 
     @Test
@@ -120,7 +127,10 @@ class MarginsTest {
 
     @Test
     fun aScanFromTheOtherProcessIsChecked() {
-        assertEquals(PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt()), checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f, 238f, 226f, 190f)))
+        assertEquals(
+            PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt()),
+            checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f, 238f, 226f, 190f)),
+        )
         assertEquals(PageScan(PageArea.WHOLE, white), checkScan(null))
         // No colour: the area stands, the paper falls back to white.
         assertEquals(PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), white), checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)))

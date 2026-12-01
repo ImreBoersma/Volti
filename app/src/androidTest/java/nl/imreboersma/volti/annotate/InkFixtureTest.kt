@@ -56,13 +56,21 @@ class InkFixtureTest {
                 assertEquals("$name x $i", expected.x, input.x, 0.01f)
                 assertEquals("$name y $i", expected.y, input.y, 0.01f)
                 // Ink keeps time compressed: a millisecond either way is its own precision, not a broken decode.
-                assertEquals("$name time $i", expected.elapsedTimeMillis.toDouble(), input.elapsedTimeMillis.toDouble(), 1.0)
+                assertEquals(
+                    "$name time $i",
+                    expected.elapsedTimeMillis.toDouble(),
+                    input.elapsedTimeMillis.toDouble(),
+                    1.0,
+                )
                 assertEquals("$name pressure $i", expected.pressure, input.pressure, 0.01f)
                 assertEquals("$name tilt $i", expected.tiltRadians, input.tiltRadians, 0.01f)
                 assertEquals("$name orientation $i", expected.orientationRadians, input.orientationRadians, 0.01f)
             }
             // And drawn as the reader draws it.
-            val stroke = Stroke(Brush.createWithColorIntArgb(StockBrushes.pressurePen(), PenColor.Black.argb, 3f, 0.1f), decoded)
+            val stroke = Stroke(
+                Brush.createWithColorIntArgb(StockBrushes.pressurePen(), PenColor.Black.argb, 3f, 0.1f),
+                decoded,
+            )
             assertTrue("$name has a shape", stroke.shape.getRenderGroupCount() > 0)
         }
     }

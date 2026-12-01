@@ -1,30 +1,31 @@
 package nl.imreboersma.volti
 
 import android.graphics.Color
-import org.junit.After
-import nl.imreboersma.volti.data.ReaderSettingsStore
-import nl.imreboersma.volti.data.ReaderSettings
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.flow.first
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.geometry.Offset
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import nl.imreboersma.volti.data.ReaderSettings
+import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.ui.theme.VoltiTheme
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -32,7 +33,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 @RunWith(AndroidJUnit4::class)
 class ReaderBackButtonTest {

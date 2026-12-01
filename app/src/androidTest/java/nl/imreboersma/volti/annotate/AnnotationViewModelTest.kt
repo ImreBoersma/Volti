@@ -1,23 +1,23 @@
 package nl.imreboersma.volti.annotate
 
 import android.app.Application
+import android.database.sqlite.SQLiteFullException
 import androidx.ink.brush.Brush
 import androidx.ink.brush.StockBrushes
 import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke
 import androidx.ink.strokes.StrokeInput
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import android.database.sqlite.SQLiteFullException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.cancel
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileKey
 import org.junit.After
@@ -39,7 +39,9 @@ class AnnotationViewModelTest {
     @Before
     fun open() {
         runBlocking {
-            vm = withContext(Dispatchers.Main) { AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key))) }
+            vm = withContext(
+                Dispatchers.Main,
+            ) { AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key))) }
             vm.ready.first { it }
         }
     }
@@ -59,7 +61,12 @@ class AnnotationViewModelTest {
     /** Until the writes behind the screen have landed. */
     private suspend fun stored(strokes: Int, symbols: Int) {
         repeat(100) {
-            if (db.annotations().forScore(key).size == strokes && db.annotations().symbolsForScore(key).size == symbols) return
+            if (db.annotations().forScore(
+                    key,
+                ).size == strokes && db.annotations().symbolsForScore(key).size == symbols
+            ) {
+                return
+            }
             kotlinx.coroutines.delay(20)
         }
         assertEquals(strokes, db.annotations().forScore(key).size)
@@ -100,19 +107,48 @@ class AnnotationViewModelTest {
 
     /** A Drive score in an ensemble that I opened at version 1, then at version 2. */
     private suspend fun changedDriveScore(fileId: String): Long {
-        val ensemble = db.ensembles().add(nl.imreboersma.volti.db.Ensemble(name = "Test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+        val ensemble = db.ensembles().add(
+            nl.imreboersma.volti.db.Ensemble(
+                name = "Test",
+                instrument = "Horn",
+                folderId = "f" + UUID.randomUUID().toString().take(12),
+            ),
+        )
         val v1 = "1".repeat(32)
         val v2 = "2".repeat(32)
-        db.files().save(listOf(nl.imreboersma.volti.db.EnsembleFile(ensemble, fileId, null, "a.pdf", emptyList(), v2, 1, localMd5 = v2)))
+        db.files().save(
+            listOf(
+                nl.imreboersma.volti.db.EnsembleFile(
+                    ensemble,
+                    fileId,
+                    null,
+                    "a.pdf",
+                    emptyList(),
+                    v2,
+                    1,
+                    localMd5 = v2,
+                ),
+            ),
+        )
         db.files().opened(ensemble, fileId, v1)
         db.files().opened(ensemble, fileId, v2)
         return ensemble
     }
 
     private suspend fun openDrive(fileId: String): AnnotationViewModel {
-        val vm = withContext(Dispatchers.Main) { AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to fileKey(fileId)))) }
+        val vm = withContext(
+            Dispatchers.Main,
+        ) {
+            AnnotationViewModel(
+                app,
+                SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to fileKey(fileId))),
+            )
+        }
         vm.ready.first { it }
-        repeat(50) { if (vm.change.value != null) return vm; kotlinx.coroutines.delay(20) }
+        repeat(50) {
+            if (vm.change.value != null) return vm
+            kotlinx.coroutines.delay(20)
+        }
         return vm
     }
 
@@ -185,7 +221,10 @@ class AnnotationViewModelTest {
             val vm = openDrive(fileId)
             assertTrue(vm.change.value is ScoreChange.Changed)
             main { vm.marksChecked() }
-            repeat(50) { if (db.files().previousOf(fileId) == null) return@repeat; kotlinx.coroutines.delay(20) }
+            repeat(50) {
+                if (db.files().previousOf(fileId) == null) return@repeat
+                kotlinx.coroutines.delay(20)
+            }
             assertEquals(null, db.files().previousOf(fileId))
         } finally {
             db.annotations().removeSymbols(listOf("s-$fileId"))
@@ -209,9 +248,15 @@ class AnnotationViewModelTest {
     @Test
     fun thePreviousVersionIsToLookAtOnly() = runBlocking {
         val previous = withContext(Dispatchers.Main) {
-            AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key, "previous" to true)))
+            AnnotationViewModel(
+                app,
+                SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key, "previous" to true)),
+            )
         }
-        repeat(50) { if (previous.change.value != null) return@repeat; kotlinx.coroutines.delay(20) }
+        repeat(50) {
+            if (previous.change.value != null) return@repeat
+            kotlinx.coroutines.delay(20)
+        }
         assertEquals(ScoreChange.ShowingPrevious, previous.change.value)
         assertEquals("no pen on the old layout", false, previous.ready.value)
     }

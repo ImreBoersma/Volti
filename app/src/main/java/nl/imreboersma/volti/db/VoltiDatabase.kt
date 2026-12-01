@@ -60,7 +60,12 @@ data class NewFiles(val ensembleId: Long, val count: Int)
     tableName = "ensemble_file",
     primaryKeys = ["ensembleId", "fileId"],
     foreignKeys = [
-        ForeignKey(entity = Ensemble::class, parentColumns = ["id"], childColumns = ["ensembleId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(
+            entity = Ensemble::class,
+            parentColumns = ["id"],
+            childColumns = ["ensembleId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
 )
 data class EnsembleFile(
@@ -166,7 +171,8 @@ interface EnsembleDao {
     suspend fun rename(id: Long, name: String, instrument: String)
 
     @Query(
-        "SELECT f.ensembleId AS ensembleId, COUNT(*) AS count FROM ensemble_file f JOIN ensemble e ON e.id = f.ensembleId " +
+        "SELECT f.ensembleId AS ensembleId, COUNT(*) AS count FROM ensemble_file f JOIN ensemble e " +
+            "ON e.id = f.ensembleId " +
             "WHERE f.addedAt IS NOT NULL AND (e.lookedAt IS NULL OR f.addedAt > e.lookedAt) GROUP BY f.ensembleId",
     )
     fun newFiles(): Flow<List<NewFiles>>
@@ -211,7 +217,8 @@ interface EnsembleFileDao {
      * A version I already saw through another ensemble (the same Drive file in two) is no change.
      */
     @Query(
-        "UPDATE ensemble_file SET previousMd5 = CASE WHEN previousMd5 IS NULL AND seenMd5 IS NOT NULL AND seenMd5 != :md5 " +
+        "UPDATE ensemble_file SET previousMd5 = CASE WHEN previousMd5 IS NULL AND seenMd5 IS NOT " +
+            "NULL AND seenMd5 != :md5 " +
             "AND NOT EXISTS (SELECT 1 FROM ensemble_file o WHERE o.fileId = :fileId AND o.seenMd5 = :md5) " +
             "THEN seenMd5 ELSE previousMd5 END, seenMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId",
     )
@@ -225,11 +232,15 @@ interface EnsembleFileDao {
     @Query("UPDATE ensemble_file SET previousMd5 = NULL WHERE fileId = :fileId")
     suspend fun checked(fileId: String)
 
-    @Query("UPDATE ensemble_file SET localMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId AND md5 = :md5")
+    @Query(
+        "UPDATE ensemble_file SET localMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId AND md5 = :md5",
+    )
     suspend fun downloaded(ensembleId: Long, fileId: String, md5: String)
 
     /** From Drive, neither mine nor opened: not kept on the device. It is downloaded again when I open it. */
-    @Query("UPDATE ensemble_file SET localMd5 = NULL WHERE ensembleId = :ensembleId AND mine = 0 AND seenMd5 IS NULL AND imported = 0")
+    @Query(
+        "UPDATE ensemble_file SET localMd5 = NULL WHERE ensembleId = :ensembleId AND mine = 0 AND seenMd5 IS NULL AND imported = 0",
+    )
     suspend fun forgetUnused(ensembleId: Long)
 
     @Query("DELETE FROM ensemble_file WHERE ensembleId = :ensembleId AND fileId = :fileId")
@@ -246,7 +257,8 @@ interface EnsembleFileDao {
 
     /** Every row of ensemble [ensembleId] with my name for its file: rows a sync just made too. */
     @Query(
-        "UPDATE ensemble_file SET displayName = (SELECT name FROM file_name WHERE fileKey = 'file:' || ensemble_file.fileId) " +
+        "UPDATE ensemble_file SET displayName = (SELECT name FROM file_name WHERE fileKey = 'file:' " +
+            "|| ensemble_file.fileId) " +
             "WHERE ensembleId = :ensembleId",
     )
     suspend fun applyNames(ensembleId: Long)
@@ -260,7 +272,8 @@ interface EnsembleFileDao {
 
     /** Every version some row still needs on the tablet. */
     @Query(
-        "SELECT localMd5 FROM ensemble_file WHERE localMd5 IS NOT NULL UNION SELECT seenMd5 FROM ensemble_file WHERE seenMd5 IS NOT NULL " +
+        "SELECT localMd5 FROM ensemble_file WHERE localMd5 IS NOT NULL UNION SELECT seenMd5 FROM " +
+            "ensemble_file WHERE seenMd5 IS NOT NULL " +
             "UNION SELECT previousMd5 FROM ensemble_file WHERE previousMd5 IS NOT NULL",
     )
     suspend fun versionsInUse(): List<String>
@@ -280,7 +293,8 @@ interface EnsembleFileDao {
      * they are its pieces again, in their places. A Drive file id is the same in every ensemble it is in.
      */
     @Query(
-        "UPDATE OR IGNORE setlist_entry SET ensembleId = :ensembleId WHERE ensembleId NOT IN (SELECT id FROM ensemble) " +
+        "UPDATE OR IGNORE setlist_entry SET ensembleId = :ensembleId WHERE ensembleId NOT IN (SELECT " +
+            "id FROM ensemble) " +
             "AND fileId IN (SELECT fileId FROM ensemble_file WHERE ensembleId = :ensembleId)",
     )
     suspend fun relinkPieces(ensembleId: Long)

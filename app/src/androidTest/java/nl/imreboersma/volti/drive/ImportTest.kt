@@ -1,11 +1,10 @@
 package nl.imreboersma.volti.drive
 
-import nl.imreboersma.volti.setlist.PieceKey
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,17 +17,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.VoltiApp
-import nl.imreboersma.volti.fromAnotherApp
-import nl.imreboersma.volti.sharedPdfs
-import kotlinx.coroutines.flow.flowOf
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.localKey
+import nl.imreboersma.volti.fromAnotherApp
+import nl.imreboersma.volti.setlist.PieceKey
 import nl.imreboersma.volti.setlist.Setlist
+import nl.imreboersma.volti.sharedPdfs
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +38,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** A PDF from the device is a score like a Drive file: listed, opened, a new version, deleted with what hangs off it. */
 @RunWith(AndroidJUnit4::class)
@@ -63,7 +63,11 @@ class ImportTest {
 
     /** Copied in as from another app, then taken in: what wasn't, with why. */
     private fun import(ensemble: Long, files: List<Pair<String, ByteArray>>, replace: Boolean = false) = runBlocking {
-        val uris = files.map { (name, bytes) -> Uri.fromFile(java.io.File(context.cacheDir, name).apply { writeBytes(bytes) }) }
+        val uris = files.map { (name, bytes) ->
+            Uri.fromFile(
+                java.io.File(context.cacheDir, name).apply { writeBytes(bytes) },
+            )
+        }
         val received = syncer.receive(uris).await()
         received.problems + syncer.import(ensemble, emptyList(), received, replace).await()
     }
@@ -110,7 +114,9 @@ class ImportTest {
             nav = rememberNavController()
             VoltiTheme { VoltiApp(nav, shared = flowOf(listOf(shared))) } // As MainActivity shows it.
         }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Into which ensemble?").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodesWithText("Into which ensemble?").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Import test").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Import here").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("1 PDF to import into Import test").assertExists()
@@ -137,7 +143,12 @@ class ImportTest {
         val b = Uri.parse("content://x/b.pdf")
         assertEquals(listOf(a), sharedPdfs(Intent(Intent.ACTION_VIEW, a)))
         assertEquals(listOf(a), sharedPdfs(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, a)))
-        assertEquals(listOf(a, b), sharedPdfs(Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(a, b))))
+        assertEquals(
+            listOf(a, b),
+            sharedPdfs(
+                Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(a, b)),
+            ),
+        )
         assertEquals(emptyList<Uri>(), sharedPdfs(Intent(Intent.ACTION_MAIN)))
     }
 
@@ -148,7 +159,11 @@ class ImportTest {
         val md5 = java.security.MessageDigest.getInstance("MD5").digest(inFolder).joinToString("") { "%02x".format(it) }
         // Marked before, when Volti read the folder in place.
         val mark = "old-" + java.util.UUID.randomUUID()
-        runBlocking { db.annotations().addSymbols(listOf(AnnotationSymbol(mark, localKey(md5), 0, "Fermata", 1f, 1f, 0))) }
+        runBlocking {
+            db.annotations().addSymbols(
+                listOf(AnnotationSymbol(mark, localKey(md5), 0, "Fermata", 1f, 1f, 0)),
+            )
+        }
         val uris = listOf("Overture.pdf" to inFolder, "Suite.pdf" to pdf(pages = 2)).map { (name, bytes) ->
             Uri.fromFile(java.io.File(context.cacheDir, name).apply { writeBytes(bytes) })
         }
@@ -180,7 +195,11 @@ class ImportTest {
         val again = pdf(pages = 2)
         val md5 = java.security.MessageDigest.getInstance("MD5").digest(again).joinToString("") { "%02x".format(it) }
         val mark = "inPlace-" + java.util.UUID.randomUUID()
-        runBlocking { db.annotations().addSymbols(listOf(AnnotationSymbol(mark, localKey(md5), 0, "Fermata", 1f, 1f, 0))) }
+        runBlocking {
+            db.annotations().addSymbols(
+                listOf(AnnotationSymbol(mark, localKey(md5), 0, "Fermata", 1f, 1f, 0)),
+            )
+        }
         import(ensemble, "Hoorn 2.pdf", again, replace = true)
         val file = files(ensemble).single()
         assertEquals(listOf(mark), runBlocking { db.annotations().symbolsForScore(file.scoreKey) }.map { it.id })
@@ -205,7 +224,10 @@ class ImportTest {
     @Test
     fun whatIsNoPdfIsSaidAndTheRestComesIn() {
         val ensemble = ensemble()
-        val problems = import(ensemble, listOf("Notes.txt" to "not a score".toByteArray(), "Good.pdf" to pdf(pages = 1)))
+        val problems = import(
+            ensemble,
+            listOf("Notes.txt" to "not a score".toByteArray(), "Good.pdf" to pdf(pages = 1)),
+        )
         assertEquals(listOf("Notes.txt" to Rejection.NotAPdf), problems)
         assertEquals(listOf("Good.pdf"), files(ensemble).map { it.name })
     }
@@ -220,7 +242,11 @@ class ImportTest {
                 db.setlists().setPieces(it, listOf(file.fileId).map { PieceKey(ensemble, it) })
             }
         }
-        runBlocking { db.annotations().addSymbols(listOf(AnnotationSymbol("s", file.scoreKey, 0, "Fermata", 1f, 1f, 0))) }
+        runBlocking {
+            db.annotations().addSymbols(
+                listOf(AnnotationSymbol("s", file.scoreKey, 0, "Fermata", 1f, 1f, 0)),
+            )
+        }
 
         runBlocking { syncer.delete(file) }
 
@@ -240,14 +266,23 @@ class ImportTest {
         runBlocking {
             db.files().save(listOf(drive))
             listOf(imported, drive).forEach {
-                db.annotations().addSymbols(listOf(AnnotationSymbol("s-" + it.fileId, it.scoreKey, 0, "Fermata", 1f, 1f, 0)))
+                db.annotations().addSymbols(
+                    listOf(AnnotationSymbol("s-" + it.fileId, it.scoreKey, 0, "Fermata", 1f, 1f, 0)),
+                )
                 db.files().rename(it.fileId, "Mine")
             }
             syncer.remove(db.ensembles().get(ensemble)!!)
         }
-        assertTrue("an import's marks went", runBlocking { db.annotations().symbolsForScore(imported.scoreKey) }.isEmpty())
-        assertFalse("a Drive part's marks stay for when the folder comes back", runBlocking { db.annotations().symbolsForScore(drive.scoreKey) }.isEmpty())
-        runBlocking { // Not left behind by this test.
+        assertTrue(
+            "an import's marks went",
+            runBlocking { db.annotations().symbolsForScore(imported.scoreKey) }.isEmpty(),
+        )
+        assertFalse(
+            "a Drive part's marks stay for when the folder comes back",
+            runBlocking { db.annotations().symbolsForScore(drive.scoreKey) }.isEmpty(),
+        )
+        runBlocking {
+            // Not left behind by this test.
             db.annotations().removeScore(drive.scoreKey)
             db.files().forgetName(drive.scoreKey)
         }

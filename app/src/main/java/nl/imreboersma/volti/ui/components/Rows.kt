@@ -71,7 +71,9 @@ fun PartRow(
         // Not on the device yet: a cloud in front, and faded, so it shows at a glance and not by colour alone. TalkBack
         // reads the cloud as words; no text for it at the end, where it took the name's room on a phone.
         val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
-        val notHere = stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device))
+        val notHere = stringResource(
+            device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
+        )
         Box(modifier = Modifier.padding(end = Space.s3).size(24.dp), contentAlignment = Alignment.Center) {
             if (!downloaded) Icon(VoltiIcons.Cloud, contentDescription = notHere, tint = faded)
         }
@@ -84,25 +86,49 @@ fun PartRow(
                 overflow = TextOverflow.Ellipsis,
             )
             folders?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = if (downloaded) Color.Unspecified else faded, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (downloaded) Color.Unspecified else faded,
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             // Under the name, not after it: at the end, a long status took the name's room on a phone.
             if (downloaded && file.removed) {
-                Text(stringResource(R.string.removed_from_drive), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.removed_from_drive),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         when {
             // The turning circle says it; in words for TalkBack. A word here took the name's room on a phone.
             download == Download.Now -> {
                 val downloading = stringResource(R.string.downloading)
-                CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = downloading }, strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp).semantics { contentDescription = downloading },
+                    strokeWidth = 2.dp,
+                )
             }
+
             // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
             !downloaded && download == Download.Waiting ->
-                Icon(VoltiIcons.Download, contentDescription = stringResource(R.string.waiting_to_download), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            !downloaded -> Unit // The cloud says it.
-            file.removed -> Unit // Said under its name.
+                Icon(
+                    VoltiIcons.Download,
+                    contentDescription = stringResource(R.string.waiting_to_download),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+            !downloaded -> Unit
+
+            // The cloud says it.
+            file.removed -> Unit
+
+            // Said under its name.
             file.changed -> StatusLabel(stringResource(R.string.changed))
+
             new -> StatusLabel(stringResource(R.string.new_label))
         }
         FilterChip(
@@ -114,7 +140,10 @@ fun PartRow(
         // A Drive file comes and goes with the folder; only what I imported is mine to delete.
         MoreMenu(
             stringResource(R.string.more_for, file.shownName),
-            listOfNotNull(stringResource(R.string.rename) to onRename, (stringResource(R.string.delete) to onDelete).takeIf { file.imported }),
+            listOfNotNull(
+                stringResource(R.string.rename) to onRename,
+                (stringResource(R.string.delete) to onDelete).takeIf { file.imported },
+            ),
         )
     }
 }
@@ -162,12 +191,34 @@ fun ListItemRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s3),
-        modifier = modifier.fillMaxWidth().clickable(onClickLabel = onClickLabel, onClick = onClick).padding(vertical = Space.s3),
+        modifier = modifier.fillMaxWidth().clickable(
+            onClickLabel = onClickLabel,
+            onClick = onClick,
+        ).padding(vertical = Space.s3),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-            subtitle?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis) }
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+            subtitle?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            detail?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         trailing?.invoke()
     }
@@ -192,19 +243,33 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
     }
 }
 
-private fun previewPart(name: String, here: Boolean = true, mine: Boolean = false, changed: Boolean = false, removed: Boolean = false) =
-    EnsembleFile(
-        1, name, null, "$name.pdf", listOf("Concert"), "1".repeat(32), 1,
-        localMd5 = if (here) (if (changed) "2" else "1").repeat(32) else null,
-        seenMd5 = if (here) "1".repeat(32) else null,
-        mine = mine, removed = removed,
-    )
+private fun previewPart(
+    name: String,
+    here: Boolean = true,
+    mine: Boolean = false,
+    changed: Boolean = false,
+    removed: Boolean = false,
+) = EnsembleFile(
+    1, name, null, "$name.pdf", listOf("Concert"), "1".repeat(32), 1,
+    localMd5 = if (here) (if (changed) "2" else "1").repeat(32) else null,
+    seenMd5 = if (here) "1".repeat(32) else null,
+    mine = mine, removed = removed,
+)
 
 @ComponentPreviews
 @Composable
 internal fun PartRowPreview() = PreviewSurface {
     val row = @Composable { file: EnsembleFile, new: Boolean, download: Download? ->
-        PartRow(file, new, file.folders.joinToString(" / "), download, onOpen = {}, onMine = {}, onRename = {}, onDelete = {})
+        PartRow(
+            file,
+            new,
+            file.folders.joinToString(" / "),
+            download,
+            onOpen = {},
+            onMine = {},
+            onRename = {},
+            onDelete = {},
+        )
         HorizontalDivider()
     }
     row(previewPart("Bolero - Hoorn 1", mine = true), false, null)
@@ -214,7 +279,11 @@ internal fun PartRowPreview() = PreviewSurface {
     row(previewPart("Finlandia - Hoorn 1", here = false), false, Download.Now)
     row(previewPart("Hymne - Hoorn 1", here = false), false, Download.Waiting)
     row(previewPart("Mars der Medici - Hoorn 1", removed = true), false, null)
-    row(previewPart("Bizet - L\'Arlésienne Suite nr. 2 - Farandole - Hoorn in F 1 en 2, met de lange naam uit de map"), false, null)
+    row(
+        previewPart("Bizet - L\'Arlésienne Suite nr. 2 - Farandole - Hoorn in F 1 en 2, met de lange naam uit de map"),
+        false,
+        null,
+    )
 }
 
 @ComponentPreviews
@@ -226,9 +295,20 @@ internal fun ListRowsPreview() = PreviewSurface {
     HorizontalDivider()
     ListItemRow("Your parts", onClick = {}, subtitle = "From every ensemble")
     HorizontalDivider()
-    ListItemRow("Koperensemble", onClick = {}, subtitle = "Hoorn 1", detail = "Synced 4 min ago", trailing = { StatusLabel("2 new") })
+    ListItemRow(
+        "Koperensemble",
+        onClick = {},
+        subtitle = "Hoorn 1",
+        detail = "Synced 4 min ago",
+        trailing = { StatusLabel("2 new") },
+    )
     HorizontalDivider()
     ListItemRow("Concert 14 December", onClick = {}, detail = "Made 2 Nov 2026")
     HorizontalDivider()
-    SwitchRow("Crop margins", "Leave out the white around the music, so the notes are bigger.", checked = true, onChange = {})
+    SwitchRow(
+        "Crop margins",
+        "Leave out the white around the music, so the notes are bigger.",
+        checked = true,
+        onChange = {},
+    )
 }

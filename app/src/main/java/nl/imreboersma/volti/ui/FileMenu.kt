@@ -1,23 +1,23 @@
 package nl.imreboersma.volti.ui
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.db.EnsembleFile
@@ -46,8 +46,16 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
                 // What it is called in Google Drive or where it came from: that stays as it is.
-                Text(stringResource(R.string.file_name, file.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (file.displayName != null) TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.use_file_name)) }
+                Text(
+                    stringResource(R.string.file_name, file.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (file.displayName != null) {
+                    TextButton(
+                        onClick = { onSave(null) },
+                    ) { Text(stringResource(R.string.use_file_name)) }
+                }
             }
         },
         confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.save)) } },

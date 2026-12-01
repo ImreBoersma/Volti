@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
@@ -13,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.geometry.Offset
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -28,6 +28,7 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,7 +37,6 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.UUID
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** A setlist played like one book: past a piece's last page into the next, back into the previous one's last page. */
 @RunWith(AndroidJUnit4::class)
@@ -60,7 +60,11 @@ class SetlistPlayTest {
         doc.close()
         val md5 = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
         Syncer.get(context).fileFor(md5).apply { parentFile?.mkdirs() }.writeBytes(bytes)
-        return EnsembleFile(ensembleId, id, null, "$id.pdf", emptyList(), md5, bytes.size.toLong(), localMd5 = md5, mine = true)
+        return EnsembleFile(
+            ensembleId, id, null, "$id.pdf", emptyList(), md5, bytes.size.toLong(),
+            localMd5 = md5,
+            mine = true,
+        )
     }
 
     @After
@@ -78,14 +82,28 @@ class SetlistPlayTest {
 
     private fun waitFor(description: String) = compose.waitUntil(10_000) { showing(description) }
 
-    private fun reader() = nav.currentBackStackEntry?.takeIf { it.destination.route?.contains("Reader") == true }?.toRoute<Reader>()
+    private fun reader() = nav.currentBackStackEntry?.takeIf {
+        it.destination.route?.contains(
+            "Reader",
+        ) == true
+    }?.toRoute<Reader>()
 
-    private fun turn(forward: Boolean) = compose.onRoot().performTouchInput { click(Offset(width * if (forward) 0.75f else 0.25f, height * 0.5f)) }
+    private fun turn(forward: Boolean) = compose.onRoot().performTouchInput {
+        click(
+            Offset(width * if (forward) 0.75f else 0.25f, height * 0.5f),
+        )
+    }
 
     @Test
     fun aSetlistPlaysOnFromPieceToPiece() {
         val setlist = runBlocking {
-            val ensemble = db.ensembles().add(Ensemble(name = "Setlist play test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist play test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
             db.files().save(listOf(piece(ensemble, "first", pages = 2), piece(ensemble, "second", pages = 3)))
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
                 db.setlists().setPieces(it, listOf("first", "second").map { PieceKey(ensemble, it) })
@@ -117,15 +135,25 @@ class SetlistPlayTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun saying(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun saying(text: String) = compose.onAllNodesWithText(
+        text,
+        substring = true,
+    ).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun aPieceThatIsGoneIsSkippedSayingWhyAndTheEndIsSaid() {
         val setlist = runBlocking {
-            val ensemble = db.ensembles().add(Ensemble(name = "Setlist play test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist play test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
             db.files().save(listOf(piece(ensemble, "only", pages = 2)))
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                db.setlists().setPieces(it, listOf("gone", "only").map { PieceKey(ensemble, it) }) // "gone" left the ensemble.
+                // "gone" left the ensemble.
+                db.setlists().setPieces(it, listOf("gone", "only").map { PieceKey(ensemble, it) })
             }
         }
         runBlocking { nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(false) }

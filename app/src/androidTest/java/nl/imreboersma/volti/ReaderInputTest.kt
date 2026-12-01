@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,7 +37,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /** Turning pages without touching the screen: a pedal (a keyboard), TalkBack. And Back while annotating. */
 @RunWith(AndroidJUnit4::class)
@@ -109,7 +109,13 @@ class ReaderInputTest {
     fun aPedalHeldDownTurnsOnce() {
         val now = SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, 0))
-        repeat(3) { instrumentation.sendKeySync(KeyEvent(now, now + 500L * (it + 1), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, it + 1)) }
+        repeat(
+            3,
+        ) {
+            instrumentation.sendKeySync(
+                KeyEvent(now, now + 500L * (it + 1), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, it + 1),
+            )
+        }
         instrumentation.sendKeySync(KeyEvent(now, now + 2000, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PAGE_DOWN, 0))
         waitForPage("Page 2 of 3")
         Thread.sleep(500)
@@ -153,7 +159,14 @@ class ReaderInputTest {
     fun pedalsStillTurnAfterAnnotateIsPressedWithTheKeyboard() {
         tabTo("Annotate")
         press(KeyEvent.KEYCODE_ENTER) // The focused button goes, and the focus with it.
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) {
+            compose.onAllNodesWithContentDescription(
+                "Pen colour",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         press(KeyEvent.KEYCODE_PAGE_DOWN)
         waitForPage("Page 2 of 3")
     }
@@ -161,7 +174,14 @@ class ReaderInputTest {
     @Test
     fun spaceTurnsThePageEvenWithAToolbarButtonFocused() {
         compose.onNodeWithContentDescription("Annotate").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) {
+            compose.onAllNodesWithContentDescription(
+                "Pen colour",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         tabTo("Pen colour")
         press(KeyEvent.KEYCODE_SPACE)
         waitForPage("Page 2 of 3")
@@ -170,10 +190,19 @@ class ReaderInputTest {
     @Test
     fun backLeavesAnnotatingFirstThenTheScore() {
         compose.onNodeWithContentDescription("Annotate").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) {
+            compose.onAllNodesWithContentDescription(
+                "Pen colour",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
 
         press(KeyEvent.KEYCODE_BACK)
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isEmpty() }
         assertTrue("still reading", inReader())
 
         press(KeyEvent.KEYCODE_BACK)
@@ -188,7 +217,9 @@ class ReaderInputTest {
     private fun swipeFromTheLeftEdge() {
         val metrics = instrumentation.targetContext.resources.displayMetrics
         val y = metrics.heightPixels / 2
-        instrumentation.uiAutomation.executeShellCommand("input touchscreen swipe 1 $y ${metrics.widthPixels / 2} $y 300").close()
+        instrumentation.uiAutomation.executeShellCommand(
+            "input touchscreen swipe 1 $y ${metrics.widthPixels / 2} $y 300",
+        ).close()
         Thread.sleep(1500)
         compose.waitForIdle()
     }
@@ -196,12 +227,22 @@ class ReaderInputTest {
     @Test
     fun anEdgeSwipeWhileAnnotatingDrawsInsteadOfGoingBack() {
         compose.onNodeWithContentDescription("Annotate").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            5_000,
+        ) {
+            compose.onAllNodesWithContentDescription(
+                "Pen colour",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         Thread.sleep(500) // The score's key and stored strokes load before a finger can draw.
         // Twice: in the reader's immersive mode the first edge swipe only shows the system bars.
         swipeFromTheLeftEdge()
         swipeFromTheLeftEdge()
-        assertTrue("still annotating", compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "still annotating",
+            compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty(),
+        )
         assertTrue("still reading", inReader())
     }
 
@@ -209,7 +250,11 @@ class ReaderInputTest {
     fun anEdgeSwipeWhileReadingStillGoesBack() {
         // With three-button navigation an edge swipe is no Back: nothing to keep working.
         val res = instrumentation.targetContext.resources
-        val mode = res.getIdentifier("config_navBarInteractionMode", "integer", "android").takeIf { it != 0 }?.let(res::getInteger)
+        val mode = res.getIdentifier(
+            "config_navBarInteractionMode",
+            "integer",
+            "android",
+        ).takeIf { it != 0 }?.let(res::getInteger)
         assumeTrue("needs gesture navigation, is in mode $mode", mode == 2)
         swipeFromTheLeftEdge() // Shows the system bars,
         swipeFromTheLeftEdge() // then goes Back.
@@ -219,13 +264,28 @@ class ReaderInputTest {
     @Test
     fun penAndSymbolTargetsAreAtLeast48dp() {
         compose.onNodeWithContentDescription("Annotate").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Pen colour", substring = true).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.waitUntil(
+            5_000,
+        ) {
+            compose.onAllNodesWithContentDescription(
+                "Pen colour",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription(
+            "Pen colour",
+            substring = true,
+        ).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
 
         compose.onNodeWithContentDescription("Symbols").performClick()
         compose.waitForIdle()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
             .fetchSemanticsNodes()
-            .forEach { assertTrue("${it.config} is ${it.size}", it.size.width >= 48 * it.layoutInfo.density.density - 0.5f) }
+            .forEach {
+                assertTrue(
+                    "${it.config} is ${it.size}",
+                    it.size.width >= 48 * it.layoutInfo.density.density - 0.5f,
+                )
+            }
     }
 }

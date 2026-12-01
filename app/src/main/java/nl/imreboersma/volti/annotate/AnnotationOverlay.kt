@@ -1,37 +1,31 @@
 package nl.imreboersma.volti.annotate
 
-import nl.imreboersma.volti.ui.components.Space
-import nl.imreboersma.volti.ui.components.PreviewSurface
-import nl.imreboersma.volti.ui.components.ComponentPreviews
 import android.graphics.Matrix
 import androidx.activity.compose.BackHandler
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -40,29 +34,26 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -71,30 +62,39 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.ink.brush.InputToolType
-import androidx.ink.strokes.MutableStrokeInputBatch
-import androidx.ink.strokes.StrokeInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.R
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.withMatrix
 import androidx.ink.authoring.InProgressStrokeId
 import androidx.ink.authoring.InProgressStrokesFinishedListener
 import androidx.ink.authoring.InProgressStrokesView
+import androidx.ink.brush.InputToolType
 import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
+import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke
+import androidx.ink.strokes.StrokeInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.CornerButton
 import nl.imreboersma.volti.ui.PageOverlay
 import nl.imreboersma.volti.ui.Region
-import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.device
+import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 private fun PageGeometry.pageToScreen() = Matrix().apply { setValues(pageToScreenValues() + floatArrayOf(0f, 0f, 1f)) }
 
@@ -118,11 +118,20 @@ fun PageAnnotations(page: PageOverlay, viewModel: AnnotationViewModel, zoom: Pag
     // Enlarged as the reader shows the page image (MainActivity gives it the same zoom): marks drawn and input read
     // through the same transform.
     val geometry = remember(page, box, zoom.scale, zoom.offset) {
-        if (box == IntSize.Zero) null
-        else PageGeometry(
-            page.area, page.bitmapWidth, page.bitmapHeight, box.width.toFloat(), box.height.toFloat(),
-            zoom.scale, zoom.offset.x, zoom.offset.y,
-        )
+        if (box == IntSize.Zero) {
+            null
+        } else {
+            PageGeometry(
+                page.area,
+                page.bitmapWidth,
+                page.bitmapHeight,
+                box.width.toFloat(),
+                box.height.toFloat(),
+                zoom.scale,
+                zoom.offset.x,
+                zoom.offset.y,
+            )
+        }
     }
     val renderer = remember { CanvasStrokeRenderer.create() }
     val zoomedIn = stringResource(R.string.zoomed_in)
@@ -223,7 +232,10 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                             event.changes.forEach { change ->
                                 when {
                                     // A real touch-down comes as a Press; the handed-back pointer starts in a Move.
-                                    change.changedToDownIgnoreConsumed() && event.type == PointerEventType.Press -> fresh += change.id
+                                    change.changedToDownIgnoreConsumed() && event.type == PointerEventType.Press ->
+                                        fresh +=
+                                            change.id
+
                                     change.id !in fresh -> change.consume()
                                 }
                                 if (!change.pressed) fresh -= change.id
@@ -240,19 +252,31 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                                 (time - started).coerceAtLeast(0),
                                 if (touch) InputToolType.TOUCH else InputToolType.STYLUS,
                                 // A finger's pressure isn't measured on most screens: ink draws it evenly.
-                                pressure = if (touch) change.pressure.coerceIn(0f, 1f) else penPressure(change.pressure),
+                                pressure = if (touch) {
+                                    change.pressure.coerceIn(
+                                        0f,
+                                        1f,
+                                    )
+                                } else {
+                                    penPressure(change.pressure)
+                                },
                             )
                         }
                         fun pagePoint(position: Offset) = g.toPage(Point(position.x, position.y))
 
                         // Above a finger, which would hide it; right at the pen's tip.
-                        fun stampPoint(position: Offset) = pagePoint(if (byFinger) position - Offset(0f, FINGER_LIFT.toPx()) else position)
+                        fun stampPoint(position: Offset) = pagePoint(
+                            if (byFinger) position - Offset(0f, FINGER_LIFT.toPx()) else position,
+                        )
 
                         val id = active
                         if (id == null) {
                             val down = event.changes.firstOrNull { change ->
                                 change.changedToDown() &&
-                                    (change.type == PointerType.Stylus || change.type == PointerType.Eraser || fingerDraws)
+                                    (
+                                        change.type == PointerType.Stylus || change.type == PointerType.Eraser ||
+                                            fingerDraws
+                                        )
                             } ?: continue // Not ours: the reader turns the page.
                             active = down.id
                             byFinger = down.type == PointerType.Touch
@@ -269,7 +293,11 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                             } else if (stamp != null) {
                                 stamping = stampPoint(down.position) to stamp.symbol // Placed as it lifts.
                             } else {
-                                stroke = ink.startStroke(input(down.position, down.uptimeMillis, down), viewModel.brush(stylus = !byFinger), g.pageToScreen())
+                                stroke = ink.startStroke(
+                                    input(down.position, down.uptimeMillis, down),
+                                    viewModel.brush(stylus = !byFinger),
+                                    g.pageToScreen(),
+                                )
                                     .also { startedOn[it] = index }
                             }
                             down.consume()
@@ -288,13 +316,27 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                         if (change == null || !change.pressed) {
                             // Lifted (or gone): the stroke ends here, whatever other pointers still touch.
                             // Where it lifts: a device's resampled moves can lag behind the finger.
-                            if (change != null) stamping?.let { (_, symbol) -> viewModel.place(index, stampPoint(change.position), symbol) }
+                            if (change != null) {
+                                stamping?.let { (_, symbol) ->
+                                    viewModel.place(
+                                        index,
+                                        stampPoint(change.position),
+                                        symbol,
+                                    )
+                                }
+                            }
                             if (erasing) {
                                 viewModel.eraseEnd()
                             } else {
                                 stroke?.let { s ->
-                                    if (change != null) ink.finishStroke(input(change.position, change.uptimeMillis, change), s)
-                                    else ink.cancelStroke(s)
+                                    if (change != null) {
+                                        ink.finishStroke(
+                                            input(change.position, change.uptimeMillis, change),
+                                            s,
+                                        )
+                                    } else {
+                                        ink.cancelStroke(s)
+                                    }
                                 }
                             }
                             change?.consume()
@@ -306,13 +348,21 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                         }
                         stamping?.let { (_, symbol) -> stamping = stampPoint(change.position) to symbol }
                         if (erasing) {
-                            (change.historical.map { it.position } + change.position).forEach { viewModel.eraseAt(index, pagePoint(it)) }
+                            (change.historical.map { it.position } + change.position).forEach {
+                                viewModel.eraseAt(
+                                    index,
+                                    pagePoint(it),
+                                )
+                            }
                         } else {
                             stroke?.let { s ->
                                 batch.clear()
                                 // An event can repeat its last historical point as the current one; ink refuses the
                                 // same point twice, and the pen would crash the reader mid-stroke.
-                                (change.historical.map { it.position to it.uptimeMillis } + (change.position to change.uptimeMillis))
+                                (
+                                    change.historical.map { it.position to it.uptimeMillis } +
+                                        (change.position to change.uptimeMillis)
+                                    )
                                     .distinct()
                                     .forEach { (position, time) -> batch.add(input(position, time, change)) }
                                 ink.addToStroke(batch, s)
@@ -337,7 +387,12 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
     if (!annotating) change?.let { ChangeNotice(it, onOpenPrevious, viewModel::marksChecked, viewModel::later) }
     // On the previous version, nothing to annotate: it is there to look at.
     if (!annotating && change != ScoreChange.ShowingPrevious) {
-        CornerButton(stringResource(R.string.annotate), stringResource(R.string.show_annotate_button), viewModel::start, Modifier.align(Alignment.TopEnd)) { ink ->
+        CornerButton(
+            stringResource(R.string.annotate),
+            stringResource(R.string.show_annotate_button),
+            viewModel::start,
+            Modifier.align(Alignment.TopEnd),
+        ) { ink ->
             // A pencil, at an angle.
             val s = 2.5.dp.toPx()
             val c = size.width / 2
@@ -366,6 +421,7 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         open = Choosing.Nothing
     }
     val shape = RoundedCornerShape(24.dp)
+
     // A touch in a gap between a panel's buttons must not reach the page: having touch handling at all keeps it from
     // the page underneath, and taking the release that no button took keeps it from being a page turn. Down and move
     // are the buttons' own: taking those would cancel their clicks.
@@ -375,7 +431,13 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         .pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
-                    awaitPointerEvent().changes.forEach { if (it.previousPressed && !it.pressed && !it.isConsumed) it.consume() }
+                    awaitPointerEvent().changes.forEach {
+                        if (it.previousPressed && !it.pressed &&
+                            !it.isConsumed
+                        ) {
+                            it.consume()
+                        }
+                    }
                 }
             }
         }
@@ -479,10 +541,12 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                             viewModel.pick(Tool.Stamp(Symbol.Breath))
                             open = Choosing.Symbol
                         }
+
                         choosing -> {
                             viewModel.pick(Tool.Pen)
                             open = Choosing.Nothing
                         }
+
                         else -> open = Choosing.Symbol // Change the symbol.
                     }
                 },
@@ -499,10 +563,32 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                 glyph = DrawScope::eraserGlyph,
             )
             // What two fingers do, for who can't use them: TalkBack, a keyboard, a switch (android.md).
-            ToolButton(stringResource(R.string.zoom_in), hints, zoom::zoomIn, enabled = zoom.allowed && zoom.scale < MAX_ZOOM, glyph = DrawScope::zoomInGlyph)
-            ToolButton(stringResource(R.string.whole_page), hints, zoom::reset, enabled = zoom.zoomed, glyph = DrawScope::wholePageGlyph)
-            ToolButton(stringResource(R.string.undo), hints, viewModel::undo, enabled = canUndo, glyph = DrawScope::undoGlyph)
-            ToolButton(stringResource(if (atTop) R.string.move_down else R.string.move_up), hints, { atTop = !atTop }) { ink -> moveGlyph(ink, down = atTop) }
+            ToolButton(
+                stringResource(R.string.zoom_in),
+                hints,
+                zoom::zoomIn,
+                enabled = zoom.allowed && zoom.scale < MAX_ZOOM,
+                glyph = DrawScope::zoomInGlyph,
+            )
+            ToolButton(
+                stringResource(R.string.whole_page),
+                hints,
+                zoom::reset,
+                enabled = zoom.zoomed,
+                glyph = DrawScope::wholePageGlyph,
+            )
+            ToolButton(
+                stringResource(R.string.undo),
+                hints,
+                viewModel::undo,
+                enabled = canUndo,
+                glyph = DrawScope::undoGlyph,
+            )
+            ToolButton(
+                stringResource(if (atTop) R.string.move_down else R.string.move_up),
+                hints,
+                { atTop = !atTop },
+            ) { ink -> moveGlyph(ink, down = atTop) }
             ToolButton(stringResource(R.string.done), hints, {
                 viewModel.done()
                 open = Choosing.Nothing
@@ -537,7 +623,13 @@ private fun BoxScope.ChangeNotice(
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        awaitPointerEvent().changes.forEach { if (it.previousPressed && !it.pressed && !it.isConsumed) it.consume() }
+                        awaitPointerEvent().changes.forEach {
+                            if (it.previousPressed && !it.pressed &&
+                                !it.isConsumed
+                            ) {
+                                it.consume()
+                            }
+                        }
                     }
                 }
             }
@@ -547,12 +639,17 @@ private fun BoxScope.ChangeNotice(
             is ScoreChange.Changed -> {
                 Text(stringResource(R.string.part_changed), color = colors.message)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { onOpenPrevious(change.previousUri) }) { Text(stringResource(R.string.previous_version), color = colors.message) }
-                    TextButton(onClick = onChecked) { Text(stringResource(R.string.marks_checked), color = colors.message) }
+                    TextButton(
+                        onClick = { onOpenPrevious(change.previousUri) },
+                    ) { Text(stringResource(R.string.previous_version), color = colors.message) }
+                    TextButton(
+                        onClick = onChecked,
+                    ) { Text(stringResource(R.string.marks_checked), color = colors.message) }
                     // Not now, mid-rehearsal: hidden for this opening, the previous version kept.
                     TextButton(onClick = onLater) { Text(stringResource(R.string.not_now), color = colors.message) }
                 }
             }
+
             ScoreChange.ShowingPrevious ->
                 Text(stringResource(R.string.previous_version_text), color = colors.message)
         }
@@ -564,7 +661,10 @@ private fun BoxScope.ChangeNotice(
 private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
     Text(
         when (problem) {
-            MarkProblem.Full -> stringResource(device().pick(R.string.marks_full_tablet, R.string.marks_full_phone, R.string.marks_full_device))
+            MarkProblem.Full -> stringResource(
+                device().pick(R.string.marks_full_tablet, R.string.marks_full_phone, R.string.marks_full_device),
+            )
+
             MarkProblem.Unwritable -> stringResource(R.string.marks_unwritable)
         },
         color = LocalReaderColors.current.message,
@@ -590,7 +690,9 @@ private fun ToolButton(
 ) {
     val message = LocalReaderColors.current.message
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(if (hints) TooltipAnchorPosition.Below else TooltipAnchorPosition.Above),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+            if (hints) TooltipAnchorPosition.Below else TooltipAnchorPosition.Above,
+        ),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
@@ -599,8 +701,11 @@ private fun ToolButton(
                 .size(48.dp)
                 .clip(CircleShape)
                 .then(
-                    if (selected == null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                    else Modifier.selectable(selected, enabled = enabled, role = Role.Button, onClick = onClick),
+                    if (selected == null) {
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier.selectable(selected, enabled = enabled, role = Role.Button, onClick = onClick)
+                    },
                 )
                 .semantics {
                     contentDescription = label
@@ -608,19 +713,37 @@ private fun ToolButton(
                 },
         ) {
             val ink = if (enabled) message else message.copy(alpha = 0.38f)
-            if (selected == true) drawCircle(ink, radius = size.minDimension / 2 - 1.5.dp.toPx(), style = Outline(3.dp.toPx()))
+            if (selected == true) {
+                drawCircle(
+                    ink,
+                    radius = size.minDimension / 2 - 1.5.dp.toPx(),
+                    style = Outline(3.dp.toPx()),
+                )
+            }
             glyph(ink)
         }
     }
 }
 
-private fun DrawScope.line(ink: Color, from: Offset, to: Offset) = drawLine(ink, from, to, 2.5.dp.toPx(), StrokeCap.Round)
+private fun DrawScope.line(ink: Color, from: Offset, to: Offset) = drawLine(
+    ink,
+    from,
+    to,
+    2.5.dp.toPx(),
+    StrokeCap.Round,
+)
 
 private fun DrawScope.at(dx: Float, dy: Float) = Offset(center.x + dx.dp.toPx(), center.y + dy.dp.toPx())
 
 /** A rubber block at an angle, its rubber end marked off. */
 private fun DrawScope.eraserGlyph(ink: Color) = rotate(-40f) {
-    drawRoundRect(ink, at(-10f, -5.5f), Size(20.dp.toPx(), 11.dp.toPx()), CornerRadius(2.dp.toPx()), Outline(2.5.dp.toPx()))
+    drawRoundRect(
+        ink,
+        at(-10f, -5.5f),
+        Size(20.dp.toPx(), 11.dp.toPx()),
+        CornerRadius(2.dp.toPx()),
+        Outline(2.5.dp.toPx()),
+    )
     line(ink, at(-3f, -5.5f), at(-3f, 5.5f))
 }
 
@@ -641,7 +764,15 @@ private fun DrawScope.wholePageGlyph(ink: Color) {
 /** An arrow turning back over the top, to the left. */
 private fun DrawScope.undoGlyph(ink: Color) {
     val r = 8.dp.toPx()
-    drawArc(ink, 180f, 180f, false, at(-7f, -5f), Size(2 * r, 2 * r), style = Outline(2.5.dp.toPx(), cap = StrokeCap.Round))
+    drawArc(
+        ink,
+        180f,
+        180f,
+        false,
+        at(-7f, -5f),
+        Size(2 * r, 2 * r),
+        style = Outline(2.5.dp.toPx(), cap = StrokeCap.Round),
+    )
     line(ink, at(-11f, -1f), at(-7f, 3f))
     line(ink, at(-3f, -1f), at(-7f, 3f))
 }
@@ -691,8 +822,16 @@ internal fun ToolbarPreview() = PreviewSurface {
     Column(modifier = Modifier.background(LocalReaderColors.current.surround).padding(Space.s2)) {
         // Onto a second line where it doesn't fit, as the toolbar does on a phone.
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) { Swatch(PenColor.Black, picked = true) }
-            ToolButton("Symbols", false, {}, selected = true) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp),
+            ) { Swatch(PenColor.Black, picked = true) }
+            ToolButton(
+                "Symbols",
+                false,
+                {},
+                selected = true,
+            ) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
             ToolButton("Eraser", false, {}, selected = false, glyph = DrawScope::eraserGlyph)
             ToolButton("Zoom in", false, {}, glyph = DrawScope::zoomInGlyph)
             ToolButton("Whole page", false, {}, enabled = false, glyph = DrawScope::wholePageGlyph)
@@ -702,7 +841,10 @@ internal fun ToolbarPreview() = PreviewSurface {
         }
         Row {
             PenColor.entries.forEach { pen ->
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) { Swatch(pen, picked = pen == PenColor.Red) }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(48.dp),
+                ) { Swatch(pen, picked = pen == PenColor.Red) }
             }
         }
     }

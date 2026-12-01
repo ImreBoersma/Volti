@@ -18,14 +18,13 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.data.PageArea
@@ -36,6 +35,7 @@ import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ScoreDocument
 import nl.imreboersma.volti.data.samplePages
 import nl.imreboersma.volti.render.openIsolated
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface ReaderState {
     data object Loading : ReaderState
@@ -167,7 +167,11 @@ class ReaderViewModel @JvmOverloads constructor(
             } catch (e: Exception) {
                 // Untrusted input: whatever the parser throws means this file can't be shown.
                 Log.w("Volti", "Can't open $uri", e)
-                val problem = if (e is PasswordProtectedException) ReaderState.Problem.PasswordProtected else ReaderState.Problem.Unreadable
+                val problem = if (e is PasswordProtectedException) {
+                    ReaderState.Problem.PasswordProtected
+                } else {
+                    ReaderState.Problem.Unreadable
+                }
                 _state.value = ReaderState.Failed(problem)
                 return@onPdfThread
             }
@@ -196,10 +200,20 @@ class ReaderViewModel @JvmOverloads constructor(
                 null
             }
         }
-        scoreArea = if (settings?.cropMargins == true) scans.map { it.area }.reduceOrNull(PageArea::union) ?: PageArea.WHOLE else PageArea.WHOLE
+        scoreArea = if (settings?.cropMargins == true) {
+            scans.map { it.area }.reduceOrNull(
+                PageArea::union,
+            ) ?: PageArea.WHOLE
+        } else {
+            PageArea.WHOLE
+        }
         _paper.value = scans.map { it.paper }.sortedBy { (it shr 16 and 0xff) + (it shr 8 and 0xff) + (it and 0xff) }
             .getOrNull(scans.size / 2)
-        Log.d("Volti", "Scanned ${scans.size} pages in ${SystemClock.uptimeMillis() - started} ms: $scoreArea, paper ${_paper.value?.let { "#%06X".format(it and 0xffffff) }}")
+        val paper = _paper.value?.let { "#%06X".format(it and 0xffffff) }
+        Log.d(
+            "Volti",
+            "Scanned ${scans.size} pages in ${SystemClock.uptimeMillis() - started} ms: $scoreArea, paper $paper",
+        )
     }
 
     /**
@@ -233,11 +247,16 @@ class ReaderViewModel @JvmOverloads constructor(
         val now = SystemClock.uptimeMillis()
         val older = drawn.indexOfFirst { sameBitmaps(it, bitmaps) }.coerceAtLeast(0)
         repeat(older) {
-            drawn.removeFirst().filter { gone -> bitmaps.none { it === gone } }.forEach { stoppedDrawing.addLast(it to now) }
+            drawn.removeFirst().filter { gone -> bitmaps.none { it === gone } }.forEach {
+                stoppedDrawing.addLast(
+                    it to now,
+                )
+            }
         }
     }
 
-    private fun sameBitmaps(a: List<Bitmap>?, b: List<Bitmap>) = a != null && a.size == b.size && a.indices.all { a[it] === b[it] }
+    private fun sameBitmaps(a: List<Bitmap>?, b: List<Bitmap>) =
+        a != null && a.size == b.size && a.indices.all { a[it] === b[it] }
 
     /** A part of page [index] rendered sharp for where it shows enlarged ([part]). */
     class Sharp(val index: Int, val part: SharpPart, val bitmap: Bitmap)
@@ -269,7 +288,9 @@ class ReaderViewModel @JvmOverloads constructor(
         sharpJob = onPdfThread {
             val doc = document ?: return@onPdfThread
             val shown = _sharp.value?.bitmap
-            val reuse = safeToDrawInto(sharpBitmaps.filter { it !== shown && it.width == part.width && it.height == part.height })
+            val reuse = safeToDrawInto(
+                sharpBitmaps.filter { it !== shown && it.width == part.width && it.height == part.height },
+            )
             val bitmap = try {
                 doc.renderPage(index, PixelSize(part.width, part.height), reuse, area = part.area)
             } catch (e: CancellationException) {
@@ -305,14 +326,32 @@ class ReaderViewModel @JvmOverloads constructor(
             } else if (delta > 0) {
                 // Forward: first the next page's top half over this one, then the next page whole.
                 when {
-                    half -> { current += 1; half = false; true }
-                    current + 1 < doc.pageCount -> { half = true; true }
+                    half -> {
+                        current += 1
+                        half = false
+                        true
+                    }
+
+                    current + 1 < doc.pageCount -> {
+                        half = true
+                        true
+                    }
+
                     else -> false
                 }
             } else {
                 when {
-                    half -> { half = false; true }
-                    current > 0 -> { current -= 1; half = true; true }
+                    half -> {
+                        half = false
+                        true
+                    }
+
+                    current > 0 -> {
+                        current -= 1
+                        half = true
+                        true
+                    }
+
                     else -> false
                 }
             }
@@ -330,7 +369,10 @@ class ReaderViewModel @JvmOverloads constructor(
         val bitmap = window[current] ?: renderInto(doc, current)
         val top = if (half) window[current + 1] ?: renderInto(doc, current + 1) else null
         publish(ReaderState.Page(bitmap, current, doc.pageCount, half, top, scoreArea ?: PageArea.WHOLE))
-        Log.d("Volti", "Page ${current + 1}${if (half) "½" else ""}: ${if (ready) "ready" else "rendered"} ${SystemClock.uptimeMillis() - since} ms after the tap")
+        Log.d(
+            "Volti",
+            "Page ${current + 1}${if (half) "½" else ""}: ${if (ready) "ready" else "rendered"} ${SystemClock.uptimeMillis() - since} ms after the tap",
+        )
         // Forward first: reading forward is the common case.
         for (i in (current + 1..windowRange.last) + (current - 1)) {
             currentCoroutineContext().ensureActive()
@@ -371,7 +413,11 @@ class ReaderViewModel @JvmOverloads constructor(
         val now = SystemClock.uptimeMillis()
         while (leftScreen.isNotEmpty() && now - leftScreen.first().second >= REUSE_DELAY_MS) leftScreen.removeFirst()
         return synchronized(drawnLock) {
-            while (stoppedDrawing.isNotEmpty() && now - stoppedDrawing.first().second >= REUSE_DELAY_MS) stoppedDrawing.removeFirst()
+            while (stoppedDrawing.isNotEmpty() &&
+                now - stoppedDrawing.first().second >= REUSE_DELAY_MS
+            ) {
+                stoppedDrawing.removeFirst()
+            }
             candidates.firstOrNull { bitmap ->
                 onScreen.none { it === bitmap } &&
                     leftScreen.none { it.first === bitmap } &&

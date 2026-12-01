@@ -1,6 +1,5 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.NAME_LINES
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -18,6 +17,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -45,7 +45,20 @@ class NameLinesTest {
         val name = "Farandole\nHoorn\nin\nF " + "lang ".repeat(400) + ".pdf"
         val ensemble = runBlocking {
             val id = db.ensembles().add(Ensemble(name = "Lines test", instrument = "Horn", folderId = null))
-            db.files().save(listOf(EnsembleFile(id, "f" + UUID.randomUUID(), null, name, emptyList(), "0".repeat(32), 1, imported = true)))
+            db.files().save(
+                listOf(
+                    EnsembleFile(
+                        id,
+                        "f" + UUID.randomUUID(),
+                        null,
+                        name,
+                        emptyList(),
+                        "0".repeat(32),
+                        1,
+                        imported = true,
+                    ),
+                ),
+            )
             id
         }
         compose.setContent {

@@ -1,13 +1,13 @@
 package nl.imreboersma.volti.setlist
 
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -23,6 +23,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,7 +31,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
-import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 @RunWith(AndroidJUnit4::class)
 class SetlistTest {
@@ -64,7 +64,10 @@ class SetlistTest {
             val again = db.ensembles().add(Ensemble(name = "E", instrument = "Horn", folderId = "folderAAAAAA"))
             db.files().replace(again) { listOf(file(again, "a"), file(again, "b")) }
             assertEquals(listOf("b.pdf", null, "a.pdf"), db.setlists().pieces(setlist).first().map { it.file?.name })
-            assertEquals(listOf(again, again), db.setlists().keys(setlist).filter { it.fileId != "gone" }.map { it.ensembleId })
+            assertEquals(
+                listOf(again, again),
+                db.setlists().keys(setlist).filter { it.fileId != "gone" }.map { it.ensembleId },
+            )
         } finally {
             db.close()
         }
@@ -83,7 +86,12 @@ class SetlistTest {
             dao.removePiece(setlist, PieceKey(ensemble, "b")) // Right after: from what is stored, so "a" stays gone.
             assertEquals(listOf("c"), dao.fileIds(setlist))
             dao.addPieces(setlist, listOf("d", "e").map { PieceKey(ensemble, it) })
-            dao.reorder(setlist, listOf("e", "a", "c").map { PieceKey(ensemble, it) }) // An old order: "a" isn't brought back, "d" isn't dropped.
+            dao.reorder(
+                setlist,
+                listOf("e", "a", "c").map {
+                    PieceKey(ensemble, it)
+                },
+            ) // An old order: "a" isn't brought back, "d" isn't dropped.
             assertEquals(listOf("e", "c", "d"), dao.fileIds(setlist))
         } finally {
             db.close()
@@ -109,17 +117,25 @@ class SetlistTest {
     fun aSetlistHoldsPartsFromTwoEnsemblesAndShowsInBoth() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, VoltiDatabase::class.java).build()
         try {
-            val harmonie = db.ensembles().add(Ensemble(name = "Harmonie", instrument = "Horn", folderId = "folderAAAAAA"))
-            val bigBand = db.ensembles().add(Ensemble(name = "Big Band", instrument = "Horn", folderId = "folderBBBBBB"))
+            val harmonie = db.ensembles().add(
+                Ensemble(name = "Harmonie", instrument = "Horn", folderId = "folderAAAAAA"),
+            )
+            val bigBand = db.ensembles().add(
+                Ensemble(name = "Big Band", instrument = "Horn", folderId = "folderBBBBBB"),
+            )
             // The same Drive file in both: two pieces, one per ensemble.
             db.files().save(listOf(file(harmonie, "x"), file(bigBand, "x"), file(bigBand, "y")))
             val setlist = db.setlists().add(Setlist(ensembleId = harmonie, name = "Together", createdAt = 1))
-            db.setlists().setPieces(setlist, listOf(PieceKey(harmonie, "x"), PieceKey(bigBand, "y"), PieceKey(bigBand, "x")))
+            db.setlists().setPieces(
+                setlist,
+                listOf(PieceKey(harmonie, "x"), PieceKey(bigBand, "y"), PieceKey(bigBand, "x")),
+            )
             val pieces = db.setlists().pieces(setlist).first()
             assertEquals(listOf("Harmonie", "Big Band", "Big Band"), pieces.map { it.ensembleName })
             assertEquals(listOf(bigBand, bigBand), pieces.drop(1).map { it.file?.ensembleId })
             assertEquals(listOf(setlist), db.setlists().forEnsemble(harmonie).first().map { it.id }) // Made there,
-            assertEquals(listOf(setlist), db.setlists().forEnsemble(bigBand).first().map { it.id }) // and holds its parts.
+            // and holds its parts.
+            assertEquals(listOf(setlist), db.setlists().forEnsemble(bigBand).first().map { it.id })
             assertEquals(listOf(setlist), db.setlists().all().first().map { it.id })
         } finally {
             db.close()
@@ -142,9 +158,17 @@ class SetlistTest {
     fun aDragAfterAddingInTwoRoundsKeepsEveryPiece() {
         val db = VoltiDatabase.get(context)
         val setlist = runBlocking {
-            val ensemble = db.ensembles().add(Ensemble(name = "Setlist test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
             db.files().save(listOf("one", "two", "three").map { file(ensemble, it) })
-            db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also { db.setlists().addPieces(it, listOf("one").map { PieceKey(ensemble, it) }) }
+            db.setlists().add(
+                Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1),
+            ).also { db.setlists().addPieces(it, listOf("one").map { PieceKey(ensemble, it) }) }
         }
         compose.setContent {
             nav = rememberNavController()
@@ -152,7 +176,12 @@ class SetlistTest {
         }
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
-        runBlocking { db.setlists().addPieces(setlist, listOf("two", "three").map { PieceKey(db.setlists().keys(setlist).first().ensembleId, it) }) } // A second round, while the screen shows.
+        runBlocking {
+            db.setlists().addPieces(
+                setlist,
+                listOf("two", "three").map { PieceKey(db.setlists().keys(setlist).first().ensembleId, it) },
+            )
+        } // A second round, while the screen shows.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("three").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithContentDescription("Drag to move")[0].performTouchInput {
             swipe(center, center.copy(y = center.y + 80.dp.toPx()), durationMillis = 600)
@@ -174,7 +203,13 @@ class SetlistTest {
     fun draggingAPieceDownTwoPlacesStoresTheNewOrder() {
         val db = VoltiDatabase.get(context)
         val setlist = runBlocking {
-            val ensemble = db.ensembles().add(Ensemble(name = "Setlist test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
             db.files().save(listOf("one", "two", "three", "four").map { file(ensemble, it) })
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
                 db.setlists().setPieces(it, listOf("one", "two", "three", "four").map { PieceKey(ensemble, it) })
@@ -208,8 +243,20 @@ class SetlistTest {
     fun aPartFromAnotherEnsembleIsAddedAndTheLibraryShowsTheSetlist() {
         val db = VoltiDatabase.get(context)
         val setlist = runBlocking {
-            val here = db.ensembles().add(Ensemble(name = "Setlist test", instrument = "Horn", folderId = "f" + UUID.randomUUID().toString().take(12)))
-            val there = db.ensembles().add(Ensemble(name = "Setlist test", instrument = "Trumpet", folderId = "f" + UUID.randomUUID().toString().take(12)))
+            val here = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            val there = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Trumpet",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
             db.files().save(listOf(file(here, "Ouverture"), file(there, "Bigband-solo")))
             db.setlists().add(Setlist(ensembleId = here, name = "Together", createdAt = System.currentTimeMillis()))
         }

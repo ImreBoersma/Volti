@@ -43,7 +43,12 @@ class WatchdogTest {
     fun firesWhenMemoryGoesOverTheLimitDuringACall() {
         val used = java.util.concurrent.atomic.AtomicLong(10)
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val watchdog = Watchdog(timeoutMillis = 10_000, memoryGrowthLimitBytes = 100, memoryUsed = used::get, memoryCheckMillis = 10) {
+        val watchdog = Watchdog(
+            timeoutMillis = 10_000,
+            memoryGrowthLimitBytes = 100,
+            memoryUsed = used::get,
+            memoryCheckMillis = 10,
+        ) {
             reasons += it
         }
 
@@ -59,7 +64,12 @@ class WatchdogTest {
     @Test
     fun memoryIsNotWatchedOutsideCalls() {
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val watchdog = Watchdog(timeoutMillis = 10_000, memoryGrowthLimitBytes = 100, memoryUsed = { 500 }, memoryCheckMillis = 10) {
+        val watchdog = Watchdog(
+            timeoutMillis = 10_000,
+            memoryGrowthLimitBytes = 100,
+            memoryUsed = { 500 },
+            memoryCheckMillis = 10,
+        ) {
             reasons += it
         }
 
@@ -74,7 +84,12 @@ class WatchdogTest {
         // Between calls the process creeps up; a normal call on top of that must not trip.
         val used = java.util.concurrent.atomic.AtomicLong(1_000)
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val watchdog = Watchdog(timeoutMillis = 10_000, memoryGrowthLimitBytes = 100, memoryUsed = used::get, memoryCheckMillis = 10) {
+        val watchdog = Watchdog(
+            timeoutMillis = 10_000,
+            memoryGrowthLimitBytes = 100,
+            memoryUsed = used::get,
+            memoryCheckMillis = 10,
+        ) {
             reasons += it
         }
 
@@ -92,9 +107,16 @@ class WatchdogTest {
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
         val reading = CountDownLatch(1)
         var calls = 0
-        val watchdog = Watchdog(timeoutMillis = 10_000, memoryGrowthLimitBytes = 100, memoryCheckMillis = 5, memoryUsed = {
-            if (calls++ == 0) 0 else { reading.countDown(); Thread.sleep(100); 1_000 }
-        }) { reasons += it }
+        val watchdog =
+            Watchdog(timeoutMillis = 10_000, memoryGrowthLimitBytes = 100, memoryCheckMillis = 5, memoryUsed = {
+                if (calls++ == 0) {
+                    0
+                } else {
+                    reading.countDown()
+                    Thread.sleep(100)
+                    1_000
+                }
+            }) { reasons += it }
 
         watchdog.guard { reading.await(2, TimeUnit.SECONDS) }
         Thread.sleep(200)

@@ -1,12 +1,12 @@
 package nl.imreboersma.volti.db
 
-import nl.imreboersma.volti.setlist.PieceKey
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import nl.imreboersma.volti.setlist.PieceKey
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,10 +29,17 @@ class EnsembleFileDaoTest {
     private val v1 = "1".repeat(32)
     private val v2 = "2".repeat(32)
 
-    private suspend fun ensemble() = db.ensembles().add(Ensemble(name = "Harmonie", instrument = "Horn", folderId = "folderAAAAAA"))
+    private suspend fun ensemble() = db.ensembles().add(
+        Ensemble(name = "Harmonie", instrument = "Horn", folderId = "folderAAAAAA"),
+    )
 
-    private fun file(ensembleId: Long, id: String, local: String? = null, seen: String? = null, removed: Boolean = false) =
-        EnsembleFile(ensembleId, id, null, "$id.pdf", listOf("Hoorn", "Oud"), v1, 100, local, seen, removed)
+    private fun file(
+        ensembleId: Long,
+        id: String,
+        local: String? = null,
+        seen: String? = null,
+        removed: Boolean = false,
+    ) = EnsembleFile(ensembleId, id, null, "$id.pdf", listOf("Hoorn", "Oud"), v1, 100, local, seen, removed)
 
     @Test
     fun replaceDropsTheRowsTheUpdateLeavesOut() = runBlocking {
@@ -100,7 +107,9 @@ class EnsembleFileDaoTest {
     @Test
     fun newFilesAreTheOnesAddedSinceILastLooked() = runBlocking {
         val id = ensemble()
-        files.save(listOf(file(id, "baseline"), file(id, "early").copy(addedAt = 100), file(id, "late").copy(addedAt = 300)))
+        files.save(
+            listOf(file(id, "baseline"), file(id, "early").copy(addedAt = 100), file(id, "late").copy(addedAt = 300)),
+        )
         assertEquals(2, db.ensembles().newFiles().first().single().count) // Never looked: all added ones.
         db.ensembles().looked(id, 200)
         assertEquals(1, db.ensembles().newFiles().first().single().count)
@@ -137,7 +146,14 @@ class EnsembleFileDaoTest {
     @Test
     fun strokesAreKeptPerScore() = runBlocking {
         val strokes = db.annotations()
-        fun stroke(id: String, score: String) = nl.imreboersma.volti.annotate.AnnotationStroke(id, score, 0, 0, 3f, byteArrayOf(1, 2))
+        fun stroke(id: String, score: String) = nl.imreboersma.volti.annotate.AnnotationStroke(
+            id,
+            score,
+            0,
+            0,
+            3f,
+            byteArrayOf(1, 2),
+        )
         strokes.add(listOf(stroke("a", "drive:x"), stroke("b", "drive:x"), stroke("c", "local:y")))
         assertEquals(setOf("a", "b"), strokes.forScore("drive:x").map { it.id }.toSet())
         strokes.remove(listOf("a"))
@@ -147,7 +163,15 @@ class EnsembleFileDaoTest {
     @Test
     fun symbolsAreKeptPerScore() = runBlocking {
         val marks = db.annotations()
-        fun symbol(id: String, score: String) = nl.imreboersma.volti.annotate.AnnotationSymbol(id, score, 2, "Fermata", 10f, 20f, 0)
+        fun symbol(id: String, score: String) = nl.imreboersma.volti.annotate.AnnotationSymbol(
+            id,
+            score,
+            2,
+            "Fermata",
+            10f,
+            20f,
+            0,
+        )
         marks.addSymbols(listOf(symbol("a", "drive:x"), symbol("b", "local:y")))
         assertEquals(listOf("a"), marks.symbolsForScore("drive:x").map { it.id })
         marks.removeSymbols(listOf("a"))
@@ -204,8 +228,12 @@ class EnsembleFileDaoTest {
     fun marksOnADriveFileKeepTheirFileAfterVersion9() {
         val name = "migration-keys"
         migrations.createDatabase(name, 8).use {
-            it.execSQL("INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('s', 'drive:abc', 0, 'Fermata', 1, 1, 0)")
-            it.execSQL("INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('l', 'local:123', 0, 'Fermata', 1, 1, 0)")
+            it.execSQL(
+                "INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('s', 'drive:abc', 0, 'Fermata', 1, 1, 0)",
+            )
+            it.execSQL(
+                "INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('l', 'local:123', 0, 'Fermata', 1, 1, 0)",
+            )
         }
         migrations.runMigrationsAndValidate(name, 10, true).use {
             it.query("SELECT id, scoreKey FROM annotation_symbol ORDER BY id").use { c ->
@@ -221,7 +249,9 @@ class EnsembleFileDaoTest {
     fun aSetlistsPiecesKnowTheirEnsembleAfterTheMigration() {
         val name = "migration-setlists"
         migrations.createDatabase(name, 10).use {
-            it.execSQL("INSERT INTO ensemble (id, name, instrument, folderId) VALUES (7, 'Harmonie', 'Horn', 'folderAAAAAA')")
+            it.execSQL(
+                "INSERT INTO ensemble (id, name, instrument, folderId) VALUES (7, 'Harmonie', 'Horn', 'folderAAAAAA')",
+            )
             it.execSQL("INSERT INTO setlist (id, ensembleId, name, createdAt) VALUES (3, 7, 'Concert', 1)")
             it.execSQL("INSERT INTO setlist_entry (setlistId, fileId, position) VALUES (3, 'a', 0), (3, 'b', 1)")
         }

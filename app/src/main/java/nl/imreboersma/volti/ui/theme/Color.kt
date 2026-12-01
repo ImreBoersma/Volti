@@ -28,6 +28,7 @@ val RedLight = Color(0xFFF08A76)
 val InkRaised = Color(0xFF1B1A19)
 val InkHigh = Color(0xFF2A2826)
 val CreamMuted = Color(0xFFC9C1B0)
+
 // A part not on the device yet, faded against the downloaded ones but still readable text (4.5:1 or more): the line
 // colour on cream (4.6:1), and its counterpart on ink (5.5:1).
 val InkFaded = InkLine

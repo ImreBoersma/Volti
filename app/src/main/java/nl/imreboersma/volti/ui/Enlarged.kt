@@ -35,7 +35,7 @@ fun fitted(bitmapWidth: Int, bitmapHeight: Int, boxWidth: Float, boxHeight: Floa
     return Fitted((boxWidth - width) / 2, (boxHeight - height) / 2, width, height)
 }
 
-/** The part [area] of a page (fractions of the whole page) that shows on screen at [left], [top], [width] x [height]. */
+/** The part [area] of a page (fractions of the whole page) that shows on screen at [left], [top], [width]x[height]. */
 @Immutable
 data class SharpPart(val area: PageArea, val left: Float, val top: Float, val width: Int, val height: Int)
 
@@ -43,7 +43,14 @@ data class SharpPart(val area: PageArea, val left: Float, val top: Float, val wi
  * What of the page is on screen when [enlarged]: the bitmap of [area] ([bitmapWidth] x [bitmapHeight]) sits fitted
  * and centred in a box of [boxWidth] x [boxHeight]. Null at the whole page, or with nothing of the page on screen.
  */
-fun sharpPart(enlarged: Enlarged, area: PageArea, bitmapWidth: Int, bitmapHeight: Int, boxWidth: Float, boxHeight: Float): SharpPart? {
+fun sharpPart(
+    enlarged: Enlarged,
+    area: PageArea,
+    bitmapWidth: Int,
+    bitmapHeight: Int,
+    boxWidth: Float,
+    boxHeight: Float,
+): SharpPart? {
     if (!enlarged.isEnlarged) return null
     val (bitmapLeft, bitmapTop, shownWidth, shownHeight) = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
     val s = enlarged.scale
@@ -61,5 +68,11 @@ fun sharpPart(enlarged: Enlarged, area: PageArea, bitmapWidth: Int, bitmapHeight
         area.left + (right - bitmapLeft) / shownWidth * across,
         area.top + (bottom - bitmapTop) / shownHeight * down,
     )
-    return SharpPart(part, left * s + enlarged.x, top * s + enlarged.y, ((right - left) * s).roundToInt(), ((bottom - top) * s).roundToInt())
+    return SharpPart(
+        part,
+        left * s + enlarged.x,
+        top * s + enlarged.y,
+        ((right - left) * s).roundToInt(),
+        ((bottom - top) * s).roundToInt(),
+    )
 }
