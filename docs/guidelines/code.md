@@ -83,7 +83,7 @@ What gets a test is in testing.md. For the code:
 - **Tests are independent:** none relies on another's data or order; a test cleans up only what it made, and finds what it checks by searching or scrolling, not by assuming an empty library.
 - **Real dependencies for integration tests:** Room with its migrations (`MigrationTestHelper`), the PDF store on files, PDFs made in the test; migrations are tested from the version before.
 - **UI tests find by text, content description or role** (`onNodeWithText`, `hasContentDescription`), as TalkBack would, never by position; they wait for a state (`waitUntil`) rather than sleeping. A flaky test is investigated, not retried.
-- **On a failure, CI keeps what the screen showed:** focus, a screenshot and the log (`ci.yml`, `ci-local.sh`).
+- **On a failure, the instrumented run keeps what the screen showed:** focus, a screenshot and the log (`ci-local.sh`).
 - **`runBlocking<Unit>` for a test or `@After` that returns a value otherwise**: JUnit wants `void`.
 - **Instrumented tests run against the minified build**; after a test uses new app code, `scripts/trace-test-references.sh`.
 

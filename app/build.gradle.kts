@@ -120,6 +120,8 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     baseline = rootProject.file("config/detekt/baseline.xml")
+    // Paths in the reports from the repository's root, as code scanning needs them.
+    basePath = rootProject.layout.projectDirectory
     source.setFrom("src/main/java", "src/test/java", "src/androidTest/java")
 }
 

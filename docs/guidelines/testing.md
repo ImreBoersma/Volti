@@ -8,7 +8,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **Instrumented tests (`app/src/androidTest`) for anything that touches Android**: Room, DataStore, `ContentResolver`, `PdfRenderer` in the `:pdf` process, Compose input, Back, keys, stage mode.
 
-**Instrumented tests run against the minified build**, as on CI, so R8 can't remove something a release needs without a test noticing. A test that starts using new app code fails there with `NoSuchMethodError`: run `scripts/trace-test-references.sh`, don't add a keep rule by hand. `-Pvolti.testBuildType=debug` is for a quicker run while writing a test, not for calling it done.
+**Instrumented tests run against the minified build**, as before every push, so R8 can't remove something a release needs without a test noticing. A test that starts using new app code fails there with `NoSuchMethodError`: run `scripts/trace-test-references.sh`, don't add a keep rule by hand. `-Pvolti.testBuildType=debug` is for a quicker run while writing a test, not for calling it done.
 
 **Never the system folder picker or Google's sign-in.** Tests start behind them: a granted tree, URIs handed straight to `Syncer.receive` (`ImportTest`), a Drive response as JSON (`DriveFilesTest`).
 
@@ -44,7 +44,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **A step is done when its "Done when" is checked on the reference tablet** (Galaxy Tab S7 FE, Android 14), not on the emulator alone. Checked somewhere else first? `plan.md` says where, and "on the tablet still to do" until it is.
 
-**The instrumented tests pass on the tablet too** before a milestone is done, not only on CI's emulator.
+**The instrumented tests pass on the tablet too** before a milestone is done, not only on the emulator.
 
 ## Speed, by hand
 

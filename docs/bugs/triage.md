@@ -14,14 +14,14 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 - **Fix direction:** reproduce on the tablet first, with a screen recording and `adb logcat` while writing. Suspects: the live layer not shown on Samsung's Android 14 (`InProgressStrokesView`'s front buffer), or the page's `Canvas` not redrawn until Done changes the zoom.
 - **Found in:** a rehearsal
 
-## 2. The CI emulator's renderer can crash in an annotation test
+## 2. Ink's live layer crashed the renderer on an x86_64 software-rendered emulator
 
 - **Severity:** gap
-- **Status:** seen four times, each time in `DrawFrameTask::run()+78` (fault address `0x5c20`, once `0x5b58`): 2026-11-30 (run 46397959043); 2026-12-01 runs 46665881094, 46672697172 (with the emulator on `-gpu guest`, so the GPU mode isn't it) and 46674480927 (back on the default). Three of that day's five runs: no longer a rare flake
-- **Where:** `AnnotationInputTest` (`aHandRestingWhileThePenWritesMovesNothing` twice, `aHandThatLandsAfterThePenAndLiftsLast` once), on GitHub's API 34 x86_64 emulator with software rendering; never in another test class
-- **What happens:** the app's RenderThread dies with SIGSEGV in `libhwui` (`DrawFrameTask::run`), the platform's own renderer, 0.6 to 3 s after the test finished and its activity is pausing, right after a stroke was stored; the instrumented job fails. Nothing of Volti's is on the stack, and it never happened on the Pixel emulator or the tablet.
-- **To reproduce:** not on this Mac (arm64): 12 runs of `AnnotationInputTest`, 40 strokes each followed at once by leaving the reader, and 30 each followed by closing the activity, crashed nothing. CI's x86_64 emulator can't run here.
-- **Fix direction:** since 2026-12-01 `AnnotationInputTest` leaves the reader and lets ink settle before its activity closes. If CI stays green, that confirms the teardown race in ink's front-buffer renderer (ink 1.0.0, graphics-core 1.0.4) and leaves one question for the tablet: write a stroke, then press Home or Back at once, ten times; a crash there is a bug for musicians, to fix in `InkInput` (let the live layer finish before it is released). If CI still crashes, measure on a throwaway pull request whose CI runs only the annotation tests.
+- **Status:** seen six times on GitHub's API 34 x86_64 emulator (2026-11-30 and 2026-12-01, most runs that day), never on the Pixel emulators, the API 34 arm64 one before every push, or the tablet. CI no longer runs the instrumented tests since 2026-12-01 (`plan.md`), so this no longer fails a run.
+- **Where:** `AnnotationInputTest` only, about when a stroke finishes and ink hands it from its live layer (`InProgressStrokesView`, front-buffered; ink 1.0.0, graphics-core 1.0.4) to the page.
+- **What happens:** the app's RenderThread dies with SIGSEGV in `libhwui` (`DrawFrameTask::run()+78`, fault address `0x5c20`). Nothing of Volti's is on the stack. Not tied to the screen closing (it crashed mid-test too), and not to the emulator's GPU mode (`-gpu guest` crashed the same).
+- **To reproduce:** only on an x86_64 emulator with software rendering, which a Mac with Apple silicon can't run. Not on the arm64 emulator: 12 runs of `AnnotationInputTest` and 70 strokes followed at once by leaving the reader or closing the activity crashed nothing.
+- **Fix direction:** on the tablet, together with 1: write many short strokes quickly with the S Pen and with a finger, and leave the reader right after one. If it crashes there, try `InProgressStrokesView.useHighLatencyRenderHelper = true` (no front buffer, some pen latency), which may fix 1 as well.
 - **Found in:** CI
 
 ## 3. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator

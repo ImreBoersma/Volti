@@ -37,12 +37,12 @@ Each guideline ends with "Not yet following this". When a change fixes one of th
 ./gradlew connectedMinifiedAndroidTest      # instrumented tests on a device, against the minified build
 ./gradlew connectedDebugAndroidTest -Pvolti.testBuildType=debug   # quicker local run
 scripts/trace-test-references.sh            # after a test starts using new app code (NoSuchMethodError in the minified run)
-scripts/ci-local.sh                         # what CI does, on this Mac: unit tests, lint, instrumented tests on an API 34 tablet emulator
+scripts/ci-local.sh                         # before every push: CI's checks, then the instrumented tests on an API 34 tablet emulator
 ```
 
-Every push runs `scripts/ci-local.sh` first through the pre-push hook (`scripts/install-hooks.sh`, once per clone); a push of only Markdown skips it. When `.github/workflows/ci.yml` changes, change the script with it.
+Every push runs `scripts/ci-local.sh` first through the pre-push hook (`scripts/install-hooks.sh`, once per clone); a push of only Markdown skips it. When `.github/workflows/ci.yml` changes, change the script with it. CI runs only the checks (unit tests, lint, detekt); the instrumented tests run in the hook.
 
-A step is done when GitHub Actions' CI passes on its commit, both jobs (`check` and `instrumented`). A commit of only Markdown runs no CI, here or on GitHub, so it has nothing to wait for. A run that fails means the step isn't done: find out why, fix it, push, and wait for the next run. A run cancelled by a newer push counts through that newer run. The "Done when" in `plan.md` is checked on the tablet when the musician gets to it; it no longer holds a step back.
+A step is done when its push passed the pre-push hook (instrumented tests included) and GitHub Actions' `check` job passed on its commit. A commit of only Markdown runs neither, so it has nothing to wait for. A run that fails means the step isn't done: find out why, fix it, push, and wait for the next run. A run cancelled by a newer push counts through that newer run. The "Done when" in `plan.md` is checked on the tablet when the musician gets to it; it no longer holds a step back.
 
 ## Commits
 

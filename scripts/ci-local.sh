@@ -1,7 +1,7 @@
 #!/bin/sh
-# What CI does (.github/workflows/ci.yml), on this Mac: unit tests and lint, then the instrumented tests against the
-# minified build on an API 34 tablet emulator, as CI's. Run by the pre-push hook (scripts/install-hooks.sh); keep the
-# two in step when ci.yml changes.
+# Before every push, on this Mac: what CI does (.github/workflows/ci.yml: unit tests, lint, detekt), then the
+# instrumented tests against the minified build on an API 34 tablet emulator, which CI doesn't run. Run by the pre-push
+# hook (scripts/install-hooks.sh); keep the first part in step when ci.yml changes.
 #
 # The emulator is the host's architecture (arm64 on Apple silicon), CI's is x86_64: the same Android, not the same
 # binary. It is started without a window and stopped again, unless one called volti-ci was running already.

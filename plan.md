@@ -169,6 +169,10 @@ Built:
 
 Decision: detekt with ktlint inside, a build-time dependency only (nothing goes into the app): `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`; the existing code was formatted once, in its own commit, and what remained went into a baseline. Enforced in CI's `check` job and before every push. Rules in [code.md](docs/guidelines/code.md).
 
+### CI without an emulator (2026-12-01)
+
+Decision: GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did ([triage](docs/bugs/triage.md)). detekt's findings go to code scanning beside lint's.
+
 ### After the comparison (2026-12-01)
 
 Decision: 100 MB kept free on top of a PDF's size, not 500 MB: on top of Android's own low-storage reserve, which the free space Volti measures already leaves out. 500 MB refused 53 PDFs of 17 kB with 453 MB free, where MobileSheets and IMSLP took them. A share of the device instead would be stricter on a big tablet (2% of 64 GB is 1.3 GB). Rule in [quality.md](docs/guidelines/quality.md).
@@ -267,4 +271,4 @@ Per step:
 3. A separate agent reviews the change and names the three most serious issues, without rewrites. It also checks that the tests cover the step's "Done when".
 4. Claude fixes every issue the review finds, without asking first (since 2026-11-25), and reports what was fixed and how.
 5. Commit and push to `main`; the pre-push hook runs CI on the Mac first.
-6. Wait for GitHub Actions on that commit. The step is done when it passes; when it fails, find out why, fix it and push again (since 2026-11-28). The "Done when" is checked on the tablet when the musician gets to it.
+6. Wait for GitHub Actions on that commit. The step is done when its `check` job passes and the push passed the pre-push hook, which runs the instrumented tests; when either fails, find out why, fix it and push again (since 2026-11-28; the instrumented tests left CI on 2026-12-01). The "Done when" is checked on the tablet when the musician gets to it.

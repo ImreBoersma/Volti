@@ -1,4 +1,7 @@
 name: CI
+# Unit tests, lint and detekt. The instrumented tests run before every push instead (scripts/ci-local.sh, through the
+# pre-push hook): CI's x86_64 software-rendered emulator was slower and crashed in ink's renderer where no other device
+# did (docs/bugs/triage.md).
 # Not for a push or pull request of only Markdown (the plan, the guidelines): nothing to build or test, as the
 # pre-push hook (scripts/ci-local.sh) skips it too.
 on:
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # security-events: to hand lint's findings to code scanning.
+    # security-events: to hand lint's and detekt's findings to code scanning.
     permissions: { contents: read, security-events: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,47 +36,10 @@ jobs:
         with:
           sarif_file: app/build/reports/lint-results-debug.sarif
           category: lint
+      # detekt's report holds only findings not in the baseline: the ones that failed the build, shown on their line.
+      - if: always() && hashFiles('app/build/reports/detekt/detekt.sarif') != ''
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: app/build/reports/detekt/detekt.sarif
+          category: detekt
 
-  instrumented:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 25 }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      # API 34 matches the reference tablet (Galaxy Tab S7 FE, Android 14).
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          # Without a profile the emulator has hardware keys: no navigation bar, so no Back gesture to test.
-          # 2560x1600, as the tablet.
-          profile: pixel_tablet
-          # The emulator's default RAM leaves too little headroom: a runaway renderer took the whole system
-          # down before. The tablet has 3.4 GB.
-          ram-size: 4096M
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          # No error dialogues: on a slow runner the launcher itself can stop responding, and its "isn't responding"
-          # window then takes the focus (and the key presses and pen input) for the rest of the run.
-          # The system's "Viewing full screen" notice, shown the first time the reader hides the bars, takes the
-          # focus and with it the key presses of whichever test comes first: seen already, as on a used tablet.
-          # On a failure, also what had the focus and what the screen showed.
-          script: >-
-            adb shell settings put secure immersive_mode_confirmations confirmed &&
-            adb shell settings put global hide_error_dialogs 1 &&
-            ./gradlew connectedMinifiedAndroidTest ||
-            { d=app/build/reports/androidTests/connected; mkdir -p $d;
-            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > $d/focus.txt;
-            adb exec-out screencap -p > $d/screen.png; adb logcat -d > $d/logcat.txt; exit 1; }
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: instrumented-test-report
-          path: app/build/reports/androidTests/connected/
