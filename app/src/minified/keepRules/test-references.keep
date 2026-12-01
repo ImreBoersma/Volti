@@ -1966,6 +1966,8 @@
     java.util.Map mapOf(kotlin.Pair[]);
     #noinspection ShrinkerUnresolvedReference
     java.util.Map mutableMapOf(kotlin.Pair[]);
+    #noinspection ShrinkerUnresolvedReference
+    java.util.Map plus(java.util.Map, java.util.Map);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.collections.SetsKt {
@@ -2083,6 +2085,8 @@
 -keep class kotlin.io.ByteStreamsKt {
     #noinspection ShrinkerUnresolvedReference
     long copyTo$default(java.io.InputStream, java.io.OutputStream, int, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    byte[] readBytes(java.io.InputStream);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.io.CloseableKt {
@@ -2997,6 +3001,8 @@
 -keep class nl.imreboersma.volti.annotate.AnnotationOverlayKt {
     #noinspection ShrinkerUnresolvedReference
     void ToolbarPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.semantics.SemanticsPropertyKey getInkReady();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationStroke {
@@ -3049,6 +3055,12 @@
 -keep class nl.imreboersma.volti.annotate.MarkProblem {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.MarkProblem Full;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.MarkProblem Unwritable;
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.enums.EnumEntries getEntries();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.MarkProblem[] values();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.MarkWrites {
@@ -3358,6 +3370,26 @@
     <init>(int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DriveProblem$FileGone {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem$FileGone INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DriveProblem$ImportGone {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem$ImportGone INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DriveProblem$NotAFolder {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem$NotAFolder INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DriveProblem$NotShared {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem$NotShared INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.DriveProblem$SignedOut {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.drive.DriveProblem$SignedOut INSTANCE;
@@ -3394,6 +3426,16 @@
     nl.imreboersma.volti.drive.Rejection NoSpace;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.drive.Rejection NotAPdf;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.Rejection TooLarge;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.Rejection Unreadable;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.Rejection WrongChecksum;
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.enums.EnumEntries getEntries();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.Rejection[] values();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState$Done {
@@ -3524,7 +3566,23 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason DriveError;
     #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason Gone;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason ImportGone;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason NotDownloaded;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason NotOpened;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason SignedOut;
+    #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason TooSlow;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason Unreachable;
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.enums.EnumEntries getEntries();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason[] values();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.AppLanguage {
@@ -3535,6 +3593,8 @@
 -keep class nl.imreboersma.volti.ui.Device {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Other;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.ui.Device Phone;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Tablet;
 }
@@ -3578,6 +3638,12 @@
     nl.imreboersma.volti.ui.ReaderState$Problem PasswordProtected;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.ReaderState$Problem TooSlow;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.ui.ReaderState$Problem Unreadable;
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.enums.EnumEntries getEntries();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.ui.ReaderState$Problem[] values();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState
@@ -3616,7 +3682,11 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.String importProgressText(android.content.res.Resources, nl.imreboersma.volti.drive.ImportProgress);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.String markProblemText(android.content.res.Resources, nl.imreboersma.volti.annotate.MarkProblem, nl.imreboersma.volti.ui.Device);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String notImportedText(android.content.res.Resources, java.util.List, nl.imreboersma.volti.ui.Device);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String readerProblemText(android.content.res.Resources, nl.imreboersma.volti.ui.ReaderState$Problem);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String skippedText(android.content.res.Resources, nl.imreboersma.volti.setlist.Skip);
     #noinspection ShrinkerUnresolvedReference

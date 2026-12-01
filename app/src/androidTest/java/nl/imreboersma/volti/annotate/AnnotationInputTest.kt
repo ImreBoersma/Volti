@@ -75,7 +75,10 @@ class AnnotationInputTest {
         }
         compose.runOnUiThread { nav.navigate(Reader(Uri.fromFile(file).toString())) }
         compose.waitUntil(10_000) { showing("Page 1 of 2") }
-        Thread.sleep(500) // The score's key and stored strokes load before the pen can write.
+        // The score's key and stored strokes load before the pen can write.
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodes(SemanticsMatcher.keyIsDefined(InkReady)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @After
@@ -232,7 +235,7 @@ class AnnotationInputTest {
             click(Offset(-4.dp.toPx(), centerY))
         } // In the gap before it.
         compose.waitForIdle()
-        Thread.sleep(300)
+        Thread.sleep(300) // Room for a symbol to be stored or a page turned, if the tap did either.
         assertEquals(0, symbols())
         assertEquals("Page 1 of 2", shown())
     }

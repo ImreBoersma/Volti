@@ -67,6 +67,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -164,6 +166,10 @@ fun PageAnnotations(page: PageOverlay, viewModel: AnnotationViewModel, zoom: Pag
     }
 }
 
+/** The pen can write: the score's stored marks are in. For tests to wait on; TalkBack doesn't read it. */
+internal val InkReady = SemanticsPropertyKey<Unit>("InkReady")
+private var SemanticsPropertyReceiver.inkReady by InkReady
+
 /**
  * Takes the pen (and, while annotating, a finger) and draws as it moves, low-latency; finished strokes go to
  * [viewModel]. Only the pointer that draws is taken: a hand resting on the glass, or any finger while not annotating,
@@ -194,7 +200,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                 eagerInit()
             }.also { view = it }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().semantics { inkReady = Unit },
     )
     stamping?.let { (at, symbol) ->
         val color by viewModel.color.collectAsStateWithLifecycle()

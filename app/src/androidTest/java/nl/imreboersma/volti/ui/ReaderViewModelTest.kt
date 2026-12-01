@@ -225,7 +225,7 @@ class ReaderViewModelTest {
         assertEquals(2, events.size)
         vm.render(PixelSize(2560, 1500))
         awaitEvents(3)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a render of the old size, if one were still made.
 
         assertEquals(
             listOf(
@@ -257,7 +257,7 @@ class ReaderViewModelTest {
         awaitState { it is ReaderState.Failed }
         vm.render(PixelSize(2560, 1500))
         vm.next()
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a second open or a turn, if a failed score allowed one.
 
         assertEquals(1, events.count { it.startsWith("open") })
     }
@@ -279,7 +279,7 @@ class ReaderViewModelTest {
         vm.next()
         awaitPage(1)
         awaitEvents(4)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for renders beyond the new neighbour, if any were made.
 
         // Page 1 was ready before the turn; the turn only renders the new neighbour, page 2.
         assertEquals(listOf("render 0", "render 1", "render 2"), renders().map { it.substringBeforeLast(' ') })
@@ -292,13 +292,13 @@ class ReaderViewModelTest {
         vm.render(size)
         awaitPage(0)
         vm.previous()
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a turn before the first page, if one were made.
         assertEquals(0, (vm.state.value as ReaderState.Page).index)
 
         vm.next()
         awaitPage(1)
         vm.next()
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a turn past the last page, if one were made.
         assertEquals(1, (vm.state.value as ReaderState.Page).index)
     }
 
@@ -314,7 +314,7 @@ class ReaderViewModelTest {
             awaitPage(page)
         }
         awaitEvents(1 + 8) // open, then every page once
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a page rendered twice, if one were.
 
         assertEquals((0..7).map { "render $it 1600x2400" }, events.drop(1))
         assertTrue("no bitmap was reused", reused.get() > 0)
@@ -330,7 +330,7 @@ class ReaderViewModelTest {
         awaitPage(6)
         repeat(4) { vm.previous() }
         awaitPage(2)
-        Thread.sleep(300)
+        Thread.sleep(300) // Room for a frame that skipped a page, if one were shown.
 
         val seen = synchronized(screenLock) { states.dropWhile { it !is ReaderState.Page } }
         assertTrue(
@@ -353,7 +353,7 @@ class ReaderViewModelTest {
         awaitPage(20)
         repeat(10) { vm.previous() }
         awaitPage(10)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a late draw into a bitmap on screen, if one came.
 
         assertEquals(listOf<String>(), events.filter { it.startsWith("drew") })
     }
@@ -375,7 +375,7 @@ class ReaderViewModelTest {
         assertTrue(awaitPage(3).bitmap != null)
         vm.previous()
         awaitPage(2)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for the broken page to be tried again, if it were.
 
         assertEquals("a broken page is tried once", 1, events.count { it.startsWith("broken") })
     }
@@ -388,7 +388,7 @@ class ReaderViewModelTest {
         Thread.sleep(50) // Page 0 at the first size is rendering.
         vm.render(PixelSize(2560, 1500))
         awaitEvents(1 + 3)
-        Thread.sleep(300)
+        Thread.sleep(300) // Room for renders beyond the window, if any were made.
 
         assertEquals(
             listOf("render 0 1600x2400", "render 0 2560x1500", "render 1 2560x1500"),
@@ -409,7 +409,7 @@ class ReaderViewModelTest {
 
         hang.countDown() // The renderer finally returns.
         awaitEvents(2) // open, then page 0 is rendered after all
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for the late page to replace the problem, if it did.
         assertEquals(ReaderState.Failed(ReaderState.Problem.TooSlow), vm.state.value)
     }
 
@@ -426,7 +426,7 @@ class ReaderViewModelTest {
             Thread.sleep(60)
         }
         awaitPage(15)
-        Thread.sleep(500)
+        Thread.sleep(500) // Room for a late draw into a bitmap on screen, if one came.
 
         assertEquals(listOf<String>(), events.filter { it.startsWith("drew") })
     }
@@ -444,7 +444,7 @@ class ReaderViewModelTest {
             Thread.sleep(60)
         }
         awaitPage(15)
-        Thread.sleep(500)
+        Thread.sleep(500) // Room for a late draw into a bitmap on screen, if one came.
 
         assertEquals(listOf<String>(), events.filter { it.startsWith("drew") })
     }
@@ -470,14 +470,14 @@ class ReaderViewModelTest {
         step(vm::next, "1½")
         step(vm::next, "2")
         onMain(vm::next) // The last page: nowhere further.
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a turn past the last page, if one were made.
         assertEquals("2", at())
         step(vm::previous, "1½")
         step(vm::previous, "1")
         step(vm::previous, "0½")
         step(vm::previous, "0")
         onMain(vm::previous)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a turn before the first page, if one were made.
         assertEquals("0", at())
     }
 
@@ -493,7 +493,7 @@ class ReaderViewModelTest {
         awaitState { it is ReaderState.Page && it.index == 4 && it.half }
         repeat(5) { onMain(vm::previous) }
         awaitState { it is ReaderState.Page && it.index == 2 && !it.half }
-        Thread.sleep(300)
+        Thread.sleep(300) // Room for a frame that skipped a half, if one were shown.
 
         val seen = synchronized(screenLock) { states.dropWhile { it !is ReaderState.Page } }
         assertTrue(
@@ -531,7 +531,7 @@ class ReaderViewModelTest {
                 )
             }
         } as ReaderState.Page
-        Thread.sleep(200)
+        Thread.sleep(200) // Room for the rest of the new size to render: both halves, not only one.
 
         val now = vm.state.value as ReaderState.Page
         assertTrue("still a half turn: $now", now.half && now.index == 0)
@@ -558,7 +558,7 @@ class ReaderViewModelTest {
             awaitPage(it + 1)
         }
         awaitEvents(1 + 5)
-        Thread.sleep(100)
+        Thread.sleep(100) // Room for a late draw into a bitmap on screen, if one came.
 
         assertEquals(listOf<String>(), events.filter { it.startsWith("drew") })
     }

@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -24,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import nl.imreboersma.volti.annotate.InkReady
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.ui.theme.VoltiTheme
@@ -118,7 +120,7 @@ class ReaderInputTest {
         }
         instrumentation.sendKeySync(KeyEvent(now, now + 2000, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PAGE_DOWN, 0))
         waitForPage("Page 2 of 3")
-        Thread.sleep(500)
+        Thread.sleep(500) // Room for the held key's repeats to turn further, if they did.
         compose.waitForIdle()
         assertTrue("one turn, not four", showing("Page 2 of 3"))
     }
@@ -219,7 +221,8 @@ class ReaderInputTest {
         val y = metrics.heightPixels / 2
         instrumentation.uiAutomation.executeShellCommand(
             "input touchscreen swipe 1 $y ${metrics.widthPixels / 2} $y 300",
-        ).close()
+        ).use { ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } // Until the swipe is done.
+        // The system then shows its bars or goes Back, in its own time: nothing in the app to wait on for the bars.
         Thread.sleep(1500)
         compose.waitForIdle()
     }
@@ -235,7 +238,10 @@ class ReaderInputTest {
                 substring = true,
             ).fetchSemanticsNodes().isNotEmpty()
         }
-        Thread.sleep(500) // The score's key and stored strokes load before a finger can draw.
+        // The score's key and stored strokes load before a finger can draw.
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodes(SemanticsMatcher.keyIsDefined(InkReady)).fetchSemanticsNodes().isNotEmpty() }
         // Twice: in the reader's immersive mode the first edge swipe only shows the system bars.
         swipeFromTheLeftEdge()
         swipeFromTheLeftEdge()

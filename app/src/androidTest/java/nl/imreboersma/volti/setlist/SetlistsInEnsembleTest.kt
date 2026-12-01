@@ -154,7 +154,7 @@ class SetlistsInEnsembleTest {
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
         compose.waitUntil(10_000) { shows("Part 2") }
         compose.waitForIdle()
-        Thread.sleep(1_000) // Whatever loads later has come in.
+        Thread.sleep(1_000) // Room for what loads later to push the setlists away, if it did.
         compose.onNodeWithText("Tonight").assertIsDisplayed()
     }
 }
