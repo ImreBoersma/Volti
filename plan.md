@@ -169,6 +169,15 @@ Built:
 
 Decision: detekt with ktlint inside, a build-time dependency only (nothing goes into the app): `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`; the existing code was formatted once, in its own commit, and what remained went into a baseline. Enforced in CI's `check` job and before every push. Rules in [code.md](docs/guidelines/code.md).
 
+### After the comparison (2026-12-01)
+
+Decision: 100 MB kept free on top of a PDF's size, not 500 MB: on top of Android's own low-storage reserve, which the free space Volti measures already leaves out. 500 MB refused 53 PDFs of 17 kB with 453 MB free, where MobileSheets and IMSLP took them. A share of the device instead would be stricter on a big tablet (2% of 64 GB is 1.3 GB). Rule in [quality.md](docs/guidelines/quality.md).
+
+Built:
+
+- A full device said once on import, with how many PDFs didn't fit.
+- A small PDF imported with less than 500 MB free.
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.

@@ -51,6 +51,19 @@ class LocalCopyTest {
     }
 
     @Test
+    fun aSmallPdfFitsOnAnAlmostFullDeviceButNotOnAFullOne() {
+        val pdf = "%PDF-1.4 small".toByteArray()
+        val mb = 1024L * 1024
+        PdfStore(tmp.newFolder("almost")) { 453 * mb }.receive(pdf.inputStream()) // As on the comparison's emulator.
+        try {
+            PdfStore(tmp.newFolder("full")) { 99 * mb }.receive(pdf.inputStream())
+            fail("imported")
+        } catch (e: DownloadRejected) {
+            assertEquals(Rejection.NoSpace, e.reason)
+        }
+    }
+
+    @Test
     fun anImportThatIsNoPdfIsRejected() {
         val dir = tmp.newFolder("rejected")
         try {

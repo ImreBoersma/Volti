@@ -14,17 +14,7 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 - **Fix direction:** reproduce on the tablet first, with a screen recording and `adb logcat` while writing. Suspects: the live layer not shown on Samsung's Android 14 (`InProgressStrokesView`'s front buffer), or the page's `Canvas` not redrawn until Done changes the zoom.
 - **Found in:** a rehearsal
 
-## 2. A device with less than 500 MB free can't import even a small PDF
-
-- **Severity:** gap
-- **Status:** seen 2026-11-30 on the same emulator; works as `quality.md` says, so changing it is a decision
-- **Where:** `KEEP_FREE_BYTES` in `drive/LocalCopy.kt`, checked as size + 500 MB before every copy (line 126) and after it (line 141); the rule is in `docs/guidelines/quality.md`, "One gate for every PDF that comes in"
-- **What happens:** with 453 MB free, a 17 kB PDF is refused. MobileSheets and IMSLP imported the same files on the same emulator. On a tablet with a full photo library this reads as Volti being broken.
-- **To reproduce:** an emulator with less than 500 MB free; an ensemble with Imported files only; Import, A folder, `Download/Testdata/Harmonie Testorkest` (test set from `docs/comparison.md`).
-- **Fix direction:** decide on a smaller margin (for instance 100 MB, or a share of the device's storage) on top of the file's size; update `quality.md` and `plan.md` with it.
-- **Found in:** the comparison with MobileSheets and IMSLP
-
-## 3. The CI emulator's renderer can crash in an annotation test
+## 2. The CI emulator's renderer can crash in an annotation test
 
 - **Severity:** gap
 - **Status:** seen once, 2026-11-30 (run 46397959043, first attempt); the re-run passed
@@ -34,7 +24,7 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 - **Fix direction:** if it comes back, keep the tombstone from the report artefact and try another software GPU mode for the CI emulator in `ci.yml` (`-gpu guest` instead of the runner's default); until then, re-run the failed job once, and look into it if the re-run fails too.
 - **Found in:** CI
 
-## 4. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator
+## 3. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator
 
 - **Severity:** gap
 - **Status:** reproduced on the Pixel Tablet emulator (Android 17), every run; passes on the API 34 tablet emulator (the pre-push hook's and CI's)

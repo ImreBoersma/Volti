@@ -10,8 +10,11 @@ import java.util.UUID
 /** Largest PDF Volti downloads. A 200 dpi scan of a long part is tens of MB; this is well past that. */
 const val MAX_PDF_BYTES = 200L * 1024 * 1024
 
-/** Left free on the tablet after a download, so the copy never fills it up. */
-const val KEEP_FREE_BYTES = 500L * 1024 * 1024
+/**
+ * Left free on the tablet after a download, so the copy never fills it up. On top of Android's own reserve, which
+ * [PdfStore]'s free space already leaves out; 500 MB refused a 17 kB part on a tablet with 453 MB free.
+ */
+const val KEEP_FREE_BYTES = 100L * 1024 * 1024
 
 /**
  * The ensemble's rows after a walk of its folder found [found]:

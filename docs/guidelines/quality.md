@@ -46,7 +46,7 @@ PDFs are untrusted, and so is everything that comes with them: whatever another 
 
 **Copy first, then read the copy.** A shared or picked PDF is copied into `files/drive-incoming` under a random name before anything opens it, and the copy is what gets parsed. The other app's grant can end, and its file can change. (`PdfStore.receive`)
 
-**One gate for every PDF that comes in.** Downloads, shares and folder imports all pass `copyChecked`: at most `MAX_PDF_BYTES` (200 MB), `%PDF-` in the first 1024 bytes, the md5 Drive gave when there is one, and `KEEP_FREE_BYTES` (500 MB) left on the tablet. The name and MIME type the sender claims count for nothing. A new way in uses the same gate rather than a check of its own.
+**One gate for every PDF that comes in.** Downloads, shares and folder imports all pass `copyChecked`: at most `MAX_PDF_BYTES` (200 MB), `%PDF-` in the first 1024 bytes, the md5 Drive gave when there is one, and `KEEP_FREE_BYTES` (100 MB) left on the tablet, on top of the reserve Android keeps itself. The name and MIME type the sender claims count for nothing. A new way in uses the same gate rather than a check of its own.
 
 **Limits on how much, not only how big.** One share takes at most `MAX_SHARED` (50) files, and a Drive walk stops at `DRIVE_WALK_LIMIT` (5000) and says so. A new list from outside gets a limit too.
 
