@@ -9,11 +9,14 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -148,7 +151,7 @@ fun ReaderScreen(
             contentAlignment = Alignment.Center,
         ) {
             when (val s = state) {
-                ReaderState.Loading -> Unit
+                ReaderState.Loading -> Opening()
 
                 is ReaderState.Failed -> Text(
                     text = when (s.problem) {
@@ -217,6 +220,19 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = Corn
     )
 }
 
+/** A score that takes a while to open says so, after 400 ms: one that opens at once shows nothing in between. */
+@Composable
+private fun Opening() {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(OPENING_SHOWN_AFTER_MS)
+        shown = true
+    }
+    if (shown) Text(stringResource(R.string.opening_part), color = LocalReaderColors.current.message)
+}
+
+private const val OPENING_SHOWN_AFTER_MS = 400L
+
 /**
  * A round button in a corner of the reader, over the music: it shows for [SHOWN] and then gets out of the way; a tap
  * in its corner brings it back. [glyph] is drawn in the reader's ink (or cream, whichever reads on this paper), on a
@@ -240,6 +256,8 @@ fun CornerButton(
     }
     Box(
         modifier = modifier
+            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
+            .windowInsetsPadding(WindowInsets.safeContent)
             .padding(12.dp)
             .size(48.dp)
             .clip(CircleShape)

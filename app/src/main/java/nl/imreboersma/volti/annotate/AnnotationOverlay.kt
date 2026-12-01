@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -446,7 +447,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
-            .windowInsetsPadding(if (atTop) WindowInsets.statusBars else WindowInsets.navigationBars)
+            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
+            .windowInsetsPadding(WindowInsets.safeContent)
             .padding(horizontal = 12.dp)
             .padding(top = if (atTop) 72.dp else 0.dp, bottom = if (atTop) 0.dp else 12.dp),
     ) {
@@ -614,7 +616,7 @@ private fun BoxScope.ChangeNotice(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.safeContent)
             .padding(top = 72.dp, start = 12.dp, end = 12.dp)
             .clip(shape)
             .background(colors.surround)
@@ -638,7 +640,8 @@ private fun BoxScope.ChangeNotice(
         when (change) {
             is ScoreChange.Changed -> {
                 Text(stringResource(R.string.part_changed), color = colors.message)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wraps at a large font size or on a phone: Not now, the way out, is never pushed off.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     TextButton(
                         onClick = { onOpenPrevious(change.previousUri) },
                     ) { Text(stringResource(R.string.previous_version), color = colors.message) }
