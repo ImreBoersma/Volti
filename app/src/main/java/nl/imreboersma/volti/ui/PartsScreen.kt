@@ -179,7 +179,7 @@ fun PartsScreen(
     val downloading by viewModel.downloading.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val res = LocalResources.current
-    var deleting by remember { mutableStateOf<EnsembleFile?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) } // Ensemble id and file id, as renaming.
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // Ensemble id and file id.
     val needsConsent by viewModel.consent.collectAsStateWithLifecycle()
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
@@ -259,11 +259,18 @@ fun PartsScreen(
                     }
                 }
             }
-            deleting?.let { file ->
-                DeleteImported(file, onDelete = {
-                    viewModel.delete(file)
-                    deleting = null
-                }, onCancel = { deleting = null })
+            deleting?.let { key ->
+                rows?.let { list ->
+                    val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
+                    if (file == null) {
+                        LaunchedEffect(key) { deleting = null } // Gone meanwhile.
+                    } else {
+                        DeleteImported(file, onDelete = {
+                            viewModel.delete(file)
+                            deleting = null
+                        }, onCancel = { deleting = null })
+                    }
+                }
             }
             val list = rows ?: return@Column
             if (list.isEmpty()) {
@@ -291,7 +298,7 @@ fun PartsScreen(
                         onOpen = { viewModel.open(it, onOpenScore) },
                         onMine = { viewModel.setMine(file, it) },
                         onRename = { renaming = "${file.ensembleId}:${file.fileId}" },
-                        onDelete = { deleting = file },
+                        onDelete = { deleting = "${file.ensembleId}:${file.fileId}" },
                     )
                     HorizontalDivider()
                 }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,7 +39,7 @@ fun AppBackButton(onBack: () -> Unit, description: String, modifier: Modifier = 
  */
 @Composable
 fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) } // Still open after a rotation.
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
             val ink = MaterialTheme.colorScheme.onSurfaceVariant

@@ -171,9 +171,9 @@ fun EnsembleScreen(
     val notImported by viewModel.notImported.collectAsStateWithLifecycle()
     val openProblem by viewModel.openProblem.collectAsStateWithLifecycle()
     val placing by viewModel.placing.collectAsStateWithLifecycle()
-    var choosingImport by remember { mutableStateOf(false) }
+    var choosingImport by rememberSaveable { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<EnsembleFile?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) } // The file id: kept across a rotation.
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // The file id.
     // Into the folder I'm in; from my parts or a search, into the ensemble's top.
     val into = if (view is EnsembleView.Folder) path else emptyList()
@@ -380,11 +380,18 @@ fun EnsembleScreen(
                         }
                     }
                 }
-                deleting?.let { file ->
-                    DeleteImported(file, onDelete = {
-                        viewModel.delete(file)
-                        deleting = null
-                    }, onCancel = { deleting = null })
+                deleting?.let { fileId ->
+                    files?.let { list ->
+                        val file = list.firstOrNull { it.fileId == fileId }
+                        if (file == null) {
+                            LaunchedEffect(fileId) { deleting = null } // Gone meanwhile.
+                        } else {
+                            DeleteImported(file, onDelete = {
+                                viewModel.delete(file)
+                                deleting = null
+                            }, onCancel = { deleting = null })
+                        }
+                    }
                 }
                 val anyMine = files.orEmpty().any { it.mine }
                 if (anyMine && query.isBlank()) {
@@ -439,7 +446,7 @@ fun EnsembleScreen(
                         onOpen = open,
                         onMine = { viewModel.setMine(file, it) },
                         onRename = { renaming = file.fileId },
-                        onDelete = { deleting = file },
+                        onDelete = { deleting = file.fileId },
                     )
                 }
                 // Pulled: sync now, also if it just did.
