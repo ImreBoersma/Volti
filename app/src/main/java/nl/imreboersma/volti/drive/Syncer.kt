@@ -385,13 +385,12 @@ class Syncer private constructor(context: Context) {
                             addedAt = System.currentTimeMillis(),
                             imported = true,
                         )
-                        db.files().save(listOf(row))
+                        // The marks I made on exactly this PDF when Volti read it in place come along, also onto
+                        // a replaced file (once any still on their way are in).
+                        MarkWrites.flush()
+                        db.saveImported(row, marksFrom = localKey(file.md5))
                         rows.remove(replaced)
                         rows += row
-                        // The marks I made on exactly this PDF when Volti read it in place, also onto a replaced file
-                        // (once any still on their way are in).
-                        MarkWrites.flush()
-                        db.annotations().moveScore(from = localKey(file.md5), to = row.scoreKey)
                     }
                 } catch (e: IOException) {
                     Log.w("Volti", "Can't import a PDF", e)

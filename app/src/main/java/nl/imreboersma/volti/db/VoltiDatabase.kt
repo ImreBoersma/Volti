@@ -329,6 +329,15 @@ abstract class VoltiDatabase : RoomDatabase() {
 
     abstract fun setlists(): SetlistDao
 
+    /**
+     * An imported file's row, with the marks I made on the same PDF before (on score [marksFrom]), in one go: the
+     * part never shows without them, also when the process ends halfway.
+     */
+    suspend fun saveImported(file: EnsembleFile, marksFrom: String) = withTransaction {
+        files().save(listOf(file))
+        annotations().moveScore(from = marksFrom, to = file.scoreKey)
+    }
+
     /** An imported file, with its places in setlists and its marks, in one go: nothing of it is left half. */
     suspend fun deleteImported(file: EnsembleFile) = withTransaction {
         files().remove(file.ensembleId, file.fileId)
