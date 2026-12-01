@@ -68,7 +68,7 @@ fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>) {
 }
 
 @ComponentPreviews
-@androidx.compose.runtime.Composable
+@Composable
 internal fun ButtonsPreview() = PreviewSurface {
     Row {
         AppBackButton(onBack = {}, description = "Back to the library")

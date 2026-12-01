@@ -29,6 +29,7 @@ sealed interface DriveAccess {
 class DriveAuth(context: Context) {
     private val client = Identity.getAuthorizationClient(context.applicationContext)
 
+    @Throws(IllegalStateException::class)
     suspend fun authorize(): DriveAccess {
         val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DRIVE_READONLY))).build()
         val result = client.authorize(request).await()
