@@ -59,6 +59,7 @@ import nl.imreboersma.volti.data.Learned
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.instrumentGroup
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -107,12 +108,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A wrong lesson undone: [word] no longer counts for [group]. */
     fun forget(group: String, word: String) {
-        viewModelScope.launch { learning.forgotten.forget(group, word) }
+        Writes.launch { learning.forgotten.forget(group, word) }
     }
 
     /** Forgotten by mistake: [word] counts again. */
     fun remember(group: String, word: String) {
-        viewModelScope.launch { learning.forgotten.remember(group, word) }
+        Writes.launch { learning.forgotten.remember(group, word) }
     }
 
     /** The ensembles holding parts I imported: removing one says those go for good. */
@@ -120,22 +121,22 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun setCropMargins(on: Boolean) {
-        viewModelScope.launch { readerSettings.setCropMargins(on) }
+        Writes.launch { readerSettings.setCropMargins(on) }
     }
 
     fun setHalfPageTurns(on: Boolean) {
-        viewModelScope.launch { readerSettings.setHalfPageTurns(on) }
+        Writes.launch { readerSettings.setHalfPageTurns(on) }
     }
 
     /** A new instrument changes what is suggested as my part; what I already decided stays. */
     fun rename(ensemble: Ensemble, name: String, instrument: String) {
         if (name.isBlank() || instrument.isBlank()) return
-        viewModelScope.launch { dao.rename(ensemble.id, name.trim(), instrument.trim()) }
+        Writes.launch { dao.rename(ensemble.id, name.trim(), instrument.trim()) }
     }
 
     /** The ensemble and the PDFs only it needed go; Drive is not touched. */
     fun remove(ensemble: Ensemble) {
-        viewModelScope.launch { syncer.remove(ensemble) }
+        Writes.launch { syncer.remove(ensemble) }
     }
 }
 

@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.PartIn
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.allParts
 import nl.imreboersma.volti.data.myParts
 import nl.imreboersma.volti.data.searchEverywhere
@@ -134,18 +135,18 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     /** Marked mine: downloaded now. Unmarked: off my parts, and off the device at the next sync if I never opened it. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
         asShown.update { it + ((file.ensembleId to file.fileId) to (it[file.ensembleId to file.fileId] ?: file.mine)) }
-        viewModelScope.launch {
+        Writes.launch {
             db.files().setMine(file.ensembleId, listOf(file.fileId), mine)
             if (mine) syncer.fetchMine(file.ensembleId, file.fileId)
         }
     }
 
     fun rename(file: EnsembleFile, name: String?) {
-        viewModelScope.launch { db.files().rename(file.fileId, name) }
+        Writes.launch { db.files().rename(file.fileId, name) }
     }
 
     fun delete(file: EnsembleFile) {
-        viewModelScope.launch { syncer.delete(file) }
+        Writes.launch { syncer.delete(file) }
     }
 
     /**

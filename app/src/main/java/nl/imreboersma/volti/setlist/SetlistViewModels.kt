@@ -19,6 +19,7 @@ import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.data.NaturalOrder
 import nl.imreboersma.volti.data.PartIn
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.sortedByPlace
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -44,13 +45,12 @@ class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) 
 
     fun create(name: String, onCreated: (Long) -> Unit) {
         if (name.isBlank()) return
-        viewModelScope.launch {
-            onCreated(
-                db.setlists().add(
-                    Setlist(ensembleId = ensembleId, name = name.trim(), createdAt = System.currentTimeMillis()),
-                ),
+        val added = Writes.async {
+            db.setlists().add(
+                Setlist(ensembleId = ensembleId, name = name.trim(), createdAt = System.currentTimeMillis()),
             )
         }
+        viewModelScope.launch { onCreated(added.await()) } // Opened only while this screen is still there.
     }
 }
 
@@ -108,16 +108,16 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 
     /** At the end, in the order given. */
     fun add(keys: List<PieceKey>) {
-        viewModelScope.launch { dao.addPieces(setlistId, keys) }
+        Writes.launch { dao.addPieces(setlistId, keys) }
     }
 
     fun remove(key: PieceKey) {
-        viewModelScope.launch { dao.removePiece(setlistId, key) }
+        Writes.launch { dao.removePiece(setlistId, key) }
     }
 
     /** The pieces in this order, as dragged into it. */
     fun order(keys: List<PieceKey>) {
-        viewModelScope.launch { dao.reorder(setlistId, keys) }
+        Writes.launch { dao.reorder(setlistId, keys) }
     }
 
     private val _problem = MutableStateFlow<PlayProblem?>(null)
@@ -154,12 +154,12 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 
     /** My name for the piece's file, wherever it shows; null: its file name again. */
     fun renameFile(fileId: String, name: String?) {
-        viewModelScope.launch { files.rename(fileId, name) }
+        Writes.launch { files.rename(fileId, name) }
     }
 
     fun rename(name: String) {
         if (name.isBlank()) return
-        viewModelScope.launch { dao.rename(setlistId, name.trim()) }
+        Writes.launch { dao.rename(setlistId, name.trim()) }
     }
 
     private var deleted = false
@@ -168,9 +168,10 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
     fun delete(onDeleted: () -> Unit) {
         if (deleted) return
         deleted = true
+        val removed = Writes.async { dao.remove(setlistId) }
         viewModelScope.launch {
-            dao.remove(setlistId)
-            onDeleted()
+            removed.await()
+            onDeleted() // Back only while this screen is still there.
         }
     }
 }

@@ -28,6 +28,7 @@ import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.data.EnsembleRow
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.WALK_LIMIT
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.commonWords
 import nl.imreboersma.volti.data.ensembleRows
 import nl.imreboersma.volti.data.existingPath
@@ -204,7 +205,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     /** Marked mine: downloaded now. Unmarked and never opened: gone from the device at the next sync. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
-        viewModelScope.launch {
+        Writes.launch {
             db.files().setMine(id, listOf(file.fileId), mine)
             if (mine) syncer.fetchMine(id, file.fileId)
         }
@@ -212,7 +213,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     /** The suggestions I went through: [chosen] are mine, the rest are not, and none is suggested again. */
     fun decide(reviewed: List<EnsembleFile>, chosen: Set<String>) {
-        viewModelScope.launch {
+        Writes.launch {
             val (yes, no) = reviewed.map { it.fileId }.partition { it in chosen }
             if (yes.isNotEmpty()) db.files().setMine(id, yes, true)
             if (no.isNotEmpty()) db.files().setMine(id, no, false)
@@ -377,12 +378,12 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     /** My name for [file]; null: its file name again. */
     fun rename(file: EnsembleFile, name: String?) {
-        viewModelScope.launch { db.files().rename(file.fileId, name) }
+        Writes.launch { db.files().rename(file.fileId, name) }
     }
 
     /** An imported file goes, from its setlists too, with its marks. */
     fun delete(file: EnsembleFile) {
-        viewModelScope.launch { syncer.delete(file) }
+        Writes.launch { syncer.delete(file) }
     }
 
     /** The screen shows: sync, unless it did a minute ago. [force]: pulled, sync anyway. */
