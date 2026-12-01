@@ -1,6 +1,6 @@
 [versions]
 # 2.0 is the line built on Kotlin 2.4 (1.23 is on 2.0); pinned, as an alpha.
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 agp = "9.5.3"
 coreKtx = "1.19.1"
 junit = "4.13.2"
