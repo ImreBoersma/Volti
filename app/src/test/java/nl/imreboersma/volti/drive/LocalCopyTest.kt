@@ -64,6 +64,27 @@ class LocalCopyTest {
     }
 
     @Test
+    fun aCopyStopsBeforeItEatsIntoTheSpaceKeptFree() {
+        val pdf = "%PDF-1.4 ${"x".repeat(100)}".toByteArray()
+        val dir = tmp.newFolder("tight")
+        try {
+            PdfStore(dir) { KEEP_FREE_BYTES + 50 }.receive(pdf.inputStream())
+            fail("imported")
+        } catch (e: DownloadRejected) {
+            assertEquals(Rejection.NoSpace, e.reason)
+        }
+        assertTrue("nothing left half", tmp.root.resolve("tight-incoming").list()!!.isEmpty())
+        try {
+            PdfStore(tmp.newFolder("tightDrive")) { KEEP_FREE_BYTES + 50 }
+                .download(md5(pdf), size = 0, input = pdf.inputStream()) // Drive didn't say its size.
+            fail("downloaded")
+        } catch (e: DownloadRejected) {
+            assertEquals(Rejection.NoSpace, e.reason)
+        }
+        PdfStore(tmp.newFolder("roomy")) { KEEP_FREE_BYTES + 500 }.receive(pdf.inputStream())
+    }
+
+    @Test
     fun anImportThatIsNoPdfIsRejected() {
         val dir = tmp.newFolder("rejected")
         try {

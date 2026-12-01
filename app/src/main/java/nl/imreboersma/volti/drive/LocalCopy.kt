@@ -165,8 +165,24 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
             )
         }
         val temp = File(incoming, "${UUID.randomUUID()}.tmp")
-        copyChecked(input, temp, md5, check = check)
+        copyWithinRoom(input, temp, md5, check)
         return temp
+    }
+
+    /**
+     * [copyChecked], stopping where the copy would leave less than [KEEP_FREE_BYTES]: a share's size isn't known
+     * up front, and Drive's may be missing.
+     */
+    private fun copyWithinRoom(input: InputStream, target: File, md5: String?, check: () -> Unit = {}): String {
+        val room = freeBytes() - KEEP_FREE_BYTES
+        try {
+            return copyChecked(input, target, md5, limit = minOf(MAX_PDF_BYTES, room), check = check)
+        } catch (e: DownloadRejected) {
+            if (e.reason == Rejection.TooLarge && room < MAX_PDF_BYTES) {
+                throw DownloadRejected(Rejection.NoSpace, "Not enough space on this device")
+            }
+            throw e
+        }
     }
 
     /** Where imports are copied first: outside the store, so a clean-up can't sweep one away mid-copy. */
@@ -180,7 +196,7 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         incoming.mkdirs()
         if (freeBytes() < KEEP_FREE_BYTES) throw DownloadRejected(Rejection.NoSpace, "Not enough space on this device")
         val temp = File(incoming, "${UUID.randomUUID()}.tmp")
-        return temp to copyChecked(input, temp, expectedMd5 = null)
+        return temp to copyWithinRoom(input, temp, md5 = null)
     }
 
     /** A [receive]d copy into the store, named by its [md5]; the same PDF twice is stored once. */

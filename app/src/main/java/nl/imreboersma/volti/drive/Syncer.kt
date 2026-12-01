@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
@@ -320,13 +321,20 @@ class Syncer private constructor(context: Context) {
                 }
             }
             val batch = "batch-${UUID.randomUUID()}"
-            Received(batch, copies, problems, oldFolder).also { received ->
+            val received = Received(batch, copies, problems, oldFolder)
+            try {
                 withContext(Dispatchers.IO) {
                     // Whole or not at all: a process ending mid-write leaves no half batch.
                     val temp = store.incoming("$batch.tmp")
                     temp.writeText(Json.encodeToString(received))
                     if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
                 }
+                received
+            } catch (e: IOException) {
+                // A device too full for even the list: the copies can't be taken in, so they go, and I'm told.
+                Log.w("Volti", "Can't keep an import's list", e)
+                withContext(Dispatchers.IO) { copies.forEach { store.incoming(it.copy).delete() } }
+                Received(batch, emptyList(), problems + copies.map { it.name to Rejection.NoSpace }, oldFolder)
             }
         } finally {
             showImport(into, null)
@@ -395,6 +403,11 @@ class Syncer private constructor(context: Context) {
                 } catch (e: IOException) {
                     Log.w("Volti", "Can't import a PDF", e)
                     problems += file.name to Rejection.Unreadable
+                } catch (e: SQLiteFullException) {
+                    // The database can't grow: neither can the rest, and I'm told once how many didn't come in.
+                    Log.w("Volti", "Can't import a PDF", e)
+                    problems += received.incoming.drop(i).map { it.name to Rejection.NoSpace }
+                    break
                 }
             }
             withContext(Dispatchers.IO) { store.incoming(received.batch).delete() }
