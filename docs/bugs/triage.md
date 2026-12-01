@@ -17,7 +17,7 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 ## 2. The CI emulator's renderer can crash in an annotation test
 
 - **Severity:** gap
-- **Status:** seen once, 2026-11-30 (run 46397959043, first attempt); the re-run passed
+- **Status:** seen twice: 2026-11-30 (run 46397959043, first attempt; the re-run passed) and 2026-12-01 (run 46665881094, first attempt; the re-run passed), the same test and the same stack: `DrawFrameTask::run()+78`, fault address `0x5c20`
 - **Where:** `AnnotationInputTest.aHandRestingWhileThePenWritesMovesNothing`, on GitHub's API 34 x86_64 emulator with software rendering
 - **What happens:** the app's RenderThread dies with SIGSEGV in `libhwui` (`DrawFrameTask::run`), the platform's own renderer, while the test injects pen and finger events; the instrumented job fails. Nothing of Volti's is on the stack, and it never happened on the Pixel emulator or the tablet.
 - **To reproduce:** not yet; it ran green before and after.
