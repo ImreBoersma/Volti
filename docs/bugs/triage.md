@@ -17,11 +17,11 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 ## 2. The CI emulator's renderer can crash in an annotation test
 
 - **Severity:** gap
-- **Status:** seen twice: 2026-11-30 (run 46397959043, first attempt; the re-run passed) and 2026-12-01 (run 46665881094, first attempt; the re-run passed), the same test and the same stack: `DrawFrameTask::run()+78`, fault address `0x5c20`
-- **Where:** `AnnotationInputTest.aHandRestingWhileThePenWritesMovesNothing`, on GitHub's API 34 x86_64 emulator with software rendering
+- **Status:** seen three times, each time the same stack (`DrawFrameTask::run()+78`) and fault address (`0x5c20`): 2026-11-30 (run 46397959043) and 2026-12-01 (run 46665881094), both re-runs passed; and 2026-12-01 (run 46672697172) with the emulator on `-gpu guest`, so the GPU mode isn't it (back on the default)
+- **Where:** `AnnotationInputTest` (`aHandRestingWhileThePenWritesMovesNothing` twice, `aHandThatLandsAfterThePenAndLiftsLast` once), on GitHub's API 34 x86_64 emulator with software rendering; never in another test class
 - **What happens:** the app's RenderThread dies with SIGSEGV in `libhwui` (`DrawFrameTask::run`), the platform's own renderer, while the test injects pen and finger events; the instrumented job fails. Nothing of Volti's is on the stack, and it never happened on the Pixel emulator or the tablet.
 - **To reproduce:** not yet; it ran green before and after.
-- **Fix direction:** since 2026-12-01 the CI emulator (and `scripts/ci-local.sh`'s) renders with `-gpu guest` instead of `swiftshader_indirect`. If it doesn't come back in a couple of weeks of runs, this entry goes; if it does, re-run the failed job once and look for another cause.
+- **Fix direction:** only the annotation tests draw with ink's live layer (`InProgressStrokesView`, front-buffered), the same layer suspected in 1. Run `AnnotationInputTest` in a loop on an API 34 x86_64 emulator until it crashes, then try without the live layer (finished strokes only) to see whether it's the trigger. Until then, re-run the failed job once.
 - **Found in:** CI
 
 ## 3. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator
