@@ -32,13 +32,13 @@ jobs:
       # Lint's warnings don't fail the build, and its report goes with the runner: in code scanning they stay visible,
       # on the commit and the pull request. Also when lint failed, as long as it got to write the report.
       - if: always() && hashFiles('app/build/reports/lint-results-debug.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: app/build/reports/lint-results-debug.sarif
           category: lint
       # detekt's report holds only findings not in the baseline: the ones that failed the build, shown on their line.
       - if: always() && hashFiles('app/build/reports/detekt/detekt.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: app/build/reports/detekt/detekt.sarif
           category: detekt
