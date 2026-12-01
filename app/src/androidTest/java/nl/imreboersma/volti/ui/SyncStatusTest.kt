@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import nl.imreboersma.volti.annotate.MarkProblem
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
 import nl.imreboersma.volti.drive.ImportStep
@@ -128,6 +129,82 @@ class SyncStatusTest {
         assertEquals(
             "53 pdf's zijn niet geïmporteerd: er is niet genoeg ruimte op deze tablet.",
             notImportedText(resources(Locale.forLanguageTag("nl")), problems.drop(1), Device.Tablet),
+        )
+    }
+
+    @Test
+    fun everyDriveProblemIsWordedForASyncAndForAFile() {
+        val sync = mapOf(
+            DriveProblem.Unreachable to "Couldn't reach Google Drive.",
+            DriveProblem.SignedOut to "Signed out of Google Drive.",
+            DriveProblem.NotShared to "This Google account can't see that folder. Is it shared with you?",
+            DriveProblem.NotAFolder to "The link is to a file, not a folder.",
+            DriveProblem.DriveError(500) to "Google Drive answered with an error (500). Try again later.",
+            DriveProblem.FileGone to "This part isn't in Google Drive any more.",
+            DriveProblem.ImportGone to "This imported part is gone. Import it again.",
+        )
+        sync.forEach { (problem, text) -> assertEquals("sync: $problem", text, syncProblemText(res, problem)) }
+        val file = sync + mapOf(DriveProblem.Unreachable to "Couldn't reach Google Drive to download this part.")
+        file.forEach { (problem, text) -> assertEquals("file: $problem", text, fileProblemText(res, problem)) }
+    }
+
+    @Test
+    fun everyRejectionIsWorded() {
+        Rejection.entries.forEach { why ->
+            val expected = when (why) {
+                Rejection.TooLarge -> "a.pdf wasn't imported: it's larger than 200 MB."
+                Rejection.NotAPdf, Rejection.WrongChecksum -> "a.pdf wasn't imported: it isn't a PDF."
+                Rejection.NoSpace -> "a.pdf wasn't imported: there isn't enough space on this tablet."
+                Rejection.Unreadable -> "a.pdf wasn't imported: it couldn't be read."
+            }
+            assertEquals("$why", expected, notImportedText(res, listOf("a.pdf" to why), Device.Tablet))
+        }
+    }
+
+    @Test
+    fun everySkippedPieceSaysWhy() {
+        SkipReason.entries.forEach { why ->
+            val expected = when (why) {
+                SkipReason.Unreachable -> "It couldn't be downloaded: no connection to Google Drive."
+                SkipReason.SignedOut -> "It couldn't be downloaded: signed out of Google Drive."
+                SkipReason.Gone -> "It isn't in Google Drive any more."
+                SkipReason.ImportGone -> "Its imported part is gone."
+                SkipReason.DriveError -> "Google Drive answered with an error (503)."
+                SkipReason.NotDownloaded -> "It couldn't be downloaded."
+                SkipReason.TooSlow -> "Downloading it took too long."
+                SkipReason.NotOpened -> "It couldn't be opened."
+            }
+            assertEquals("$why", "Farandole skipped. $expected", skippedText(res, Skip("Farandole", why, 503)))
+        }
+    }
+
+    @Test
+    fun everyReaderAndMarkProblemIsWorded() {
+        ReaderState.Problem.entries.forEach { problem ->
+            val expected = when (problem) {
+                ReaderState.Problem.PasswordProtected -> "This PDF is password-protected."
+
+                ReaderState.Problem.TooSlow ->
+                    "This part takes too long to open. If other parts stay blank too, close and reopen Volti."
+
+                ReaderState.Problem.Unreadable -> "Can't open this part."
+            }
+            assertEquals("$problem", expected, readerProblemText(res, problem))
+        }
+        MarkProblem.entries.forEach { problem ->
+            val expected = when (problem) {
+                MarkProblem.Full ->
+                    "Can't save your marks: this tablet is full. Free up space, or the marks you make now are gone " +
+                        "when the part closes."
+
+                MarkProblem.Unwritable -> "Can't save your marks. The marks you make now are gone when the part closes."
+            }
+            assertEquals("$problem", expected, markProblemText(res, problem, Device.Tablet))
+        }
+        assertEquals(
+            "Kan je aantekeningen niet opslaan: deze telefoon is vol. Maak ruimte vrij, anders zijn de aantekeningen " +
+                "die je nu maakt weg als de partij sluit.",
+            markProblemText(resources(Locale.forLanguageTag("nl")), MarkProblem.Full, Device.Phone),
         )
     }
 }

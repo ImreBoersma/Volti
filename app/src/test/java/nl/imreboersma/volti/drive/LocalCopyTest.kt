@@ -85,6 +85,19 @@ class LocalCopyTest {
     }
 
     @Test
+    fun onlyCopiesLeftOverFromBeforeAreCleared() {
+        val store = PdfStore(tmp.newFolder("left")) { Long.MAX_VALUE }
+        val old = store.incoming("old.tmp").apply {
+            writeText("never imported")
+            setLastModified(1_000)
+        }
+        val new = store.incoming("new.tmp").apply { writeText("being imported now") }
+        store.clearIncoming(olderThan = 2_000)
+        assertFalse("the old copy stayed", old.exists())
+        assertTrue("an import in progress lost its copy", new.exists())
+    }
+
+    @Test
     fun anImportThatIsNoPdfIsRejected() {
         val dir = tmp.newFolder("rejected")
         try {

@@ -154,11 +154,7 @@ fun ReaderScreen(
                 ReaderState.Loading -> Opening()
 
                 is ReaderState.Failed -> Text(
-                    text = when (s.problem) {
-                        ReaderState.Problem.PasswordProtected -> stringResource(R.string.pdf_password_protected)
-                        ReaderState.Problem.TooSlow -> stringResource(R.string.pdf_too_slow)
-                        ReaderState.Problem.Unreadable -> stringResource(R.string.pdf_unreadable)
-                    },
+                    text = readerProblemText(LocalResources.current, s.problem),
                     color = LocalReaderColors.current.message,
                 )
 

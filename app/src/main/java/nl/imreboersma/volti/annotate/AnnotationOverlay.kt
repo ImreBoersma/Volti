@@ -64,6 +64,7 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -94,6 +95,7 @@ import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.device
+import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
@@ -663,13 +665,7 @@ private fun BoxScope.ChangeNotice(
 @Composable
 private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
     Text(
-        when (problem) {
-            MarkProblem.Full -> stringResource(
-                device().pick(R.string.marks_full_tablet, R.string.marks_full_phone, R.string.marks_full_device),
-            )
-
-            MarkProblem.Unwritable -> stringResource(R.string.marks_unwritable)
-        },
+        markProblemText(LocalResources.current, problem, device()),
         color = LocalReaderColors.current.message,
         modifier = modifier,
     )
