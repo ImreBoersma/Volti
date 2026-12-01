@@ -72,6 +72,8 @@ class SetlistPlayTest {
         db.ensembles().all().first().filter { it.name == "Setlist play test" }.forEach { ensemble ->
             // Setlists outlive their ensemble now: this test's go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
+            // So do the names I gave its parts: not left behind for the next run.
+            db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) }
             db.ensembles().remove(ensemble)
         }
     }

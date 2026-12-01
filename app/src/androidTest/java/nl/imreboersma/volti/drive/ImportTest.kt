@@ -77,6 +77,12 @@ class ImportTest {
 
     private fun files(ensemble: Long) = runBlocking { db.files().all(ensemble) }
 
+    /** The name I gave the part with key [fileKey], as stored; null when there is none. */
+    private fun nameOf(fileKey: String): String? =
+        db.openHelper.readableDatabase.query("SELECT name FROM file_name WHERE fileKey = ?", arrayOf(fileKey)).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+
     @After
     fun clean() = runBlocking {
         db.ensembles().all().first().filter { it.name == "Import test" }.forEach { ensemble ->
@@ -281,6 +287,8 @@ class ImportTest {
             "a Drive part's marks stay for when the folder comes back",
             runBlocking { db.annotations().symbolsForScore(drive.scoreKey) }.isEmpty(),
         )
+        assertEquals("an import's name went", null, nameOf(imported.scoreKey))
+        assertEquals("a Drive part's name stays for when the folder comes back", "Mine", nameOf(drive.scoreKey))
         runBlocking {
             // Not left behind by this test.
             db.annotations().removeScore(drive.scoreKey)
