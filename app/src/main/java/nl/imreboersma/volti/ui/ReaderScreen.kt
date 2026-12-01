@@ -218,7 +218,7 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = Corn
 
 /** A score that takes a while to open says so, after 400 ms: one that opens at once shows nothing in between. */
 @Composable
-private fun Opening() {
+internal fun Opening() {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(OPENING_SHOWN_AFTER_MS)

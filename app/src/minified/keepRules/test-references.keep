@@ -3615,6 +3615,8 @@
 -keep class nl.imreboersma.volti.ui.ReaderScreenKt {
     #noinspection ShrinkerUnresolvedReference
     void CornerButtonPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    void Opening(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState$Failed {
