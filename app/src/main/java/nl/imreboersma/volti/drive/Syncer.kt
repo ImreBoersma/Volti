@@ -115,10 +115,13 @@ class Syncer private constructor(context: Context) {
 
     // filesDir, from the data directory's path: the getter reads the disk, and Syncer is made on the main thread.
     private val files = File(app.applicationInfo.dataDir, "files")
-    private val store = File(files, "drive").let { dir ->
+
+    /** What Android can make free for Volti's files. A test sets a full device here. */
+    internal var freeBytes: () -> Long = {
         val storage = app.getSystemService(StorageManager::class.java)
-        PdfStore(dir) { storage.getAllocatableBytes(storage.getUuidForPath(files)) }
+        storage.getAllocatableBytes(storage.getUuidForPath(files))
     }
+    private val store = PdfStore(File(files, "drive")) { freeBytes() }
 
     /** One sync, or clean-up, at a time: they share the store, and clean-up deletes what isn't in use. */
     private val storeLock = Mutex()

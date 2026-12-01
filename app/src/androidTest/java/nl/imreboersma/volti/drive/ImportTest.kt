@@ -262,6 +262,23 @@ class ImportTest {
         assertTrue("the PDF went with it", !syncer.fileFor(file.md5).exists())
     }
 
+    /** A full device stays full: the import stops at the first PDF that doesn't fit, and I'm told for each. */
+    @Test
+    fun aFullDeviceStopsTheImportAtTheFirstPdfThatDoesntFit() {
+        val ensemble = ensemble()
+        val real = syncer.freeBytes
+        var asked = 0
+        // Full for the first PDF only: an import that tried the rest would take them in.
+        syncer.freeBytes = { if (asked++ == 0) KEEP_FREE_BYTES - 1 else Long.MAX_VALUE }
+        val problems = try {
+            import(ensemble, listOf("One.pdf" to pdf(1), "Two.pdf" to pdf(2), "Three.pdf" to pdf(3)))
+        } finally {
+            syncer.freeBytes = real
+        }
+        assertEquals(listOf("One.pdf", "Two.pdf", "Three.pdf").map { it to Rejection.NoSpace }, problems)
+        assertTrue("nothing taken in", files(ensemble).isEmpty())
+    }
+
     /** A removed ensemble's imports can't come back, so neither do their marks and names: they go, not linger. */
     @Test
     fun aRemovedEnsembleTakesItsImportsMarksAndNamesButNotDrives() {
