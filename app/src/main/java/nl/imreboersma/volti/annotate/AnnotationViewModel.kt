@@ -181,6 +181,11 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         return ScoreChange.Changed(Uri.fromFile(Syncer.get(getApplication()).fileFor(previous)).toString())
     }
 
+    /** I turned the page: playing on, so the notice that the part changed goes, as with Not now. */
+    fun turned() {
+        if (_change.value is ScoreChange.Changed) later()
+    }
+
     /** Not now: the notice goes for this opening; it comes back next time, and the previous version stays. */
     fun later() {
         _change.value = null

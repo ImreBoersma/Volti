@@ -337,13 +337,15 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
             // still goes to the setlist.
             val inSetlist = entry.toRoute<Reader>().setlistId != null
             val setlist: SetlistPlayerViewModel? = if (inSetlist) viewModel() else null
-            if (setlist != null) {
-                // The reader's own ViewModel, for its turns: one within the piece is heard here, not by the reader.
-                val reader: ReaderViewModel = viewModel()
-                LaunchedEffect(reader, setlist) {
-                    reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
-                        .drop(1).collect { setlist.turned() }
-                }
+            // The reader's own ViewModel, for its turns: heard here, by the setlist and the annotations, not by the
+            // reader. A notice over the music goes at the first turn: I'm playing on.
+            val reader: ReaderViewModel = viewModel()
+            LaunchedEffect(reader, setlist, annotations) {
+                reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
+                    .drop(1).collect {
+                        setlist?.turned()
+                        annotations.turned()
+                    }
             }
             val annotating by annotations.annotating.collectAsStateWithLifecycle()
             // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
