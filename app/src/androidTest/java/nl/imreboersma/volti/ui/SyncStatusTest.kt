@@ -117,4 +117,17 @@ class SyncStatusTest {
             notImportedText(res, full, Device.Other),
         )
     }
+
+    @Test
+    fun aFullDeviceIsSaidOnceForManyPdfs() {
+        val problems = listOf("a.pdf" to Rejection.NotAPdf) + (1..53).map { "$it.pdf" to Rejection.NoSpace }
+        assertEquals(
+            "a.pdf wasn't imported: it isn't a PDF.\n53 PDFs weren't imported: there isn't enough space on this phone.",
+            notImportedText(res, problems, Device.Phone),
+        )
+        assertEquals(
+            "53 pdf's zijn niet geïmporteerd: er is niet genoeg ruimte op deze tablet.",
+            notImportedText(resources(Locale.forLanguageTag("nl")), problems.drop(1), Device.Tablet),
+        )
+    }
 }

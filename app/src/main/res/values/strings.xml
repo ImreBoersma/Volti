@@ -116,6 +116,19 @@
     <string name="not_imported_no_space_phone">%1$s wasn\'t imported: there isn\'t enough space on this phone.</string>
     <string name="not_imported_no_space_device">%1$s wasn\'t imported: there isn\'t enough space on this device.</string>
     <string name="not_imported_unreadable">%1$s wasn\'t imported: it couldn\'t be read.</string>
+    <!-- %1$s: how many PDFs didn't fit; the import stops at the first. -->
+    <plurals name="not_imported_many_no_space_tablet">
+        <item quantity="one">%1$s PDF wasn\'t imported: there isn\'t enough space on this tablet.</item>
+        <item quantity="other">%1$s PDFs weren\'t imported: there isn\'t enough space on this tablet.</item>
+    </plurals>
+    <plurals name="not_imported_many_no_space_phone">
+        <item quantity="one">%1$s PDF wasn\'t imported: there isn\'t enough space on this phone.</item>
+        <item quantity="other">%1$s PDFs weren\'t imported: there isn\'t enough space on this phone.</item>
+    </plurals>
+    <plurals name="not_imported_many_no_space_device">
+        <item quantity="one">%1$s PDF wasn\'t imported: there isn\'t enough space on this device.</item>
+        <item quantity="other">%1$s PDFs weren\'t imported: there isn\'t enough space on this device.</item>
+    </plurals>
 
     <!-- Importing PDFs shared from another app. -->
     <string name="dont_import">Don\'t import</string>

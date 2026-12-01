@@ -306,6 +306,13 @@ class Syncer private constructor(context: Context) {
                 } catch (e: DownloadRejected) {
                     Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
                     problems += name to e.reason
+                    // A full device stays full: the rest won't fit either, and I'm told once how many didn't.
+                    if (e.reason == Rejection.NoSpace) {
+                        withContext(Dispatchers.IO) {
+                            uris.drop(i + 1).forEach { problems += displayName(resolver, it) to Rejection.NoSpace }
+                        }
+                        break
+                    }
                 } catch (e: Exception) {
                     // Another app's provider can fail in any way: that file isn't imported, the rest are.
                     Log.w("Volti", "Can't import a PDF", e)

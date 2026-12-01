@@ -156,12 +156,34 @@ fun importProgressText(res: Resources, progress: ImportProgress): String = when 
     else -> res.getString(R.string.import_importing, count(res, progress.done + 1), count(res, progress.total))
 }
 
-/** Per PDF that an import couldn't take in, why, in my terms: one sentence each. */
-fun notImportedText(res: Resources, problems: List<Pair<String, Rejection>>, device: Device) = problems.joinToString(
-    "\n",
-) { (raw, why) ->
+/**
+ * Per PDF that an import couldn't take in, why, in my terms: one sentence each. A full device is said once, with how
+ * many PDFs didn't fit.
+ */
+fun notImportedText(res: Resources, problems: List<Pair<String, Rejection>>, device: Device): String {
+    val (full, other) = problems.partition { it.second == Rejection.NoSpace }
+    val fullText = when (full.size) {
+        0 -> null
+
+        1 -> notImportedLine(res, full[0], device)
+
+        else -> res.getQuantityString(
+            when (device) {
+                Device.Tablet -> R.plurals.not_imported_many_no_space_tablet
+                Device.Phone -> R.plurals.not_imported_many_no_space_phone
+                Device.Other -> R.plurals.not_imported_many_no_space_device
+            },
+            full.size,
+            count(res, full.size),
+        )
+    }
+    return (other.map { notImportedLine(res, it, device) } + listOfNotNull(fullText)).joinToString("\n")
+}
+
+private fun notImportedLine(res: Resources, problem: Pair<String, Rejection>, device: Device): String {
+    val (raw, why) = problem
     val name = inSentence(raw)
-    when (why) {
+    return when (why) {
         Rejection.TooLarge -> res.getString(
             R.string.not_imported_too_large,
             name,

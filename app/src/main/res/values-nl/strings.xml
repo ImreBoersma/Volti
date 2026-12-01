@@ -110,6 +110,18 @@
     <string name="not_imported_no_space_phone">%1$s is niet geïmporteerd: er is niet genoeg ruimte op deze telefoon.</string>
     <string name="not_imported_no_space_device">%1$s is niet geïmporteerd: er is niet genoeg ruimte op dit apparaat.</string>
     <string name="not_imported_unreadable">%1$s is niet geïmporteerd: het kon niet worden gelezen.</string>
+    <plurals name="not_imported_many_no_space_tablet">
+        <item quantity="one">%1$s pdf is niet geïmporteerd: er is niet genoeg ruimte op deze tablet.</item>
+        <item quantity="other">%1$s pdf\'s zijn niet geïmporteerd: er is niet genoeg ruimte op deze tablet.</item>
+    </plurals>
+    <plurals name="not_imported_many_no_space_phone">
+        <item quantity="one">%1$s pdf is niet geïmporteerd: er is niet genoeg ruimte op deze telefoon.</item>
+        <item quantity="other">%1$s pdf\'s zijn niet geïmporteerd: er is niet genoeg ruimte op deze telefoon.</item>
+    </plurals>
+    <plurals name="not_imported_many_no_space_device">
+        <item quantity="one">%1$s pdf is niet geïmporteerd: er is niet genoeg ruimte op dit apparaat.</item>
+        <item quantity="other">%1$s pdf\'s zijn niet geïmporteerd: er is niet genoeg ruimte op dit apparaat.</item>
+    </plurals>
 
     <!-- Importing PDFs shared from another app. -->
     <string name="dont_import">Niet importeren</string>
