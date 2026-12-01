@@ -167,12 +167,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 open(uri).also {
                     Log.i("Volti", "Opened $uri, ${it.pageCount} pages")
                     document = it
-                    val last = (it.pageCount - 1).coerceAtLeast(0)
-                    // Come back to from the score after it: its end, where I left off.
-                    if (route.fromEnd && SAVED_PAGE !in handle) current = last
-                    // A saved page past the end: the file changed meanwhile.
-                    if (current > last) current = last
-                    if (current == last) half = false
+                    startAt(it.pageCount)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -369,6 +364,16 @@ class ReaderViewModel @JvmOverloads constructor(
             }
             if (moved) showCurrent(doc, since = tapped) else _edge.tryEmit(delta)
         }
+    }
+
+    /** The page a newly opened score starts on. */
+    private fun startAt(pageCount: Int) {
+        val last = (pageCount - 1).coerceAtLeast(0)
+        // Come back to from the score after it: its end, where I left off.
+        if (route.fromEnd && SAVED_PAGE !in handle) current = last
+        // A saved page past the end: the file changed meanwhile.
+        if (current > last) current = last
+        if (current == last) half = false
     }
 
     /**
