@@ -258,9 +258,9 @@ fun SetlistBanner(text: String, modifier: Modifier = Modifier) {
 @ComponentPreviews
 @Composable
 internal fun SetlistBannerPreview() = PreviewSurface {
-    SetlistBanner("2 of 5: Stille Nacht - Hoorn 1")
+    SetlistBanner("2 / 5 · Stille Nacht - Hoorn 1")
     SetlistBanner(
-        "Finlandia - Hoorn 1 was skipped: it isn't on this tablet, and Google Drive can't be reached.\nEnd of the setlist",
+        "Finlandia - Hoorn 1 skipped. It couldn't be downloaded.\nEnd of the setlist",
         Modifier.padding(top = 8.dp),
     )
 }

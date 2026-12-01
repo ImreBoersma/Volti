@@ -93,7 +93,7 @@ class SetlistsInEnsembleTest {
         compose.waitUntil(10_000) { shows("New setlist") }
         compose.onNodeWithText("New setlist").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Kerstconcert")
-        compose.onNodeWithText("Make it").performClick()
+        compose.onNodeWithText("Make setlist").performClick()
         compose.waitUntil(10_000) { nav.currentBackStackEntry?.destination?.route?.contains("SetlistPieces") == true }
         val opened = runBlocking { db.setlists().forEnsemble(ensemble).first().single() }
         assertEquals("Kerstconcert", opened.name)

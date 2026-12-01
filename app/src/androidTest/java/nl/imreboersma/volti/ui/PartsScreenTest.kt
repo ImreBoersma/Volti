@@ -124,7 +124,7 @@ class PartsScreenTest {
         assertTrue(shows(trompet) && !shows("Parts test Harmonie"))
 
         field.performTextReplacement("$tag nothing")
-        waitFor("Nothing found for \"$tag nothing\".")
+        waitFor("Nothing found for \"$tag nothing\"")
 
         // Back clears the search first, and shows my parts.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }

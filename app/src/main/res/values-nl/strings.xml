@@ -7,7 +7,7 @@
     <string name="not_now">Niet nu</string>
     <string name="save">Opslaan</string>
     <string name="rename">Hernoemen</string>
-    <!-- Delete (gone from this device) and Remove (it still exists elsewhere) stay two verbs: wissen, verwijderen. -->
+    <!-- Delete (gone from this device) and Remove (it still exists elsewhere) stay two verbs: verwijderen, weghalen. Wissen only empties a field. -->
     <string name="delete">Verwijderen</string>
     <string name="remove">Weghalen</string>
     <string name="settings">Instellingen</string>
@@ -42,10 +42,10 @@
         <item quantity="one">Bijgewerkt. %1$s partij kon niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd</item>
         <item quantity="other">Bijgewerkt. %1$s partijen konden niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd</item>
     </plurals>
-    <string name="sync_up_to_date_stopped">Bijgewerkt. Gestopt bij %1$s items: de diepste bestanden zijn weggelaten</string>
+    <string name="sync_up_to_date_stopped">Bijgewerkt. Gestopt bij %1$s bestanden en mappen: de partijen het diepst in de map zijn weggelaten</string>
     <plurals name="sync_up_to_date_failed_stopped">
-        <item quantity="one">Bijgewerkt. %1$s partij kon niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s items: de diepste bestanden zijn weggelaten</item>
-        <item quantity="other">Bijgewerkt. %1$s partijen konden niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s items: de diepste bestanden zijn weggelaten</item>
+        <item quantity="one">Bijgewerkt. %1$s partij kon niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s bestanden en mappen: de partijen het diepst in de map zijn weggelaten</item>
+        <item quantity="other">Bijgewerkt. %1$s partijen konden niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s bestanden en mappen: de partijen het diepst in de map zijn weggelaten</item>
     </plurals>
     <string name="sync_not_yet">Nog niet gesynchroniseerd</string>
     <string name="sync_nothing_yet_sentence">Nog niets gesynchroniseerd.</string>
@@ -90,7 +90,7 @@
     <string name="skipped_unreachable">Het kon niet worden gedownload: geen verbinding met Google Drive.</string>
     <string name="skipped_signed_out">Het kon niet worden gedownload: uitgelogd bij Google Drive.</string>
     <string name="skipped_gone">Het staat niet meer in Google Drive.</string>
-    <string name="skipped_import_gone">De geïmporteerde pdf is weg.</string>
+    <string name="skipped_import_gone">De geïmporteerde partij is weg.</string>
     <string name="skipped_drive_error">Google Drive gaf een foutmelding (%1$d).</string>
     <string name="skipped_not_downloaded">Het kon niet worden gedownload.</string>
     <string name="skipped_too_long">Het downloaden duurde te lang.</string>
@@ -142,7 +142,7 @@
     <string name="add_ensemble_link">Link naar de gedeelde Drive-map, als die er is</string>
     <string name="instrument_example">Wat je speelt, bijv. Bes-klarinet 2</string>
     <string name="add">Toevoegen</string>
-    <string name="add_not_a_link">Dat is geen link naar een Drive-map.</string>
+    <string name="add_not_a_link">Plak de link naar een Drive-map, of laat dit leeg.</string>
     <string name="add_no_name">Geef het ensemble een naam.</string>
     <string name="add_no_instrument">Vul in wat je speelt.</string>
     <string name="add_already">Die map is al een ensemble.</string>
@@ -170,11 +170,11 @@
         <item quantity="other">%1$s partijen zijn waarschijnlijk van jou (%2$s).</item>
     </plurals>
     <string name="review">Bekijken</string>
-    <string name="no_pdfs_import_tablet">Nog geen pdf\'s. Importeer ze van deze tablet.</string>
-    <string name="no_pdfs_import_phone">Nog geen pdf\'s. Importeer ze van deze telefoon.</string>
-    <string name="no_pdfs_import_device">Nog geen pdf\'s. Importeer ze van dit apparaat.</string>
+    <string name="no_pdfs_import_tablet">Nog geen partijen. Importeer pdf\'s van deze tablet.</string>
+    <string name="no_pdfs_import_phone">Nog geen partijen. Importeer pdf\'s van deze telefoon.</string>
+    <string name="no_pdfs_import_device">Nog geen partijen. Importeer pdf\'s van dit apparaat.</string>
     <string name="no_parts_here">Hier nog geen partijen.</string>
-    <string name="nothing_found">Niets gevonden voor \"%1$s\".</string>
+    <string name="nothing_found">Niets gevonden voor \"%1$s\"</string>
     <string name="waiting_to_download">Wacht op download</string>
     <string name="changed">Gewijzigd</string>
     <string name="new_label">Nieuw</string>
@@ -265,8 +265,8 @@
     <string name="whole_page">Hele pagina</string>
     <string name="done">Klaar</string>
     <string name="part_changed">Deze partij is veranderd sinds je je aantekeningen maakte. Kijk of ze nog kloppen.</string>
-    <string name="previous_version">Vorige versie</string>
-    <string name="marks_checked">Gecontroleerd</string>
+    <string name="previous_version">Vorige versie tonen</string>
+    <string name="marks_checked">Aantekeningen houden</string>
     <string name="previous_version_text">De vorige versie, om je aantekeningen mee te vergelijken. Terug gaat naar de nieuwe.</string>
     <string name="marks_full_tablet">Kan je aantekeningen niet opslaan: deze tablet is vol. Maak ruimte vrij, anders zijn de aantekeningen die je nu maakt weg als de partij sluit.</string>
     <string name="marks_full_phone">Kan je aantekeningen niet opslaan: deze telefoon is vol. Maak ruimte vrij, anders zijn de aantekeningen die je nu maakt weg als de partij sluit.</string>
@@ -290,22 +290,22 @@
     <string name="no_setlists">Nog geen setlists. Maak er een voor een concert of repetitie, en zet de stukken in de volgorde waarin je ze speelt.</string>
     <string name="open_setlist">%1$s openen</string>
     <string name="setlist_made">Gemaakt op %1$s</string>
-    <string name="fewer">Minder</string>
+    <string name="fewer">Minder tonen</string>
     <plurals name="all_setlists">
         <item quantity="one">Alle %1$s setlists</item>
         <item quantity="other">Alle %1$s setlists</item>
     </plurals>
     <string name="new_setlist">Nieuwe setlist</string>
-    <string name="make_it">Maken</string>
+    <string name="make_it">Setlist maken</string>
     <string name="back">Terug</string>
     <string name="play">Spelen</string>
     <string name="add_pieces">Stukken toevoegen</string>
     <string name="no_pieces">Nog geen stukken. Voeg ze toe uit je partijen.</string>
     <string name="rename_setlist">Setlist hernoemen</string>
-    <string name="delete_setlist_text">Alleen de setlist verdwijnt; de stukken blijven in hun ensembles.</string>
+    <string name="delete_setlist_text">Alleen de setlist verdwijnt; de partijen blijven in hun ensembles.</string>
     <string name="no_longer_in_drive">Niet meer in Google Drive</string>
     <string name="more_for_piece">Meer voor dit stuk</string>
-    <string name="remove_from_setlist">Uit de setlist halen</string>
+    <string name="remove_from_setlist">Uit de setlist weghalen</string>
     <string name="drag_to_move">Slepen om te verplaatsen</string>
     <string name="nothing_left_to_add">Niets meer om toe te voegen.</string>
     <plurals name="add_count">

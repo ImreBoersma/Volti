@@ -43,10 +43,10 @@
         <item quantity="one">Up to date. %1$s part couldn\'t be downloaded; it is tried again next time</item>
         <item quantity="other">Up to date. %1$s parts couldn\'t be downloaded; they are tried again next time</item>
     </plurals>
-    <string name="sync_up_to_date_stopped">Up to date. Stopped at %1$s entries: the deepest files are left out</string>
+    <string name="sync_up_to_date_stopped">Up to date. Stopped at %1$s files and folders: the parts deepest in the folder are left out</string>
     <plurals name="sync_up_to_date_failed_stopped">
-        <item quantity="one">Up to date. %1$s part couldn\'t be downloaded; it is tried again next time. Stopped at %2$s entries: the deepest files are left out</item>
-        <item quantity="other">Up to date. %1$s parts couldn\'t be downloaded; they are tried again next time. Stopped at %2$s entries: the deepest files are left out</item>
+        <item quantity="one">Up to date. %1$s part couldn\'t be downloaded; it is tried again next time. Stopped at %2$s files and folders: the parts deepest in the folder are left out</item>
+        <item quantity="other">Up to date. %1$s parts couldn\'t be downloaded; they are tried again next time. Stopped at %2$s files and folders: the parts deepest in the folder are left out</item>
     </plurals>
     <string name="sync_not_yet">Not synced yet</string>
     <string name="sync_nothing_yet_sentence">Nothing synced yet.</string>
@@ -94,7 +94,7 @@
     <string name="skipped_unreachable">It couldn\'t be downloaded: no connection to Google Drive.</string>
     <string name="skipped_signed_out">It couldn\'t be downloaded: signed out of Google Drive.</string>
     <string name="skipped_gone">It isn\'t in Google Drive any more.</string>
-    <string name="skipped_import_gone">Its imported PDF is gone.</string>
+    <string name="skipped_import_gone">Its imported part is gone.</string>
     <string name="skipped_drive_error">Google Drive answered with an error (%1$d).</string>
     <string name="skipped_not_downloaded">It couldn\'t be downloaded.</string>
     <string name="skipped_too_long">Downloading it took too long.</string>
@@ -150,7 +150,7 @@
     <string name="add_ensemble_link">Link to the shared Drive folder, if there is one</string>
     <string name="instrument_example">What you play, e.g. Bb clarinet 2</string>
     <string name="add">Add</string>
-    <string name="add_not_a_link">That isn\'t a link to a Drive folder.</string>
+    <string name="add_not_a_link">Paste the link to a Drive folder, or leave this empty.</string>
     <string name="add_no_name">Give the ensemble a name.</string>
     <string name="add_no_instrument">Say what you play in it.</string>
     <string name="add_already">That folder is already an ensemble.</string>
@@ -167,7 +167,7 @@
     <string name="search_every_ensemble">Search every ensemble</string>
     <string name="search">Search</string>
     <string name="from_every_ensemble">From every ensemble</string>
-    <string name="no_parts_yours">No parts are marked as yours yet. In an ensemble, tap Your part next to the parts you play.</string>
+    <string name="no_parts_yours">You haven\'t picked your parts yet. In an ensemble, tap Your part next to the parts you play.</string>
     <string name="clear">Clear</string>
     <!-- %2$s: the ensemble's name, or the folder path in it. -->
     <plurals name="shared_to_import">
@@ -181,12 +181,12 @@
         <item quantity="other">%1$s parts look like yours (%2$s).</item>
     </plurals>
     <string name="review">Review</string>
-    <string name="no_pdfs_import_tablet">No PDFs yet. Import them from this tablet.</string>
-    <string name="no_pdfs_import_phone">No PDFs yet. Import them from this phone.</string>
-    <string name="no_pdfs_import_device">No PDFs yet. Import them from this device.</string>
+    <string name="no_pdfs_import_tablet">No parts yet. Import PDFs from this tablet.</string>
+    <string name="no_pdfs_import_phone">No parts yet. Import PDFs from this phone.</string>
+    <string name="no_pdfs_import_device">No parts yet. Import PDFs from this device.</string>
     <string name="no_parts_here">No parts here yet.</string>
     <!-- %1$s: what was searched for. -->
-    <string name="nothing_found">Nothing found for \"%1$s\".</string>
+    <string name="nothing_found">Nothing found for \"%1$s\"</string>
     <string name="waiting_to_download">Waiting to download</string>
     <string name="changed">Changed</string>
     <string name="new_label">New</string>
@@ -289,8 +289,8 @@
     <string name="whole_page">Whole page</string>
     <string name="done">Done</string>
     <string name="part_changed">This part changed since you made your marks. Check that they still fit.</string>
-    <string name="previous_version">Previous version</string>
-    <string name="marks_checked">Marks checked</string>
+    <string name="previous_version">Show the previous version</string>
+    <string name="marks_checked">Keep my marks</string>
     <string name="previous_version_text">The previous version, to compare your marks with. Back goes to the new one.</string>
     <string name="marks_full_tablet">Can\'t save your marks: this tablet is full. Free up space, or the marks you make now are gone when the part closes.</string>
     <string name="marks_full_phone">Can\'t save your marks: this phone is full. Free up space, or the marks you make now are gone when the part closes.</string>
@@ -322,19 +322,19 @@
     <string name="open_setlist">Open %1$s</string>
     <!-- %1$s: a date, written for the language. -->
     <string name="setlist_made">Made %1$s</string>
-    <string name="fewer">Fewer</string>
+    <string name="fewer">Show fewer</string>
     <plurals name="all_setlists">
         <item quantity="one">All %1$s setlists</item>
         <item quantity="other">All %1$s setlists</item>
     </plurals>
     <string name="new_setlist">New setlist</string>
-    <string name="make_it">Make it</string>
+    <string name="make_it">Make setlist</string>
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="add_pieces">Add pieces</string>
     <string name="no_pieces">No pieces yet. Add them from your parts.</string>
     <string name="rename_setlist">Rename setlist</string>
-    <string name="delete_setlist_text">Only the setlist goes; its pieces stay in their ensembles.</string>
+    <string name="delete_setlist_text">Only the setlist goes; its parts stay in their ensembles.</string>
     <string name="no_longer_in_drive">No longer in Google Drive</string>
     <string name="more_for_piece">More for this piece</string>
     <string name="remove_from_setlist">Remove from the setlist</string>
@@ -354,7 +354,7 @@
     <string name="setlist_here" translatable="false">%1$s / %2$s · %3$s</string>
     <string name="setlist_here_unnamed" translatable="false">%1$s / %2$s</string>
     <string name="learned_heading">What Volti learned</string>
-    <string name="learned_empty">Nothing learned yet. Volti learns from the parts you mark as yours and the suggestions you turn down, and suggests better parts from then on.</string>
+    <string name="learned_empty">Nothing learned yet. Volti learns from the parts you pick as yours and the suggestions you turn down, and suggests better parts from then on.</string>
     <string name="learned_yes">Suggests parts with</string>
     <string name="learned_no">Doesn\'t suggest parts with</string>
     <string name="forget_word">Forget %1$s</string>

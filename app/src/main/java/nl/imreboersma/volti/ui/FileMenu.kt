@@ -58,7 +58,7 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
                 }
             }
         },
-        confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.save)) } },
+        confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.rename)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

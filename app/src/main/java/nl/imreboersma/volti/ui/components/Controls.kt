@@ -137,5 +137,5 @@ internal fun ControlsPreview() = PreviewSurface {
         action = "Sign in to Google Drive",
         modifier = Modifier.padding(vertical = Space.s3),
     )
-    StatusLine("Can't reach Google Drive. Synced 2 hours ago.", action = "Try again", filled = false)
+    StatusLine("Couldn't reach Google Drive. Synced 2 hours ago.", action = "Try again", filled = false)
 }

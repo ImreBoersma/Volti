@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -57,6 +58,9 @@ class DisplayNameTest {
     /** The dialog's field, by what it holds: the ensemble's search field is editable too. */
     private fun nameField(holding: String) = compose.onNode(hasSetTextAction() and hasText(holding))
 
+    /** The dialogue's confirm button: its title says Rename too, but only the button can be clicked. */
+    private fun renameButton() = compose.onNode(hasText("Rename") and hasClickAction())
+
     @Test
     fun aNameIGiveShowsInTheEnsembleAndTheSetlistAndCanGoBack() {
         val fileId = "f" + UUID.randomUUID()
@@ -88,7 +92,7 @@ class DisplayNameTest {
         compose.onNodeWithText("Rename").performClick()
         waitFor("Farandole - Hoorn in F") // Starts from the cleaned file name.
         nameField(holding = "Farandole - Hoorn in F").performTextReplacement("Bizet - Farandole - F Horn 1")
-        compose.onNodeWithText("Save").performClick()
+        renameButton().performClick()
         waitFor("Bizet - Farandole - F Horn 1")
         assertEquals("Bizet - Farandole - F Horn 1", runBlocking { db.files().all(ensemble).single().displayName })
 
@@ -128,7 +132,7 @@ class DisplayNameTest {
         compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F").performClick()
         compose.onNodeWithText("Rename").performClick()
         waitFor("Farandole - Hoorn in F")
-        compose.onNodeWithText("Save").performClick()
+        renameButton().performClick()
         compose.waitUntil(
             10_000,
         ) { !shows("Farandole-Hoorn_in_F") || runBlocking { db.files().all(ensemble).single().displayName } != null }

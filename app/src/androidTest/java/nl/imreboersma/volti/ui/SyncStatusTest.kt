@@ -52,7 +52,7 @@ class SyncStatusTest {
             syncText(res, SyncState.Done(stopped = false, failed = 1), now, now),
         )
         assertEquals(
-            "Up to date. 2 parts couldn't be downloaded; they are tried again next time. Stopped at 5,000 entries: the deepest files are left out",
+            "Up to date. 2 parts couldn't be downloaded; they are tried again next time. Stopped at 5,000 files and folders: the parts deepest in the folder are left out",
             syncText(res, SyncState.Done(stopped = true, failed = 2), now, now),
         )
     }
