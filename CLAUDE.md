@@ -15,6 +15,7 @@ Follow these for every change:
 - [docs/guidelines/words.md](docs/guidelines/words.md): which word means what, buttons, empty lists, translatable text.
 - [docs/guidelines/testing.md](docs/guidelines/testing.md): what gets a test and where, UI tests, the tablet check, measuring speed.
 - [docs/guidelines/ux-laws.md](docs/guidelines/ux-laws.md): the Laws of UX that apply to a reader on a music stand, as rules.
+- [docs/guidelines/code.md](docs/guidelines/code.md): how Kotlin and Compose are written: architecture, components, state and coroutines, errors, tests (from Agent Rules Builder, adapted).
 
 Each guideline ends with "Not yet following this". When a change fixes one of those, remove it from the list. When a change knowingly adds one, add it.
 
