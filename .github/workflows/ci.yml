@@ -60,6 +60,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # The runner's default, with the guest's own software renderer instead of the host's (swiftshader_indirect):
+          # with that, the app's RenderThread crashed twice in libhwui mid-test (docs/bugs/triage.md, 2).
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
           # No error dialogues: on a slow runner the launcher itself can stop responding, and its "isn't responding"
           # window then takes the focus (and the key presses and pen input) for the rest of the run.
           # The system's "Viewing full screen" notice, shown the first time the reader hides the bars, takes the

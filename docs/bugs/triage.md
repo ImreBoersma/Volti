@@ -21,7 +21,7 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 - **Where:** `AnnotationInputTest.aHandRestingWhileThePenWritesMovesNothing`, on GitHub's API 34 x86_64 emulator with software rendering
 - **What happens:** the app's RenderThread dies with SIGSEGV in `libhwui` (`DrawFrameTask::run`), the platform's own renderer, while the test injects pen and finger events; the instrumented job fails. Nothing of Volti's is on the stack, and it never happened on the Pixel emulator or the tablet.
 - **To reproduce:** not yet; it ran green before and after.
-- **Fix direction:** if it comes back, keep the tombstone from the report artefact and try another software GPU mode for the CI emulator in `ci.yml` (`-gpu guest` instead of the runner's default); until then, re-run the failed job once, and look into it if the re-run fails too.
+- **Fix direction:** since 2026-12-01 the CI emulator (and `scripts/ci-local.sh`'s) renders with `-gpu guest` instead of `swiftshader_indirect`. If it doesn't come back in a couple of weeks of runs, this entry goes; if it does, re-run the failed job once and look for another cause.
 - **Found in:** CI
 
 ## 3. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator
