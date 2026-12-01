@@ -70,9 +70,12 @@ sealed interface ReaderState {
  */
 internal const val REUSE_DELAY_MS = 50L
 
+private const val SAVED_PAGE = "readerPage"
+private const val SAVED_HALF = "readerHalf"
+
 class ReaderViewModel @JvmOverloads constructor(
     app: Application,
-    handle: SavedStateHandle,
+    private val handle: SavedStateHandle,
     private val open: (Uri) -> ScoreDocument = { openIsolated(app, it) },
     private val openTimeoutMs: Long = 10_000,
     private val loadSettings: suspend () -> ReaderSettings = { ReaderSettingsStore(app).settings.first() },
@@ -100,10 +103,15 @@ class ReaderViewModel @JvmOverloads constructor(
      * a page that crashes the renderer is skipped (and marked broken), not the score. Null until detected.
      */
     private var scoreArea: PageArea? = null
-    private var current = 0
+
+    /**
+     * Back where I was when Android stopped Volti to free memory; a score I left myself, or a Volti I swiped away,
+     * opens at its start again (the saved state is gone then).
+     */
+    private var current = handle.get<Int>(SAVED_PAGE) ?: 0
 
     /** Half-page turns: the top half of the screen already shows the next page. */
-    private var half = false
+    private var half = handle.get<Boolean>(SAVED_HALF) ?: false
 
     /**
      * Rendered pages around [current], at [size]: previous, current and next; with half-page turns also the one
@@ -159,8 +167,12 @@ class ReaderViewModel @JvmOverloads constructor(
                 open(uri).also {
                     Log.i("Volti", "Opened $uri, ${it.pageCount} pages")
                     document = it
+                    val last = (it.pageCount - 1).coerceAtLeast(0)
                     // Come back to from the score after it: its end, where I left off.
-                    if (route.fromEnd) current = (it.pageCount - 1).coerceAtLeast(0)
+                    if (route.fromEnd && SAVED_PAGE !in handle) current = last
+                    // A saved page past the end: the file changed meanwhile.
+                    if (current > last) current = last
+                    if (current == last) half = false
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -369,6 +381,12 @@ class ReaderViewModel @JvmOverloads constructor(
         val bitmap = window[current] ?: renderInto(doc, current)
         val top = if (half) window[current + 1] ?: renderInto(doc, current + 1) else null
         publish(ReaderState.Page(bitmap, current, doc.pageCount, half, top, scoreArea ?: PageArea.WHOLE))
+        val (page, isHalf) = current to half
+        // The handle isn't thread-safe; Android reads it on the main thread when it stops Volti.
+        viewModelScope.launch(Dispatchers.Main) {
+            handle[SAVED_PAGE] = page
+            handle[SAVED_HALF] = isHalf
+        }
         Log.d(
             "Volti",
             "Page ${current + 1}${if (half) "½" else ""}: ${if (ready) "ready" else "rendered"} ${SystemClock.uptimeMillis() - since} ms after the tap",

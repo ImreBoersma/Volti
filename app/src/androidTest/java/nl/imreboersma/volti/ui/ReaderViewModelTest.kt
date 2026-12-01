@@ -115,12 +115,9 @@ class ReaderViewModelTest {
         presentMillis: Long = 5,
         settings: ReaderSettings = ReaderSettings(cropMargins = false),
         standInUi: Boolean = true,
+        handle: SavedStateHandle = savedState(),
         open: () -> ScoreDocument,
     ): ReaderViewModel {
-        // A content URI with an encoded slash, as the library passes it.
-        val handle = SavedStateHandle(
-            mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf"),
-        )
         val factory = viewModelFactory {
             initializer {
                 ReaderViewModel(
@@ -172,6 +169,10 @@ class ReaderViewModelTest {
         return vm
     }
 
+    // A content URI with an encoded slash, as the library passes it.
+    private fun savedState() =
+        SavedStateHandle(mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf"))
+
     @After
     fun tearDown() {
         collector.cancel()
@@ -189,6 +190,28 @@ class ReaderViewModelTest {
     }
 
     private fun renders() = events.filter { it.startsWith("render") }
+
+    @Test
+    fun afterAndroidStoppedVoltiTheScoreIsBackWhereILeftIt() {
+        val handle = savedState()
+        viewModel(handle = handle) { FakeDocument(pageCount = 5) }
+        vm.render(size)
+        awaitPage(0)
+        onMain { vm.next() }
+        awaitPage(1)
+        onMain { vm.next() }
+        awaitPage(2)
+        onMain {} // The page is saved on the main thread, after the turn.
+        store.clear() // Android stops Volti; its saved state is all that is left.
+
+        viewModel(handle = handle, standInUi = false) { FakeDocument(pageCount = 5) }
+        vm.render(size)
+        assertEquals(
+            "opened on the page I left",
+            2,
+            awaitState { it is ReaderState.Page }.let { (it as ReaderState.Page).index },
+        )
+    }
 
     @Test
     fun opensOnceAcrossResizesAndSkipsUnchangedOrEmptySizes() {

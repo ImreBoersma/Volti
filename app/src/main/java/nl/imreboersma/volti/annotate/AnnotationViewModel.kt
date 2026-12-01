@@ -99,7 +99,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     /** The score's identity is known and its stored strokes are loaded: from now on a stroke can be kept. */
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
 
-    private val _annotating = MutableStateFlow(false)
+    /** Still annotating after Android stopped Volti to free memory; not after I left the score myself. */
+    private val _annotating = handle.getMutableStateFlow("annotating", false)
 
     /** The toolbar is out, and a finger draws instead of turning pages. A pen always draws. */
     val annotating: StateFlow<Boolean> = _annotating.asStateFlow()
