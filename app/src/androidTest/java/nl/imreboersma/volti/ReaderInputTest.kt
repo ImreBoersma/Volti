@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -223,7 +222,7 @@ class ReaderInputTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Pen colour", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Pen colour", substring = true).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
 
-        compose.onNodeWithText("Symbols").performClick()
+        compose.onNodeWithContentDescription("Symbols").performClick()
         compose.waitForIdle()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
             .fetchSemanticsNodes()

@@ -59,7 +59,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          # No error dialogs: on a slow runner the launcher itself can stop responding, and its "isn't responding"
+          # No error dialogues: on a slow runner the launcher itself can stop responding, and its "isn't responding"
           # window then takes the focus (and the key presses and pen input) for the rest of the run.
           # The system's "Viewing full screen" notice, shown the first time the reader hides the bars, takes the
           # focus and with it the key presses of whichever test comes first: seen already, as on a used tablet.

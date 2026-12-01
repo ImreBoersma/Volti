@@ -36,10 +36,20 @@ import java.util.UUID
 
 /** The pen's colours: the reader's ink, and the icon's red and blue. */
 
-/** In page units, on a page 1000 wide: about half a millimetre on an A4 part. */
+/** In page units, on a page 1000 wide: about half a millimetre on an A4 part. A finger draws this, evenly. */
 private const val PEN_SIZE = 3f
 
-/** How close the eraser must come to a stroke, in page units. */
+/** The pen's lightest line: thinner than a finger's, since pressing only adds to it (up to 1.5 times). */
+private const val STYLUS_SIZE = 2.5f
+
+/**
+ * The pen's pressure as ink's stock pen should get it. That pen only thickens a line between 80% and 100% pressure,
+ * which writing hardly reaches, so my light and hard strokes looked the same: the whole range goes into that band.
+ * Stored as given, so a stroke drawn again has the weight I drew it with.
+ */
+internal fun penPressure(pressure: Float) = 0.8f + 0.2f * pressure.coerceIn(0f, 1f)
+
+/** How close the rubber must come to a stroke, in page units. */
 private const val ERASER_RADIUS = 12f
 
 /** That the score changed under my marks, for the reader to say. */
@@ -60,7 +70,7 @@ sealed interface Tool {
     data class Stamp(val symbol: Symbol) : Tool
 }
 
-/** A stroke on a page: what is stored, the ink stroke drawn from it, and its points for the eraser. */
+/** A stroke on a page: what is stored, the ink stroke drawn from it, and its points for the rubber. */
 class Drawn(val row: AnnotationStroke, val stroke: Stroke, val points: List<Point>)
 
 /**
@@ -113,7 +123,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
-    /** Erased by the eraser now down; one undo brings them all back. */
+    /** Erased by the rubber now down; one undo brings them all back. */
     private var erasing: Pair<MutableList<AnnotationStroke>, MutableList<AnnotationSymbol>>? = null
 
     init {
@@ -194,7 +204,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         _tool.value = Tool.Pen
     }
 
-    /** The colour of what comes next: the pen, or the symbol being stamped. From the eraser, back to the pen. Kept for the next score. */
+    /** The colour of what comes next: the pen, or the symbol being stamped. From the rubber, back to the pen. Kept for the next score. */
     fun pickColor(color: PenColor) {
         picked = true
         _color.value = color
@@ -206,7 +216,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         _tool.value = tool
     }
 
-    fun brush(): Brush = brush(_color.value.argb, PEN_SIZE)
+    /** The brush for a stroke by the pen ([stylus]) or by a finger. */
+    fun brush(stylus: Boolean): Brush = brush(_color.value.argb, if (stylus) STYLUS_SIZE else PEN_SIZE)
 
     /**
      * A stroke the pen finished on [page] (the page it was started on), in page units, with the brush it was drawn
@@ -232,7 +243,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         erasing = mutableListOf<AnnotationStroke>() to mutableListOf()
     }
 
-    /** The eraser at [at] on [page], in page units: every stroke and symbol it touches goes. */
+    /** The rubber at [at] on [page], in page units: every stroke and symbol it touches goes. */
     fun eraseAt(page: Int, at: Point) {
         val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
         val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }

@@ -46,7 +46,7 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 ## Grouping and emphasis
 
-**Proximity, common region, similarity, uniform connectedness.** Things that belong together are together: the pen colours, eraser and undo in one panel with one border, the stamps in another. Elements that do the same have the same shape: all pen colours are the same circle.
+**Proximity, common region, similarity, uniform connectedness.** Things that belong together are together: the pen colours, rubber and undo in one panel with one border, the stamps in another. Elements that do the same have the same shape: all pen colours are the same circle.
 
 **Law of Prägnanz.** Drawn glyphs are the simplest shape that reads: an arrow is three lines, a pencil two.
 

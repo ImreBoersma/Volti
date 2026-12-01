@@ -13,12 +13,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
@@ -79,7 +77,10 @@ class AnnotationInputTest {
     }
 
     @After
-    fun removeTheStrokes() = db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
+    fun removeTheMarks() {
+        db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
+        db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
+    }
 
     private fun showing(description: String) = compose.onAllNodes(
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description),
@@ -148,21 +149,57 @@ class AnnotationInputTest {
         db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
             .use { it.moveToFirst(); it.getInt(0) }
 
+    /** Where the stored symbols are, in page units, in the order they were placed. */
+    private fun symbolPlaces(): List<Pair<Float, Float>> =
+        db.openHelper.readableDatabase.query("SELECT x, y FROM annotation_symbol WHERE scoreKey = ? ORDER BY rowid", arrayOf(scoreKey))
+            .use { c -> generateSequence { if (c.moveToNext()) c.getFloat(0) to c.getFloat(1) else null }.toList() }
+
+    /** [touch] lands somewhere else and is dragged to [x], [y], where it lifts. */
+    private fun dragTo(touch: Touch, x: Float, y: Float) {
+        send(MotionEvent.ACTION_DOWN, touch)
+        repeat(4) { i ->
+            touch.x += (x - touch.x) / (4 - i)
+            touch.y += (y - touch.y) / (4 - i)
+            send(MotionEvent.ACTION_MOVE, touch)
+        }
+        send(MotionEvent.ACTION_UP, touch)
+        compose.waitForIdle()
+    }
+
     @Test
-    fun aTapBetweenToolbarButtonsPlacesNothing() {
-        // The toolbar out, a symbol picked: then a tap that just misses a button.
-        while (compose.onAllNodesWithText("Done").fetchSemanticsNodes().isEmpty()) {
+    fun aSymbolFollowsTheTouchAndLandsAboveAFinger() {
+        while (compose.onAllNodesWithContentDescription("Done").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithContentDescription("Annotate").performClick()
             compose.waitForIdle()
         }
-        compose.onNodeWithText("Symbols").performClick()
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Fermata").performClick()
+        compose.waitForIdle()
+        val (x, y) = spot(0.5f, 0.5f)
+        dragTo(spot(0.3f, 0.4f).let { (sx, sy) -> Touch(0, MotionEvent.TOOL_TYPE_STYLUS, sx, sy) }, x, y)
+        dragTo(spot(0.6f, 0.3f).let { (sx, sy) -> Touch(0, MotionEvent.TOOL_TYPE_FINGER, sx, sy) }, x, y)
+        compose.waitUntil(5_000) { symbolPlaces().size == 2 }
+        val (pen, finger) = symbolPlaces()
+        assertEquals("both where they lifted, not where they landed", pen.first, finger.first, 0.5f)
+        assertTrue("the finger's above its tip: $finger, the pen's at it: $pen", finger.second < pen.second - 10f)
+    }
+
+    @Test
+    fun aTapBetweenToolbarButtonsPlacesNothing() {
+        // The toolbar out, a symbol picked: then a tap that just misses a button.
+        while (compose.onAllNodesWithContentDescription("Done").fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithContentDescription("Annotate").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithContentDescription("Symbols").performClick()
         compose.waitForIdle()
         if (compose.onAllNodesWithContentDescription("Fermata").fetchSemanticsNodes().isEmpty()) {
             throw AssertionError(compose.onRoot().printToString())
         }
         compose.onNodeWithContentDescription("Fermata").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Eraser").performTouchInput { click(Offset(-4.dp.toPx(), centerY)) } // In the gap before it.
+        compose.onNodeWithContentDescription("Eraser").performTouchInput { click(Offset(-4.dp.toPx(), centerY)) } // In the gap before it.
         compose.waitForIdle()
         Thread.sleep(300)
         assertEquals(0, symbols())
@@ -204,7 +241,7 @@ class AnnotationInputTest {
         .fetchSemanticsNodes().isNotEmpty()
 
     private fun startAnnotating() {
-        while (compose.onAllNodesWithText("Done").fetchSemanticsNodes().isEmpty()) {
+        while (compose.onAllNodesWithContentDescription("Done").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithContentDescription("Annotate").performClick()
             compose.waitForIdle()
         }
@@ -245,7 +282,7 @@ class AnnotationInputTest {
         finished()
         assertEquals(1, strokes())
 
-        compose.onNodeWithText("Done").performClick() // Done shows the whole page again.
+        compose.onNodeWithContentDescription("Done").performClick() // Done shows the whole page again.
         compose.waitUntil(5_000) { !zoomedIn() }
     }
 
@@ -265,13 +302,13 @@ class AnnotationInputTest {
     @Test
     fun theToolbarZoomsInAndBackToTheWholePage() {
         startAnnotating()
-        compose.onNodeWithText("Zoom in").performClick()
+        compose.onNodeWithContentDescription("Zoom in").performClick()
         compose.waitUntil(5_000) { zoomedIn() }
-        compose.onNodeWithText("Zoom in").performClick() // Four times: then no further.
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Zoom in").assertIsNotEnabled() }.isSuccess }
-        compose.onNodeWithText("Whole page").performClick()
+        compose.onNodeWithContentDescription("Zoom in").performClick() // Four times: then no further.
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithContentDescription("Zoom in").assertIsNotEnabled() }.isSuccess }
+        compose.onNodeWithContentDescription("Whole page").performClick()
         compose.waitUntil(5_000) { !zoomedIn() }
-        compose.onNodeWithText("Whole page").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Whole page").assertIsNotEnabled()
         assertEquals("nothing drawn", 0, strokes())
     }
 
@@ -279,10 +316,10 @@ class AnnotationInputTest {
     @Test
     fun theEraserTappedAgainIsThePen() {
         startAnnotating()
-        compose.onNodeWithText("Eraser").performClick()
-        compose.onNodeWithText("Eraser").assertIsSelected()
-        compose.onNodeWithText("Eraser").performClick()
-        compose.onNodeWithText("Eraser").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Eraser").performClick()
+        compose.onNodeWithContentDescription("Eraser").assertIsSelected()
+        compose.onNodeWithContentDescription("Eraser").performClick()
+        compose.onNodeWithContentDescription("Eraser").assertIsNotSelected()
         val pen = pen()
         send(MotionEvent.ACTION_DOWN, pen)
         pen.x += 40f

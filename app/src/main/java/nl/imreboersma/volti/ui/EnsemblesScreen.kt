@@ -319,7 +319,7 @@ fun EnsembleScreen(
                 pending?.let { ImportReplaces(it.replacing, onReplace = { viewModel.confirmImport(true) }, onKeep = { viewModel.confirmImport(false) }, onCancel = viewModel::cancelImport) }
                 renaming?.let { fileId ->
                     // The file as it is now: a sync meanwhile may have renamed it in Drive. Only once the list is in: back
-                    // after the process ended, it is still loading, and the dialog (with what I typed) must wait for it.
+                    // after the process ended, it is still loading, and the dialogue (with what I typed) must wait for it.
                     files?.let { list ->
                         val file = list.firstOrNull { it.fileId == fileId }
                         if (file == null) {

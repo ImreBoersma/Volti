@@ -87,13 +87,13 @@ interface AnnotationDao {
     }
 }
 
-/** Whether a stroke through [points] passes within [radius] of [at]: the eraser touches it. All in page units. */
+/** Whether a stroke through [points] passes within [radius] of [at]: the rubber touches it. All in page units. */
 fun touches(points: List<Point>, at: Point, radius: Float): Boolean {
     if (points.size == 1) return hypot(points[0].x - at.x, points[0].y - at.y) <= radius
     return points.zipWithNext().any { (a, b) -> distanceToSegment(at, a, b) <= radius }
 }
 
-/** Whether the eraser at [at], [radius] wide, touches a symbol centred on [center]. All in page units. */
+/** Whether the rubber at [at], [radius] wide, touches a symbol centred on [center]. All in page units. */
 fun touchesSymbol(center: Point, at: Point, radius: Float) = hypot(center.x - at.x, center.y - at.y) <= radius + SYMBOL_SIZE / 2
 
 private fun distanceToSegment(p: Point, a: Point, b: Point): Float {

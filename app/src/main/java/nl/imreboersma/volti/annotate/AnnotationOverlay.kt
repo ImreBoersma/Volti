@@ -28,9 +28,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.stateDescription
@@ -85,7 +96,7 @@ import nl.imreboersma.volti.ui.device
 private fun PageGeometry.pageToScreen() = Matrix().apply { setValues(pageToScreenValues() + floatArrayOf(0f, 0f, 1f)) }
 
 /**
- * A page's annotations, over the page as the reader shows it. A whole page also takes input: a pen draws (its eraser
+ * A page's annotations, over the page as the reader shows it. A whole page also takes input: a pen draws (its rubber
  * end, or its button held, erases), and while annotating a finger does too; any other touch goes on to the reader,
  * which turns the page. In a half turn, annotations show but don't take input.
  */
@@ -150,6 +161,8 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
     var view by remember { mutableStateOf<InProgressStrokesView?>(null) }
     // The page each stroke was started on: ink reports a stroke finished a frame or more later, maybe after a turn.
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
+    // The symbol being placed, where it will land: it follows the finger or pen until it lifts.
+    var stamping by remember { mutableStateOf<Pair<Point, Symbol>?>(null) }
 
     AndroidView(
         factory = { context ->
@@ -168,6 +181,13 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
         },
         modifier = Modifier.fillMaxSize(),
     )
+    stamping?.let { (at, symbol) ->
+        val color by viewModel.color.collectAsStateWithLifecycle()
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val on = geometry.toScreen(at)
+            drawSymbol(symbol, Offset(on.x, on.y), SYMBOL_SIZE * geometry.scale, Color(color.argb))
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -180,8 +200,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                     var stroke: InProgressStrokeId? = null
                     var erasing = false
                     var started = 0L
-                    // A symbol goes where the touch lifts, not where it lands: a second finger after it is a zoom.
-                    var stamping: Pair<Point, Symbol>? = null
+                    // A symbol is placed when the touch lifts, not when it lands: a second finger after it is a zoom.
                     var byFinger = false
                     // Once the pen is down, the whole gesture is the pen's: nothing in it may turn the page, also a hand
                     // that is still on the glass after the pen lifts. Until every pointer is up.
@@ -211,15 +230,20 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                         val ink = view ?: continue
                         fun input(position: Offset, time: Long, change: PointerInputChange) = StrokeInput().apply {
                             val page = g.toPage(Point(position.x, position.y))
+                            val touch = change.type == PointerType.Touch
                             update(
                                 page.x,
                                 page.y,
                                 (time - started).coerceAtLeast(0),
-                                if (change.type == PointerType.Touch) InputToolType.TOUCH else InputToolType.STYLUS,
-                                pressure = change.pressure.coerceIn(0f, 1f),
+                                if (touch) InputToolType.TOUCH else InputToolType.STYLUS,
+                                // A finger's pressure isn't measured on most screens: ink draws it evenly.
+                                pressure = if (touch) change.pressure.coerceIn(0f, 1f) else penPressure(change.pressure),
                             )
                         }
                         fun pagePoint(position: Offset) = g.toPage(Point(position.x, position.y))
+
+                        // Above a finger, which would hide it; right at the pen's tip.
+                        fun stampPoint(position: Offset) = pagePoint(if (byFinger) position - Offset(0f, FINGER_LIFT.toPx()) else position)
 
                         val id = active
                         if (id == null) {
@@ -232,7 +256,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                             claimed = true
                             event.changes.forEach { it.consume() } // A hand already down is no tap any more.
                             started = down.uptimeMillis
-                            // The pen's eraser end, its button held, or the eraser picked in the toolbar.
+                            // The pen's rubber end, its button held, or the rubber picked in the toolbar.
                             erasing = down.type == PointerType.Eraser || event.buttons.isSecondaryPressed ||
                                 viewModel.tool.value == Tool.Eraser
                             val stamp = viewModel.tool.value as? Tool.Stamp
@@ -240,9 +264,9 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                                 viewModel.eraseStart()
                                 viewModel.eraseAt(index, pagePoint(down.position))
                             } else if (stamp != null) {
-                                stamping = pagePoint(down.position) to stamp.symbol // Placed as it lifts; moving does nothing.
+                                stamping = stampPoint(down.position) to stamp.symbol // Placed as it lifts.
                             } else {
-                                stroke = ink.startStroke(input(down.position, down.uptimeMillis, down), viewModel.brush(), g.pageToScreen())
+                                stroke = ink.startStroke(input(down.position, down.uptimeMillis, down), viewModel.brush(stylus = !byFinger), g.pageToScreen())
                                     .also { startedOn[it] = index }
                             }
                             down.consume()
@@ -260,7 +284,8 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                         }
                         if (change == null || !change.pressed) {
                             // Lifted (or gone): the stroke ends here, whatever other pointers still touch.
-                            if (change != null) stamping?.let { (at, symbol) -> viewModel.place(index, at, symbol) }
+                            // Where it lifts: a device's resampled moves can lag behind the finger.
+                            if (change != null) stamping?.let { (_, symbol) -> viewModel.place(index, stampPoint(change.position), symbol) }
                             if (erasing) {
                                 viewModel.eraseEnd()
                             } else {
@@ -276,6 +301,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                             erasing = false
                             continue
                         }
+                        stamping?.let { (_, symbol) -> stamping = stampPoint(change.position) to symbol }
                         if (erasing) {
                             (change.historical.map { it.position } + change.position).forEach { viewModel.eraseAt(index, pagePoint(it)) }
                         } else {
@@ -297,7 +323,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
 }
 
 /**
- * The reader's annotation controls: a corner button to start, then a toolbar with the pen's colours, the eraser,
+ * The reader's annotation controls: a corner button to start, then a toolbar with the pen's colours, the rubber,
  * zoom, undo and done. While the toolbar is out, a finger draws. [zoom]: the one two fingers change too.
  */
 @Composable
@@ -437,8 +463,13 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                         stateDescription = colours
                     },
             ) { Swatch(color, picked = tool !is Tool.Eraser) }
-            FilterChip(
+            val hints = atTop // Hints below a toolbar at the top, above one at the bottom.
+            ToolButton(
+                stringResource(R.string.symbols),
+                hints,
                 selected = stamp != null,
+                // Once one is picked, it says which, and shows it.
+                state = stamp?.let { stringResource(it.symbol.label) },
                 onClick = {
                     when {
                         stamp == null -> {
@@ -452,27 +483,27 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                         else -> open = Choosing.Symbol // Change the symbol.
                     }
                 },
-                // Once one is picked, it says which.
-                label = { Text(stringResource(if (stamp == null || choosing) R.string.symbols else stamp.symbol.label)) },
-            )
-            FilterChip(
+            ) { ink -> drawSymbol(stamp?.symbol ?: Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
+            ToolButton(
+                stringResource(R.string.eraser),
+                hints,
                 selected = tool == Tool.Eraser,
-                // Again: back to the pen, as the symbols chip does.
+                // Again: back to the pen, as the symbols button does.
                 onClick = {
                     viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
                     open = Choosing.Nothing
                 },
-                label = { Text(stringResource(R.string.eraser)) },
+                glyph = DrawScope::eraserGlyph,
             )
             // What two fingers do, for who can't use them: TalkBack, a keyboard, a switch (android.md).
-            TextButton(onClick = zoom::zoomIn, enabled = zoom.allowed && zoom.scale < MAX_ZOOM) { Text(stringResource(R.string.zoom_in), color = colors.message) }
-            TextButton(onClick = zoom::reset, enabled = zoom.zoomed) { Text(stringResource(R.string.whole_page), color = colors.message) }
-            TextButton(onClick = viewModel::undo, enabled = canUndo) { Text(stringResource(R.string.undo), color = colors.message) }
-            TextButton(onClick = { atTop = !atTop }) { Text(stringResource(if (atTop) R.string.move_down else R.string.move_up), color = colors.message) }
-            TextButton(onClick = {
+            ToolButton(stringResource(R.string.zoom_in), hints, zoom::zoomIn, enabled = zoom.allowed && zoom.scale < MAX_ZOOM, glyph = DrawScope::zoomInGlyph)
+            ToolButton(stringResource(R.string.whole_page), hints, zoom::reset, enabled = zoom.zoomed, glyph = DrawScope::wholePageGlyph)
+            ToolButton(stringResource(R.string.undo), hints, viewModel::undo, enabled = canUndo, glyph = DrawScope::undoGlyph)
+            ToolButton(stringResource(if (atTop) R.string.move_down else R.string.move_up), hints, { atTop = !atTop }) { ink -> moveGlyph(ink, down = atTop) }
+            ToolButton(stringResource(R.string.done), hints, {
                 viewModel.done()
                 open = Choosing.Nothing
-            }) { Text(stringResource(R.string.done), color = colors.message) }
+            }, glyph = DrawScope::doneGlyph)
         }
     }
 }
@@ -537,6 +568,98 @@ private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
         modifier = modifier,
     )
 }
+
+/**
+ * A toolbar button as a drawn icon: found at a glance mid-rehearsal, where a word has to be read. The word is its
+ * label for TalkBack and shows on a long press, below the toolbar if [hints] (it is at the top), else above. [selected]: a tool that stays on
+ * (symbols, rubber) has a thick ring, as a picked colour does; null for a button that only acts. Drawn: no icon library.
+ */
+@OptIn(ExperimentalMaterial3Api::class) // The long-press hint.
+@Composable
+private fun ToolButton(
+    label: String,
+    hints: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    selected: Boolean? = null,
+    state: String? = null,
+    glyph: DrawScope.(ink: Color) -> Unit,
+) {
+    val message = LocalReaderColors.current.message
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(if (hints) TooltipAnchorPosition.Below else TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        Canvas(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .then(
+                    if (selected == null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    else Modifier.selectable(selected, enabled = enabled, role = Role.Button, onClick = onClick),
+                )
+                .semantics {
+                    contentDescription = label
+                    state?.let { stateDescription = it }
+                },
+        ) {
+            val ink = if (enabled) message else message.copy(alpha = 0.38f)
+            if (selected == true) drawCircle(ink, radius = size.minDimension / 2 - 1.5.dp.toPx(), style = Outline(3.dp.toPx()))
+            glyph(ink)
+        }
+    }
+}
+
+private fun DrawScope.line(ink: Color, from: Offset, to: Offset) = drawLine(ink, from, to, 2.5.dp.toPx(), StrokeCap.Round)
+
+private fun DrawScope.at(dx: Float, dy: Float) = Offset(center.x + dx.dp.toPx(), center.y + dy.dp.toPx())
+
+/** A rubber block at an angle, its rubber end marked off. */
+private fun DrawScope.eraserGlyph(ink: Color) = rotate(-40f) {
+    drawRoundRect(ink, at(-10f, -5.5f), Size(20.dp.toPx(), 11.dp.toPx()), CornerRadius(2.dp.toPx()), Outline(2.5.dp.toPx()))
+    line(ink, at(-3f, -5.5f), at(-3f, 5.5f))
+}
+
+/** A magnifier with a plus. */
+private fun DrawScope.zoomInGlyph(ink: Color) {
+    drawCircle(ink, 7.dp.toPx(), at(-3f, -3f), style = Outline(2.5.dp.toPx()))
+    line(ink, at(2.5f, 2.5f), at(9f, 9f))
+    line(ink, at(-6.5f, -3f), at(0.5f, -3f))
+    line(ink, at(-3f, -6.5f), at(-3f, 0.5f))
+}
+
+/** A whole page with three staves on it. */
+private fun DrawScope.wholePageGlyph(ink: Color) {
+    drawRect(ink, at(-7f, -9f), Size(14.dp.toPx(), 18.dp.toPx()), style = Outline(2.dp.toPx()))
+    listOf(-4f, 0f, 4f).forEach { y -> drawLine(ink, at(-4f, y), at(4f, y), 1.5.dp.toPx()) }
+}
+
+/** An arrow turning back over the top, to the left. */
+private fun DrawScope.undoGlyph(ink: Color) {
+    val r = 8.dp.toPx()
+    drawArc(ink, 180f, 180f, false, at(-7f, -5f), Size(2 * r, 2 * r), style = Outline(2.5.dp.toPx(), cap = StrokeCap.Round))
+    line(ink, at(-11f, -1f), at(-7f, 3f))
+    line(ink, at(-3f, -1f), at(-7f, 3f))
+}
+
+/** An arrow to a bar: the toolbar moves to that edge. */
+private fun DrawScope.moveGlyph(ink: Color, down: Boolean) {
+    val s = if (down) -1f else 1f
+    line(ink, at(-8f, -9f * s), at(8f, -9f * s))
+    line(ink, at(0f, 9f * s), at(0f, -4f * s))
+    line(ink, at(-5f, 1f * s), at(0f, -4f * s))
+    line(ink, at(5f, 1f * s), at(0f, -4f * s))
+}
+
+/** A tick. */
+private fun DrawScope.doneGlyph(ink: Color) {
+    line(ink, at(-8f, 0f), at(-2.5f, 6f))
+    line(ink, at(-2.5f, 6f), at(9f, -7f))
+}
+
+/** How far above a finger a symbol is placed: about a centimetre, clear of the fingertip. */
+private val FINGER_LIFT = 56.dp
 
 /** Which row of choices is out above the toolbar: at most one. */
 private enum class Choosing { Nothing, Symbol, Colour }

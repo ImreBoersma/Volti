@@ -65,7 +65,7 @@ Decisions:
 
 Built:
 
-- Pen and eraser (by stroke), undo, strokes in page units.
+- Pen and rubber (by stroke), undo, strokes in page units.
 - Music symbols as stamps: breath mark, fermata, glasses, dynamics, accidentals; the toolbar at the bottom, movable to the top.
 - A changed score: my marks on the new version, a notice, and the previous version to compare against.
 
@@ -151,8 +151,19 @@ Built:
 
 - Rename: the suggested name, saved as it is, is kept (it looked unsaved).
 - An ensemble opens at its top, setlists in view; inside a folder, the first row goes up.
-- The eraser toggles back to the pen; deleting an imported part says plainly that it and its marks go.
+- The rubber toggles back to the pen; deleting an imported part says plainly that it and its marks go.
 - All parts from every ensemble, beside Your parts.
+
+### After the rehearsal (2026-12-01)
+
+Decisions: the annotation toolbar is icons, drawn like Back and Annotate, its words for TalkBack and on a long press; the "part changed" notice keeps its words. The pen's pressure sets the weight of its line, a finger draws evenly: ink 1.0.0's stock pen only reacts above 80% pressure, so the pen's whole range is mapped into that band (light to hard about 1 to 1.5 times), no custom brush on an alpha ink. A symbol follows the finger or pen and lands where it lifts: above a finger (56 dp), at the pen's tip.
+
+Built:
+
+- Icons for symbols (the picked one), rubber, zoom in, whole page, undo, move up or down, and done.
+- Pressure for the pen; a finger's line as before.
+- Symbols dragged into place.
+- Marks showing only after Done on the tablet: in [triage](docs/bugs/triage.md), 1; waits for the tablet.
 
 ## To verify
 
@@ -171,10 +182,40 @@ Built:
   - Milestone 11: a part found from the library's search and opened; my parts from two ensembles in one list.
   - Milestone 12: in a real ensemble, a part named in the orchestra's own way suggested after marking two like it.
 
+## Next milestones
+
+From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/comparison.md)), in this order (2026-11-30). Each starts with questions on what is still open.
+
+### Milestone 13: backing up what I made
+
+Decisions: a file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, what Volti learned. PDFs aren't in it: they come from Drive again. This ends milestone 4's "no backup for now". Open: imported parts, whose PDF isn't in Drive.
+
+Done when: my marks, parts, names and setlists from one tablet are back on a fresh install after opening the file.
+
+### Milestone 14: jumps for D.S., D.C. and repeats
+
+Decisions: stored alongside the part, like its marks. Open: how I set a jump, and how a turn takes it.
+
+Done when: at a D.S. three pages back, one turn goes to the segno, and the next turns go on from there.
+
+### Milestone 15: text and a highlighter
+
+Decisions: two more tools beside the pen, rubber and stamps; no layers.
+
+Done when: "2x" typed above a bar and an entry highlighted stay in place on a new version of the part.
+
+### Milestone 16: two pages in landscape
+
+Done when: a tablet held sideways shows two pages side by side, and a turn moves on without a blank frame.
+
+### Milestone 17: sharing a setlist
+
+Decisions: a shared setlist carries piece names, not my files. The receiver's Volti suggests their own part for each piece from the instrument they play (asked when it doesn't know), and they confirm. Open: how it travels, and what a piece name is (folder, display name).
+
+Done when: a setlist made on one device opens on another with that player's own parts, after one confirmation.
+
 ## Later milestones (not planned yet)
 
-- Page-turner pedal: Bluetooth page turners send key presses. (Was milestone 2, step 3; not wanted now.)
-- Play order and jump markers, stored alongside the PDF.
 - System-by-system view.
 - MusicXML as a second document type.
 
@@ -183,6 +224,9 @@ Built:
 - IMSLP catalogue browsing.
 - On-device optical music recognition.
 - Remembering the page per score (was milestone 2, step 2).
+- Layers of marks: musicians don't use them (MobileSheets forum, 2025).
+- One tablet turning pages for the band's other tablets.
+- One file as a piece instead of a part (2026-11-30): finding my part among a band's is what Volti is for.
 
 ## Reference
 

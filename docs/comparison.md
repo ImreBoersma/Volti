@@ -1,0 +1,76 @@
+# Volti, MobileSheets and IMSLP compared
+
+Compared on 2026-11-30 with the test set in `Download/Testdata/` on the Pixel 10 Pro XL emulator: two ensembles, 53 PDFs, parts named in Dutch, English, abbreviated and numbered.
+
+**Versions:**
+- **MobileSheets:** Free (`com.zubersoft.mobilesheetsfree`). It allows at most 8 pieces and has no sync, so anything past that limit comes from the user guide for 3.6.2.
+- **IMSLP:** 4.5.3 (`com.imslp.app`).
+- **Volti:** the release build. Its import stopped on low storage (see Findings), so Volti's column comes from `plan.md` and the code.
+
+**Sources in the cells:**
+- **E**: seen on the emulator.
+- **M**: the MobileSheets user guide, the Play listing or the Zubersoft forum.
+- **iOS**: IMSLP's iOS version, not confirmed on Android.
+- **P**: Volti's `plan.md` or its code.
+
+## Side by side
+
+|                                      | Volti                                                                                                                               | MobileSheets                                                                                                         | IMSLP                                                                                                    |
+|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| **Getting music in**                 | Picker (PDFs), a whole folder, Share and Open with, a Google Drive folder link that syncs (P)                                       | Batch import of folder trees with subfolders (E); also Dropbox, Drive, OneDrive, Nextcloud (E, menu)                 | One PDF at a time through the system picker, then a metadata form per file (E); downloads from imslp.org |
+| **One file is**                      | A part in an ensemble (P)                                                                                                           | A piece, titled after its file name (E)                                                                              | A score, titled after its file name (E)                                                                  |
+| **Ensembles / bands**                | The library's top level, one per band (P)                                                                                           | None; collections are the workaround (M)                                                                             | None                                                                                                     |
+| **Finding my part among a band set** | Suggested by instrument name (Dutch, English, abbreviations, part numbers), learns from my choices; Your parts across ensembles (P) | None: the developer confirmed it's missing and suggests one library per instrument (M)                               | None                                                                                                     |
+| **A new version of a part**          | My marks move to the new version, with a notice and the old version to compare (P)                                                  | "Update pieces if matching files are found" at import (E); what happens to marks not found                           | Not found                                                                                                |
+| **Page turns**                       | Tap halves, half-page turns, pedal keys (P)                                                                                         | Tap zones, half page, two pages, vertical scroll, auto-scroll (M); tap and pedal checked (E)                         | Tap and pedal keys (E)                                                                                   |
+| **Margins**                          | Cropped automatically (P)                                                                                                           | Auto-crop at import, manual crop per page (E, M)                                                                     | Not found                                                                                                |
+| **D.S., D.C., repeats**              | None (planned "later", `plan.md` line 177)                                                                                          | Up to 10 link points per piece, custom page order (M)                                                                | Not found                                                                                                |
+| **Reading screen**                   | Page, back button that hides (P)                                                                                                    | An overlay with 17 unlabelled icons on a centre tap (E)                                                              | A top bar with 7 unlabelled icons (E)                                                                    |
+| **Marks**                            | Pen, eraser by stroke, undo, 6 colours, music stamps (breath mark, fermata, glasses, dynamics, accidentals), zoom to 4x (P)         | Pen, highlighter, text, stamps, shapes, eraser, undo/redo, layers (E, M); a finger draws once in annotation mode (E) | Layers, pencil, highlighter, symbols, shapes, text (E)                                                   |
+| **Setlists**                         | Across ensembles, dragged into order, played straight through (P)                                                                   | Played straight through, shareable as a file (M); the free version can't make one (E)                                | Yes (E, a setlist exists); a lagging "next piece" notice reported (iOS)                                  |
+| **Between devices**                  | Nothing; marks aren't backed up (P, a decision)                                                                                     | Wi-Fi sync, cloud folder, backup file (M)                                                                            | Account sync (iOS)                                                                                       |
+| **Band features**                    | The shared Drive folder (P)                                                                                                         | One tablet turns pages for the band's other tablets (M)                                                              | None                                                                                                     |
+| **Permissions**                      | Network only to Drive, no storage permission (P)                                                                                    | Internet, Bluetooth, camera, Wi-Fi, local network (E); browses all of storage (E)                                    | Internet, camera, microphone, read storage, advertising ID (E)                                           |
+| **Data**                             | Nothing leaves the device but Drive downloads (P)                                                                                   | "No data collected" on Play (M)                                                                                      | Collects files and device IDs, shares with third parties (M)                                             |
+| **Account**                          | Google only for Drive (P)                                                                                                           | None (M)                                                                                                             | Optional, for sync and membership (M)                                                                    |
+| **Language**                         | English and Dutch (P)                                                                                                               | Not checked                                                                                                          | Not checked                                                                                              |
+| **Price**                            | Not set                                                                                                                             | $15.99 per musician; free version stops at 8 pieces (E, M)                                                           | Free, membership on imslp.org (M)                                                                        |
+| **Complexity**                       | Few choices by design                                                                                                               | The most common complaint in reviews and the band forum (M)                                                          | In between                                                                                               |
+
+## Gaps in Volti
+
+Ordered by what I'd do first: what a musician in a band misses during a rehearsal before what they miss at home.
+
+| Gap                                          | Who has it                                        | Why it matters                                                                                                         | Effort                                                                       |
+|----------------------------------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| **No backup of marks**                       | MobileSheets (backup file, sync), IMSLP (account) | A lost or replaced tablet loses every mark. The marks are the only thing on the tablet that can't be downloaded again. | Medium: an export file through the system picker, no new permission          |
+| **No jumps for D.S., D.C. and repeats**      | MobileSheets                                      | A D.S. back three pages means paging back during the music. Already listed for later in `plan.md`.                     | Medium                                                                       |
+| **Low storage blocks importing small files** | Neither blocks                                    | With 453 MB free, Volti refused 53 PDFs of 17 kB each. MobileSheets and IMSLP took the same files.                     | Small: a smaller margin than 500 MB on top of the file's size; a decision     |
+| **Low storage lists one message per file**   | —                                                 | 53 red lines saying the same thing (see Findings). One sentence would do.                                              | Small                                                                        |
+| **No text in marks**                         | MobileSheets, IMSLP                               | "2x", "solo", "tacet 2e keer" are written as words; with only a pen they are handwritten on a tablet.                  | Small to medium                                                              |
+| **No highlighter**                           | MobileSheets, IMSLP                               | Marking my entry over the notes without covering them.                                                                 | Small                                                                        |
+| **No two-page view in landscape**            | MobileSheets                                      | Fewer turns on a tablet in landscape; half-page turns already cover most of this.                                      | Medium                                                                       |
+| **No zoom while reading**                    | MobileSheets (pan and zoom)                       | A small part on a phone. Less relevant on a tablet.                                                                    | Small                                                                        |
+| **No setlist sharing**                       | MobileSheets (file)                               | The conductor or committee makes the setlist once for everyone. Volti's setlists are mine only.                        | Medium; a Drive-based setlist means writing to Drive, which Volti doesn't do |
+| **No page-turn leader for the band**         | MobileSheets                                      | Exists, but pairing tablets in a rehearsal is the complexity reviewers complain about.                                 | Large; I wouldn't do it                                                      |
+| **No layers**                                | MobileSheets, IMSLP                               | Users in the MobileSheets forum say musicians don't understand layers.                                                 | Leave out                                                                    |
+
+## Where Volti is ahead
+
+- **Finding my part.** Volti is the only one that knows a band set holds many instruments and suggests mine. In the other two, Klarinet 2 is a search for "klarinet 2", "cl 2" and "clarinet in bb 2" in turn.
+- **A whole Drive folder.** The other two have no ensemble as such, and IMSLP takes files one at a time.
+- **Marks on a new version of a part.** In the MobileSheets band thread, players refuse to lose their own marks when a new edition arrives. Volti already moves them.
+- **Reach.** No storage permission, network only to Drive. MobileSheets asks for camera, Bluetooth and local network; IMSLP for camera, microphone and the advertising ID.
+- **Fewer choices.** The reading screen in the other two is a row of unlabelled icons.
+
+## Findings from the emulator
+
+- **MobileSheets Free:** batch import stopped after 7 of 53 files ("Free Version Piece Limit Reached"). New on the Setlists tab makes a piece and hits the same limit, so a setlist couldn't be tested.
+- **MobileSheets reader:** a tap on the right edge and Page Down both turn the page. A centre tap opens the overlay with 17 icons without labels.
+- **IMSLP:** Import opens the system picker for one PDF. Long-press doesn't select several. Each file then gets an Edit File Information form (Work Title, Title, Composer, Description, Publisher, Page Count…) before it's saved. Page Down and Page Up turn pages.
+- **Volti:** an ensemble without Drive ("Imported files only") and Import, A folder, worked through the system picker. With 453 MB free, every file failed with "…wasn't imported: there isn't enough space on this phone.", one line per file, 53 lines. Trimming caches freed only 11 MB, so the rest of Volti wasn't run on this emulator.
+
+## Next
+
+- Run Volti with the test set on the tablet emulator (`Pixel_Tablet`), or on this emulator with more storage.
+- The two low-storage findings are in [bugs/triage.md](bugs/triage.md), 2 and 3.
