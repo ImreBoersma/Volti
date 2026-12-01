@@ -32,7 +32,8 @@ Each guideline ends with "Not yet following this". When a change fixes one of th
 ## Build and test
 
 ```sh
-./gradlew test lintDebug                    # unit tests and lint, as on CI
+./gradlew test lintDebug detekt             # unit tests, lint, static analysis and formatting, as on CI
+./gradlew detekt --auto-correct             # format with ktlint (and fix what detekt can)
 ./gradlew connectedMinifiedAndroidTest      # instrumented tests on a device, against the minified build
 ./gradlew connectedDebugAndroidTest -Pvolti.testBuildType=debug   # quicker local run
 scripts/trace-test-references.sh            # after a test starts using new app code (NoSuchMethodError in the minified run)

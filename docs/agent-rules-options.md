@@ -2,6 +2,8 @@
 
 Agent Rules Builder (agentrulegen.com) puts together rules for coding agents from a community library. This lists every option its builder offers (read 2026-12-01), which ones Volti's code guideline ([guidelines/code.md](guidelines/code.md)) already uses, and for the rest whether they would help and why.
 
+Since 2026-12-01 code.md also takes in ktlint + detekt (set up in the build), Integration and E2E Testing, Performance Guidelines, Result types, OOP design patterns, GitHub Actions Security, Incremental Development, Agent Safety & Boundaries, Verification Before Done and Code Review Patterns, each adapted, with what it leaves out listed there.
+
 Legend: **Used**: in code.md. **Add**: would help; why given. **Partly**: some rules worth taking, the rest not. **No**: doesn't apply, or goes against a decision in `plan.md` or CLAUDE.md.
 
 The choices that made code.md, as a link: [builder](https://www.agentrulegen.com/builder?language=kotlin&framework=android&projectType=mobile&codingStyle=mixed&naming=camelCase&errorHandling=mixed&options=style_guide%3A%3Akotlin%3A%3Akotlin-defaults%2Cstyle_guide%3A%3Akotlin%3A%3Akotlin-conventions%2Cerror_handling%3A%3A_universal%3A%3Amixed%2Cperformance%3A%3A_universal%3A%3Amobile-battery-perf%2Clibrary%3A%3Akotlin%3A%3Akotlinx-serialization%2Ctesting%3A%3A_universal%3A%3Aunit-testing).

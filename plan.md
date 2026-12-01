@@ -165,6 +165,10 @@ Built:
 - Symbols dragged into place.
 - Marks showing only after Done on the tablet: in [triage](docs/bugs/triage.md), 1; waits for the tablet.
 
+### Static analysis (2026-12-01)
+
+Decision: detekt with ktlint inside, a build-time dependency only (nothing goes into the app): `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`; the existing code was formatted once, in its own commit, and what remained went into a baseline. Enforced in CI's `check` job and before every push. Rules in [code.md](docs/guidelines/code.md).
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.

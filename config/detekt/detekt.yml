@@ -1,0 +1,24 @@
+# On top of detekt's defaults (buildUponDefaultConfig): only where Compose's own conventions differ from a general
+# Kotlin rule. Everything else as detekt ships it.
+
+naming:
+  FunctionNaming:
+    # Composables are named like classes.
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    # A composable takes its values and its callbacks as parameters: state hoisting, not a smell.
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Previews show states with made-up values; layout sizes in composables come from Space where they repeat.
+    ignoreAnnotated: ['Composable', 'ComponentPreviews']
+  MaxLineLength:
+    # ktlint checks the same (max_line_length in .editorconfig): one report per long line.
+    active: false
+
+ktlint:
+  active: true
+  autoCorrect: true

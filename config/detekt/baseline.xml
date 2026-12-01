@@ -1,0 +1,137 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:PartMatch.kt:parts.isEmpty() &amp;&amp; at &gt;= 2 &amp;&amp; words[at - 1] in ORDINAL &amp;&amp; words[at - 2].all(Char::isDigit)</ID>
+    <ID>ComplexCondition:ReaderViewModel.kt:ReaderViewModel$size.width &lt;= 0 || size.height &lt;= 0 || size == lastSize || _state.value is ReaderState.Failed</ID>
+    <ID>ComplexCondition:ReaderViewModelTest.kt:ReaderViewModelTest.FakeDocument$onScreen.any { it === reuse } || notYetPresented.any { it === reuse } || (left != null &amp;&amp; SystemClock.uptimeMillis() - left &lt; REUSE_DELAY_MS)</ID>
+    <ID>CyclomaticComplexMethod:AnnotationOverlay.kt:@Composable fun BoxScope.AnnotationControls</ID>
+    <ID>CyclomaticComplexMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
+    <ID>CyclomaticComplexMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
+    <ID>CyclomaticComplexMethod:PartLearner.kt:internal fun features: Set&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:PartMatch.kt:private fun partsOf: Set&lt;Int&gt;</ID>
+    <ID>CyclomaticComplexMethod:PartsScreen.kt:@Composable fun PartsScreen</ID>
+    <ID>CyclomaticComplexMethod:ReaderViewModel.kt:ReaderViewModel$private fun turn</ID>
+    <ID>CyclomaticComplexMethod:Rows.kt:@Composable fun PartRow</ID>
+    <ID>CyclomaticComplexMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
+    <ID>CyclomaticComplexMethod:SyncStatus.kt:fun syncText: String</ID>
+    <ID>CyclomaticComplexMethod:Syncer.kt:Syncer$fun sync</ID>
+    <ID>CyclomaticComplexMethod:Syncer.kt:Syncer$suspend fun fetch: DriveProblem?</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:Enlarged.kt:val (bitmapLeft, bitmapTop, shownWidth, shownHeight) = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:Margins.kt:val (left, top, right, bottom) = values</ID>
+    <ID>ForEachOnRange:PartMatch.kt:previous..numbers.first()</ID>
+    <ID>LongMethod:AnnotationOverlay.kt:@Composable fun BoxScope.AnnotationControls</ID>
+    <ID>LongMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
+    <ID>LongMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
+    <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LongMethod:ImportScreen.kt:@Composable fun ImportIntoScreen</ID>
+    <ID>LongMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
+    <ID>LongMethod:PartsScreen.kt:@Composable fun PartsScreen</ID>
+    <ID>LongMethod:ReaderScreen.kt:@Composable private fun PageView</ID>
+    <ID>LongMethod:Rows.kt:@Composable fun PartRow</ID>
+    <ID>LongMethod:SetlistScreens.kt:@Composable fun ColumnScope.SetlistsSection</ID>
+    <ID>LongMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
+    <ID>LongMethod:SetlistScreens.kt:@Composable private fun AddPieces</ID>
+    <ID>LongMethod:SetlistScreens.kt:@Composable private fun PieceRow</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable private fun EnsembleSettings</ID>
+    <ID>LoopWithTooManyJumpStatements:AnnotationOverlay.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:PartMatch.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:ScoreLister.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:Syncer.kt:Syncer$for</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:0.5f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:10f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:11f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:180f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:2.5f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:3f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:40f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:4f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:5.5f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:5f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:6.5f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:6f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:7f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:8f</ID>
+    <ID>MagicNumber:AnnotationOverlay.kt:9f</ID>
+    <ID>MagicNumber:AnnotationViewModel.kt:0.2f</ID>
+    <ID>MagicNumber:AnnotationViewModel.kt:0.8f</ID>
+    <ID>MagicNumber:DriveApi.kt:DriveApi$15_000</ID>
+    <ID>MagicNumber:DriveApi.kt:DriveApi$200</ID>
+    <ID>MagicNumber:DriveApi.kt:DriveApi$30_000</ID>
+    <ID>MagicNumber:IsolatedRenderer.kt:4</ID>
+    <ID>MagicNumber:LocalCopy.kt:1024</ID>
+    <ID>MagicNumber:Margins.kt:0.1f</ID>
+    <ID>MagicNumber:Margins.kt:0xff</ID>
+    <ID>MagicNumber:Margins.kt:1000</ID>
+    <ID>MagicNumber:Margins.kt:114</ID>
+    <ID>MagicNumber:Margins.kt:16</ID>
+    <ID>MagicNumber:Margins.kt:24</ID>
+    <ID>MagicNumber:Margins.kt:299</ID>
+    <ID>MagicNumber:Margins.kt:4</ID>
+    <ID>MagicNumber:Margins.kt:587</ID>
+    <ID>MagicNumber:Margins.kt:8</ID>
+    <ID>MagicNumber:PartLearner.kt:0.5</ID>
+    <ID>MagicNumber:PartLearner.kt:4</ID>
+    <ID>MagicNumber:PdfRenderService.kt:PdfRenderService$20</ID>
+    <ID>MagicNumber:PdfRenderService.kt:PdfRenderService.Companion$1024</ID>
+    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$0xff</ID>
+    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$0xffffff</ID>
+    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$16</ID>
+    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$8</ID>
+    <ID>MagicNumber:Rows.kt:32</ID>
+    <ID>MagicNumber:Symbols.kt:0.12f</ID>
+    <ID>MagicNumber:Symbols.kt:0.1f</ID>
+    <ID>MagicNumber:Symbols.kt:0.27f</ID>
+    <ID>MagicNumber:Symbols.kt:0.2f</ID>
+    <ID>MagicNumber:Symbols.kt:0.35f</ID>
+    <ID>MagicNumber:Symbols.kt:0.5f</ID>
+    <ID>MagicNumber:Symbols.kt:0.8f</ID>
+    <ID>MagicNumber:Symbols.kt:0.9f</ID>
+    <ID>MagicNumber:Symbols.kt:1.3f</ID>
+    <ID>MagicNumber:Symbols.kt:1.4f</ID>
+    <ID>MagicNumber:SyncStatus.kt:1024</ID>
+    <ID>MagicNumber:SyncStatus.kt:24</ID>
+    <ID>MagicNumber:SyncStatus.kt:60</ID>
+    <ID>MagicNumber:Syncer.kt:Syncer$401</ID>
+    <ID>MagicNumber:Syncer.kt:Syncer$403</ID>
+    <ID>MagicNumber:Syncer.kt:Syncer$404</ID>
+    <ID>MagicNumber:Theme.kt:0.05f</ID>
+    <ID>MatchingDeclarationName:DriveLink.kt:DriveFolderLink</ID>
+    <ID>MatchingDeclarationName:Icons.kt:VoltiIcons</ID>
+    <ID>MatchingDeclarationName:Language.kt:AppLanguage</ID>
+    <ID>MatchingDeclarationName:Previews.kt:ComponentPreviews</ID>
+    <ID>MatchingDeclarationName:Rows.kt:Download</ID>
+    <ID>MatchingDeclarationName:Symbols.kt:Symbol</ID>
+    <ID>NestedBlockDepth:DriveFiles.kt:suspend fun walkDriveFolder: DriveListing</ID>
+    <ID>ReturnCount:AnnotationViewModel.kt:AnnotationViewModel$private suspend fun changeOf: ScoreChange?</ID>
+    <ID>ReturnCount:DriveLink.kt:fun parseFolderLink: DriveFolderLink?</ID>
+    <ID>ReturnCount:Enlarged.kt:fun sharpPart: SharpPart?</ID>
+    <ID>ReturnCount:PartMatch.kt:fun looksLikeMyPart: Boolean</ID>
+    <ID>ReturnCount:PartMatch.kt:fun signals: Signals?</ID>
+    <ID>ReturnCount:SetlistPlayer.kt:suspend fun findPiece: Reached</ID>
+    <ID>SwallowedException:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
+    <ID>SwallowedException:Syncer.kt:Syncer$e: NotAFolder</ID>
+    <ID>ThrowsCount:LocalCopy.kt:fun copyChecked: String</ID>
+    <ID>ThrowsCount:ScoreDocument.kt:fun openPdf: ScoreDocument</ID>
+    <ID>TooGenericExceptionCaught:AnnotationViewModel.kt:AnnotationViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EnsemblesViewModel.kt:EnsembleViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HomeScreen.kt:HomeViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LocalCopy.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MarkWrites.kt:MarkWrites$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReaderViewModel.kt:ReaderViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ScoreDocument.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Syncer.kt:Syncer$e: Exception</ID>
+    <ID>TooManyFunctions:AnnotationOverlay.kt:nl.imreboersma.volti.annotate.AnnotationOverlay.kt</ID>
+    <ID>TooManyFunctions:AnnotationViewModel.kt:AnnotationViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:Annotations.kt:AnnotationDao</ID>
+    <ID>TooManyFunctions:EnsemblesViewModel.kt:EnsembleViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:ReaderViewModel.kt:ReaderViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:Setlists.kt:SetlistDao</ID>
+    <ID>TooManyFunctions:Syncer.kt:Syncer</ID>
+    <ID>TooManyFunctions:VoltiDatabase.kt:EnsembleFileDao</ID>
+  </CurrentIssues>
+</SmellBaseline>

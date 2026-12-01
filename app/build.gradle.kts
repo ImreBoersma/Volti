@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.detekt)
 }
 
 room {
@@ -111,4 +112,22 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     // The Compose tests need its test activity in the build they run against, which is the minified one.
     "minifiedImplementation"(libs.androidx.compose.ui.test.manifest)
+}
+
+// Static analysis and formatting (docs/guidelines/code.md): detekt's own rules on top of its defaults, ktlint's through
+// its wrapper. Findings from before it came in are in the baseline; anything new fails the build.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
+    source.setFrom("src/main/java", "src/test/java", "src/androidTest/java")
+}
+
+// ktlint reads .editorconfig: a change there (a column width, a rule) must run the check again, not come from the cache.
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    inputs.file(rootProject.file(".editorconfig")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+dependencies {
+    detektPlugins(libs.detekt.ktlint.wrapper)
 }

@@ -24,7 +24,8 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew test lintDebug
+      # detekt: static analysis and ktlint formatting; only findings not in config/detekt/baseline.xml fail.
+      - run: ./gradlew test lintDebug detekt
       # Lint's warnings don't fail the build, and its report goes with the runner: in code scanning they stay visible,
       # on the commit and the pull request. Also when lint failed, as long as it got to write the report.
       - if: always() && hashFiles('app/build/reports/lint-results-debug.sarif') != ''

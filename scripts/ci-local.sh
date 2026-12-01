@@ -15,8 +15,8 @@ SERIAL="emulator-$PORT"
 ABI=$([ "$(uname -m)" = arm64 ] && echo arm64-v8a || echo x86_64)
 IMAGE="system-images;android-34;google_apis;$ABI"
 
-echo "== Unit tests and lint"
-./gradlew -q test lintDebug
+echo "== Unit tests, lint and detekt"
+./gradlew -q test lintDebug detekt
 
 if ! "$SDK/emulator/emulator" -list-avds | grep -qx "$AVD"; then
     echo "== Creating the $AVD emulator (once)"
