@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -319,27 +320,13 @@ private fun EnsembleSettings(
                 )
             },
             text = {
-                // What goes, and what stays to come back: marks on Drive's parts do, imported parts can't.
-                val device = device()
-                val drive = stringResource(
-                    device.pick(
-                        R.string.remove_ensemble_text_tablet,
-                        R.string.remove_ensemble_text_phone,
-                        R.string.remove_ensemble_text_device,
-                    ),
-                )
-                val imports = stringResource(
-                    device.pick(
-                        R.string.remove_imports_text_tablet,
-                        R.string.remove_imports_text_phone,
-                        R.string.remove_imports_text_device,
-                    ),
-                )
                 Text(
-                    listOfNotNull(
-                        drive.takeIf { ensemble.folderId != null },
-                        imports.takeIf { hasImports || ensemble.folderId == null },
-                    ).joinToString("\n\n"),
+                    removeEnsembleText(
+                        LocalResources.current,
+                        hasFolder = ensemble.folderId != null,
+                        hasImports,
+                        device(),
+                    ),
                 )
             },
             confirmButton = {

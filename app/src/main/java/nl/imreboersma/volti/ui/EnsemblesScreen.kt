@@ -652,15 +652,7 @@ internal fun DeleteImported(file: EnsembleFile, onDelete: () -> Unit, onCancel: 
             )
         },
         text = {
-            Text(
-                stringResource(
-                    device().pick(
-                        R.string.delete_imported_text_tablet,
-                        R.string.delete_imported_text_phone,
-                        R.string.delete_imported_text_device,
-                    ),
-                ),
-            )
+            Text(deleteImportedText(LocalResources.current, device()))
         },
         confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },

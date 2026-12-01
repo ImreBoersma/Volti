@@ -207,4 +207,37 @@ class SyncStatusTest {
             markProblemText(resources(Locale.forLanguageTag("nl")), MarkProblem.Full, Device.Phone),
         )
     }
+
+    @Test
+    fun deletingAnImportSaysItGoesForGoodOnEachDevice() {
+        assertEquals(
+            "The part is deleted from this phone, and taken out of every setlist it is in. Your marks on it are " +
+                "deleted too. To use it again, import it again.",
+            deleteImportedText(res, Device.Phone),
+        )
+    }
+
+    @Test
+    fun removingAnEnsembleSaysWhatComesBackWithItsFolderAndWhatGoes() {
+        val drive = "Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive " +
+            "stays as it is. Your marks, names and places in setlists of its parts from Drive stay too: add the " +
+            "folder again and they come back."
+        val imports = "Parts you imported are deleted from this tablet, with your marks on them, and taken out of " +
+            "setlists. To use them again, import them again."
+        assertEquals(
+            "a folder only",
+            drive,
+            removeEnsembleText(res, hasFolder = true, hasImports = false, Device.Tablet),
+        )
+        assertEquals(
+            "a folder and imports",
+            "$drive\n\n$imports",
+            removeEnsembleText(res, hasFolder = true, hasImports = true, Device.Tablet),
+        )
+        assertEquals(
+            "imports only",
+            imports,
+            removeEnsembleText(res, hasFolder = false, hasImports = true, Device.Tablet),
+        )
+    }
 }
