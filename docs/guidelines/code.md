@@ -112,26 +112,6 @@ How changes are made (with `plan.md`'s Way of working and CLAUDE.md):
 - **Careful with what isn't yours:** read a file before changing it; other sessions work in this repository, so stage only your own files; nothing destructive (deleting data, force-pushing, wiping a device) without asking; after three failed tries, stop and ask.
 - **Reviewed:** a separate review per step names the most serious issues; all of them are fixed.
 
-## Left out of the generated rules
-
-Agent Rules Builder's rules for this stack that Volti doesn't follow, on purpose:
-
-- **Hilt (or Koin) for dependency injection:** one module and a handful of singletons; constructors and `get(context)` do it without a framework (Architecture, above).
-- **`LiveData`:** `StateFlow` only.
-- **WorkManager, push notifications, scheduled background work:** Volti does no background work and has no server (CLAUDE.md, plan.md's Battery priority); a sync runs only while the library or an ensemble shows.
-- **GPS, geofencing, deep links, universal links:** nothing in Volti needs them.
-- **"Mock external dependencies":** no mocking library; real objects on test data (Testing, above).
-- **"A unit test for every new function":** what gets a test is in testing.md: logic, behaviour a musician relies on, and every bug fix.
-- **`Json { ignoreUnknownKeys = true }` for external APIs:** Volti's own JSON is read with the defaults; the one external API (Google Drive) is parsed in `drive/` with its own checks.
-- **A centralized error handler:** each problem is worded where it shows (messages.md: a message stays where the problem is).
-- **Pagination:** lists are lazy (`LazyColumn`) over what Room returns; a library has thousands of parts at most.
-- **Coil and image caching rules:** Volti shows no images from the network; pages are rendered from PDFs at view size.
-- **`feature/ui`, `feature/domain`, `feature/data` folders, SOLID layers, Result libraries (Arrow):** one small module with packages by feature and sealed types does the same with less.
-- **Pull requests under 400 lines, PR descriptions, CODEOWNERS:** one developer pushing to `main`; the review is per step, and commits stay single-purpose instead.
-- **Environment protection, OIDC to a cloud, self-hosted runners, testcontainers, Docker:** nothing is deployed, no cloud, no server to test against.
-- **Coverage targets (80%), page objects, visual regression in browsers, multiple environments:** testing.md decides by what a musician relies on; component pictures (`scripts/component-shots.sh`) are the visual check.
-- **Connection pooling, compression, CDNs, debouncing input, cold start under two seconds:** for servers and the web; Volti's cold start budget is one second (`plan.md`).
-
 ## Not yet following this
 
 - The detekt baseline (`config/detekt/baseline.xml`) holds the findings from before detekt came in: long and complex functions in the big screens and the annotation overlay, broad catches at boundaries, magic numbers in drawn glyphs. Take them out as the code around them changes.
