@@ -43,3 +43,13 @@ Severity: **data loss** (something I made is gone), **wrong** (the app does or s
 - **To reproduce:** not yet; it ran green before and after.
 - **Fix direction:** if it comes back, keep the tombstone from the report artefact and try another software GPU mode for the CI emulator in `ci.yml` (`-gpu guest` instead of the runner's default); until then, re-run the failed job once, and look into it if the re-run fails too.
 - **Found in:** CI
+
+## 2. Placing a symbol with a finger lands it off sideways on an Android 17 tablet emulator
+
+- **Severity:** gap
+- **Status:** reproduced on the Pixel Tablet emulator (Android 17), every run; passes on the API 34 tablet emulator (the pre-push hook's and CI's)
+- **Where:** `AnnotationInputTest.aSymbolFollowsTheTouchAndLandsAboveAFinger`, from commit 8960a2b (symbols dragged into place)
+- **What happens:** the pen's symbol and the finger's should land at the same x, where each lifted; the finger's lands about 26 page units to the side.
+- **To reproduce:** `ANDROID_SERIAL=<an Android 17 tablet emulator> ./gradlew connectedDebugAndroidTest -Pvolti.testBuildType=debug -Pandroid.testInstrumentationRunnerArguments.class=nl.imreboersma.volti.annotate.AnnotationInputTest#aSymbolFollowsTheTouchAndLandsAboveAFinger`
+- **Fix direction:** log the positions the finger's last move and its lift carry on Android 17; resampled moves may differ from the lift there.
+- **Found in:** testing on the emulator, 2026-12-01

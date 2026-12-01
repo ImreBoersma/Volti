@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.NAME_LINES
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull

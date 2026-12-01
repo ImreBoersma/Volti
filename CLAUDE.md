@@ -22,7 +22,8 @@ Each guideline ends with "Not yet following this". When a change fixes one of th
 
 ## Code
 
-- `nl.imreboersma.volti`: `ui/` screens and ViewModels, `render/` PDF rendering in an isolated process, `drive/` Google Drive sync, `db/` Room, `data/` DataStore and folder access, `annotate/` annotations.
+- `nl.imreboersma.volti`: `ui/` screens and ViewModels, `ui/components/` the pieces every screen is built from (part row, list rows, chips, search field, status label and line, icons, spacing), each with `@ComponentPreviews`; the reader, `annotate/` and `setlist/` keep theirs, previewed too. The code leads the design: `scripts/component-shots.sh` renders every preview to `design/components/` for the design system.
+   `render/` PDF rendering in an isolated process, `drive/` Google Drive sync, `db/` Room, `data/` DataStore and folder access, `annotate/` annotations.
 - PDFs are untrusted input. Parsing stays in `PdfRenderService` (`:pdf`, `isolatedProcess`). Catch whatever it throws and turn it into a `Problem`, never a crash.
 - Comments say why, from the musician's side ("I" is the musician): `/** The suggested parts, all ticked: I untick what isn't mine. */`.
 - No new permissions, no background work, no decorative animation, without a decision in `plan.md` first.

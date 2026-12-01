@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.NAME_LINES
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

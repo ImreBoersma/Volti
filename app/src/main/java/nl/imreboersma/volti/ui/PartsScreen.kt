@@ -1,32 +1,33 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.downloadOf
+import nl.imreboersma.volti.ui.components.PartRow
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.data.allParts
-import androidx.compose.material3.FilterChip
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Button
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -215,35 +216,21 @@ fun PartsScreen(
                 // My parts or all of them, as the chips below say: the title is what both are from.
                 Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::setQuery,
-                placeholder = { Text(stringResource(R.string.search_every_ensemble)) },
-                singleLine = true,
-                trailingIcon = {
-                    if (query.isNotEmpty()) TextButton(onClick = { viewModel.setQuery("") }) { Text(stringResource(R.string.clear)) }
-                },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).focusRequester(focus),
+            SearchField(
+                query,
+                viewModel::setQuery,
+                stringResource(R.string.search_every_ensemble),
+                Modifier.padding(vertical = Space.s2).focusRequester(focus),
             )
             // As in an ensemble: my parts, or every part; not while searching, which goes through all of them.
             if (query.isBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                    FilterChip(selected = !showAll, onClick = { viewModel.showAll(false) }, label = { Text(stringResource(R.string.your_parts)) })
-                    FilterChip(selected = showAll, onClick = { viewModel.showAll(true) }, label = { Text(stringResource(R.string.all_parts)) })
-                }
+                MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
             }
             problem?.let { Text(fileProblemText(res, it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
             // A part that isn't here needs Google Drive: the way to sign in, where it was asked for.
             needsConsent?.let { intent ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                ) {
-                    Text(stringResource(R.string.drive_signed_out), modifier = Modifier.weight(1f, fill = false))
-                    Button(onClick = { consent.launch(IntentSenderRequest.Builder(intent).build()) }) {
-                        Text(stringResource(R.string.sign_in_to_drive))
-                    }
+                StatusLine(stringResource(R.string.drive_signed_out), Modifier.padding(bottom = Space.s2), stringResource(R.string.sign_in_to_drive)) {
+                    consent.launch(IntentSenderRequest.Builder(intent).build())
                 }
             }
             renaming?.let { key ->
@@ -283,7 +270,7 @@ fun PartsScreen(
                 // The same part can be in two ensembles.
                 items(list, key = { "${it.file.ensembleId}:${it.file.fileId}" }) { part ->
                     val file = part.file
-                    FileRow(
+                    PartRow(
                         file,
                         new = false,
                         folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),

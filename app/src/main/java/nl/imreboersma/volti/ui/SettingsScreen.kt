@@ -1,5 +1,9 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.SwitchRow
+import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.instrumentGroup
 import nl.imreboersma.volti.data.Learned
@@ -30,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,7 +51,6 @@ import nl.imreboersma.volti.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -156,7 +158,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { LanguageRow() }
-                item { Section(stringResource(R.string.reading)) }
+                item { SectionHeading(stringResource(R.string.reading)) }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.crop_margins),
@@ -173,7 +175,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                         onChange = viewModel::setHalfPageTurns,
                     )
                 }
-                item { Section(stringResource(R.string.ensembles)) }
+                item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
                     item { Text(stringResource(R.string.no_ensembles), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
@@ -182,7 +184,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     HorizontalDivider()
                 }
                 // Where suggestions come from, so a wrong lesson can be seen and undone.
-                item { Section(stringResource(R.string.learned_heading)) }
+                item { SectionHeading(stringResource(R.string.learned_heading)) }
                 if (learned.isEmpty()) {
                     item { Text(stringResource(R.string.learned_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
@@ -224,32 +226,6 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Section(title: String) = Text(
-    title,
-    style = MaterialTheme.typography.titleMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-)
-
-@Composable
-private fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = 12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = null) // The whole row toggles.
     }
 }
 

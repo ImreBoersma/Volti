@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.NAME_CHARS
+import nl.imreboersma.volti.ui.components.inSentence
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

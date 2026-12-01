@@ -1,15 +1,19 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.theme.CreamFaded
-import nl.imreboersma.volti.ui.theme.InkFaded
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.graphics.luminance
-import android.app.PendingIntent
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.downloadOf
+import nl.imreboersma.volti.ui.components.PartRow
+import nl.imreboersma.volti.ui.components.FolderRow
+import nl.imreboersma.volti.ui.components.UpRow
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.Space
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.verticalScroll
@@ -32,14 +36,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.HorizontalDivider
@@ -62,8 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -255,32 +252,34 @@ fun EnsembleScreen(
                 }
             }
             // Only imports: nothing to sync.
-            if (ensemble?.folderId != null) SyncLine(
+            if (ensemble?.folderId != null) {
                 // Signed out: still say how old the copy here is.
-                text = syncText(
+                val text = syncText(
                     res,
                     if (needsConsent != null) SyncState.Failed(DriveProblem.SignedOut) else sync,
                     ensemble?.lastSynced,
                     System.currentTimeMillis(),
-                ),
-                consent = needsConsent,
-                failed = sync is SyncState.Failed,
-                onConsent = { consent.launch(IntentSenderRequest.Builder(it).build()) },
-                onRetry = { viewModel.sync(force = true) },
-            )
+                )
+                val signIn = needsConsent
+                when {
+                    signIn != null -> StatusLine(text, Modifier.padding(vertical = Space.s4), stringResource(R.string.sign_in_to_drive)) {
+                        consent.launch(IntentSenderRequest.Builder(signIn).build())
+                    }
+                    sync is SyncState.Failed -> StatusLine(text, Modifier.padding(vertical = Space.s4), stringResource(R.string.try_again), filled = false) {
+                        viewModel.sync(force = true)
+                    }
+                    else -> StatusLine(text, Modifier.padding(vertical = Space.s4))
+                }
+            }
             // Everything about the scores: the search, the chips and the list. With the setlists beside or above it.
             // [top]: what goes first in the list and scrolls away with it (the setlists, on a narrow window).
                         val scores: @Composable ColumnScope.(top: (@Composable ColumnScope.() -> Unit)?) -> Unit = { top ->
                 if (!files.isNullOrEmpty()) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = viewModel::setQuery,
-                        placeholder = { Text(stringResource(R.string.search_ensemble)) },
-                        singleLine = true,
-                        trailingIcon = {
-                            if (query.isNotEmpty()) TextButton(onClick = { viewModel.setQuery("") }) { Text(stringResource(R.string.clear)) }
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).onFocusChanged { searching = it.isFocused },
+                    SearchField(
+                        query,
+                        viewModel::setQuery,
+                        stringResource(R.string.search_ensemble),
+                        Modifier.padding(bottom = Space.s2).onFocusChanged { searching = it.isFocused },
                     )
                 }
                 val shared = placing?.incoming.orEmpty()
@@ -340,10 +339,7 @@ fun EnsembleScreen(
                 }
                 val anyMine = files.orEmpty().any { it.mine }
                 if (anyMine && query.isBlank()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                        FilterChip(selected = !showAll, onClick = { viewModel.showAll(false) }, label = { Text(stringResource(R.string.your_parts)) })
-                        FilterChip(selected = showAll, onClick = { viewModel.showAll(true) }, label = { Text(stringResource(R.string.all_parts)) })
-                    }
+                    MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
                 }
                 if (suggestions.isNotEmpty()) {
                     Row(
@@ -378,7 +374,7 @@ fun EnsembleScreen(
                 val open = { file: EnsembleFile -> viewModel.open(file, onOpenScore) }
                 val isNew = { file: EnsembleFile -> file.addedAt != null && file.addedAt > since }
                 val rowFor = @Composable { file: EnsembleFile, folders: String? ->
-                    FileRow(
+                    PartRow(
                         file, isNew(file), folders, download = downloadOf(file.fileId, sync, downloading), onOpen = open,
                         onMine = { viewModel.setMine(file, it) }, onRename = { renaming = file.fileId }, onDelete = { deleting = file },
                     )
@@ -446,30 +442,6 @@ fun EnsembleScreen(
     }
 }
 
-@Composable
-private fun SyncLine(
-    text: String,
-    consent: PendingIntent?,
-    failed: Boolean,
-    onConsent: (PendingIntent) -> Unit,
-    onRetry: () -> Unit,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.padding(vertical = 16.dp),
-    ) {
-        Text(
-            text,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        when {
-            consent != null -> Button(onClick = { onConsent(consent) }) { Text(stringResource(R.string.sign_in_to_drive)) }
-            failed -> OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
-        }
-    }
-}
-
 /** A folder's rows, styled as the library's: folders in bold with a trailing slash, the way a path reads. */
 @Composable
 private fun RowList(
@@ -486,14 +458,7 @@ private fun RowList(
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         up?.let { parent ->
             item(key = "up") {
-                Text(
-                    text = stringResource(R.string.up_to, parent),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = NAME_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onUp).padding(vertical = 16.dp),
-                )
+                UpRow(parent, onUp)
                 HorizontalDivider()
             }
         }
@@ -504,17 +469,7 @@ private fun RowList(
             }
         }) { row ->
             when (row) {
-                is EnsembleRow.Folder -> Text(
-                    text = row.name + "/",
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = NAME_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenFolder(row.name) }
-                        .padding(vertical = 16.dp),
-                )
+                is EnsembleRow.Folder -> FolderRow(row.name) { onOpenFolder(row.name) }
                 is EnsembleRow.Pdf -> file(row.file)
             }
             HorizontalDivider()
@@ -532,75 +487,6 @@ private fun FoundList(files: List<EnsembleFile>, top: (@Composable ColumnScope.(
             file(f)
             HorizontalDivider()
         }
-    }
-}
-
-/**
- * A PDF, with what changed about it and whether it is mine. One that isn't on the device yet is downloaded when I
- * open it.
- */
-@Composable
-internal fun FileRow(
-    file: EnsembleFile,
-    new: Boolean,
-    folders: String?,
-    download: Download?,
-    onOpen: (EnsembleFile) -> Unit,
-    onMine: (Boolean) -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val downloaded = file.localMd5 != null
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onOpen(file) }
-            .padding(vertical = if (folders == null) 16.dp else 12.dp),
-    ) {
-        // Not on the device yet: a cloud in front, and faded, so it shows at a glance and not by colour alone. TalkBack
-        // reads the cloud as words; no text for it at the end, where it took the name's room on a phone.
-        val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
-        val notHere = stringResource(device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device))
-        Box(modifier = Modifier.padding(end = 12.dp).size(24.dp), contentAlignment = Alignment.Center) {
-            if (!downloaded) Icon(CloudOutline, contentDescription = notHere, tint = faded)
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                file.shownName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (downloaded) Color.Unspecified else faded,
-                maxLines = NAME_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            folders?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = if (downloaded) Color.Unspecified else faded, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        when {
-            download == Download.Now -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text(stringResource(R.string.downloading), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-            }
-            // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
-            !downloaded && download == Download.Waiting ->
-                Icon(DownloadArrow, contentDescription = stringResource(R.string.waiting_to_download), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            !downloaded -> Unit // The cloud says it.
-            file.removed -> Text(stringResource(R.string.removed_from_drive), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            file.changed -> Text(stringResource(R.string.changed), color = MaterialTheme.colorScheme.secondary)
-            new -> Text(stringResource(R.string.new_label), color = MaterialTheme.colorScheme.secondary)
-        }
-        FilterChip(
-            selected = file.mine,
-            onClick = { onMine(!file.mine) },
-            label = { Text(stringResource(R.string.your_part)) },
-            modifier = Modifier.padding(start = 12.dp),
-        )
-        // A Drive file comes and goes with the folder; only what I imported is mine to delete.
-        MoreMenu(
-            stringResource(R.string.more_for, file.shownName),
-            listOfNotNull(stringResource(R.string.rename) to onRename, (stringResource(R.string.delete) to onDelete).takeIf { file.imported }),
-        )
     }
 }
 
@@ -681,46 +567,8 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
     )
 }
 
-/** A sheet's place in what is being downloaded. */
-enum class Download { Now, Waiting }
 
-/** [fileId]'s download: now (whatever for: [downloading] holds them all), waiting its turn in the sync, or none. */
-fun downloadOf(fileId: String, sync: SyncState, downloading: Set<String>): Download? = when {
-    fileId in downloading -> Download.Now
-    sync is SyncState.Downloading && fileId in sync.waiting -> Download.Waiting
-    else -> null
-}
 
-/** Material's "cloud" outline: a part that is in Google Drive (or was imported) but not on the device yet. */
-private val CloudOutline: ImageVector = ImageVector.Builder("Cloud", 24.dp, 24.dp, 24f, 24f)
-    .addPath(
-        addPathNodes(
-            "M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13" +
-                "c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96zM19,18H6c-2.21,0 -4,-1.79 -4,-4s1.79,-4 4,-4h0.71" +
-                "C7.37,7.69 9.48,6 12,6c3.04,0 5.5,2.46 5.5,5.5v0.5H19c1.66,0 3,1.34 3,3s-1.34,3 -3,3z",
-        ),
-        fill = SolidColor(Color.Black),
-    )
-    .build()
-
-/** Material's "download" arrow: no icon library for it, as for the back arrow. */
-private val DownloadArrow: ImageVector = ImageVector.Builder("Download", 20.dp, 20.dp, 24f, 24f)
-    .path(fill = SolidColor(Color.Black)) {
-        moveTo(19f, 9f)
-        horizontalLineToRelative(-4f)
-        verticalLineTo(3f)
-        horizontalLineTo(9f)
-        verticalLineToRelative(6f)
-        horizontalLineTo(5f)
-        lineToRelative(7f, 7f)
-        close()
-        moveTo(5f, 18f)
-        verticalLineToRelative(2f)
-        horizontalLineToRelative(14f)
-        verticalLineToRelative(-2f)
-        close()
-    }
-    .build()
 
 /** The expanded window width class starts here: the setlists get a pane of their own (the tablet in landscape). */
 private val EXPANDED_WIDTH = 840.dp

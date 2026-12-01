@@ -85,6 +85,16 @@
     boolean add(java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.foundation.layout.BoxKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.layout.MeasurePolicy maybeCachedBoxMeasurePolicy(androidx.compose.ui.Alignment, boolean);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.foundation.layout.BoxScopeInstance {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.foundation.layout.BoxScopeInstance INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.Applier
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.ComposablesKt {
@@ -287,6 +297,16 @@
     boolean hasPendingChanges();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.Alignment$Companion {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.Alignment getTopStart();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.Alignment {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.Alignment$Companion Companion;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.AndroidComposeUiFlags {
     #noinspection ShrinkerUnresolvedReference
     boolean isFrameworkVelocityTrackerEnabled;
@@ -391,6 +411,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.graphics.AndroidImageBitmap_androidKt {
+    #noinspection ShrinkerUnresolvedReference
+    android.graphics.Bitmap asAndroidBitmap(androidx.compose.ui.graphics.ImageBitmap);
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.graphics.ImageBitmap asImageBitmap(android.graphics.Bitmap);
 }
@@ -680,6 +702,11 @@
 -keep class androidx.compose.ui.platform.PlatformTextInputSession {
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object startInputMethod(androidx.compose.ui.platform.PlatformTextInputMethodRequest, kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.platform.TestTagKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.Modifier testTag(androidx.compose.ui.Modifier, java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.platform.ViewConfiguration {
@@ -2259,6 +2286,8 @@
     #noinspection ShrinkerUnresolvedReference
     kotlin.sequences.Sequence filter(kotlin.sequences.Sequence, kotlin.jvm.functions.Function1);
     #noinspection ShrinkerUnresolvedReference
+    kotlin.sequences.Sequence generateSequence(kotlin.jvm.functions.Function0);
+    #noinspection ShrinkerUnresolvedReference
     java.util.List toList(kotlin.sequences.Sequence);
     #noinspection ShrinkerUnresolvedReference
     java.util.Set toSet(kotlin.sequences.Sequence);
@@ -2965,6 +2994,11 @@
     java.lang.Object symbolsForScore(java.lang.String, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.AnnotationOverlayKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ToolbarPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationStroke {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, java.lang.String, int, int, float, byte[]);
@@ -3469,6 +3503,16 @@
     java.lang.String getFileId();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.SetlistPlayerKt {
+    #noinspection ShrinkerUnresolvedReference
+    void SetlistBannerPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.SetlistScreensKt {
+    #noinspection ShrinkerUnresolvedReference
+    void PieceRowPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.Skip {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, nl.imreboersma.volti.setlist.SkipReason, int);
@@ -3498,6 +3542,11 @@
 -keep class nl.imreboersma.volti.ui.LanguageKt {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.AppLanguage appLanguage(android.content.Context);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderScreenKt {
+    #noinspection ShrinkerUnresolvedReference
+    void CornerButtonPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState$Failed {
@@ -3576,6 +3625,23 @@
     java.lang.String syncText(android.content.res.Resources, nl.imreboersma.volti.drive.SyncState, java.lang.Long, long);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String synced(android.content.res.Resources, long, long, boolean);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.components.ButtonsKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ButtonsPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.components.ControlsKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ControlsPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.components.RowsKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ListRowsPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    void PartRowPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.theme.ThemeKt {

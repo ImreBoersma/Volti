@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.ComponentPreviews
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -367,3 +369,10 @@ private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Mod
 
 /** How long the fingers rest before the part on screen is rendered sharp: no render for every step of a pinch. */
 private val SHARPEN_AFTER = 150.milliseconds
+
+/** The reader's corner button, on the reader's surround. */
+@ComponentPreviews
+@Composable
+internal fun CornerButtonPreview() = PreviewSurface {
+    Box(modifier = Modifier.background(LocalReaderColors.current.surround)) { BackButton(onBack = {}) }
+}

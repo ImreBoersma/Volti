@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.setlist
 
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.ComponentPreviews
 import android.app.Application
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -206,18 +208,34 @@ fun BoxScope.SetlistLine(viewModel: SetlistPlayerViewModel) {
             viewModel.shown()
         }
     }
+    SetlistBanner(
+        text,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+    )
+}
+
+/** The setlist line itself: the reader's text, framed on its surround, over the music. */
+@Composable
+fun SetlistBanner(text: String, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
     val shape = RoundedCornerShape(16.dp)
     Text(
         text,
         color = colors.message,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
+        modifier = modifier
             .clip(shape)
             .background(colors.surround)
             .border(1.dp, colors.message, shape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+@ComponentPreviews
+@Composable
+internal fun SetlistBannerPreview() = PreviewSurface {
+    SetlistBanner("2 of 5: Stille Nacht - Hoorn 1")
+    SetlistBanner("Finlandia - Hoorn 1 was skipped: it isn't on this tablet, and Google Drive can't be reached.\nEnd of the setlist", Modifier.padding(top = 8.dp))
 }

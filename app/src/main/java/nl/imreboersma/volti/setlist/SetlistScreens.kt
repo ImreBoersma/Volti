@@ -1,8 +1,18 @@
 package nl.imreboersma.volti.setlist
 
-import nl.imreboersma.volti.ui.NAME_LINES
+import androidx.compose.foundation.layout.heightIn
+import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.MoreMenu
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.ListItemRow
+import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.MineOrAllChips
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.Space
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,7 +64,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -70,11 +77,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.data.searchEverywhere
-import nl.imreboersma.volti.ui.AppBackButton
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.skippedText
 import nl.imreboersma.volti.ui.device
-import nl.imreboersma.volti.ui.MoreMenu
 import nl.imreboersma.volti.ui.RenameFile
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import java.text.DateFormat
@@ -96,12 +101,8 @@ fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, showEmpty: Boolean = tru
     val list = setlists ?: return
     if (list.isEmpty() && !showEmpty) return // An empty library: nothing to make a setlist from yet.
     val locale = LocalConfiguration.current.locales[0]
-    // A heading: TalkBack can jump from the setlists to the scores.
-    Text(
-        stringResource(R.string.setlists),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
-    )
+    // Where it opens a pane (beside the parts) or follows a title: little room above it, so the panes line up.
+    SectionHeading(stringResource(R.string.setlists), top = Space.s2)
     if (list.isEmpty()) {
         Text(
             stringResource(R.string.no_setlists),
@@ -110,19 +111,12 @@ fun ColumnScope.SetlistsSection(onOpen: (Long) -> Unit, showEmpty: Boolean = tru
         )
     }
     (if (all) list else list.take(SHOWN_SETLISTS)).forEach { setlist ->
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.open_setlist, setlist.name)) { onOpen(setlist.id) }
-                .padding(vertical = 10.dp),
-        ) {
-            Text(setlist.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(R.string.setlist_made, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt))),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ListItemRow(
+            setlist.name,
+            onClick = { onOpen(setlist.id) },
+            onClickLabel = stringResource(R.string.open_setlist, setlist.name),
+            detail = stringResource(R.string.setlist_made, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt))),
+        )
         HorizontalDivider()
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
@@ -331,7 +325,7 @@ private fun PieceRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .height(ROW)
+            .heightIn(min = ROW) // Taller with large text: a second line cut in half helps no one.
             .semantics {
                 customActions = listOfNotNull(
                     CustomAccessibilityAction(moveUp) { onMove(index - 1); true }.takeIf { index > 0 },
@@ -401,19 +395,8 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
         title = { Text(stringResource(R.string.add_pieces)) },
         text = {
             Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.search_every_ensemble)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
-                if (query.isBlank()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !all, onClick = { picked = false }, label = { Text(stringResource(R.string.your_parts)) })
-                        FilterChip(selected = all, onClick = { picked = true }, label = { Text(stringResource(R.string.all_parts)) })
-                    }
-                }
+                SearchField(query, { query = it }, stringResource(R.string.search_every_ensemble), Modifier.padding(bottom = Space.s2))
+                if (query.isBlank()) MineOrAllChips(all, { picked = it })
                 if (shown.isEmpty()) {
                     Text(
                         if (query.isNotBlank()) stringResource(R.string.nothing_found, query) else stringResource(R.string.nothing_left_to_add),
@@ -479,4 +462,19 @@ private fun NameDialog(title: String, initial: String, confirm: String, onDone: 
         confirmButton = { TextButton(onClick = { onDone(name) }, enabled = name.isNotBlank()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+@ComponentPreviews
+@Composable
+internal fun PieceRowPreview() = PreviewSurface {
+    fun piece(position: Int, name: String?, here: Boolean = true) = SetlistPiece(
+        1, "f$position", position, "Harmonieorkest",
+        name?.let { EnsembleFile(1, "f$position", null, "$it.pdf", listOf("Kerstconcert"), "1".repeat(32), 1, localMd5 = if (here) "1".repeat(32) else null) },
+    )
+    listOf(piece(0, "Kerstmedley - Hoorn 1"), piece(1, "Stille Nacht - Hoorn 1", here = false), piece(2, null)).forEachIndexed { i, p ->
+        PieceRow(
+            downloading = false, number = i + 1, piece = p, mixed = true, index = i, last = 2,
+            onRemove = {}, onRename = {}, onMove = {}, handle = { DragHandle(Modifier) },
+        )
+    }
 }

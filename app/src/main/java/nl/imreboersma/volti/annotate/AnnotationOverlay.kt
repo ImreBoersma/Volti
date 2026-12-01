@@ -1,5 +1,8 @@
 package nl.imreboersma.volti.annotate
 
+import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.ComponentPreviews
 import android.graphics.Matrix
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.Lifecycle
@@ -679,4 +682,28 @@ private fun Swatch(pen: PenColor, picked: Boolean) {
             .clip(CircleShape)
             .background(Color(pen.argb)),
     )
+}
+
+/** The toolbar's buttons and the six pen colours, on the reader's surround, as over a page. */
+@ComponentPreviews
+@Composable
+internal fun ToolbarPreview() = PreviewSurface {
+    Column(modifier = Modifier.background(LocalReaderColors.current.surround).padding(Space.s2)) {
+        // Onto a second line where it doesn't fit, as the toolbar does on a phone.
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) { Swatch(PenColor.Black, picked = true) }
+            ToolButton("Symbols", false, {}, selected = true) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
+            ToolButton("Eraser", false, {}, selected = false, glyph = DrawScope::eraserGlyph)
+            ToolButton("Zoom in", false, {}, glyph = DrawScope::zoomInGlyph)
+            ToolButton("Whole page", false, {}, enabled = false, glyph = DrawScope::wholePageGlyph)
+            ToolButton("Undo", false, {}, glyph = DrawScope::undoGlyph)
+            ToolButton("Move up", false, {}) { ink -> moveGlyph(ink, down = false) }
+            ToolButton("Done", false, {}, glyph = DrawScope::doneGlyph)
+        }
+        Row {
+            PenColor.entries.forEach { pen ->
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) { Swatch(pen, picked = pen == PenColor.Red) }
+            }
+        }
+    }
 }

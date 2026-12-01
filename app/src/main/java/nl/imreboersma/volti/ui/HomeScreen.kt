@@ -1,5 +1,11 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.ListItemRow
+import nl.imreboersma.volti.ui.components.StatusLabel
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.VoltiIcons
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
@@ -17,23 +23,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -253,7 +253,7 @@ fun HomeScreen(
                     // Through every part in every ensemble: the search an ensemble has, for all of them.
                     // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
                     IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = 8.dp)) {
-                        Icon(Magnifier, contentDescription = stringResource(R.string.search))
+                        Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
                     }
                     OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
                 }
@@ -261,56 +261,34 @@ fun HomeScreen(
             // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
             // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
             item(key = "setlists") { Column(modifier = Modifier.padding(top = 24.dp)) { setlists(!ensembles.isNullOrEmpty()) } }
-            item { Heading(stringResource(R.string.ensembles)) }
+            item { SectionHeading(stringResource(R.string.ensembles)) }
             needsConsent?.let { intent ->
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(stringResource(R.string.drive_signed_out), modifier = Modifier.weight(1f, fill = false))
-                        Button(onClick = { consent.launch(IntentSenderRequest.Builder(intent).build()) }) {
-                            Text(stringResource(R.string.sign_in_to_drive))
-                        }
+                    StatusLine(stringResource(R.string.drive_signed_out), action = stringResource(R.string.sign_in_to_drive)) {
+                        consent.launch(IntentSenderRequest.Builder(intent).build())
                     }
                 }
             }
             // My parts from every ensemble in one list, above the ensembles they come from.
             if (!ensembles.isNullOrEmpty()) {
                 item(key = "parts") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenParts(false) }
-                            .padding(vertical = 12.dp),
-                    ) {
-                        Text(stringResource(R.string.your_parts), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.from_every_ensemble), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    ListItemRow(stringResource(R.string.your_parts), onClick = { onOpenParts(false) }, subtitle = stringResource(R.string.from_every_ensemble))
                     HorizontalDivider()
                 }
             }
             items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
                 val new = newFiles[ensemble.id] ?: 0
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenEnsemble(ensemble.id) }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(ensemble.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                        Text(ensemble.instrument, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            if (ensemble.folderId == null) {
-                                stringResource(R.string.imported_parts_only)
-                            } else {
-                                syncText(res, syncStates[ensemble.id] ?: SyncState.Idle, ensemble.lastSynced, System.currentTimeMillis())
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (new > 0) Text(pluralStringResource(R.plurals.new_parts, new, count(res, new)), color = MaterialTheme.colorScheme.secondary)
-                }
+                ListItemRow(
+                    ensemble.name,
+                    onClick = { onOpenEnsemble(ensemble.id) },
+                    subtitle = ensemble.instrument,
+                    detail = if (ensemble.folderId == null) {
+                        stringResource(R.string.imported_parts_only)
+                    } else {
+                        syncText(res, syncStates[ensemble.id] ?: SyncState.Idle, ensemble.lastSynced, System.currentTimeMillis())
+                    },
+                    trailing = if (new > 0) ({ StatusLabel(pluralStringResource(R.plurals.new_parts, new, count(res, new))) }) else null,
+                )
                 HorizontalDivider()
             }
             item {
@@ -320,7 +298,7 @@ fun HomeScreen(
             }
             // The folder Volti read in place before every PDF became an ensemble's: once, the offer to import it.
             (local as? LocalFolder.Chosen)?.let { folder ->
-                item { Heading(stringResource(device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device))) }
+                item { SectionHeading(stringResource(device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device))) }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
                         Text(folder.name ?: stringResource(R.string.folder), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
@@ -355,22 +333,4 @@ fun HomeScreen(
     }
 }
 
-@Composable
-private fun Heading(text: String) = Text(
-    text,
-    style = MaterialTheme.typography.titleMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(top = 32.dp, bottom = 4.dp),
-)
 
-/** Material's "search" magnifier: no icon library for it, as for the back arrow. */
-private val Magnifier: ImageVector = ImageVector.Builder("Search", 24.dp, 24.dp, 24f, 24f)
-    .addPath(
-        addPathNodes(
-            "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16" +
-                "c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5" +
-                "S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z",
-        ),
-        fill = SolidColor(Color.Black),
-    )
-    .build()

@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.inSentence
 import android.content.res.Resources
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.drive.SyncState

@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.Download
+import nl.imreboersma.volti.ui.components.downloadOf
 import nl.imreboersma.volti.drive.SyncState
 import org.junit.Assert.assertEquals
 import org.junit.Test

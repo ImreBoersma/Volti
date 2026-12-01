@@ -2,14 +2,8 @@ package nl.imreboersma.volti.ui
 
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,56 +14,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.db.EnsembleFile
-
-/**
- * The most lines a name from outside Volti takes (a Drive file or folder, a shared PDF): one with line breaks or
- * thousands of characters mustn't push the parts I need off the stand. The Rename dialogue shows the whole file name.
- */
-const val NAME_LINES = 2
-
-/** The most characters of a name from outside inside a sentence ("Bolero.pdf wasn't imported: …"). */
-const val NAME_CHARS = 80
-
-/** A name from outside as part of a sentence: on one line, and cut off after [NAME_CHARS]. */
-fun inSentence(name: String): String =
-    name.replace(Regex("""\s+"""), " ").trim().let { if (it.length > NAME_CHARS) it.take(NAME_CHARS - 1) + "…" else it }
-
-/**
- * The ⋮ at the end of a file's row: what I can do with it besides opening it, so the row keeps room for its name.
- * [items]: label and action. Drawn, as there is no icon library.
- */
-@Composable
-fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
-            val ink = MaterialTheme.colorScheme.onSurfaceVariant
-            Canvas(modifier = Modifier.size(24.dp)) {
-                listOf(0.2f, 0.5f, 0.8f).forEach { y -> drawCircle(ink, radius = 2.dp.toPx(), center = Offset(size.width / 2, size.height * y)) }
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            items.forEach { (label, action) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = {
-                    open = false
-                    action()
-                })
-            }
-        }
-    }
-}
 
 /**
  * My name for [file], one line in my own convention, starting from the one it has or its cleaned file name. Saving
