@@ -80,12 +80,6 @@ class AnnotationInputTest {
 
     @After
     fun removeTheMarks() {
-        // Out of the reader before the activity closes, and a moment for ink's own renderer to let go of its
-        // surface: an activity closed right after a stroke crashed the RenderThread on CI's emulator
-        // (docs/bugs/triage.md, 2).
-        compose.runOnUiThread { nav.popBackStack() }
-        compose.waitForIdle()
-        Thread.sleep(500)
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
     }
