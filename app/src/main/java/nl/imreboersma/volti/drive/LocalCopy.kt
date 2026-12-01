@@ -127,6 +127,8 @@ fun copyChecked(
             ) {
                 throw DownloadRejected(Rejection.NotAPdf, "Not a PDF")
             }
+            // On the disk before it can get its version's name: after a power cut, a file under that name is whole.
+            out.fd.sync()
         }
         val md5 = digest.digest().joinToString("") { "%02x".format(it) }
         if (expectedMd5 != null && !md5.equals(
