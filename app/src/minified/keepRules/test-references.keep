@@ -3471,9 +3471,15 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.drive.Syncer$Companion Companion;
     #noinspection ShrinkerUnresolvedReference
+    void askToSignIn$app(android.app.PendingIntent);
+    #noinspection ShrinkerUnresolvedReference
+    void consented(android.content.Intent);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object delete(nl.imreboersma.volti.db.EnsembleFile, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.io.File fileFor(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.jvm.functions.Function0 getFreeBytes$app();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
@@ -3482,6 +3488,8 @@
     java.lang.Object received(java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    void setFreeBytes$app(kotlin.jvm.functions.Function0);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.render.IsolatedRendererKt {
@@ -3667,6 +3675,13 @@
     void previous();
     #noinspection ShrinkerUnresolvedReference
     void render(nl.imreboersma.volti.data.PixelSize);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.RemoveTextsKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String deleteImportedText(android.content.res.Resources, nl.imreboersma.volti.ui.Device);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String removeEnsembleText(android.content.res.Resources, boolean, boolean, nl.imreboersma.volti.ui.Device);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.StageModeKt {

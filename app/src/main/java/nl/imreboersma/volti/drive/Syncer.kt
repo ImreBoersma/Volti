@@ -221,6 +221,11 @@ class Syncer private constructor(context: Context) {
         settle()
     }
 
+    /** Google wants me to sign in again: the screens that need Drive offer it, until I do ([consented]). */
+    internal fun askToSignIn(intent: PendingIntent) {
+        _consent.value = intent
+    }
+
     /** Back from Google's consent screen: carry on with what was asked. */
     fun consented(data: Intent?) {
         _consent.value = null
@@ -479,7 +484,7 @@ class Syncer private constructor(context: Context) {
         retry: Boolean,
     ): DriveProblem? = when (val access = auth.authorize()) {
         is DriveAccess.NeedsConsent -> {
-            _consent.value = access.intent
+            askToSignIn(access.intent)
             DriveProblem.SignedOut
         }
 

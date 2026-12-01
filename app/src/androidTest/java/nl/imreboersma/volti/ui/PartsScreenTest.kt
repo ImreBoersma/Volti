@@ -1,5 +1,7 @@
 package nl.imreboersma.volti.ui
 
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
@@ -22,6 +24,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -72,6 +75,22 @@ class PartsScreenTest {
     private fun waitFor(text: String) = compose.waitUntil(10_000) { shows(text) }
 
     private fun top(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().minOf { it.boundsInRoot.top }
+
+    @Test
+    fun signedOutYourPartsSaysWhyItOffersToSignIn() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val syncer = Syncer.get(context)
+        waitFor("From every ensemble")
+        compose.onNodeWithText("Your parts").performClick()
+        waitFor(hoorn)
+        syncer.askToSignIn(PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE))
+        try {
+            waitFor("Sign in to Google Drive")
+            assertTrue("the reason beside the button", shows("Signed out of Google Drive."))
+        } finally {
+            syncer.consented(null)
+        }
+    }
 
     @Test
     fun yourPartsListsMineFromEveryEnsembleWithTheirEnsemble() {
