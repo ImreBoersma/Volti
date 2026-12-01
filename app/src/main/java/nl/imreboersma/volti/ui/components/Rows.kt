@@ -59,6 +59,7 @@ fun PartRow(
     onMine: (Boolean) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    problem: String? = null,
 ) {
     val downloaded = file.localMd5 != null
     Row(
@@ -92,6 +93,14 @@ fun PartRow(
                     color = if (downloaded) Color.Unspecified else faded,
                     maxLines = NAME_LINES,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // Why it didn't open when I tapped it: here, by the part, not above the list.
+            problem?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
             // Under the name, not after it: at the end, a long status took the name's room on a phone.

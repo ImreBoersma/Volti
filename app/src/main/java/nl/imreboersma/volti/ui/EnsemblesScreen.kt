@@ -169,6 +169,7 @@ fun EnsembleScreen(
     val res = LocalResources.current
     val device = device()
     val notImported by viewModel.notImported.collectAsStateWithLifecycle()
+    val openProblem by viewModel.openProblem.collectAsStateWithLifecycle()
     val placing by viewModel.placing.collectAsStateWithLifecycle()
     var choosingImport by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
@@ -338,8 +339,6 @@ fun EnsembleScreen(
                 progress?.let { Text(it, modifier = Modifier.padding(bottom = 8.dp)) }
                 message?.let {
                     val text = when (it) {
-                        is EnsembleMessage.Open -> fileProblemText(res, it.problem)
-
                         EnsembleMessage.FolderUnreadable -> stringResource(R.string.file_unreadable_folder)
 
                         EnsembleMessage.FolderTooLarge -> stringResource(
@@ -436,6 +435,7 @@ fun EnsembleScreen(
                         isNew(file),
                         folders,
                         download = downloadOf(file.fileId, sync, downloading),
+                        problem = openProblem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
                         onOpen = open,
                         onMine = { viewModel.setMine(file, it) },
                         onRename = { renaming = file.fileId },

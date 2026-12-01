@@ -91,9 +91,6 @@ class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
 
 /** What the ensemble's screen says above its list, worded there. */
 sealed interface EnsembleMessage {
-    /** The file I tapped couldn't be opened. */
-    data class Open(val problem: DriveProblem) : EnsembleMessage
-
     /** The folder picked to import can't be read. */
     data object FolderUnreadable : EnsembleMessage
 
@@ -245,7 +242,12 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         viewModelScope,
         db,
         syncer,
-    ) { problem -> _message.value = problem?.let(EnsembleMessage::Open) }
+    ) { _openProblem.value = it }
+
+    private val _openProblem = MutableStateFlow<OpenProblem?>(null)
+
+    /** The part I tapped that couldn't be opened, and why. */
+    val openProblem: StateFlow<OpenProblem?> = _openProblem.asStateFlow()
 
     /** See [PartOpener.open]. */
     fun open(file: EnsembleFile, onOpen: (uri: String, scoreKey: String) -> Unit) = opener.open(file, onOpen)

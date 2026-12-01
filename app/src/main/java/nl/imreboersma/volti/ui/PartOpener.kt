@@ -9,6 +9,11 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.Syncer
 
+/** Why part [fileId] of ensemble [ensembleId] couldn't be opened: said on its row, where I tapped. */
+data class OpenProblem(val ensembleId: Long, val fileId: String, val problem: DriveProblem) {
+    fun isFor(file: EnsembleFile) = file.ensembleId == ensembleId && file.fileId == fileId
+}
+
 /**
  * Opens an ensemble's part for a screen that lists parts: an ensemble's own, or my parts from every ensemble. Tells
  * [onProblem] why it didn't open, and null as a new open starts.
@@ -17,7 +22,7 @@ class PartOpener(
     private val scope: CoroutineScope,
     private val db: VoltiDatabase,
     private val syncer: Syncer,
-    private val onProblem: (DriveProblem?) -> Unit,
+    private val onProblem: (OpenProblem?) -> Unit,
 ) {
     /**
      * Opens the newest version on the device, once it is recorded as the one I saw: from then on it is kept, also
@@ -42,7 +47,7 @@ class PartOpener(
             if (key != latest) return@launch // I tapped another meanwhile: that one opens, this one is here now.
             val here = db.files().all(file.ensembleId).firstOrNull { it.fileId == file.fileId }?.seenMd5
             when {
-                problem != null -> onProblem(problem)
+                problem != null -> onProblem(OpenProblem(file.ensembleId, file.fileId, problem))
                 here != null -> onOpen(Uri.fromFile(syncer.fileFor(here)).toString(), file.scoreKey)
             }
         }

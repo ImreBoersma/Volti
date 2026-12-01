@@ -119,10 +119,10 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     /** The files downloading right now, whatever for. */
     val downloading: StateFlow<Set<String>> = syncer.downloading
 
-    private val _problem = MutableStateFlow<DriveProblem?>(null)
+    private val _problem = MutableStateFlow<OpenProblem?>(null)
 
     /** Why the last part I tapped didn't open. */
-    val problem: StateFlow<DriveProblem?> = _problem.asStateFlow()
+    val problem: StateFlow<OpenProblem?> = _problem.asStateFlow()
 
     private val opener = PartOpener(viewModelScope, db, syncer) { _problem.value = it }
 
@@ -235,13 +235,6 @@ fun PartsScreen(
             if (query.isBlank()) {
                 MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
             }
-            problem?.let {
-                Text(
-                    fileProblemText(res, it),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
             // A part that isn't here needs Google Drive: the way to sign in, where it was asked for.
             needsConsent?.let { intent ->
                 StatusLine(
@@ -294,6 +287,7 @@ fun PartsScreen(
                         new = false,
                         folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
                         download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
+                        problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
                         onOpen = { viewModel.open(it, onOpenScore) },
                         onMine = { viewModel.setMine(file, it) },
                         onRename = { renaming = "${file.ensembleId}:${file.fileId}" },
