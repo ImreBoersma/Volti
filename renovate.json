@@ -1,4 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ImreBoersma/projects//renovate/default"]
+  "extends": ["github>ImreBoersma/projects//renovate/default"],
+  "packageRules": [
+    {
+      "description": "ink stores my marks in its own format: an update, patches too, is merged by hand once the stored strokes still open on the tablet (docs/guidelines/data.md). Its own PR, so it holds up no other patch.",
+      "matchPackageNames": ["/^androidx\\.ink:/"],
+      "groupName": "ink",
+      "automerge": false
+    }
+  ]
 }
