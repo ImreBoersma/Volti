@@ -466,10 +466,10 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         notSaved?.let { MarksNotSaved(it, Modifier.panel().padding(horizontal = 16.dp, vertical = 8.dp)) }
         val stamp = tool as? Tool.Stamp
         if (stamp != null && choosing) {
-            StampChooser(stamp.symbol, Color(color.argb), Modifier.panel(), onPick = {
+            StampChooser(stamp.symbol, Color(color.argb), onPick = {
                 viewModel.pick(Tool.Stamp(it))
                 open = Choosing.Nothing
-            })
+            }, modifier = Modifier.panel())
         }
         if (choosingColor) {
             // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
@@ -650,11 +650,11 @@ private fun BoxScope.ChangeNotice(
 
 /** The symbols to stamp, on paper, so a black one shows on a dark surround too. One row, scrolling: low. */
 @Composable
-private fun StampChooser(picked: Symbol, ink: Color, panel: Modifier, onPick: (Symbol) -> Unit) {
+private fun StampChooser(picked: Symbol, ink: Color, onPick: (Symbol) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = panel.horizontalScroll(rememberScrollState()).padding(8.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
     ) {
         Symbol.entries.forEach { symbol ->
             val isPicked = picked == symbol
@@ -879,6 +879,6 @@ internal fun ReaderMessagesPreview() = PreviewSurface {
         modifier = Modifier.background(colors.surround).padding(Space.s2),
     ) {
         MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = 16.dp, vertical = 8.dp))
-        StampChooser(Symbol.Fermata, Color(PenColor.Black.argb), panel, onPick = {})
+        StampChooser(Symbol.Fermata, Color(PenColor.Black.argb), onPick = {}, modifier = panel)
     }
 }
