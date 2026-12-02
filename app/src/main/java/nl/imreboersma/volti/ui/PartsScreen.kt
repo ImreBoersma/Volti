@@ -175,10 +175,6 @@ fun PartsScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
-    val syncStates by viewModel.syncStates.collectAsStateWithLifecycle()
-    val downloading by viewModel.downloading.collectAsStateWithLifecycle()
-    val problem by viewModel.problem.collectAsStateWithLifecycle()
-    val res = LocalResources.current
     var deleting by rememberSaveable { mutableStateOf<String?>(null) } // Ensemble id and file id, as renaming.
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // Ensemble id and file id.
     val needsConsent by viewModel.consent.collectAsStateWithLifecycle()
@@ -209,28 +205,7 @@ fun PartsScreen(
                 .imePadding()
                 .padding(Space.s4),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppBackButton(
-                    onBack = {
-                        when {
-                            !active -> Unit
-                            query.isNotEmpty() -> viewModel.setQuery("")
-                            else -> onBack()
-                        }
-                    },
-                    description = stringResource(
-                        if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library,
-                    ),
-                )
-                // My parts or all of them, as the chips below say: the title is what both are from.
-                Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
-            }
-            SearchField(
-                query,
-                viewModel::setQuery,
-                stringResource(R.string.search_every_ensemble),
-                Modifier.padding(vertical = Space.s2).focusRequester(focus),
-            )
+            PartsHeader(query, active, focus, onQuery = viewModel::setQuery, onBack = onBack)
             // As in an ensemble: my parts, or every part; not while searching, which goes through all of them.
             if (query.isBlank()) {
                 MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
@@ -245,64 +220,136 @@ fun PartsScreen(
                     consent.launch(IntentSenderRequest.Builder(intent).build())
                 }
             }
-            renaming?.let { key ->
-                // The file as it is now; once the list is in (back after the process ended, it is still loading).
-                rows?.let { list ->
-                    val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
-                    if (file == null) {
-                        LaunchedEffect(key) { renaming = null } // Gone meanwhile, or no longer found.
-                    } else {
-                        RenameFile(file, onSave = { name ->
-                            viewModel.rename(file, name)
-                            renaming = null
-                        }, onCancel = { renaming = null })
-                    }
+            PartDialogs(viewModel, rows, renaming, { renaming = it }, deleting, { deleting = it })
+            PartsList(
+                viewModel,
+                rows,
+                query,
+                showAll,
+                onOpenScore,
+                onRename = { renaming = it },
+                onDelete = { deleting = it },
+            )
+        }
+    }
+}
+
+/** Back, or out of the search first; the title; and the search through every ensemble. */
+@Composable
+private fun PartsHeader(
+    query: String,
+    active: Boolean,
+    focus: FocusRequester,
+    onQuery: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppBackButton(
+            onBack = {
+                when {
+                    !active -> Unit
+                    query.isNotEmpty() -> onQuery("")
+                    else -> onBack()
                 }
+            },
+            description = stringResource(
+                if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library,
+            ),
+        )
+        // My parts or all of them, as the chips below say: the title is what both are from.
+        Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
+    }
+    SearchField(
+        query,
+        onQuery,
+        stringResource(R.string.search_every_ensemble),
+        Modifier.padding(vertical = Space.s2).focusRequester(focus),
+    )
+}
+
+/** Renaming or deleting a part while I'm asked, the part found by its ensemble id and file id. */
+@Composable
+private fun PartDialogs(
+    viewModel: PartsViewModel,
+    rows: List<PartIn>?,
+    renaming: String?,
+    onRenaming: (String?) -> Unit,
+    deleting: String?,
+    onDeleting: (String?) -> Unit,
+) {
+    renaming?.let { key ->
+        // The file as it is now; once the list is in (back after the process ended, it is still loading).
+        rows?.let { list ->
+            val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
+            if (file == null) {
+                LaunchedEffect(key) { onRenaming(null) } // Gone meanwhile, or no longer found.
+            } else {
+                RenameFile(file, onSave = { name ->
+                    viewModel.rename(file, name)
+                    onRenaming(null)
+                }, onCancel = { onRenaming(null) })
             }
-            deleting?.let { key ->
-                rows?.let { list ->
-                    val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
-                    if (file == null) {
-                        LaunchedEffect(key) { deleting = null } // Gone meanwhile.
-                    } else {
-                        DeleteImported(file, onDelete = {
-                            viewModel.delete(file)
-                            deleting = null
-                        }, onCancel = { deleting = null })
-                    }
-                }
+        }
+    }
+    deleting?.let { key ->
+        rows?.let { list ->
+            val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
+            if (file == null) {
+                LaunchedEffect(key) { onDeleting(null) } // Gone meanwhile.
+            } else {
+                DeleteImported(file, onDelete = {
+                    viewModel.delete(file)
+                    onDeleting(null)
+                }, onCancel = { onDeleting(null) })
             }
-            val list = rows ?: return@Column
-            if (list.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        when {
-                            query.isNotBlank() -> stringResource(R.string.nothing_found, query)
-                            showAll -> stringResource(R.string.no_parts_here)
-                            else -> stringResource(R.string.no_parts_yours, stringResource(R.string.your_part))
-                        },
-                    )
-                }
-                return@Column
-            }
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                // The same part can be in two ensembles.
-                items(list, key = { "${it.file.ensembleId}:${it.file.fileId}" }) { part ->
-                    val file = part.file
-                    PartRow(
-                        file,
-                        new = false,
-                        folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
-                        download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
-                        problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
-                        onOpen = { viewModel.open(it, onOpenScore) },
-                        onMine = { viewModel.setMine(file, it) },
-                        onRename = { renaming = "${file.ensembleId}:${file.fileId}" },
-                        onDelete = { deleting = "${file.ensembleId}:${file.fileId}" },
-                    )
-                    HorizontalDivider()
-                }
-            }
+        }
+    }
+}
+
+/** The parts, each with its ensemble, or why there are none; nothing while they load. */
+@Composable
+private fun PartsList(
+    viewModel: PartsViewModel,
+    rows: List<PartIn>?,
+    query: String,
+    showAll: Boolean,
+    onOpenScore: (uri: String, scoreKey: String) -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    val syncStates by viewModel.syncStates.collectAsStateWithLifecycle()
+    val downloading by viewModel.downloading.collectAsStateWithLifecycle()
+    val problem by viewModel.problem.collectAsStateWithLifecycle()
+    val res = LocalResources.current
+    val list = rows ?: return
+    if (list.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                when {
+                    query.isNotBlank() -> stringResource(R.string.nothing_found, query)
+                    showAll -> stringResource(R.string.no_parts_here)
+                    else -> stringResource(R.string.no_parts_yours, stringResource(R.string.your_part))
+                },
+            )
+        }
+        return
+    }
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        // The same part can be in two ensembles.
+        items(list, key = { "${it.file.ensembleId}:${it.file.fileId}" }) { part ->
+            val file = part.file
+            PartRow(
+                file,
+                new = false,
+                folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
+                download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
+                problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
+                onOpen = { viewModel.open(it, onOpenScore) },
+                onMine = { viewModel.setMine(file, it) },
+                onRename = { onRename("${file.ensembleId}:${file.fileId}") },
+                onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },
+            )
+            HorizontalDivider()
         }
     }
 }
