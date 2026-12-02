@@ -23,6 +23,7 @@ From `docs/bugs/triage.md` and the review; none of these can be checked on the e
   - Screens change at once, without the crossfade; a double tap on Back goes back one screen.
   - The colours: `Your part` filled with ink (cream on dark), `New` blue, `Changed` ochre, red only for errors.
   - Opening a slow score says `Opening…`; the part-changed notice goes at the first page turn.
+  - Every icon is a Material Symbol: the reader's corner buttons and toolbar at weight 600, readable at arm's length in rehearsal light?
 
 ## On the Android 17 emulator
 
