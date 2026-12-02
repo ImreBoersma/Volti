@@ -11,7 +11,7 @@ The finished milestones below are short lists. Their full write-ups (measurement
 - No network permission. Changed 2026-11-25 for milestone 3 (scores from Google Drive): network only to Google's Drive endpoints, only to download, only while the app is open. The reader never needs the network: scores are always read from the device.
 - No storage permission. Access only to the one folder granted through the system picker.
 - The platform `PdfRenderer`, not a bundled PDF parser that needs patching by hand.
-- No backup of app data. Annotations, the one thing on the tablet that can't be downloaded again, aren't backed up either for now (decided in milestone 4).
+- No backup of app data. Annotations, the one thing on the tablet that can't be downloaded again, go into a file I save myself (milestone 13), never into Android's automatic backup.
 
 **Speed.** Two targets, measured on a release build on the tablet:
 
@@ -211,7 +211,12 @@ From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/compa
 
 ### Milestone 13: backing up what I made
 
-Decisions: a file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, what Volti learned. PDFs aren't in it: they come from Drive again. This ends milestone 4's "no backup for now". Open: imported parts, whose PDF isn't in Drive.
+Decisions: a file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, ensembles with their colour, what Volti learned (the words I told it to forget included), and the reading switches and last pen colour. This ends milestone 4's "no backup for now". Decided 2026-12-02:
+
+- The file is a `.volti` zip: one JSON file with a format version, plus the PDFs of imported parts, which aren't in Drive. PDFs from Drive aren't in it: they come from Drive again.
+- `Back up` and `Restore` in a `Backup` section of Settings.
+- Restoring merges into what is on the tablet; where both have the same thing, the backup wins. An ensemble is the same one when it reads the same Drive folder; one with only imported parts, when it has the same name.
+- A file from a newer format version is refused with a message, never half read.
 
 Done when: my marks, parts, names and setlists from one tablet are back on a fresh install after opening the file.
 
