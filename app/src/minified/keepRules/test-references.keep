@@ -3678,6 +3678,13 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderTextsKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String markProblemText(android.content.res.Resources, nl.imreboersma.volti.annotate.MarkProblem, nl.imreboersma.volti.ui.Device);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String readerProblemText(android.content.res.Resources, nl.imreboersma.volti.ui.ReaderState$Problem);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderViewModel {
     #noinspection ShrinkerUnresolvedReference
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1);
@@ -3719,11 +3726,7 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.String importProgressText(android.content.res.Resources, nl.imreboersma.volti.drive.ImportProgress);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.String markProblemText(android.content.res.Resources, nl.imreboersma.volti.annotate.MarkProblem, nl.imreboersma.volti.ui.Device);
-    #noinspection ShrinkerUnresolvedReference
     java.lang.String notImportedText(android.content.res.Resources, java.util.List, nl.imreboersma.volti.ui.Device);
-    #noinspection ShrinkerUnresolvedReference
-    java.lang.String readerProblemText(android.content.res.Resources, nl.imreboersma.volti.ui.ReaderState$Problem);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String skippedText(android.content.res.Resources, nl.imreboersma.volti.setlist.Skip);
     #noinspection ShrinkerUnresolvedReference

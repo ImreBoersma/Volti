@@ -31,86 +31,6 @@ import kotlin.math.exp
  */
 
 /**
- * A file, as the learner sees it for what I play in its ensemble. [common]: the ensemble's words that are in most of
- * its files ([commonWords]), left out.
- */
-internal fun features(
-    me: Instrument,
-    name: String,
-    folders: List<String>,
-    common: Set<String> = emptySet(),
-): Set<String> {
-    val found = mutableSetOf<String>()
-    if (looksLikeMyPart(me, name, folders)) found += MATCH
-    signals(me, name, folders)?.let { seen ->
-        found += "rule:named"
-        if (!seen.inName) found += "rule:folder"
-        if (seen.otherVoice) found += "rule:voice"
-        if (seen.otherKey) found += "rule:key"
-        when {
-            seen.parts.isEmpty() -> found += "rule:nonumber"
-            seen.parts.any { it in me.parts } -> found += "rule:mynumber"
-            me.parts.isNotEmpty() -> found += "rule:othernumber"
-        }
-    }
-    // A word followed by a part number that isn't mine is other evidence than the word alone: for a Hoorn 1 player,
-    // "Waldhorn 1" teaches that waldhorn is my part, "Waldhorn 2" that it isn't.
-    val nameWords = partWords(name.removeSuffix(".pdf").removeSuffix(".PDF"))
-    nameWords.forEachIndexed { i, word ->
-        if (!isWord(word)) return@forEachIndexed
-        val number = nameWords.getOrNull(i + 1)?.takeIf { n -> n.all(Char::isDigit) }
-        // Common, but with a part number after it ("Waldhorn 2" in a horn ensemble): that still tells parts apart.
-        if (word in common && number == null) return@forEachIndexed
-        found += if (number != null && me.parts.isNotEmpty() && partNumbers(
-                number,
-            ).none { it in me.parts }
-        ) {
-            OTHER + word
-        } else {
-            WORD + word
-        }
-    }
-    folders.flatMap(::partWords).filter { isWord(it) && it !in common }.forEach { found += WORD + it }
-    return found
-}
-
-private fun isWord(word: String) = word.length >= 2 && word.all(Char::isLetter) && !knownToRules(word)
-
-/**
- * The words in more than half of an ensemble's files: a folder everything is in ("Stemmen"), the ensemble's own prefix.
- * They can't tell my part from the others, and as only my decisions are learned from, nothing would keep them from
- * looking like mine. Left out unless a part number follows them. Only from four files: fewer say nothing about what
- * is common.
- */
-fun commonWords(files: List<EnsembleFile>): Set<String> {
-    if (files.size < MIN_FILES_FOR_COMMON) return emptySet()
-    val inFiles = files.flatMap { file ->
-        (
-            partWords(
-                file.name,
-            ) + file.folders.flatMap(::partWords)
-            ).filter(::isWord).toSet()
-    }
-    return inFiles.groupingBy { it }.eachCount().filterValues { it * 2 > files.size }.keys
-}
-
-// Fewer files than this, and a word in most of them says nothing about the ensemble.
-private const val MIN_FILES_FOR_COMMON = 4
-
-// A file is suggested as mine when the model thinks it more likely than not.
-private const val SUGGEST_ABOVE = 0.5
-
-/** "1" is part 1, "13" parts 1 and 3, as the rules read them. */
-private fun partNumbers(n: String): List<Int> {
-    val digits = n.map { it.digitToInt() }
-    return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOf(n.toInt())
-}
-
-private const val MATCH = "rule:match"
-private const val WORD = "w:"
-private const val OTHER = "x:"
-
-/**
  * Which instruments learn together: the family the rules know ("horn" for Hoorn 1 and F Horn 2), else the first word
  * I typed. A horn word learned in one ensemble helps every ensemble where I play horn.
  */
@@ -218,6 +138,9 @@ fun learnParts(
         }
         .mapValues { (group, examples) -> train(examples, forgotten[group].orEmpty()) }
 }
+
+// A file is suggested as mine when the model thinks it more likely than not.
+private const val SUGGEST_ABOVE = 0.5
 
 /**
  * Whether a file looks like my part, to [model] (the rules, before anything is learned). [common]: its ensemble's

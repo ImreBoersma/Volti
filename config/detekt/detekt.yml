@@ -13,6 +13,9 @@ complexity:
   TooManyFunctions:
     # A Room DAO is a list of queries, one function each: its size is the size of what is stored, not a smell.
     ignoreAnnotated: ['Dao']
+    # A class's public functions are what it does; private ones are how. LongMethod asks for more of those, so they
+    # don't count against it here.
+    ignorePrivate: true
 
 style:
   ReturnCount:

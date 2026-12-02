@@ -60,25 +60,7 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
         res.getString(R.string.sync_downloading, count(res, state.done + 1), count(res, state.total))
     }
 
-    is SyncState.Done -> when {
-        state.failed > 0 && state.stopped ->
-            res.getQuantityString(
-                R.plurals.sync_up_to_date_failed_stopped,
-                state.failed,
-                count(res, state.failed),
-                count(res, DRIVE_WALK_LIMIT),
-            )
-
-        state.failed > 0 -> res.getQuantityString(
-            R.plurals.sync_up_to_date_failed,
-            state.failed,
-            count(res, state.failed),
-        )
-
-        state.stopped -> res.getString(R.string.sync_up_to_date_stopped, count(res, DRIVE_WALK_LIMIT))
-
-        else -> res.getString(R.string.sync_up_to_date)
-    }
+    is SyncState.Done -> doneText(res, state)
 
     SyncState.Idle -> if (lastSynced == null) {
         res.getString(
@@ -93,6 +75,22 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
         null -> res.getString(R.string.sync_nothing_yet_sentence)
         else -> synced(res, lastSynced, now, sentence = true)
     }
+}
+
+/** A finished sync: up to date, and what it couldn't download or reach (a folder too big to list completely). */
+private fun doneText(res: Resources, state: SyncState.Done): String = when {
+    state.failed > 0 && state.stopped -> res.getQuantityString(
+        R.plurals.sync_up_to_date_failed_stopped,
+        state.failed,
+        count(res, state.failed),
+        count(res, DRIVE_WALK_LIMIT),
+    )
+
+    state.failed > 0 -> res.getQuantityString(R.plurals.sync_up_to_date_failed, state.failed, count(res, state.failed))
+
+    state.stopped -> res.getString(R.string.sync_up_to_date_stopped, count(res, DRIVE_WALK_LIMIT))
+
+    else -> res.getString(R.string.sync_up_to_date)
 }
 
 /** What went wrong syncing an ensemble, in the musician's terms: one wording per situation. */
@@ -145,28 +143,6 @@ fun skippedText(res: Resources, skip: Skip): String {
     }
     return "$which $why" // Two sentences.
 }
-
-/** Why a score couldn't be shown, in the reader. */
-fun readerProblemText(res: Resources, problem: ReaderState.Problem): String = res.getString(
-    when (problem) {
-        ReaderState.Problem.PasswordProtected -> R.string.pdf_password_protected
-        ReaderState.Problem.TooSlow -> R.string.pdf_too_slow
-        ReaderState.Problem.Unreadable -> R.string.pdf_unreadable
-    },
-)
-
-/** Why my marks can't be saved: what I draw now is gone when the part closes. */
-fun markProblemText(res: Resources, problem: MarkProblem, device: Device): String = res.getString(
-    when (problem) {
-        MarkProblem.Full -> device.pick(
-            R.string.marks_full_tablet,
-            R.string.marks_full_phone,
-            R.string.marks_full_device,
-        )
-
-        MarkProblem.Unwritable -> R.string.marks_unwritable
-    },
-)
 
 /** "Copying 12 of 1,300…"; "Copying…" while the total isn't known yet (0). */
 fun importProgressText(res: Resources, progress: ImportProgress): String = when {

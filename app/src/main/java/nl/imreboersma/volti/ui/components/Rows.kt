@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -71,68 +72,8 @@ fun PartRow(
         Box(modifier = Modifier.padding(end = Space.s3).size(24.dp), contentAlignment = Alignment.Center) {
             if (!downloaded) Icon(VoltiIcons.Cloud, contentDescription = notHere, tint = faded)
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                file.shownName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (downloaded) Color.Unspecified else faded,
-                maxLines = NAME_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            folders?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (downloaded) Color.Unspecified else faded,
-                    maxLines = NAME_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            // Why it didn't open when I tapped it: here, by the part, not above the list.
-            problem?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            // Under the name, not after it: at the end, a long status took the name's room on a phone.
-            if (downloaded && file.removed) {
-                Text(
-                    stringResource(R.string.removed_from_drive),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        when {
-            // The turning circle says it; in words for TalkBack. A word here took the name's room on a phone.
-            download == Download.Now -> {
-                val downloading = stringResource(R.string.downloading)
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp).semantics { contentDescription = downloading },
-                    strokeWidth = 2.dp,
-                )
-            }
-
-            // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
-            !downloaded && download == Download.Waiting ->
-                Icon(
-                    VoltiIcons.Download,
-                    contentDescription = stringResource(R.string.waiting_to_download),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-            !downloaded -> Unit
-
-            // The cloud says it.
-            file.removed -> Unit
-
-            // Said under its name.
-            file.changed -> StatusLabel(stringResource(R.string.changed), status = Status.Changed)
-
-            new -> StatusLabel(stringResource(R.string.new_label))
-        }
+        PartText(file, folders, problem, faded = if (downloaded) Color.Unspecified else faded)
+        PartStatus(file, new, download)
         FilterChip(
             selected = file.mine,
             onClick = { onMine(!file.mine) },
@@ -223,6 +164,78 @@ fun ListItemRow(
             }
         }
         trailing?.invoke()
+    }
+}
+
+/** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it isn't here yet. */
+@Composable
+private fun RowScope.PartText(file: EnsembleFile, folders: String?, problem: String?, faded: Color) {
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            file.shownName,
+            style = MaterialTheme.typography.bodyLarge,
+            color = faded,
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        folders?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = faded,
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // Why it didn't open when I tapped it: here, by the part, not above the list.
+        problem?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        // Under the name, not after it: at the end, a long status took the name's room on a phone.
+        if (file.localMd5 != null && file.removed) {
+            Text(
+                stringResource(R.string.removed_from_drive),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** What is going on with a part, after its name: downloading, waiting to, changed, or new. */
+@Composable
+private fun PartStatus(file: EnsembleFile, new: Boolean, download: Download?) {
+    when {
+        // The turning circle says it; in words for TalkBack. A word here took the name's room on a phone.
+        download == Download.Now -> {
+            val downloading = stringResource(R.string.downloading)
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp).semantics { contentDescription = downloading },
+                strokeWidth = 2.dp,
+            )
+        }
+
+        // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
+        file.localMd5 == null && download == Download.Waiting ->
+            Icon(
+                VoltiIcons.Download,
+                contentDescription = stringResource(R.string.waiting_to_download),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+        file.localMd5 == null -> Unit
+
+        // The cloud says it.
+        file.removed -> Unit
+
+        // Said under its name.
+        file.changed -> StatusLabel(stringResource(R.string.changed), status = Status.Changed)
+
+        new -> StatusLabel(stringResource(R.string.new_label))
     }
 }
 

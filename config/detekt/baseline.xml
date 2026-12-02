@@ -7,12 +7,8 @@
     <ID>CyclomaticComplexMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
-    <ID>CyclomaticComplexMethod:PartLearner.kt:internal fun features: Set&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:PartsScreen.kt:@Composable fun PartsScreen</ID>
-    <ID>CyclomaticComplexMethod:ReaderViewModel.kt:ReaderViewModel$private fun turn</ID>
-    <ID>CyclomaticComplexMethod:Rows.kt:@Composable fun PartRow</ID>
     <ID>CyclomaticComplexMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
-    <ID>CyclomaticComplexMethod:SyncStatus.kt:fun syncText: String</ID>
     <ID>LongMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
     <ID>LongMethod:AnnotationToolbar.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>LongMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
@@ -21,7 +17,6 @@
     <ID>LongMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
     <ID>LongMethod:PartsScreen.kt:@Composable fun PartsScreen</ID>
     <ID>LongMethod:ReaderScreen.kt:@Composable private fun PageView</ID>
-    <ID>LongMethod:Rows.kt:@Composable fun PartRow</ID>
     <ID>LongMethod:SetlistScreens.kt:@Composable fun ColumnScope.SetlistsSection</ID>
     <ID>LongMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
     <ID>LongMethod:SetlistScreens.kt:@Composable private fun PieceRow</ID>
@@ -30,7 +25,6 @@
     <ID>LoopWithTooManyJumpStatements:AnnotationOverlay.kt:while</ID>
     <ID>TooManyFunctions:AnnotationViewModel.kt:AnnotationViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:EnsemblesViewModel.kt:EnsembleViewModel : AndroidViewModel</ID>
-    <ID>TooManyFunctions:ReaderViewModel.kt:ReaderViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:Syncer.kt:Syncer</ID>
   </CurrentIssues>
 </SmellBaseline>

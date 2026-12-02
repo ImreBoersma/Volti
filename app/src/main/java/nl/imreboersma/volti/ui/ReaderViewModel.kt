@@ -336,42 +336,44 @@ class ReaderViewModel @JvmOverloads constructor(
         onPdfThread {
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
-            val moved = if (settings?.halfPageTurns != true) {
-                (current + delta in 0 until doc.pageCount).also { if (it) current += delta }
-            } else if (delta > 0) {
-                // Forward: first the next page's top half over this one, then the next page whole.
-                when {
-                    half -> {
-                        current += 1
-                        half = false
-                        true
-                    }
-
-                    current + 1 < doc.pageCount -> {
-                        half = true
-                        true
-                    }
-
-                    else -> false
-                }
-            } else {
-                when {
-                    half -> {
-                        half = false
-                        true
-                    }
-
-                    current > 0 -> {
-                        current -= 1
-                        half = true
-                        true
-                    }
-
-                    else -> false
-                }
-            }
+            val halfTurns = settings?.halfPageTurns == true
+            val moved = if (halfTurns) halfStep(delta, doc.pageCount) else step(delta, doc.pageCount)
             if (moved) showCurrent(doc, since = tapped) else _edge.tryEmit(delta)
         }
+    }
+
+    /** A whole page on, or back; false at the score's end, or its start. */
+    private fun step(delta: Int, pageCount: Int): Boolean =
+        (current + delta in 0 until pageCount).also { if (it) current += delta }
+
+    /**
+     * Half a page on: first the next page's top half over this one, then the next page whole. Back the same way.
+     * False at the score's end, or its start.
+     */
+    private fun halfStep(delta: Int, pageCount: Int): Boolean = when {
+        delta > 0 && half -> {
+            current += 1
+            half = false
+            true
+        }
+
+        delta > 0 && current + 1 < pageCount -> {
+            half = true
+            true
+        }
+
+        delta < 0 && half -> {
+            half = false
+            true
+        }
+
+        delta < 0 && current > 0 -> {
+            current -= 1
+            half = true
+            true
+        }
+
+        else -> false
     }
 
     /** The page a newly opened score starts on. */
