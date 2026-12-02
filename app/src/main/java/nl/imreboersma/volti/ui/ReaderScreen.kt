@@ -294,15 +294,7 @@ private fun PageView(
     overlay: @Composable (PageOverlay) -> Unit,
     enlarged: () -> Enlarged,
 ) {
-    // Enlarged: the image as it is, stretched, at once (read while drawing); the part on screen sharp at rest.
-    val pageModifier = Modifier.graphicsLayer {
-        val now = enlarged()
-        transformOrigin = TransformOrigin(0f, 0f)
-        scaleX = now.scale
-        scaleY = now.scale
-        translationX = now.x
-        translationY = now.y
-    }
+    val pageModifier = enlargedPage(enlarged)
     var box by remember { mutableStateOf(IntSize.Zero) }
     // The part rendered sharp, once the fingers rest; null while they move or at the whole page. Composition sees a
     // pinch twice: as it starts, and at rest.
@@ -324,17 +316,7 @@ private fun PageView(
     val sharp by viewModel.sharp.collectAsStateWithLifecycle()
     val shownSharp = sharp?.takeIf { it.index == page.index && it.part == resting && resting != null }
     val view = LocalView.current
-    val res = LocalResources.current
-    val shownPage = if (page.half) {
-        stringResource(
-            R.string.page_and_top_of,
-            count(res, page.index + 1),
-            count(res, page.index + 2),
-            count(res, page.pageCount),
-        )
-    } else {
-        stringResource(R.string.page_of, count(res, page.index + 1), count(res, page.pageCount))
-    }
+    val shownPage = shownPageText(page)
     // Once no page is drawn any more (an error message, leaving the reader), say so when that frame is on
     // screen, so the last bitmaps can be reused.
     DisposableEffect(view) {
@@ -373,27 +355,63 @@ private fun PageView(
             }
         }
         page.bitmap?.let { overlay(PageOverlay(page.index, page.area, it.width, it.height, region)) }
-        if (page.half) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        clipRect(bottom = size.height / 2) {
-                            drawRect(background) // Covers this page's top half, also beside a narrower next page.
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLine(
-                            line,
-                            Offset(0f, size.height / 2),
-                            Offset(size.width, size.height / 2),
-                            strokeWidth = 3f,
-                        )
-                    },
-            ) {
-                PageImage(page.top, page.index + 1, Region.TopHalf, pageModifier)
-                page.top?.let { overlay(PageOverlay(page.index + 1, page.area, it.width, it.height, Region.TopHalf)) }
-            }
-        }
+        if (page.half) NextPageTop(page, background, line, pageModifier, overlay)
+    }
+}
+
+/** Enlarged: the image as it is, stretched, at once (read while drawing); the part on screen sharp at rest. */
+private fun enlargedPage(enlarged: () -> Enlarged) = Modifier.graphicsLayer {
+    val now = enlarged()
+    transformOrigin = TransformOrigin(0f, 0f)
+    scaleX = now.scale
+    scaleY = now.scale
+    translationX = now.x
+    translationY = now.y
+}
+
+/** Which page is showing, in words: "Page 3 of 12", or in a half turn the next page's top as well. */
+@Composable
+private fun shownPageText(page: ReaderState.Page): String {
+    val res = LocalResources.current
+    return if (page.half) {
+        stringResource(
+            R.string.page_and_top_of,
+            count(res, page.index + 1),
+            count(res, page.index + 2),
+            count(res, page.pageCount),
+        )
+    } else {
+        stringResource(R.string.page_of, count(res, page.index + 1), count(res, page.pageCount))
+    }
+}
+
+/** In a half turn: the next page's top half, over this page's, with a line below it. */
+@Composable
+private fun NextPageTop(
+    page: ReaderState.Page,
+    background: Color,
+    line: Color,
+    pageModifier: Modifier,
+    overlay: @Composable (PageOverlay) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithContent {
+                clipRect(bottom = size.height / 2) {
+                    drawRect(background) // Covers this page's top half, also beside a narrower next page.
+                    this@drawWithContent.drawContent()
+                }
+                drawLine(
+                    line,
+                    Offset(0f, size.height / 2),
+                    Offset(size.width, size.height / 2),
+                    strokeWidth = 3f,
+                )
+            },
+    ) {
+        PageImage(page.top, page.index + 1, Region.TopHalf, pageModifier)
+        page.top?.let { overlay(PageOverlay(page.index + 1, page.area, it.width, it.height, Region.TopHalf)) }
     }
 }
 

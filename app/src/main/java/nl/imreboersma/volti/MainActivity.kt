@@ -30,7 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withResumed
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -250,106 +252,14 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
-        composable<Home> { entry ->
-            // As for the reader: a second tap during a crossfade must not open a screen twice.
-            fun go(route: Any) {
-                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(route)
-            }
-            HomeScreen(
-                onOpenEnsemble = { id -> go(EnsembleFiles(id)) },
-                onAddEnsemble = { go(AddEnsemble()) },
-                // From the copy finishing, not a tap: no second tap to guard against, and it may come while Home
-                // is only starting again.
-                onImportOldFolder = { batch -> navController.navigate(ImportInto(batch)) },
-                onOpenSettings = { go(Settings) },
-                onOpenParts = { search -> go(Parts(search)) },
-                // Every setlist, from setlist/: the library only gives them room.
-                setlists = { anyEnsemble ->
-                    SetlistsSection(
-                        onOpen = { id -> go(SetlistPieces(id)) },
-                        showEmpty = anyEnsemble,
-                    )
-                },
-            )
-        }
-        composable<Parts> { entry ->
-            PartsScreen(
-                search = entry.toRoute<Parts>().search,
-                onOpenScore = { uri, scoreKey ->
-                    if (entry.lifecycle.currentState.isAtLeast(
-                            Lifecycle.State.RESUMED,
-                        )
-                    ) {
-                        navController.navigate(Reader(uri, scoreKey))
-                    }
-                },
-                onBack = dropUnlessSettled { navController.popBackStack() },
-            )
-        }
+        home(navController)
+        parts(navController)
         composable<Settings> {
             SettingsScreen(onBack = dropUnlessSettled { navController.popBackStack() })
         }
-        composable<AddEnsemble> { entry ->
-            AddEnsembleScreen(
-                onBack = dropUnlessSettled { navController.popBackStack() },
-                onAdded = { id ->
-                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        // In place of the form: back from the new ensemble goes to the library, not to the form.
-                        val importing = entry.toRoute<AddEnsemble>().importing
-                        navController.navigate(
-                            EnsembleFiles(id, importing),
-                        ) { popUpTo<AddEnsemble> { inclusive = true } }
-                    }
-                },
-            )
-        }
-        composable<ImportInto> { entry ->
-            val route = entry.toRoute<ImportInto>()
-            // Read once: null while reading, then what came in (none once it was imported or cleaned up).
-            val received by produceState<Received?>(null, route.batch) {
-                value = Syncer.get(context).received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
-            }
-            val batch = received ?: return@composable
-
-            // In place of this question: back from the ensemble goes to the library.
-            fun go(next: Any) {
-                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    navController.navigate(next) { popUpTo<ImportInto> { inclusive = true } }
-                }
-            }
-            ImportIntoScreen(
-                count = batch.incoming.size,
-                notReceived = batch.problems,
-                dropped = route.dropped,
-                onChoose = { id -> go(EnsembleFiles(id, route.batch)) },
-                onNewEnsemble = { go(AddEnsemble(route.batch)) },
-                onCancel = dropUnlessResumed {
-                    Syncer.get(context).discard(batch)
-                    navController.popBackStack()
-                },
-            )
-        }
-        composable<EnsembleFiles> { entry ->
-            EnsembleScreen(
-                onOpenScore = { uri, scoreKey ->
-                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        navController.navigate(Reader(uri, scoreKey))
-                    }
-                },
-                // Its setlists above (or beside) its scores, from setlist/: the ensemble screen only gives them room.
-                setlists = {
-                    SetlistsSection(onOpen = { id ->
-                        if (entry.lifecycle.currentState.isAtLeast(
-                                Lifecycle.State.RESUMED,
-                            )
-                        ) {
-                            navController.navigate(SetlistPieces(id))
-                        }
-                    })
-                },
-                onBack = dropUnlessSettled { navController.popBackStack() },
-            )
-        }
+        addEnsemble(navController)
+        importInto(navController, context)
+        ensembleFiles(navController)
         composable<SetlistPieces> { entry ->
             SetlistScreen(
                 onPlay = { reader -> entry.lifecycle.withResumed { navController.navigate(reader) } },
@@ -357,70 +267,191 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 onDeleted = dropUnlessResumed { navController.popBackStack() },
             )
         }
-        composable<Reader>(typeMap = ReaderTypes) { entry ->
-            // Annotations go over the reader through its slots; the reader itself doesn't know about them.
-            val annotations: AnnotationViewModel = viewModel()
-            // So does a setlist: past a piece's ends, the next or previous piece takes this one's place, so Back
-            // still goes to the setlist.
-            val inSetlist = entry.toRoute<Reader>().setlistId != null
-            val setlist: SetlistPlayerViewModel? = if (inSetlist) viewModel() else null
-            // The reader's own ViewModel, for its turns: heard here, by the setlist and the annotations, not by the
-            // reader. A notice over the music goes at the first turn: I'm playing on.
-            val reader: ReaderViewModel = viewModel()
-            LaunchedEffect(reader, setlist, annotations) {
-                reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
-                    .drop(1).collect {
-                        setlist?.turned()
-                        annotations.turned()
-                    }
-            }
-            val annotating by annotations.annotating.collectAsStateWithLifecycle()
-            // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
-            val zoom = remember { PageZoom() }
-            ReaderScreen(
-                modifier = Modifier.zoomToAnnotate(zoom, enabled = annotating),
-                enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
-                // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
-                // library and leave nothing on screen.
-                onBack = dropUnlessSettled { navController.popBackStack() },
-                overlay = { page -> PageAnnotations(page, annotations, zoom) },
-                controls = {
-                    AnnotationControls(
-                        annotations,
-                        zoom,
-                        onOpenPrevious = { uri ->
-                            if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                                // To look at only: not as a piece of a setlist, and from its start.
-                                navController.navigate(
-                                    entry.toRoute<Reader>().copy(
-                                        uri = uri,
-                                        previous = true,
-                                        fromEnd = false,
-                                        setlistId = null,
-                                        skipped = emptyList(),
-                                    ),
-                                )
-                            }
-                        },
+        composable<Reader>(typeMap = ReaderTypes) { entry -> ReaderDestination(entry, navController) }
+    }
+}
+
+/** The library: my ensembles, and from there everything else. */
+private fun NavGraphBuilder.home(navController: NavHostController) {
+    composable<Home> { entry ->
+        // As for the reader: a second tap during a crossfade must not open a screen twice.
+        fun go(route: Any) {
+            if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(route)
+        }
+        HomeScreen(
+            onOpenEnsemble = { id -> go(EnsembleFiles(id)) },
+            onAddEnsemble = { go(AddEnsemble()) },
+            // From the copy finishing, not a tap: no second tap to guard against, and it may come while Home
+            // is only starting again.
+            onImportOldFolder = { batch -> navController.navigate(ImportInto(batch)) },
+            onOpenSettings = { go(Settings) },
+            onOpenParts = { search -> go(Parts(search)) },
+            // Every setlist, from setlist/: the library only gives them room.
+            setlists = { anyEnsemble ->
+                SetlistsSection(
+                    onOpen = { id -> go(SetlistPieces(id)) },
+                    showEmpty = anyEnsemble,
+                )
+            },
+        )
+    }
+}
+
+/** My parts from every ensemble, each opening its score. */
+private fun NavGraphBuilder.parts(navController: NavHostController) {
+    composable<Parts> { entry ->
+        PartsScreen(
+            search = entry.toRoute<Parts>().search,
+            onOpenScore = { uri, scoreKey ->
+                if (entry.lifecycle.currentState.isAtLeast(
+                        Lifecycle.State.RESUMED,
                     )
-                    // Not over the annotation toolbar, which is at the bottom too.
-                    if (!annotating) setlist?.let { SetlistLine(it) }
-                },
-                onEdge = setlist?.let { player ->
-                    { step ->
-                        // Found while the screen was off: opened once I'm back, not dropped.
-                        player.go(
-                            step,
-                        ) { next ->
-                            entry.lifecycle.withResumed {
-                                navController.navigate(
-                                    next,
-                                ) { popUpTo<Reader> { inclusive = true } }
-                            }
-                        }
+                ) {
+                    navController.navigate(Reader(uri, scoreKey))
+                }
+            },
+            onBack = dropUnlessSettled { navController.popBackStack() },
+        )
+    }
+}
+
+/** The form for a new ensemble; once it is added, its files take the form's place. */
+private fun NavGraphBuilder.addEnsemble(navController: NavHostController) {
+    composable<AddEnsemble> { entry ->
+        AddEnsembleScreen(
+            onBack = dropUnlessSettled { navController.popBackStack() },
+            onAdded = { id ->
+                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    // In place of the form: back from the new ensemble goes to the library, not to the form.
+                    val importing = entry.toRoute<AddEnsemble>().importing
+                    navController.navigate(
+                        EnsembleFiles(id, importing),
+                    ) { popUpTo<AddEnsemble> { inclusive = true } }
+                }
+            },
+        )
+    }
+}
+
+/** Which ensemble the PDFs shared with Volti go into. */
+private fun NavGraphBuilder.importInto(navController: NavHostController, context: Context) {
+    composable<ImportInto> { entry ->
+        val route = entry.toRoute<ImportInto>()
+        // Read once: null while reading, then what came in (none once it was imported or cleaned up).
+        val received by produceState<Received?>(null, route.batch) {
+            value = Syncer.get(context).received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
+        }
+        val batch = received ?: return@composable
+
+        // In place of this question: back from the ensemble goes to the library.
+        fun go(next: Any) {
+            if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                navController.navigate(next) { popUpTo<ImportInto> { inclusive = true } }
+            }
+        }
+        ImportIntoScreen(
+            count = batch.incoming.size,
+            notReceived = batch.problems,
+            dropped = route.dropped,
+            onChoose = { id -> go(EnsembleFiles(id, route.batch)) },
+            onNewEnsemble = { go(AddEnsemble(route.batch)) },
+            onCancel = dropUnlessResumed {
+                Syncer.get(context).discard(batch)
+                navController.popBackStack()
+            },
+        )
+    }
+}
+
+/** One ensemble's scores, with its setlists. */
+private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
+    composable<EnsembleFiles> { entry ->
+        EnsembleScreen(
+            onOpenScore = { uri, scoreKey ->
+                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    navController.navigate(Reader(uri, scoreKey))
+                }
+            },
+            // Its setlists above (or beside) its scores, from setlist/: the ensemble screen only gives them room.
+            setlists = {
+                SetlistsSection(onOpen = { id ->
+                    if (entry.lifecycle.currentState.isAtLeast(
+                            Lifecycle.State.RESUMED,
+                        )
+                    ) {
+                        navController.navigate(SetlistPieces(id))
+                    }
+                })
+            },
+            onBack = dropUnlessSettled { navController.popBackStack() },
+        )
+    }
+}
+
+/** The reader with my annotations over it and, for a piece of a setlist, the way on to the next piece. */
+@Composable
+private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostController) {
+    // Annotations go over the reader through its slots; the reader itself doesn't know about them.
+    val annotations: AnnotationViewModel = viewModel()
+    // So does a setlist: past a piece's ends, the next or previous piece takes this one's place, so Back
+    // still goes to the setlist.
+    val inSetlist = entry.toRoute<Reader>().setlistId != null
+    val setlist: SetlistPlayerViewModel? = if (inSetlist) viewModel() else null
+    // The reader's own ViewModel, for its turns: heard here, by the setlist and the annotations, not by the
+    // reader. A notice over the music goes at the first turn: I'm playing on.
+    val reader: ReaderViewModel = viewModel()
+    LaunchedEffect(reader, setlist, annotations) {
+        reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
+            .drop(1).collect {
+                setlist?.turned()
+                annotations.turned()
+            }
+    }
+    val annotating by annotations.annotating.collectAsStateWithLifecycle()
+    // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
+    val zoom = remember { PageZoom() }
+    ReaderScreen(
+        modifier = Modifier.zoomToAnnotate(zoom, enabled = annotating),
+        enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
+        // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
+        // library and leave nothing on screen.
+        onBack = dropUnlessSettled { navController.popBackStack() },
+        overlay = { page -> PageAnnotations(page, annotations, zoom) },
+        controls = {
+            AnnotationControls(
+                annotations,
+                zoom,
+                onOpenPrevious = { uri ->
+                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        // To look at only: not as a piece of a setlist, and from its start.
+                        navController.navigate(
+                            entry.toRoute<Reader>().copy(
+                                uri = uri,
+                                previous = true,
+                                fromEnd = false,
+                                setlistId = null,
+                                skipped = emptyList(),
+                            ),
+                        )
                     }
                 },
             )
-        }
-    }
+            // Not over the annotation toolbar, which is at the bottom too.
+            if (!annotating) setlist?.let { SetlistLine(it) }
+        },
+        onEdge = setlist?.let { player ->
+            { step ->
+                // Found while the screen was off: opened once I'm back, not dropped.
+                player.go(
+                    step,
+                ) { next ->
+                    entry.lifecycle.withResumed {
+                        navController.navigate(
+                            next,
+                        ) { popUpTo<Reader> { inclusive = true } }
+                    }
+                }
+            }
+        },
+    )
 }

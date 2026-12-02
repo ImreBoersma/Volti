@@ -130,28 +130,12 @@ fun ColumnScope.SetlistsSection(
         )
         HorizontalDivider()
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s2)) {
-        if (list.size > SHOWN_SETLISTS) {
-            TextButton(
-                onClick = { viewModel.showAll(!all) },
-            ) {
-                Text(
-                    if (all) {
-                        stringResource(
-                            R.string.fewer,
-                        )
-                    } else {
-                        pluralStringResource(
-                            R.plurals.all_setlists,
-                            list.size,
-                            count(LocalResources.current, list.size),
-                        )
-                    },
-                )
-            }
-        }
-        OutlinedButton(onClick = { naming = true }) { Text(stringResource(R.string.new_setlist)) }
-    }
+    SetlistsButtons(
+        size = list.size,
+        all = all,
+        onShowAll = { viewModel.showAll(!all) },
+        onNew = { naming = true },
+    )
     if (naming) {
         NameDialog(
             title = stringResource(R.string.new_setlist),
@@ -163,6 +147,33 @@ fun ColumnScope.SetlistsSection(
             },
             onCancel = { naming = false },
         )
+    }
+}
+
+/** Under the setlists: "All 7 setlists" (or "Fewer") when there are more than show, and New setlist. */
+@Composable
+private fun SetlistsButtons(size: Int, all: Boolean, onShowAll: () -> Unit, onNew: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s2)) {
+        if (size > SHOWN_SETLISTS) {
+            TextButton(
+                onClick = onShowAll,
+            ) {
+                Text(
+                    if (all) {
+                        stringResource(
+                            R.string.fewer,
+                        )
+                    } else {
+                        pluralStringResource(
+                            R.plurals.all_setlists,
+                            size,
+                            count(LocalResources.current, size),
+                        )
+                    },
+                )
+            }
+        }
+        OutlinedButton(onClick = onNew) { Text(stringResource(R.string.new_setlist)) }
     }
 }
 
@@ -189,6 +200,52 @@ fun SetlistScreen(
     var deleting by rememberSaveable { mutableStateOf(false) }
     var renamingFile by rememberSaveable { mutableStateOf<String?>(null) }
 
+    SetlistBody(
+        name = setlist?.name.orEmpty(),
+        pieces = pieces,
+        downloading = downloading,
+        problem = problem,
+        onBack = onBack,
+        onRename = { renaming = true },
+        onDelete = { deleting = true },
+        onPlay = { viewModel.play(onPlay) },
+        onAdd = { adding = true },
+        onOrder = { viewModel.order(it) },
+        onRemove = { viewModel.remove(it) },
+        onRenameFile = { renamingFile = it },
+    )
+    SetlistDialogs(
+        viewModel = viewModel,
+        name = setlist?.name.orEmpty(),
+        pieces = pieces,
+        renamingFile = renamingFile,
+        adding = adding,
+        renaming = renaming,
+        deleting = deleting,
+        onCloseRenamingFile = { renamingFile = null },
+        onCloseAdding = { adding = false },
+        onCloseRenaming = { renaming = false },
+        onCloseDeleting = { deleting = false },
+        onDeleted = onDeleted,
+    )
+}
+
+/** The setlist on screen: its name and buttons, why Play didn't start, and its pieces, dragged into order. */
+@Composable
+private fun SetlistBody(
+    name: String,
+    pieces: List<SetlistPiece>?,
+    downloading: Set<String>,
+    problem: PlayProblem?,
+    onBack: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onPlay: () -> Unit,
+    onAdd: () -> Unit,
+    onOrder: (List<PieceKey>) -> Unit,
+    onRemove: (PieceKey) -> Unit,
+    onRenameFile: (fileId: String) -> Unit,
+) {
     // The order on screen: one state for the screen's life, so a drag always works on the current list. It follows
     // the stored order, except during a drag: an update then (a sync) mustn't move the piece under the finger.
     var order by remember { mutableStateOf(emptyList<SetlistPiece>()) }
@@ -196,125 +253,85 @@ fun SetlistScreen(
     LaunchedEffect(pieces, dragging) { if (dragging == null) order = pieces.orEmpty() }
     var offset by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { ROW.toPx() }
-    fun save() = viewModel.order(order.map { it.key })
+    fun save() = onOrder(order.map { it.key })
     // The ensemble on each piece only when they come from more than one: else it says the same on every row.
     val mixed = order.map { it.ensembleId }.distinct().size > 1
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Back to where I came from: the library or an ensemble.
-                AppBackButton(onBack, stringResource(R.string.back))
-                Text(
-                    setlist?.name.orEmpty(),
-                    style = MaterialTheme.typography.headlineLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.rename)) }
-                TextButton(onClick = { deleting = true }) { Text(stringResource(R.string.delete)) }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Space.s2),
-                modifier = Modifier.padding(vertical = Space.s3),
-            ) {
-                // From the first piece on, turning straight into the next.
-                if (!pieces.isNullOrEmpty()) {
-                    Button(
-                        onClick = { viewModel.play(onPlay) },
-                    ) { Text(stringResource(R.string.play)) }
-                }
-                OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.add_pieces)) }
-            }
-            problem?.let {
-                val text = when (it) {
-                    PlayProblem.NoPieces -> stringResource(R.string.setlist_no_pieces)
-
-                    is PlayProblem.Skipped -> it.skipped.map { skip ->
-                        skippedText(
-                            LocalResources.current,
-                            skip,
-                        )
-                    }.joinToString("\n")
-                }
-                Text(text, color = MaterialTheme.colorScheme.error)
-            }
+            SetlistTitle(name = name, onBack = onBack, onRename = onRename, onDelete = onDelete)
+            SetlistButtons(canPlay = !pieces.isNullOrEmpty(), onPlay = onPlay, onAdd = onAdd)
+            problem?.let { PlayProblemText(it) }
             if (pieces?.isEmpty() == true) {
                 Text(stringResource(R.string.no_pieces), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                order.forEachIndexed { index, piece ->
-                    key(piece.key) {
-                        val dragged = dragging == piece.key
-                        PieceRow(
-                            downloading = piece.fileId in downloading,
-                            number = index + 1,
-                            piece = piece,
-                            mixed = mixed,
-                            onRemove = { viewModel.remove(piece.key) },
-                            onRename = { renamingFile = piece.fileId },
-                            onMove = { to ->
-                                order = order.moved(index, to)
-                                save()
-                            },
-                            last = order.lastIndex,
-                            index = index,
-                            handle = {
-                                DragHandle(
-                                    Modifier.pointerInput(piece.key) {
-                                        detectDragGestures(
-                                            onDragStart = {
-                                                dragging = piece.key
-                                                offset = 0f
-                                            },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                offset += amount.y
-                                                // Past half a row: the piece takes its neighbour's place.
-                                                val at = order.indexOfFirst { it.key == piece.key }
-                                                if (offset > rowPx / 2 && at < order.lastIndex) {
-                                                    order = order.moved(at, at + 1)
-                                                    offset -= rowPx
-                                                } else if (offset < -rowPx / 2 && at > 0) {
-                                                    order = order.moved(at, at - 1)
-                                                    offset += rowPx
-                                                }
-                                            },
-                                            onDragEnd = {
-                                                dragging = null
-                                                offset = 0f
-                                                save()
-                                            },
-                                            onDragCancel = {
-                                                dragging = null
-                                                offset = 0f
-                                                save()
-                                            },
-                                        )
-                                    },
-                                )
-                            },
-                            modifier = Modifier
-                                .zIndex(if (dragged) 1f else 0f)
-                                .graphicsLayer { translationY = if (dragged) offset else 0f },
-                        )
-                    }
-                }
+                PieceRows(
+                    order = order,
+                    dragging = dragging,
+                    offset = { offset },
+                    downloading = downloading,
+                    mixed = mixed,
+                    onRemove = onRemove,
+                    onRename = onRenameFile,
+                    onMove = { index, to ->
+                        order = order.moved(index, to)
+                        save()
+                    },
+                    onDragStart = { key ->
+                        dragging = key
+                        offset = 0f
+                    },
+                    onDrag = { key, y ->
+                        offset += y
+                        // Past half a row: the piece takes its neighbour's place.
+                        val at = order.indexOfFirst { it.key == key }
+                        if (offset > rowPx / 2 && at < order.lastIndex) {
+                            order = order.moved(at, at + 1)
+                            offset -= rowPx
+                        } else if (offset < -rowPx / 2 && at > 0) {
+                            order = order.moved(at, at - 1)
+                            offset += rowPx
+                        }
+                    },
+                    onDragStop = {
+                        dragging = null
+                        offset = 0f
+                        save()
+                    },
+                )
             }
         }
     }
+}
+
+/** The dialogues the setlist opens: renaming a piece's file, adding pieces, renaming or deleting the setlist. */
+@Composable
+private fun SetlistDialogs(
+    viewModel: SetlistViewModel,
+    name: String,
+    pieces: List<SetlistPiece>?,
+    renamingFile: String?,
+    adding: Boolean,
+    renaming: Boolean,
+    deleting: Boolean,
+    onCloseRenamingFile: () -> Unit,
+    onCloseAdding: () -> Unit,
+    onCloseRenaming: () -> Unit,
+    onCloseDeleting: () -> Unit,
+    onDeleted: () -> Unit,
+) {
     renamingFile?.let { fileId ->
         // Only once the pieces are in: back after the process ended, they are still loading.
         pieces?.let { list ->
             val file = list.firstOrNull { it.fileId == fileId }?.file
             if (file == null) {
-                LaunchedEffect(fileId) { renamingFile = null } // Gone meanwhile.
+                LaunchedEffect(fileId) { onCloseRenamingFile() } // Gone meanwhile.
             } else {
                 RenameFile(file, onSave = { name ->
                     viewModel.renameFile(fileId, name)
-                    renamingFile = null
-                }, onCancel = { renamingFile = null })
+                    onCloseRenamingFile()
+                }, onCancel = onCloseRenamingFile)
             }
         }
     }
@@ -322,37 +339,139 @@ fun SetlistScreen(
         // Only while choosing: every part of every ensemble, sorted, isn't worth keeping up to date during a sync.
         val candidates by viewModel.candidates.collectAsStateWithLifecycle()
         AddPieces(candidates, onAdd = { ids ->
-            adding = false
+            onCloseAdding()
             viewModel.add(ids)
-        }, onCancel = { adding = false })
+        }, onCancel = onCloseAdding)
     }
     if (renaming) {
         NameDialog(
             stringResource(
                 R.string.rename_setlist,
             ),
-            setlist?.name.orEmpty(),
+            name,
             stringResource(R.string.rename),
             onDone = {
-                renaming = false
+                onCloseRenaming()
                 viewModel.rename(it)
             },
-            onCancel = { renaming = false },
+            onCancel = onCloseRenaming,
         )
     }
     if (deleting) {
         AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text(stringResource(R.string.delete_title, setlist?.name.orEmpty())) },
+            onDismissRequest = onCloseDeleting,
+            title = { Text(stringResource(R.string.delete_title, name)) },
             text = { Text(stringResource(R.string.delete_setlist_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    deleting = false
+                    onCloseDeleting()
                     viewModel.delete(onDeleted)
                 }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = onCloseDeleting) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** The setlist's name, with Back before it and Rename and Delete after it. */
+@Composable
+private fun SetlistTitle(name: String, onBack: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // Back to where I came from: the library or an ensemble.
+        AppBackButton(onBack, stringResource(R.string.back))
+        Text(
+            name,
+            style = MaterialTheme.typography.headlineLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
+        TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+    }
+}
+
+/** Play, once there is a piece to play, and Add pieces. */
+@Composable
+private fun SetlistButtons(canPlay: Boolean, onPlay: () -> Unit, onAdd: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+        modifier = Modifier.padding(vertical = Space.s3),
+    ) {
+        // From the first piece on, turning straight into the next.
+        if (canPlay) {
+            Button(
+                onClick = onPlay,
+            ) { Text(stringResource(R.string.play)) }
+        }
+        OutlinedButton(onClick = onAdd) { Text(stringResource(R.string.add_pieces)) }
+    }
+}
+
+/** Why Play didn't start, or which pieces it passed over. */
+@Composable
+private fun PlayProblemText(problem: PlayProblem) {
+    val text = when (problem) {
+        PlayProblem.NoPieces -> stringResource(R.string.setlist_no_pieces)
+
+        is PlayProblem.Skipped -> problem.skipped.map { skip ->
+            skippedText(
+                LocalResources.current,
+                skip,
+            )
+        }.joinToString("\n")
+    }
+    Text(text, color = MaterialTheme.colorScheme.error)
+}
+
+/** The pieces in [order], each moved by dragging its handle: the one under my finger follows it by [offset]. */
+@Composable
+private fun PieceRows(
+    order: List<SetlistPiece>,
+    dragging: PieceKey?,
+    offset: () -> Float,
+    downloading: Set<String>,
+    mixed: Boolean,
+    onRemove: (PieceKey) -> Unit,
+    onRename: (fileId: String) -> Unit,
+    onMove: (index: Int, to: Int) -> Unit,
+    onDragStart: (PieceKey) -> Unit,
+    onDrag: (PieceKey, y: Float) -> Unit,
+    onDragStop: () -> Unit,
+) {
+    order.forEachIndexed { index, piece ->
+        key(piece.key) {
+            val dragged = dragging == piece.key
+            PieceRow(
+                downloading = piece.fileId in downloading,
+                number = index + 1,
+                piece = piece,
+                mixed = mixed,
+                onRemove = { onRemove(piece.key) },
+                onRename = { onRename(piece.fileId) },
+                onMove = { to -> onMove(index, to) },
+                last = order.lastIndex,
+                index = index,
+                handle = {
+                    DragHandle(
+                        Modifier.pointerInput(piece.key) {
+                            detectDragGestures(
+                                onDragStart = { onDragStart(piece.key) },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    onDrag(piece.key, amount.y)
+                                },
+                                onDragEnd = onDragStop,
+                                onDragCancel = onDragStop,
+                            )
+                        },
+                    )
+                },
+                modifier = Modifier
+                    .zIndex(if (dragged) 1f else 0f)
+                    .graphicsLayer { translationY = if (dragged) offset() else 0f },
+            )
+        }
     }
 }
 
@@ -397,58 +516,71 @@ private fun PieceRow(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.width(32.dp),
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                file?.shownName ?: stringResource(R.string.no_longer_in_drive),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val note = when {
-                file == null -> null
-
-                file.removed -> stringResource(R.string.removed_from_drive)
-
-                file.localMd5 == null -> if (downloading) {
-                    stringResource(R.string.downloading)
-                } else {
-                    stringResource(
-                        device().pick(
-                            R.string.not_on_this_tablet,
-                            R.string.not_on_this_phone,
-                            R.string.not_on_this_device,
-                        ),
-                    )
-                }
-
-                else -> (
-                    listOfNotNull(
-                        piece.ensembleName.takeIf { mixed },
-                    ) + file.folders
-                    ).takeIf { it.isNotEmpty() }?.joinToString(" / ")
-            }
-            note?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        MoreMenu(
-            if (file == null) {
-                stringResource(
-                    R.string.more_for_piece,
-                )
-            } else {
-                stringResource(R.string.more_for, file.shownName)
-            },
-            // A piece whose file is gone has no name left to give.
-            listOfNotNull(
-                (stringResource(R.string.rename) to onRename).takeIf { file != null },
-                stringResource(R.string.remove_from_setlist) to onRemove,
-            ),
-        )
+        PieceName(piece, downloading, mixed, Modifier.weight(1f))
+        PieceMenu(file, onRemove, onRename)
     }
+}
+
+/** The piece's name, and under it why it can't be played, or else its ensemble (when mixed) and folders. */
+@Composable
+private fun PieceName(piece: SetlistPiece, downloading: Boolean, mixed: Boolean, modifier: Modifier = Modifier) {
+    val file = piece.file
+    Column(modifier = modifier) {
+        Text(
+            file?.shownName ?: stringResource(R.string.no_longer_in_drive),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val note = when {
+            file == null -> null
+
+            file.removed -> stringResource(R.string.removed_from_drive)
+
+            file.localMd5 == null -> if (downloading) {
+                stringResource(R.string.downloading)
+            } else {
+                stringResource(
+                    device().pick(
+                        R.string.not_on_this_tablet,
+                        R.string.not_on_this_phone,
+                        R.string.not_on_this_device,
+                    ),
+                )
+            }
+
+            else -> (
+                listOfNotNull(
+                    piece.ensembleName.takeIf { mixed },
+                ) + file.folders
+                ).takeIf { it.isNotEmpty() }?.joinToString(" / ")
+        }
+        note?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A piece's menu: Rename its file, Remove from setlist. */
+@Composable
+private fun PieceMenu(file: EnsembleFile?, onRemove: () -> Unit, onRename: () -> Unit) {
+    MoreMenu(
+        if (file == null) {
+            stringResource(
+                R.string.more_for_piece,
+            )
+        } else {
+            stringResource(R.string.more_for, file.shownName)
+        },
+        // A piece whose file is gone has no name left to give.
+        listOfNotNull(
+            (stringResource(R.string.rename) to onRename).takeIf { file != null },
+            stringResource(R.string.remove_from_setlist) to onRemove,
+        ),
+    )
 }
 
 /** The handle: three lines, dragged to move the piece. */
