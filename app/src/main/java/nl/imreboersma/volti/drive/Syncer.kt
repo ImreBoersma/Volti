@@ -40,6 +40,7 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.localKey
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
@@ -59,6 +60,9 @@ sealed interface SyncState {
     data class Done(val stopped: Boolean, val failed: Int) : SyncState
     data class Failed(val problem: DriveProblem) : SyncState
 }
+
+/** Drive turned the request down: the file or folder isn't there, or isn't shared with this account. */
+private val NO_ACCESS = setOf(HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_NOT_FOUND)
 
 /** How often a copy from another app is checked for coming in still. */
 private const val STALL_CHECK_MS = 1_000L
@@ -278,7 +282,13 @@ class Syncer private constructor(context: Context) {
         throw e
     } catch (e: DriveException) {
         Log.w("Volti", "Can't download a file: Google Drive answered ${e.status}", e)
-        if (e.status == 403 || e.status == 404) DriveProblem.FileGone else DriveProblem.DriveError(e.status)
+        if (e.status in NO_ACCESS) {
+            DriveProblem.FileGone
+        } else {
+            DriveProblem.DriveError(
+                e.status,
+            )
+        }
     } catch (e: IOException) {
         Log.w("Volti", "Can't download a file", e)
         DriveProblem.Unreachable
@@ -527,7 +537,7 @@ class Syncer private constructor(context: Context) {
                 null
             }
         } catch (e: DriveException) {
-            if (e.status != 401 || !retry) throw e
+            if (e.status != HttpURLConnection.HTTP_UNAUTHORIZED || !retry) throw e
             auth.forget(access.token)
             fetchWithAccess(ensembleId, fileId, open, retry = false)
         }
@@ -600,7 +610,7 @@ class Syncer private constructor(context: Context) {
             is DriveAccess.Granted -> try {
                 Outcome.Ok(step(access.token))
             } catch (e: DriveException) {
-                if (e.status != 401 || !retry) throw e
+                if (e.status != HttpURLConnection.HTTP_UNAUTHORIZED || !retry) throw e
                 auth.forget(access.token)
                 withAccess(retry = false, step)
             }
@@ -614,7 +624,13 @@ class Syncer private constructor(context: Context) {
         Log.w("Volti", "Can't sync an ensemble: Google Drive answered ${e.status}", e)
         Outcome.Failed(
             SyncState.Failed(
-                if (e.status == 403 || e.status == 404) DriveProblem.NotShared else DriveProblem.DriveError(e.status),
+                if (e.status in NO_ACCESS) {
+                    DriveProblem.NotShared
+                } else {
+                    DriveProblem.DriveError(
+                        e.status,
+                    )
+                },
             ),
         )
     } catch (e: IOException) {
@@ -690,7 +706,7 @@ class Syncer private constructor(context: Context) {
                 val now = files.all(id).firstOrNull { it.fileId == file.fileId }
                 if (now != null && now.md5 == file.md5 && now.localMd5 != now.md5) download(api, now)
             } catch (e: DriveException) {
-                if (e.status == 401) throw e // Start over with a new token.
+                if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start over with a new token.
                 failed++
             } catch (e: IOException) {
                 Log.w("Volti", "Can't download a file", e) // Not the name: it may be private.

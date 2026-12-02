@@ -5,12 +5,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import javax.net.ssl.HttpsURLConnection
 
 /** Volti's tag on its Google Drive traffic. */
 private const val DRIVE_TRAFFIC_TAG = 0x766F6C74 // "volt"
+
+// A request gives up when Drive doesn't answer: a stage with bad Wi-Fi shouldn't wait on it for minutes.
+private const val CONNECT_TIMEOUT_MS = 15_000
+private const val READ_TIMEOUT_MS = 30_000
 
 /** The most Volti reads of one answer from Drive (not a download): far past a full page, short of filling memory. */
 private const val MAX_ANSWER_BYTES = 8 * 1024 * 1024
@@ -56,12 +61,12 @@ class DriveApi(private val token: String) {
             TrafficStats.setThreadStatsTag(DRIVE_TRAFFIC_TAG)
             val connection = URL("https://www.googleapis.com/drive/v3/$path").openConnection() as HttpsURLConnection
             try {
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 30_000
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
                 connection.setRequestProperty("Authorization", "Bearer $token")
                 item.resourceKey?.let { connection.setRequestProperty("X-Goog-Drive-Resource-Keys", "${item.id}/$it") }
                 val status = connection.responseCode
-                if (status != 200) throw DriveException(status, "Drive answered $status")
+                if (status != HttpURLConnection.HTTP_OK) throw DriveException(status, "Drive answered $status")
                 connection.inputStream.use(read)
             } finally {
                 connection.disconnect()

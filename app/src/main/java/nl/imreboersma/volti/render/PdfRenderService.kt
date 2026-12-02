@@ -14,6 +14,7 @@ import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
 import nl.imreboersma.volti.data.checkArea
+import nl.imreboersma.volti.drive.BYTES_PER_MB
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -24,6 +25,8 @@ import java.util.concurrent.TimeUnit
  * descriptors the app hands over. A native crash takes down this process only. A call that hangs is ended
  * by the watchdog killing this process, which also frees PDFium's process-wide lock.
  */
+
+private const val BYTES_PER_KB = 1024L
 class PdfRenderService : Service() {
     private val documents = mutableMapOf<Int, ScoreDocument>()
     private var nextId = 1
@@ -48,7 +51,7 @@ class PdfRenderService : Service() {
             throw IllegalStateException(e.toString())
         }
         // Debug only, for measuring: R8 strips Log.d from release, but not a call in its argument.
-        if (BuildConfig.DEBUG) Log.d("Volti", "Renderer peak memory: ${peakResidentBytes() shr 20} MB")
+        if (BuildConfig.DEBUG) Log.d("Volti", "Renderer peak memory: ${peakResidentBytes() / BYTES_PER_MB} MB")
         result
     }
 
@@ -128,7 +131,7 @@ class PdfRenderService : Service() {
 
         /** The most this process has had resident, from /proc/self/status (VmHWM). */
         fun peakResidentBytes(): Long = File("/proc/self/status").useLines { lines ->
-            lines.first { it.startsWith("VmHWM:") }.filter(Char::isDigit).toLong() * 1024
+            lines.first { it.startsWith("VmHWM:") }.filter(Char::isDigit).toLong() * BYTES_PER_KB // VmHWM is in kB.
         }
     }
 }

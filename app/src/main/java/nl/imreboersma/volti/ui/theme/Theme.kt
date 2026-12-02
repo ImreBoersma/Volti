@@ -89,6 +89,9 @@ internal val DarkReader = ReaderColors(surround = Ink, line = InkMuted, message 
 
 val LocalReaderColors = staticCompositionLocalOf { LightReader }
 
+/** The WCAG contrast formula's allowance for screen flare, added to both luminances. */
+private const val CONTRAST_FLARE = 0.05f
+
 /**
  * The reader's colours around a score whose paper is [paper]: the paper's own colour, so page and surround are one,
  * with ink or cream on it, whichever contrasts more with that paper, whatever the theme.
@@ -98,8 +101,8 @@ fun readerColorsOn(paper: Color): ReaderColors {
         maxOf(
             a.luminance(),
             paper.luminance(),
-        ) + 0.05f
-        ) / (minOf(a.luminance(), paper.luminance()) + 0.05f)
+        ) + CONTRAST_FLARE
+        ) / (minOf(a.luminance(), paper.luminance()) + CONTRAST_FLARE)
     // The line too: on mid-grey paper a muted line all but disappears.
     val ink = if (contrast(Ink) >= contrast(Cream)) Ink else Cream
     return ReaderColors(surround = paper, line = ink, message = ink)

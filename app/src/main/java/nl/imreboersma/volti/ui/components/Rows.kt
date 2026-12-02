@@ -296,6 +296,9 @@ fun CheckRow(
     }
 }
 
+/** An md5 in hex, as a preview part's versions are written. */
+private const val MD5_DIGITS = 32
+
 private fun previewPart(
     name: String,
     here: Boolean = true,
@@ -303,9 +306,9 @@ private fun previewPart(
     changed: Boolean = false,
     removed: Boolean = false,
 ) = EnsembleFile(
-    1, name, null, "$name.pdf", listOf("Concert"), "1".repeat(32), 1,
-    localMd5 = if (here) (if (changed) "2" else "1").repeat(32) else null,
-    seenMd5 = if (here) "1".repeat(32) else null,
+    1, name, null, "$name.pdf", listOf("Concert"), "1".repeat(MD5_DIGITS), 1,
+    localMd5 = if (here) (if (changed) "2" else "1").repeat(MD5_DIGITS) else null,
+    seenMd5 = if (here) "1".repeat(MD5_DIGITS) else null,
     mine = mine, removed = removed,
 )
 

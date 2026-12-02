@@ -80,10 +80,10 @@ fun samplePages(pageCount: Int, count: Int = 6): List<Int> = if (pageCount <= co
  * inside out, empty or off the page. Anything odd becomes the whole page.
  */
 fun checkArea(values: FloatArray?): PageArea {
-    if (values == null || values.size != 4 || values.any { it.isNaN() }) return PageArea.WHOLE
+    if (values == null || values.size != AREA_VALUES || values.any { it.isNaN() }) return PageArea.WHOLE
     val (left, top, right, bottom) = values
     val fits = left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f
-    return if (fits && right - left >= 0.1f && bottom - top >= 0.1f) {
+    return if (fits && right - left >= MIN_AREA && bottom - top >= MIN_AREA) {
         PageArea(
             left,
             top,
@@ -95,6 +95,32 @@ fun checkArea(values: FloatArray?): PageArea {
     }
 }
 
+// A page area as four values: left, top, right, bottom.
+private const val AREA_VALUES = 4
+
+// The least a page area may be, each way: a tenth of the page. Smaller is no music, but a mistake.
+private const val MIN_AREA = 0.1f
+
+// The paper is as bright as the brightest nine tenths of the page: what is darker is the music.
+private const val TENTHS = 10
+private const val PAPER_TENTHS = 9
+
+// An ARGB colour's channels, and the Rec. 601 weights that make a brightness of them.
+private const val CHANNEL = 0xff
+private const val LEVELS = CHANNEL + 1
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
+private const val ALPHA_SHIFT = 24
+private const val LUMA_RED = 299
+private const val LUMA_GREEN = 587
+private const val LUMA_BLUE = 114
+private const val LUMA_SCALE = 1000
+
+internal fun red(c: Int) = (c shr RED_SHIFT) and CHANNEL
+internal fun green(c: Int) = (c shr GREEN_SHIFT) and CHANNEL
+internal fun blue(c: Int) = c and CHANNEL
+private fun opaque(r: Int, g: Int, b: Int) = (CHANNEL shl ALPHA_SHIFT) or (r shl RED_SHIFT) or (g shl GREEN_SHIFT) or b
+
 /** What a small render of a page shows: where the music is, and the colour of its paper (RGB, opaque). */
 data class PageScan(val area: PageArea, val paper: Int)
 
@@ -103,12 +129,13 @@ data class PageScan(val area: PageArea, val paper: Int)
  * as the paper, its 90th percentile brightness, give or take [tolerance]. A yellowed scan gives its yellow.
  */
 fun paperColor(pixels: IntArray, tolerance: Int = 6): Int {
-    fun luminance(c: Int) = (((c shr 16) and 0xff) * 299 + ((c shr 8) and 0xff) * 587 + (c and 0xff) * 114) / 1000
-    val histogram = IntArray(256).also { h -> pixels.forEach { h[luminance(it)]++ } }
+    // Rec. 601 luma, in whole levels 0-255.
+    fun luminance(c: Int) = (red(c) * LUMA_RED + green(c) * LUMA_GREEN + blue(c) * LUMA_BLUE) / LUMA_SCALE
+    val histogram = IntArray(LEVELS).also { h -> pixels.forEach { h[luminance(it)]++ } }
     var seen = 0
     val paper = histogram.indices.first {
         seen += histogram[it]
-        seen * 10 >= pixels.size * 9
+        seen * TENTHS >= pixels.size * PAPER_TENTHS
     }
     var r = 0L
     var g = 0L
@@ -116,13 +143,13 @@ fun paperColor(pixels: IntArray, tolerance: Int = 6): Int {
     var n = 0L
     for (c in pixels) {
         if (kotlin.math.abs(luminance(c) - paper) <= tolerance) {
-            r += (c shr 16) and 0xff
-            g += (c shr 8) and 0xff
-            b += c and 0xff
+            r += red(c)
+            g += green(c)
+            b += blue(c)
             n++
         }
     }
-    return (0xff shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+    return opaque((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
 }
 
 /**

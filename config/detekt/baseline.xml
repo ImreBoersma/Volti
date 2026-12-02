@@ -5,8 +5,8 @@
     <ID>ComplexCondition:PartMatch.kt:parts.isEmpty() &amp;&amp; at &gt;= 2 &amp;&amp; words[at - 1] in ORDINAL &amp;&amp; words[at - 2].all(Char::isDigit)</ID>
     <ID>ComplexCondition:ReaderViewModel.kt:ReaderViewModel$size.width &lt;= 0 || size.height &lt;= 0 || size == lastSize || _state.value is ReaderState.Failed</ID>
     <ID>ComplexCondition:ReaderViewModelTest.kt:ReaderViewModelTest.FakeDocument$onScreen.any { it === reuse } || notYetPresented.any { it === reuse } || (left != null &amp;&amp; SystemClock.uptimeMillis() - left &lt; REUSE_DELAY_MS)</ID>
-    <ID>CyclomaticComplexMethod:AnnotationOverlay.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>CyclomaticComplexMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
+    <ID>CyclomaticComplexMethod:AnnotationToolbar.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>CyclomaticComplexMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
@@ -18,10 +18,9 @@
     <ID>CyclomaticComplexMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
     <ID>CyclomaticComplexMethod:SyncStatus.kt:fun syncText: String</ID>
     <ID>CyclomaticComplexMethod:Syncer.kt:Syncer$fun sync</ID>
-    <ID>CyclomaticComplexMethod:Syncer.kt:Syncer$suspend fun fetch: DriveProblem?</ID>
     <ID>ForEachOnRange:PartMatch.kt:previous..numbers.first()</ID>
-    <ID>LongMethod:AnnotationOverlay.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>LongMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
+    <ID>LongMethod:AnnotationToolbar.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>LongMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
     <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
     <ID>LongMethod:ImportScreen.kt:@Composable fun ImportIntoScreen</ID>
@@ -38,68 +37,10 @@
     <ID>LoopWithTooManyJumpStatements:PartMatch.kt:while</ID>
     <ID>LoopWithTooManyJumpStatements:ScoreLister.kt:while</ID>
     <ID>LoopWithTooManyJumpStatements:Syncer.kt:Syncer$for</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:0.5f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:10f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:11f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:180f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:2.5f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:3f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:40f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:4f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:5.5f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:5f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:6.5f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:6f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:7f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:8f</ID>
-    <ID>MagicNumber:AnnotationOverlay.kt:9f</ID>
-    <ID>MagicNumber:AnnotationViewModel.kt:0.2f</ID>
-    <ID>MagicNumber:AnnotationViewModel.kt:0.8f</ID>
-    <ID>MagicNumber:DriveApi.kt:DriveApi$15_000</ID>
-    <ID>MagicNumber:DriveApi.kt:DriveApi$200</ID>
-    <ID>MagicNumber:DriveApi.kt:DriveApi$30_000</ID>
-    <ID>MagicNumber:IsolatedRenderer.kt:4</ID>
-    <ID>MagicNumber:LocalCopy.kt:1024</ID>
-    <ID>MagicNumber:Margins.kt:0.1f</ID>
-    <ID>MagicNumber:Margins.kt:0xff</ID>
-    <ID>MagicNumber:Margins.kt:1000</ID>
-    <ID>MagicNumber:Margins.kt:114</ID>
-    <ID>MagicNumber:Margins.kt:16</ID>
-    <ID>MagicNumber:Margins.kt:24</ID>
-    <ID>MagicNumber:Margins.kt:299</ID>
-    <ID>MagicNumber:Margins.kt:4</ID>
-    <ID>MagicNumber:Margins.kt:587</ID>
-    <ID>MagicNumber:Margins.kt:8</ID>
-    <ID>MagicNumber:PartLearner.kt:0.5</ID>
-    <ID>MagicNumber:PartLearner.kt:4</ID>
-    <ID>MagicNumber:PdfRenderService.kt:PdfRenderService$20</ID>
-    <ID>MagicNumber:PdfRenderService.kt:PdfRenderService.Companion$1024</ID>
-    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$0xff</ID>
-    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$16</ID>
-    <ID>MagicNumber:ReaderViewModel.kt:ReaderViewModel$8</ID>
-    <ID>MagicNumber:Rows.kt:32</ID>
-    <ID>MagicNumber:Symbols.kt:0.12f</ID>
-    <ID>MagicNumber:Symbols.kt:0.1f</ID>
-    <ID>MagicNumber:Symbols.kt:0.27f</ID>
-    <ID>MagicNumber:Symbols.kt:0.2f</ID>
-    <ID>MagicNumber:Symbols.kt:0.35f</ID>
-    <ID>MagicNumber:Symbols.kt:0.5f</ID>
-    <ID>MagicNumber:Symbols.kt:0.8f</ID>
-    <ID>MagicNumber:Symbols.kt:0.9f</ID>
-    <ID>MagicNumber:Symbols.kt:1.3f</ID>
-    <ID>MagicNumber:Symbols.kt:1.4f</ID>
-    <ID>MagicNumber:SyncStatus.kt:1024</ID>
-    <ID>MagicNumber:SyncStatus.kt:24</ID>
-    <ID>MagicNumber:SyncStatus.kt:60</ID>
-    <ID>MagicNumber:Syncer.kt:Syncer$401</ID>
-    <ID>MagicNumber:Syncer.kt:Syncer$403</ID>
-    <ID>MagicNumber:Syncer.kt:Syncer$404</ID>
-    <ID>MagicNumber:Theme.kt:0.05f</ID>
     <ID>MatchingDeclarationName:DriveLink.kt:DriveFolderLink</ID>
     <ID>MatchingDeclarationName:Language.kt:AppLanguage</ID>
     <ID>MatchingDeclarationName:Previews.kt:ComponentPreviews</ID>
     <ID>MatchingDeclarationName:Rows.kt:Download</ID>
-    <ID>MatchingDeclarationName:Symbols.kt:Symbol</ID>
     <ID>NestedBlockDepth:DriveFiles.kt:suspend fun walkDriveFolder: DriveListing</ID>
     <ID>ReturnCount:AnnotationViewModel.kt:AnnotationViewModel$private suspend fun changeOf: ScoreChange?</ID>
     <ID>ReturnCount:DriveLink.kt:fun parseFolderLink: DriveFolderLink?</ID>
@@ -127,7 +68,6 @@
     <ID>TooGenericExceptionCaught:ScoreLister.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:Syncer.kt:Syncer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Syncer.kt:e: Exception</ID>
-    <ID>TooManyFunctions:AnnotationOverlay.kt:nl.imreboersma.volti.annotate.AnnotationOverlay.kt</ID>
     <ID>TooManyFunctions:AnnotationViewModel.kt:AnnotationViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:Annotations.kt:AnnotationDao</ID>
     <ID>TooManyFunctions:EnsemblesViewModel.kt:EnsembleViewModel : AndroidViewModel</ID>

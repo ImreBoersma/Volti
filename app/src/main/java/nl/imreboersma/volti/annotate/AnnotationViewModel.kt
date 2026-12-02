@@ -40,12 +40,15 @@ private const val PEN_SIZE = 3f
 /** The pen's lightest line: thinner than a finger's, since pressing only adds to it (up to 1.5 times). */
 private const val STYLUS_SIZE = 2.5f
 
+/** Where ink's stock pen starts to thicken a line: 80% pressure. */
+private const val PEN_BAND_START = 0.8f
+
 /**
  * The pen's pressure as ink's stock pen should get it. That pen only thickens a line between 80% and 100% pressure,
  * which writing hardly reaches, so my light and hard strokes looked the same: the whole range goes into that band.
  * Stored as given, so a stroke drawn again has the weight I drew it with.
  */
-internal fun penPressure(pressure: Float) = 0.8f + 0.2f * pressure.coerceIn(0f, 1f)
+internal fun penPressure(pressure: Float) = PEN_BAND_START + (1f - PEN_BAND_START) * pressure.coerceIn(0f, 1f)
 
 /** How close the rubber must come to a stroke, in page units. */
 private const val ERASER_RADIUS = 12f

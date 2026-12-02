@@ -83,7 +83,7 @@ private fun isWord(word: String) = word.length >= 2 && word.all(Char::isLetter) 
  * is common.
  */
 fun commonWords(files: List<EnsembleFile>): Set<String> {
-    if (files.size < 4) return emptySet()
+    if (files.size < MIN_FILES_FOR_COMMON) return emptySet()
     val inFiles = files.flatMap { file ->
         (
             partWords(
@@ -94,10 +94,19 @@ fun commonWords(files: List<EnsembleFile>): Set<String> {
     return inFiles.groupingBy { it }.eachCount().filterValues { it * 2 > files.size }.keys
 }
 
+// Fewer files than this, and a word in most of them says nothing about the ensemble.
+private const val MIN_FILES_FOR_COMMON = 4
+
+// Parts go up to 4 (1st to 4th horn): "13" is parts 1 and 3, "15" is part 15.
+private const val MAX_PART_NUMBER = 4
+
+// A file is suggested as mine when the model thinks it more likely than not.
+private const val SUGGEST_ABOVE = 0.5
+
 /** "1" is part 1, "13" parts 1 and 3, as the rules read them. */
 private fun partNumbers(n: String): List<Int> {
     val digits = n.map { it.digitToInt() }
-    return if (n.length > 1 && digits.all { it in 1..4 }) digits else listOf(n.toInt())
+    return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOf(n.toInt())
 }
 
 private const val MATCH = "rule:match"
@@ -218,7 +227,9 @@ fun learnParts(
  * [commonWords]. A suggestion only: I decide.
  */
 fun suggested(model: PartModel?, instrument: String, file: EnsembleFile, common: Set<String> = emptySet()): Boolean =
-    (model ?: PartModel.RULES).chance(features(parseInstrument(instrument), file.name, file.folders, common)) > 0.5
+    (model ?: PartModel.RULES).chance(
+        features(parseInstrument(instrument), file.name, file.folders, common),
+    ) > SUGGEST_ABOVE
 
 private val FORGOTTEN = stringSetPreferencesKey("forgotten_part_words")
 

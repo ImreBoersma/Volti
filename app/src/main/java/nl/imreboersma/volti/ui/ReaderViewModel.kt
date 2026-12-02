@@ -34,6 +34,9 @@ import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.blue
+import nl.imreboersma.volti.data.green
+import nl.imreboersma.volti.data.red
 import nl.imreboersma.volti.data.samplePages
 import nl.imreboersma.volti.render.openIsolated
 import kotlin.time.Duration.Companion.milliseconds
@@ -215,7 +218,7 @@ class ReaderViewModel @JvmOverloads constructor(
         } else {
             PageArea.WHOLE
         }
-        _paper.value = scans.map { it.paper }.sortedBy { (it shr 16 and 0xff) + (it shr 8 and 0xff) + (it and 0xff) }
+        _paper.value = scans.map { it.paper }.sortedBy { red(it) + green(it) + blue(it) }
             .getOrNull(scans.size / 2)
         val paper = _paper.value?.let { "#%06X".format(it and 0xffffff) }
         Log.d(

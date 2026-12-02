@@ -3,6 +3,7 @@ package nl.imreboersma.volti.ui
 import android.content.res.Resources
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.annotate.MarkProblem
+import nl.imreboersma.volti.drive.BYTES_PER_MB
 import nl.imreboersma.volti.drive.DRIVE_WALK_LIMIT
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
@@ -15,6 +16,9 @@ import nl.imreboersma.volti.setlist.SkipReason
 import nl.imreboersma.volti.ui.components.inSentence
 import java.text.NumberFormat
 
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
 /**
  * "Synced just now", "Synced 5 min ago", "Synced 2 hours ago", "Synced 3 days ago"; with a full stop as a [sentence]
  * after a problem, without as a label.
@@ -25,19 +29,19 @@ fun synced(res: Resources, time: Long, now: Long, sentence: Boolean): String {
     return when {
         minutes < 1 -> res.getString(if (sentence) R.string.synced_just_now_sentence else R.string.synced_just_now)
 
-        minutes < 60 -> plural(
+        minutes < MINUTES_PER_HOUR -> plural(
             if (sentence) R.plurals.synced_minutes_ago_sentence else R.plurals.synced_minutes_ago,
             minutes,
         )
 
-        minutes < 24 * 60 -> plural(
+        minutes < MINUTES_PER_DAY -> plural(
             if (sentence) R.plurals.synced_hours_ago_sentence else R.plurals.synced_hours_ago,
-            minutes / 60,
+            minutes / MINUTES_PER_HOUR,
         )
 
         else -> plural(
             if (sentence) R.plurals.synced_days_ago_sentence else R.plurals.synced_days_ago,
-            minutes / (24 * 60),
+            minutes / MINUTES_PER_DAY,
         )
     }
 }
@@ -210,7 +214,7 @@ private fun notImportedLine(res: Resources, problem: Pair<String, Rejection>, de
         Rejection.TooLarge -> res.getString(
             R.string.not_imported_too_large,
             name,
-            count(res, (MAX_PDF_BYTES / 1024 / 1024).toInt()),
+            count(res, (MAX_PDF_BYTES / BYTES_PER_MB).toInt()),
         )
 
         Rejection.NotAPdf, Rejection.WrongChecksum -> res.getString(R.string.not_imported_not_a_pdf, name)

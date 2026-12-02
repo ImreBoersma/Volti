@@ -30,14 +30,18 @@ import kotlin.concurrent.withLock
  */
 fun openIsolated(context: Context, uri: Uri): ScoreDocument = RemoteDocument(context.applicationContext, uri)
 
+/** ARGB_8888, as the renderer draws: four bytes a pixel. */
+private const val BYTES_PER_PIXEL = 4
+
 /**
  * What came back from the renderer must fit what was asked for. The renderer parses untrusted files and may
  * be compromised: an absurd size would make the app allocate itself to death.
  */
+
 internal fun checkRenderedSize(size: IntArray?, max: PixelSize, sharedBytes: Int): PixelSize {
     if (size == null || size.size != 2) throw IOException("Renderer returned no size")
     val (width, height) = size
-    if (width !in 1..max.width || height !in 1..max.height || width.toLong() * height * 4 > sharedBytes) {
+    if (width !in 1..max.width || height !in 1..max.height || width.toLong() * height * BYTES_PER_PIXEL > sharedBytes) {
         throw IOException("Renderer returned an impossible size: $width x $height for $max")
     }
     return PixelSize(width, height)

@@ -7,14 +7,17 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
 
+/** A megabyte, as Android counts storage: 1024 × 1024 bytes. */
+const val BYTES_PER_MB = 1024L * 1024
+
 /** Largest PDF Volti downloads. A 200 dpi scan of a long part is tens of MB; this is well past that. */
-const val MAX_PDF_BYTES = 200L * 1024 * 1024
+const val MAX_PDF_BYTES = 200 * BYTES_PER_MB
 
 /**
  * Left free on the tablet after a download, so the copy never fills it up. On top of Android's own reserve, which
  * [PdfStore]'s free space already leaves out; 500 MB refused a 17 kB part on a tablet with 453 MB free.
  */
-const val KEEP_FREE_BYTES = 100L * 1024 * 1024
+const val KEEP_FREE_BYTES = 100 * BYTES_PER_MB
 
 /**
  * The ensemble's rows after a walk of its folder found [found]:
@@ -114,7 +117,7 @@ fun copyChecked(
                 val n = input.read(buffer)
                 if (n < 0) break
                 total += n
-                if (total > limit) throw DownloadRejected(Rejection.TooLarge, "Larger than ${limit / 1024 / 1024} MB")
+                if (total > limit) throw DownloadRejected(Rejection.TooLarge, "Larger than ${limit / BYTES_PER_MB} MB")
                 if (headSize < head.size) {
                     val take = minOf(n, head.size - headSize)
                     System.arraycopy(buffer, 0, head, headSize, take)
