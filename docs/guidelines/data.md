@@ -6,7 +6,7 @@ What Volti keeps on the tablet, and how it keeps it through upgrades. Most of it
 
 **Room (`volti.db`)** holds everything I made or decided: ensembles, which files are mine, my names for files, marks (strokes and symbols), setlists, which version I last saw.
 
-**DataStore (`settings`)** holds settings only: switches such as `Crop margins` and `Half-page turns`, and the words I told part learning to forget. What it learned isn't stored: it is trained again from my decisions in Room. Nothing that has to change together with a Room row goes in DataStore. The two can't be written in one transaction.
+**DataStore (`settings`)** holds settings and small preferences only: switches such as `Crop margins` and `Half-page turns`, the words I told part learning to forget, the pen colour I picked last (`pen_color`), and the folder Volti read in place before imports (`folder_uri`, until it is imported). What it learned isn't stored: it is trained again from my decisions in Room. Nothing that has to change together with a Room row goes in DataStore. The two can't be written in one transaction.
 
 **The PDF store** (`PdfStore` in `LocalCopy.kt`) holds the PDFs, one file per version, named by its md5. The same PDF in two ensembles is stored once. A PDF is never edited in place: a new version is a new file.
 

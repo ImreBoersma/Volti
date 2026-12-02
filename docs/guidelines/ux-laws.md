@@ -32,7 +32,7 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 **Tesler's law.** The complexity that can't be removed goes into the app, not to the musician. Volti works out the margins to crop, which parts are probably mine, which files changed; the musician confirms rather than configures.
 
-**Serial position effect.** In a row of controls, the first and last are remembered best. The most used one goes first, the way out (`Done`, `Cancel`) last.
+**Serial position effect.** In a row of controls, the first and last are remembered best. The most used one goes first, the way out (`Done`, `Not now`) last. Dialogues are the exception: they keep Material's order, `Cancel` before the confirm button, as every other app on the tablet does (Jakob's law).
 
 ## Familiarity
 
@@ -50,7 +50,7 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 **Law of Prägnanz.** Drawn glyphs are the simplest shape that reads: an arrow is three lines, a pencil two.
 
-**Von Restorff effect.** One thing per screen stands out, and only if it matters. Red is for what is on or new (`New`, `Changed`, a selected chip), never decoration. If everything is emphasised, nothing is.
+**Von Restorff effect.** One thing per screen stands out, and only if it matters. Red is for errors only, never decoration. What is switched on (`Your part`) is a chip filled with ink (cream on the dark theme), and what is new about a part has colours of its own from the icon's palette: blue for `New`, ochre (yellow on ink) for `Changed`, outlined, not filled (2026-12-02). If everything is emphasised, nothing is.
 
 **Zeigarnik effect.** Unfinished things stay visible: a score that changed since I last opened it is marked `Changed` until I open it.
 

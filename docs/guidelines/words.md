@@ -60,4 +60,5 @@ From milestone 10 Volti is in English and Dutch, in Android's per-app language: 
 
 ## Not yet following this
 
-Nothing known.
+- `no_parts_yours` repeats the chip's label in its text ("tap Your part"): renaming the chip leaves the sentence behind. Pass the label in, as one string.
+- `old_folder_too_large` passes `Import` and `A folder` in as placeholders: in Dutch that reads "via Importeren en dan Een map", a capital mid-sentence. Write the path out in each language instead.

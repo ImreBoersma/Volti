@@ -38,7 +38,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **Each test makes what it needs and leaves nothing behind**: its own database in memory or a temporary file, its own folder in the cache. Tests run in any order, on CI's emulator and on the tablet.
 
-**Fixtures are made by a script in the repository**, next to the files it made, so a fixture can be remade and its intent read. No PDF, ink or schema file from nowhere.
+**Fixtures are made by a script in the repository**, next to the files it made, or by a test that says how it made them (the ink strokes: `InkFixtureTest`), so a fixture can be remade and its intent read. No PDF, ink or schema file from nowhere.
 
 ## On the tablet
 
