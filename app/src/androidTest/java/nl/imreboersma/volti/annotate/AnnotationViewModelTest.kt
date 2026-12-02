@@ -91,9 +91,9 @@ class AnnotationViewModelTest {
             vm.finished(0, stroke(Point(90f, 200f), Point(110f, 200f)))
             vm.place(0, Point(100f, 210f), Symbol.MF)
             vm.place(1, Point(100f, 200f), Symbol.Breath) // Another page: untouched by an erase on page 0.
-            vm.eraseStart()
-            vm.eraseAt(0, Point(100f, 205f))
-            vm.eraseEnd()
+            vm.eraser.start()
+            vm.eraser.at(0, Point(100f, 205f))
+            vm.eraser.end()
         }
         assertTrue("the stroke erased", vm.strokes.value[0].isNullOrEmpty())
         assertTrue("the stamp erased", vm.symbols.value[0].isNullOrEmpty())
@@ -224,7 +224,7 @@ class AnnotationViewModelTest {
         try {
             val vm = openDrive(fileId)
             assertTrue("my marks on a changed part said", vm.change.value is ScoreChange.Changed)
-            main { vm.marksChecked() }
+            main { vm.notice.marksChecked() }
             repeat(50) {
                 if (db.files().previousOf(fileId) == null) return@repeat
                 kotlinx.coroutines.delay(20)

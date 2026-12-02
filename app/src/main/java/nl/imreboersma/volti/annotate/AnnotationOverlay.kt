@@ -325,8 +325,8 @@ private class PenGesture(
             viewModel.tool.value == Tool.Eraser
         val stamp = viewModel.tool.value as? Tool.Stamp
         if (erasing) {
-            viewModel.eraseStart()
-            viewModel.eraseAt(index, pagePoint(g, down.position))
+            viewModel.eraser.start()
+            viewModel.eraser.at(index, pagePoint(g, down.position))
         } else if (stamp != null) {
             stamping.value = stampPoint(g, down.position) to stamp.symbol // Placed as it lifts.
         } else {
@@ -343,7 +343,7 @@ private class PenGesture(
     /** A second finger next to the one drawing. */
     private fun zoomInstead(ink: InProgressStrokesView) {
         // A second finger: the reader zooms, and this finger's stroke or symbol was no mark.
-        if (erasing) viewModel.eraseEnd() else stroke?.let(ink::cancelStroke)
+        if (erasing) viewModel.eraser.end() else stroke?.let(ink::cancelStroke)
         end()
     }
 
@@ -361,7 +361,7 @@ private class PenGesture(
             }
         }
         if (erasing) {
-            viewModel.eraseEnd()
+            viewModel.eraser.end()
         } else {
             stroke?.let { s ->
                 if (change != null) {
@@ -383,7 +383,7 @@ private class PenGesture(
         stamping.value?.let { (_, symbol) -> stamping.value = stampPoint(g, change.position) to symbol }
         if (erasing) {
             (change.historical.map { it.position } + change.position).forEach {
-                viewModel.eraseAt(
+                viewModel.eraser.at(
                     index,
                     pagePoint(g, it),
                 )

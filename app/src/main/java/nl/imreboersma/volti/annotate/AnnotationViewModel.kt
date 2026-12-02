@@ -185,22 +185,27 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         return ScoreChange.Changed(Uri.fromFile(Syncer.get(getApplication()).fileFor(previous)).toString())
     }
 
-    /** I turned the page: playing on, so the notice that the part changed goes, as with Not now. */
-    fun turned() {
-        if (_change.value is ScoreChange.Changed) later()
-    }
+    /** The notice that the part changed since I made my marks: what I can do about it. */
+    val notice = Notice()
 
-    /** Not now: the notice goes for this opening; it comes back next time, and the previous version stays. */
-    fun later() {
-        _change.value = null
-    }
+    inner class Notice {
+        /** I turned the page: playing on, so the notice that the part changed goes, as with Not now. */
+        fun turned() {
+            if (_change.value is ScoreChange.Changed) later()
+        }
 
-    /** My marks fit the new version: the previous one can go. */
-    fun marksChecked() {
-        val key = scoreKey ?: return
-        _change.value = null
-        val fileId = fileIdOf(key) ?: return
-        viewModelScope.launch { files.checked(fileId) }
+        /** Not now: the notice goes for this opening; it comes back next time, and the previous version stays. */
+        fun later() {
+            _change.value = null
+        }
+
+        /** My marks fit the new version: the previous one can go. */
+        fun marksChecked() {
+            val key = scoreKey ?: return
+            _change.value = null
+            val fileId = fileIdOf(key) ?: return
+            viewModelScope.launch { files.checked(fileId) }
+        }
     }
 
     fun start() {
@@ -254,27 +259,34 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         record(Change(added = true, emptyList(), listOf(row)))
     }
 
-    fun eraseStart() {
-        erasing = mutableListOf<AnnotationStroke>() to mutableListOf()
-    }
+    /** The rubber, while it touches the page. */
+    val eraser = Eraser()
 
-    /** The rubber at [at] on [page], in page units: every stroke and symbol it touches goes. */
-    fun eraseAt(page: Int, at: Point) {
-        val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
-        val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
-        if (strokes.isEmpty() && symbols.isEmpty()) return
-        remove(strokes, symbols)
-        erasing?.let { (s, y) ->
-            s += strokes
-            y += symbols
+    inner class Eraser {
+        /** The rubber touches the page: what it takes away until it lifts is one undo. */
+        fun start() {
+            erasing = mutableListOf<AnnotationStroke>() to mutableListOf()
         }
-    }
 
-    fun eraseEnd() {
-        erasing?.let { (strokes, symbols) ->
-            if (strokes.isNotEmpty() || symbols.isNotEmpty()) record(Change(added = false, strokes, symbols))
+        /** The rubber at [at] on [page], in page units: every stroke and symbol it touches goes. */
+        fun at(page: Int, at: Point) {
+            val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
+            val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
+            if (strokes.isEmpty() && symbols.isEmpty()) return
+            remove(strokes, symbols)
+            erasing?.let { (s, y) ->
+                s += strokes
+                y += symbols
+            }
         }
-        erasing = null
+
+        /** The rubber lifts. */
+        fun end() {
+            erasing?.let { (strokes, symbols) ->
+                if (strokes.isNotEmpty() || symbols.isNotEmpty()) record(Change(added = false, strokes, symbols))
+            }
+            erasing = null
+        }
     }
 
     fun undo() {

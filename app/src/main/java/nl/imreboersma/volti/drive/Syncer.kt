@@ -306,71 +306,6 @@ class Syncer private constructor(context: Context) {
     }
 
     /**
-     * Copies [uris] from other apps in now, next to the store, while Volti may still read them: another app's leave
-     * to read a file ends with the screen it was given to. Here, not in a screen's scope, so leaving the screen
-     * doesn't stop it; with no lock, so a slow app holds up only its own files. Completes with the copies, which
-     * [import] takes in, and what couldn't be copied.
-     */
-    @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file isn't imported.
-    fun receive(
-        uris: List<Uri>,
-        folders: List<List<String>> = uris.map { emptyList() },
-        oldFolder: Boolean = false,
-        into: Long? = null,
-        progress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): Deferred<Received> = scope.async {
-        try {
-            val resolver = app.contentResolver
-            val copies = mutableListOf<Incoming>()
-            val problems = mutableListOf<Pair<String, Rejection>>()
-            for ((i, pair) in uris.zip(folders).withIndex()) {
-                val (uri, inFolders) = pair
-                progress(i, uris.size)
-                showImport(into, ImportProgress(ImportStep.Copying, i, uris.size))
-                val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
-                try {
-                    val (copy, md5) = receiveOne(resolver, uri)
-                    copies += Incoming(name, copy.name, md5, inFolders)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: DownloadRejected) {
-                    Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
-                    problems += name to e.reason
-                    // A full device stays full: the rest won't fit either, and I'm told once how many didn't.
-                    if (e.reason == Rejection.NoSpace) {
-                        withContext(Dispatchers.IO) {
-                            uris.drop(i + 1).forEach { problems += displayName(resolver, it) to Rejection.NoSpace }
-                        }
-                        break
-                    }
-                } catch (e: Exception) {
-                    // Another app's provider can fail in any way: that file isn't imported, the rest are.
-                    Log.w("Volti", "Can't import a PDF", e)
-                    problems += name to Rejection.Unreadable
-                }
-            }
-            val batch = "batch-${UUID.randomUUID()}"
-            val received = Received(batch, copies, problems, oldFolder)
-            try {
-                withContext(Dispatchers.IO) {
-                    // Whole or not at all: a process ending mid-write leaves no half batch.
-                    val temp = store.incoming("$batch.tmp")
-                    temp.writeText(Json.encodeToString(received))
-                    if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
-                }
-                received
-            } catch (e: IOException) {
-                // A device too full for even the list: the copies can't be taken in, so they go, and I'm told.
-                Log.w("Volti", "Can't keep an import's list", e)
-                withContext(Dispatchers.IO) { copies.forEach { store.incoming(it.copy).delete() } }
-                Received(batch, emptyList(), problems + copies.map { it.name to Rejection.NoSpace }, oldFolder)
-            }
-        } finally {
-            showImport(into, null)
-        }
-    }
-
-    /**
      * Copies one PDF in from another app, giving up once nothing came for [stallMs]: a stalled app holds up only its
      * own file, and the rest of the share comes in. A slow one is fine as long as bytes keep coming. The copy runs on
      * its own: a read blocked in the other app can't be interrupted, so it is left to end by itself (its half copy is
@@ -396,85 +331,6 @@ class Syncer private constructor(context: Context) {
     /** How long a shared PDF may send nothing before it counts as unreadable. A test makes it short. */
     internal var stallMs = 30_000L
 
-    /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
-    @Suppress("TooGenericExceptionCaught") // Volti's own file, maybe cut short: unreadable means gone.
-    suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
-        val file = store.incoming(batch).takeIf { it.isFile } ?: return@withContext null
-        try {
-            Json.decodeFromString<Received>(file.readText())
-        } catch (e: Exception) {
-            Log.w("Volti", "Can't read an import's list", e)
-            null
-        }
-    }
-
-    /**
-     * Takes what [receive] copied in, [received], into ensemble [ensembleId]: each in the folder [into], below it in
-     * the subfolders it was in. One at a time under the store's lock. With [replace], one that has the name of an
-     * imported file in its folder is a new version of it, as when a Drive file changes: its marks stay, and I'm told
-     * the score changed under them. Without, it gets a name of its own. A new one takes over the marks I made on the
-     * same PDF as a local file. Completes with what couldn't be taken in (a copy cleaned up meanwhile).
-     */
-    fun import(
-        ensembleId: Long,
-        into: List<String>,
-        received: Received,
-        replace: Boolean,
-        progress: (done: Int, total: Int) -> Unit = { _, _ -> },
-    ): Deferred<List<Pair<String, Rejection>>> = scope.async {
-        try {
-            val problems = mutableListOf<Pair<String, Rejection>>()
-            // Read once, kept up to date here: a folder of thousands doesn't read the table thousands of times.
-            val rows = db.files().all(ensembleId).toMutableList()
-            for ((i, file) in received.incoming.withIndex()) {
-                progress(i, received.incoming.size)
-                showImport(ensembleId, ImportProgress(ImportStep.Importing, i, received.incoming.size))
-                val folders = into + file.folders
-                try {
-                    storeLock.withLock {
-                        val size = withContext(Dispatchers.IO) {
-                            store.keep(store.incoming(file.copy), file.md5)
-                            store.fileFor(file.md5).length()
-                        }
-                        val here = rows.filter { it.folders == folders }
-                        val replaced = if (replace) here.firstOrNull { it.imported && it.name == file.name } else null
-                        val row = replaced?.copy(md5 = file.md5, localMd5 = file.md5, size = size) ?: EnsembleFile(
-                            ensembleId, UUID.randomUUID().toString(), null,
-                            freeName(
-                                file.name,
-                                here.mapTo(HashSet()) { it.name },
-                            ),
-                            folders, file.md5, size,
-                            localMd5 = file.md5,
-                            addedAt = System.currentTimeMillis(),
-                            imported = true,
-                        )
-                        // The marks I made on exactly this PDF when Volti read it in place come along, also onto
-                        // a replaced file (once any still on their way are in).
-                        MarkWrites.flush()
-                        db.saveImported(row, marksFrom = localKey(file.md5))
-                        rows.remove(replaced)
-                        rows += row
-                    }
-                } catch (e: IOException) {
-                    Log.w("Volti", "Can't import a PDF", e)
-                    problems += file.name to Rejection.Unreadable
-                } catch (e: SQLiteFullException) {
-                    // The database can't grow: neither can the rest, and I'm told once how many didn't come in.
-                    Log.w("Volti", "Can't import a PDF", e)
-                    problems += received.incoming.drop(i).map { it.name to Rejection.NoSpace }
-                    break
-                }
-            }
-            withContext(Dispatchers.IO) { store.incoming(received.batch).delete() }
-            // Its PDFs are Volti's own now: the folder read in place can go, and the offer with it.
-            if (received.oldFolder) FolderStore(app).forget()
-            problems
-        } finally {
-            showImport(ensembleId, null)
-        }
-    }
-
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
 
     /** The files downloading right now, by file id: for the sync, to open one, or because I marked it mine. */
@@ -493,14 +349,6 @@ class Syncer private constructor(context: Context) {
         _importing.update { if (progress == null) it - ensembleId else it + (ensembleId to progress) }
     }
 
-    /** What I decided not to import: the copies and the batch go. */
-    fun discard(received: Received) {
-        scope.launch(Dispatchers.IO) {
-            received.incoming.forEach { store.incoming(it.copy).delete() }
-            store.incoming(received.batch).delete()
-        }
-    }
-
     /** An imported file goes: its row, its place in setlists and its marks. The PDF goes at the next clean-up. */
     suspend fun delete(file: EnsembleFile) {
         if (!file.imported) return // Drive's files come and go with the folder.
@@ -509,15 +357,6 @@ class Syncer private constructor(context: Context) {
             db.deleteImported(file)
             cleanUp() // An ensemble of imports never syncs, so its clean-up is here.
         }
-    }
-
-    /**
-     * The files that an import of [received] into [into] of ensemble [ensembleId] would replace, by the name they show
-     * here (mine, if I gave one): that is how I know them in the list.
-     */
-    suspend fun alreadyImported(ensembleId: Long, into: List<String>, received: Received): List<String> {
-        val here = db.files().all(ensembleId).filter { it.imported }.associateBy { it.folders to it.name }
-        return received.incoming.mapNotNull { here[(into + it.folders) to it.name]?.shownName }
     }
 
     /** Marked mine: download it now, not at the next sync. Here, so leaving the screen doesn't stop it. */
@@ -731,6 +570,172 @@ class Syncer private constructor(context: Context) {
     private suspend fun synced(id: Long) {
         storeLock.withLock { cleanUp() }
         db.ensembles().synced(id, System.currentTimeMillis())
+    }
+
+    /** Importing: PDFs from another app or the device copied in, then taken into an ensemble. */
+    val imports = Imports()
+
+    inner class Imports {
+        /**
+         * Copies [uris] from other apps in now, next to the store, while Volti may still read them: another app's leave
+         * to read a file ends with the screen it was given to. Here, not in a screen's scope, so leaving the screen
+         * doesn't stop it; with no lock, so a slow app holds up only its own files. Completes with the copies, which
+         * [import] takes in, and what couldn't be copied.
+         */
+        @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file isn't imported.
+        fun receive(
+            uris: List<Uri>,
+            folders: List<List<String>> = uris.map { emptyList() },
+            oldFolder: Boolean = false,
+            into: Long? = null,
+            progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+        ): Deferred<Received> = scope.async {
+            try {
+                val resolver = app.contentResolver
+                val copies = mutableListOf<Incoming>()
+                val problems = mutableListOf<Pair<String, Rejection>>()
+                for ((i, pair) in uris.zip(folders).withIndex()) {
+                    val (uri, inFolders) = pair
+                    progress(i, uris.size)
+                    showImport(into, ImportProgress(ImportStep.Copying, i, uris.size))
+                    val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
+                    try {
+                        val (copy, md5) = receiveOne(resolver, uri)
+                        copies += Incoming(name, copy.name, md5, inFolders)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: DownloadRejected) {
+                        Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
+                        problems += name to e.reason
+                        // A full device stays full: the rest won't fit either, and I'm told once how many didn't.
+                        if (e.reason == Rejection.NoSpace) {
+                            withContext(Dispatchers.IO) {
+                                uris.drop(i + 1).forEach { problems += displayName(resolver, it) to Rejection.NoSpace }
+                            }
+                            break
+                        }
+                    } catch (e: Exception) {
+                        // Another app's provider can fail in any way: that file isn't imported, the rest are.
+                        Log.w("Volti", "Can't import a PDF", e)
+                        problems += name to Rejection.Unreadable
+                    }
+                }
+                val batch = "batch-${UUID.randomUUID()}"
+                val received = Received(batch, copies, problems, oldFolder)
+                try {
+                    withContext(Dispatchers.IO) {
+                        // Whole or not at all: a process ending mid-write leaves no half batch.
+                        val temp = store.incoming("$batch.tmp")
+                        temp.writeText(Json.encodeToString(received))
+                        if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
+                    }
+                    received
+                } catch (e: IOException) {
+                    // A device too full for even the list: the copies can't be taken in, so they go, and I'm told.
+                    Log.w("Volti", "Can't keep an import's list", e)
+                    withContext(Dispatchers.IO) { copies.forEach { store.incoming(it.copy).delete() } }
+                    Received(batch, emptyList(), problems + copies.map { it.name to Rejection.NoSpace }, oldFolder)
+                }
+            } finally {
+                showImport(into, null)
+            }
+        }
+
+        /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
+        @Suppress("TooGenericExceptionCaught") // Volti's own file, maybe cut short: unreadable means gone.
+        suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
+            val file = store.incoming(batch).takeIf { it.isFile } ?: return@withContext null
+            try {
+                Json.decodeFromString<Received>(file.readText())
+            } catch (e: Exception) {
+                Log.w("Volti", "Can't read an import's list", e)
+                null
+            }
+        }
+
+        /**
+         * Takes what [receive] copied in, [received], into ensemble [ensembleId]: each in the folder [into], below it in
+         * the subfolders it was in. One at a time under the store's lock. With [replace], one that has the name of an
+         * imported file in its folder is a new version of it, as when a Drive file changes: its marks stay, and I'm told
+         * the score changed under them. Without, it gets a name of its own. A new one takes over the marks I made on the
+         * same PDF as a local file. Completes with what couldn't be taken in (a copy cleaned up meanwhile).
+         */
+        fun import(
+            ensembleId: Long,
+            into: List<String>,
+            received: Received,
+            replace: Boolean,
+            progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+        ): Deferred<List<Pair<String, Rejection>>> = scope.async {
+            try {
+                val problems = mutableListOf<Pair<String, Rejection>>()
+                // Read once, kept up to date here: a folder of thousands doesn't read the table thousands of times.
+                val rows = db.files().all(ensembleId).toMutableList()
+                for ((i, file) in received.incoming.withIndex()) {
+                    progress(i, received.incoming.size)
+                    showImport(ensembleId, ImportProgress(ImportStep.Importing, i, received.incoming.size))
+                    val folders = into + file.folders
+                    try {
+                        storeLock.withLock {
+                            val size = withContext(Dispatchers.IO) {
+                                store.keep(store.incoming(file.copy), file.md5)
+                                store.fileFor(file.md5).length()
+                            }
+                            val here = rows.filter { it.folders == folders }
+                            val replaced = here.firstOrNull { it.imported && it.name == file.name }.takeIf { replace }
+                            val row = replaced?.copy(md5 = file.md5, localMd5 = file.md5, size = size) ?: EnsembleFile(
+                                ensembleId, UUID.randomUUID().toString(), null,
+                                freeName(
+                                    file.name,
+                                    here.mapTo(HashSet()) { it.name },
+                                ),
+                                folders, file.md5, size,
+                                localMd5 = file.md5,
+                                addedAt = System.currentTimeMillis(),
+                                imported = true,
+                            )
+                            // The marks I made on exactly this PDF when Volti read it in place come along, also onto
+                            // a replaced file (once any still on their way are in).
+                            MarkWrites.flush()
+                            db.saveImported(row, marksFrom = localKey(file.md5))
+                            rows.remove(replaced)
+                            rows += row
+                        }
+                    } catch (e: IOException) {
+                        Log.w("Volti", "Can't import a PDF", e)
+                        problems += file.name to Rejection.Unreadable
+                    } catch (e: SQLiteFullException) {
+                        // The database can't grow: neither can the rest, and I'm told once how many didn't come in.
+                        Log.w("Volti", "Can't import a PDF", e)
+                        problems += received.incoming.drop(i).map { it.name to Rejection.NoSpace }
+                        break
+                    }
+                }
+                withContext(Dispatchers.IO) { store.incoming(received.batch).delete() }
+                // Its PDFs are Volti's own now: the folder read in place can go, and the offer with it.
+                if (received.oldFolder) FolderStore(app).forget()
+                problems
+            } finally {
+                showImport(ensembleId, null)
+            }
+        }
+
+        /** What I decided not to import: the copies and the batch go. */
+        fun discard(received: Received) {
+            scope.launch(Dispatchers.IO) {
+                received.incoming.forEach { store.incoming(it.copy).delete() }
+                store.incoming(received.batch).delete()
+            }
+        }
+
+        /**
+         * The files that an import of [received] into [into] of ensemble [ensembleId] would replace, by the name they show
+         * here (mine, if I gave one): that is how I know them in the list.
+         */
+        suspend fun alreadyImported(ensembleId: Long, into: List<String>, received: Received): List<String> {
+            val here = db.files().all(ensembleId).filter { it.imported }.associateBy { it.folders to it.name }
+            return received.incoming.mapNotNull { here[(into + it.folders) to it.name]?.shownName }
+        }
     }
 
     companion object {

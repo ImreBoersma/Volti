@@ -196,10 +196,6 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun showAll(all: Boolean) {
-        handle[ALL] = all
-    }
-
     /** Marked mine: downloaded now. Unmarked and never opened: gone from the device at the next sync. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
         Writes.launch {
@@ -216,18 +212,6 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
             if (no.isNotEmpty()) db.files().setMine(id, no, false)
             yes.forEach { syncer.fetchMine(id, it) }
         }
-    }
-
-    fun open(folder: String) {
-        handle[PATH] = ArrayList(path.value + folder)
-    }
-
-    fun up() {
-        handle[PATH] = ArrayList(path.value.dropLast(1))
-    }
-
-    fun setQuery(query: String) {
-        handle[QUERY] = query
     }
 
     /** The files downloading right now, whatever for: the sync, to open one, or because I marked it mine. */
@@ -260,19 +244,8 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     /** What the shared batch holds, while it waits for me. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val placing: StateFlow<Received?> = toPlace.mapLatest { it?.let { batch -> syncer.received(batch) } }
+    val placing: StateFlow<Received?> = toPlace.mapLatest { it?.let { batch -> syncer.imports.received(batch) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** The shared PDFs into [folders]. */
-    fun place(folders: List<String>) {
-        val received = placing.value ?: return
-        viewModelScope.launch { ask(received, folders, shared = true) }
-    }
-
-    fun dontPlace() {
-        placing.value?.let(syncer::discard)
-        handle[TO_PLACE] = null
-    }
 
     /** Copied-in PDFs for [into], waiting for me to say whether [replacing] are new versions. [shared]: the shared batch. */
     class PendingImport(
@@ -299,40 +272,6 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     /** What the last import couldn't take in, and why. */
     val notImported: StateFlow<List<Pair<String, Rejection>>> = _notImported.asStateFlow()
 
-    /** PDFs picked to import into [folders]: copied in at once, while Volti may read them. */
-    fun import(uris: List<Uri>, folders: List<String>) {
-        if (uris.isNotEmpty()) receiveThenAsk(folders) { syncer.receive(uris, into = id).await() }
-    }
-
-    /**
-     * Every PDF in the folder [tree] and its subfolders, into [folders]: the folder itself and its subfolders become
-     * folders here.
-     */
-    @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
-    fun importFolder(tree: Uri, folders: List<String>) {
-        receiveThenAsk(folders) {
-            val resolver = getApplication<Application>().contentResolver
-            _reading.value = true
-            val found = try {
-                withContext(Dispatchers.IO) { pdfsIn(resolver, tree) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("Volti", "Can't read a folder to import", e)
-                _message.value = EnsembleMessage.FolderUnreadable
-                return@receiveThenAsk null
-            } finally {
-                _reading.value = false
-            }
-            _message.value = when {
-                !found.complete -> EnsembleMessage.FolderTooLarge
-                found.uris.isEmpty() -> EnsembleMessage.NoPdfs
-                else -> null
-            }
-            syncer.receive(found.uris, found.folders, into = id).await()
-        }
-    }
-
     private fun receiveThenAsk(into: List<String>, receive: suspend () -> Received?) {
         _message.value = null
         _notImported.value = emptyList()
@@ -345,7 +284,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     /** When some have the name of an imported file where they go, I'm asked first; else they go in. */
     private suspend fun ask(received: Received, into: List<String>, shared: Boolean) {
-        val replacing = syncer.alreadyImported(id, into, received)
+        val replacing = syncer.imports.alreadyImported(id, into, received)
         if (replacing.isEmpty()) {
             take(
                 received,
@@ -358,24 +297,10 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         }
     }
 
-    /** [replace]: the ones with a name already here are new versions; else they come in next to them. */
-    fun confirmImport(replace: Boolean) {
-        val pending = _pending.value ?: return
-        _pending.value = null
-        viewModelScope.launch { take(pending.received, pending.into, replace, pending.shared) }
-    }
-
-    fun cancelImport() {
-        val pending = _pending.value ?: return
-        _pending.value = null
-        // A share stays offered, to put elsewhere; picked files were mine to pick again.
-        if (!pending.shared) syncer.discard(pending.received)
-    }
-
     private suspend fun take(received: Received, into: List<String>, replace: Boolean, shared: Boolean) {
         if (shared) handle[TO_PLACE] = null
         // The import goes on when I leave the screen; only what it says about it is lost then.
-        val problems = syncer.import(id, into, received, replace).await()
+        val problems = syncer.imports.import(id, into, received, replace).await()
         _notImported.value += problems
     }
 
@@ -400,4 +325,89 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }
 
     fun consented(data: Intent?) = syncer.consented(data)
+
+    /** Importing PDFs into this ensemble: picked, from a folder, or shared from another app. */
+    val imports = Imports()
+
+    inner class Imports {
+        /** The shared PDFs into [folders]. */
+        fun place(folders: List<String>) {
+            val received = placing.value ?: return
+            viewModelScope.launch { ask(received, folders, shared = true) }
+        }
+
+        fun dontPlace() {
+            placing.value?.let(syncer.imports::discard)
+            handle[TO_PLACE] = null
+        }
+
+        /** PDFs picked to import into [folders]: copied in at once, while Volti may read them. */
+        fun import(uris: List<Uri>, folders: List<String>) {
+            if (uris.isNotEmpty()) receiveThenAsk(folders) { syncer.imports.receive(uris, into = id).await() }
+        }
+
+        /**
+         * Every PDF in the folder [tree] and its subfolders, into [folders]: the folder itself and its subfolders become
+         * folders here.
+         */
+        @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
+        fun importFolder(tree: Uri, folders: List<String>) {
+            receiveThenAsk(folders) {
+                val resolver = getApplication<Application>().contentResolver
+                _reading.value = true
+                val found = try {
+                    withContext(Dispatchers.IO) { pdfsIn(resolver, tree) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("Volti", "Can't read a folder to import", e)
+                    _message.value = EnsembleMessage.FolderUnreadable
+                    return@receiveThenAsk null
+                } finally {
+                    _reading.value = false
+                }
+                _message.value = when {
+                    !found.complete -> EnsembleMessage.FolderTooLarge
+                    found.uris.isEmpty() -> EnsembleMessage.NoPdfs
+                    else -> null
+                }
+                syncer.imports.receive(found.uris, found.folders, into = id).await()
+            }
+        }
+
+        /** [replace]: the ones with a name already here are new versions; else they come in next to them. */
+        fun confirmImport(replace: Boolean) {
+            val pending = _pending.value ?: return
+            _pending.value = null
+            viewModelScope.launch { take(pending.received, pending.into, replace, pending.shared) }
+        }
+
+        fun cancelImport() {
+            val pending = _pending.value ?: return
+            _pending.value = null
+            // A share stays offered, to put elsewhere; picked files were mine to pick again.
+            if (!pending.shared) syncer.imports.discard(pending.received)
+        }
+    }
+
+    /** Where I am in the ensemble: its folders, my parts or all, and a search. */
+    val browse = Browse()
+
+    inner class Browse {
+        fun showAll(all: Boolean) {
+            handle[ALL] = all
+        }
+
+        fun open(folder: String) {
+            handle[PATH] = ArrayList(path.value + folder)
+        }
+
+        fun up() {
+            handle[PATH] = ArrayList(path.value.dropLast(1))
+        }
+
+        fun setQuery(query: String) {
+            handle[QUERY] = query
+        }
+    }
 }

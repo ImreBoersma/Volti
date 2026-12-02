@@ -174,10 +174,10 @@ fun EnsembleScreen(
     // Into the folder I'm in; from my parts or a search, into the ensemble's top.
     val into = if (view is EnsembleView.Folder) path else emptyList()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        viewModel.import(uris, into)
+        viewModel.imports.import(uris, into)
     }
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        tree?.let { viewModel.importFolder(it, into) }
+        tree?.let { viewModel.imports.importFolder(it, into) }
     }
     // The suggestions as they were when I tapped Review: a sync may change the list meanwhile, and only what I saw is
     // decided. A suggestion that arrives during the review waits for the next one.
@@ -246,8 +246,8 @@ private fun EnsembleBack(
     val active = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     // Up a folder only while browsing folders: my parts and search results aren't in one.
     val inFolder = path.isNotEmpty() && view is EnsembleView.Folder
-    BackHandler(enabled = active && inFolder) { viewModel.up() }
-    BackHandler(enabled = active && query.isNotEmpty()) { viewModel.setQuery("") }
+    BackHandler(enabled = active && inFolder) { viewModel.browse.up() }
+    BackHandler(enabled = active && query.isNotEmpty()) { viewModel.browse.setQuery("") }
     return active to inFolder
 }
 
@@ -274,8 +274,8 @@ private fun EnsembleHeader(
             onBack = {
                 when {
                     !active -> Unit
-                    query.isNotEmpty() -> viewModel.setQuery("")
-                    inFolder -> viewModel.up()
+                    query.isNotEmpty() -> viewModel.browse.setQuery("")
+                    inFolder -> viewModel.browse.up()
                     else -> onBack()
                 }
             },
@@ -424,7 +424,7 @@ private fun Scores(
     if (!files.isNullOrEmpty()) {
         SearchField(
             query,
-            viewModel::setQuery,
+            viewModel.browse::setQuery,
             stringResource(R.string.search_ensemble),
             Modifier.padding(bottom = Space.s2).onFocusChanged { onSearching(it.isFocused) },
         )
@@ -461,8 +461,8 @@ private fun SharedToImport(viewModel: EnsembleViewModel, into: List<String>) {
                 maxLines = NAME_LINES + 1, // The sentence around the folder's name.
                 overflow = TextOverflow.Ellipsis,
             )
-            Button(onClick = { viewModel.place(into) }) { Text(stringResource(R.string.import_here)) }
-            TextButton(onClick = viewModel::dontPlace) { Text(stringResource(R.string.cancel)) }
+            Button(onClick = { viewModel.imports.place(into) }) { Text(stringResource(R.string.import_here)) }
+            TextButton(onClick = viewModel.imports::dontPlace) { Text(stringResource(R.string.cancel)) }
         }
     }
 }
@@ -527,9 +527,9 @@ private fun FileDialogs(
     pending?.let {
         ImportReplaces(
             it.replacing,
-            onReplace = { viewModel.confirmImport(true) },
-            onKeep = { viewModel.confirmImport(false) },
-            onCancel = viewModel::cancelImport,
+            onReplace = { viewModel.imports.confirmImport(true) },
+            onKeep = { viewModel.imports.confirmImport(false) },
+            onCancel = viewModel.imports::cancelImport,
         )
     }
     renaming?.let { fileId ->
@@ -576,7 +576,7 @@ private fun MineAndSuggestions(
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val anyMine = files.orEmpty().any { it.mine }
     if (anyMine && query.isBlank()) {
-        MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
+        MineOrAllChips(showAll, viewModel.browse::showAll, Modifier.padding(bottom = Space.s2))
     }
     if (suggestions.isNotEmpty()) {
         Row(
@@ -732,9 +732,9 @@ private fun FolderList(
         }
         RowList(
             rows,
-            onOpenFolder = viewModel::open,
+            onOpenFolder = viewModel.browse::open,
             up = up,
-            onUp = viewModel::up,
+            onUp = viewModel.browse::up,
             top = top,
             file = file,
         )

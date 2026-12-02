@@ -186,7 +186,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     else -> null
                 }
                 if (_folderProblem.value == null) {
-                    _copied.value = syncer.receive(
+                    _copied.value = syncer.imports.receive(
                         found.uris,
                         found.folders,
                         oldFolder = true,

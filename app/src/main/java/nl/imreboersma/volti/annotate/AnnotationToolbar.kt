@@ -115,7 +115,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val change by viewModel.change.collectAsStateWithLifecycle()
     val notSaved by MarkWrites.problem.collectAsStateWithLifecycle()
-    if (!annotating) change?.let { ChangeNotice(it, onOpenPrevious, viewModel::marksChecked, viewModel::later) }
+    val notice = viewModel.notice
+    if (!annotating) change?.let { ChangeNotice(it, onOpenPrevious, notice::marksChecked, notice::later) }
     // On the previous version, nothing to annotate: it is there to look at.
     if (!annotating && change != ScoreChange.ShowingPrevious) {
         AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))

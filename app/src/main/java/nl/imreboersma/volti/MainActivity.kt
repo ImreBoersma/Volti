@@ -229,7 +229,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
     val context = LocalContext.current
     LaunchedEffect(shared) {
         shared.collect { uris ->
-            val received = Syncer.get(context).receive(uris.take(MAX_SHARED)).await()
+            val received = Syncer.get(context).imports.receive(uris.take(MAX_SHARED)).await()
             navController.navigate(ImportInto(received.batch, dropped = (uris.size - MAX_SHARED).coerceAtLeast(0)))
         }
     }
@@ -339,7 +339,7 @@ private fun NavGraphBuilder.importInto(navController: NavHostController, context
         val route = entry.toRoute<ImportInto>()
         // Read once: null while reading, then what came in (none once it was imported or cleaned up).
         val received by produceState<Received?>(null, route.batch) {
-            value = Syncer.get(context).received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
+            value = Syncer.get(context).imports.received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
         }
         val batch = received ?: return@composable
 
@@ -356,7 +356,7 @@ private fun NavGraphBuilder.importInto(navController: NavHostController, context
             onChoose = { id -> go(EnsembleFiles(id, route.batch)) },
             onNewEnsemble = { go(AddEnsemble(route.batch)) },
             onCancel = dropUnlessResumed {
-                Syncer.get(context).discard(batch)
+                Syncer.get(context).imports.discard(batch)
                 navController.popBackStack()
             },
         )
@@ -404,7 +404,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
             .drop(1).collect {
                 setlist?.turned()
-                annotations.turned()
+                annotations.notice.turned()
             }
     }
     val annotating by annotations.annotating.collectAsStateWithLifecycle()

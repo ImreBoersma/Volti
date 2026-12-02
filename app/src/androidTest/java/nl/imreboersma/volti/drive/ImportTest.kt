@@ -68,8 +68,8 @@ class ImportTest {
                 java.io.File(context.cacheDir, name).apply { writeBytes(bytes) },
             )
         }
-        val received = syncer.receive(uris).await()
-        received.problems + syncer.import(ensemble, emptyList(), received, replace).await()
+        val received = syncer.imports.receive(uris).await()
+        received.problems + syncer.imports.import(ensemble, emptyList(), received, replace).await()
     }
 
     private fun import(ensemble: Long, name: String, bytes: ByteArray, replace: Boolean = false) =
@@ -200,9 +200,9 @@ class ImportTest {
             Uri.fromFile(java.io.File(context.cacheDir, name).apply { writeBytes(bytes) })
         }
         runBlocking {
-            val received = syncer.receive(uris, listOf(listOf("Concert"), listOf("Concert", "Encores"))).await()
-            syncer.import(ensemble, listOf("Season"), received, replace = false).await()
-            assertTrue("the batch goes once imported", syncer.received(received.batch) == null)
+            val received = syncer.imports.receive(uris, listOf(listOf("Concert"), listOf("Concert", "Encores"))).await()
+            syncer.imports.import(ensemble, listOf("Season"), received, replace = false).await()
+            assertTrue("the batch goes once imported", syncer.imports.received(received.batch) == null)
         }
         val byName = files(ensemble).associateBy { it.name }
         assertEquals(
@@ -225,11 +225,11 @@ class ImportTest {
 
     @Test
     fun aBatchThatCantBeReadIsGone() = runBlocking {
-        val received = syncer.receive(emptyList()).await()
+        val received = syncer.imports.receive(emptyList()).await()
         val file = java.io.File(context.filesDir, "drive-incoming/${received.batch}")
         assertTrue("the batch written to the device", file.isFile)
         file.writeText("{ half a batch") // A process that ended mid-write, before batches were written whole.
-        assertEquals("half a batch is no batch", null, syncer.received(received.batch))
+        assertEquals("half a batch is no batch", null, syncer.imports.received(received.batch))
     }
 
     @Test
@@ -318,7 +318,7 @@ class ImportTest {
         val real = syncer.stallMs
         syncer.stallMs = 2_000
         val received = try {
-            syncer.receive(
+            syncer.imports.receive(
                 listOf(
                     Uri.parse("content://nl.imreboersma.volti.test.sharing/Stalled.pdf"),
                     Uri.parse("content://nl.imreboersma.volti.test.sharing/Fine.pdf"),
@@ -333,7 +333,7 @@ class ImportTest {
             received.problems,
         )
         assertEquals("the next PDF came in", listOf("Fine.pdf"), received.incoming.map { it.name })
-        syncer.discard(received)
+        syncer.imports.discard(received)
     }
 
     /** A full device stays full: the import stops at the first PDF that doesn't fit, and I'm told for each. */

@@ -3028,15 +3028,23 @@
     void ToolbarPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.AnnotationViewModel$Eraser {
+    #noinspection ShrinkerUnresolvedReference
+    void at(int, nl.imreboersma.volti.annotate.Point);
+    #noinspection ShrinkerUnresolvedReference
+    void end();
+    #noinspection ShrinkerUnresolvedReference
+    void start();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.AnnotationViewModel$Notice {
+    #noinspection ShrinkerUnresolvedReference
+    void marksChecked();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationViewModel {
     #noinspection ShrinkerUnresolvedReference
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle);
-    #noinspection ShrinkerUnresolvedReference
-    void eraseAt(int, nl.imreboersma.volti.annotate.Point);
-    #noinspection ShrinkerUnresolvedReference
-    void eraseEnd();
-    #noinspection ShrinkerUnresolvedReference
-    void eraseStart();
     #noinspection ShrinkerUnresolvedReference
     void finished(int, androidx.ink.strokes.Stroke);
     #noinspection ShrinkerUnresolvedReference
@@ -3044,13 +3052,15 @@
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getColor();
     #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationViewModel$Eraser getEraser();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationViewModel$Notice getNotice();
+    #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getReady();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getStrokes();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getSymbols();
-    #noinspection ShrinkerUnresolvedReference
-    void marksChecked();
     #noinspection ShrinkerUnresolvedReference
     void pickColor(nl.imreboersma.volti.annotate.PenColor);
     #noinspection ShrinkerUnresolvedReference
@@ -3476,6 +3486,17 @@
     nl.imreboersma.volti.drive.Syncer get(android.content.Context);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.Syncer$Imports {
+    #noinspection ShrinkerUnresolvedReference
+    void discard(nl.imreboersma.volti.drive.Received);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer$Imports, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.Deferred receive$default(nl.imreboersma.volti.drive.Syncer$Imports, java.util.List, java.util.List, boolean, java.lang.Long, kotlin.jvm.functions.Function2, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object received(java.lang.String, kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.Syncer {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.drive.Syncer$Companion Companion;
@@ -3486,19 +3507,13 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object delete(nl.imreboersma.volti.db.EnsembleFile, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
-    void discard(nl.imreboersma.volti.drive.Received);
-    #noinspection ShrinkerUnresolvedReference
     java.io.File fileFor(java.lang.String);
     #noinspection ShrinkerUnresolvedReference
     kotlin.jvm.functions.Function0 getFreeBytes$app();
     #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.Syncer$Imports getImports();
+    #noinspection ShrinkerUnresolvedReference
     long getStallMs$app();
-    #noinspection ShrinkerUnresolvedReference
-    kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
-    #noinspection ShrinkerUnresolvedReference
-    kotlinx.coroutines.Deferred receive$default(nl.imreboersma.volti.drive.Syncer, java.util.List, java.util.List, boolean, java.lang.Long, kotlin.jvm.functions.Function2, int, java.lang.Object);
-    #noinspection ShrinkerUnresolvedReference
-    java.lang.Object received(java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
