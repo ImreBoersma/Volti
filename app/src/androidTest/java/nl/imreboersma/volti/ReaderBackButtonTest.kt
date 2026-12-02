@@ -88,6 +88,7 @@ class ReaderBackButtonTest {
     @Test
     fun theButtonGoesBackToTheLibrary() {
         openReader()
+        settle()
         assertTrue(!inLibrary())
 
         compose.onNodeWithContentDescription("Back to the library").performClick()
@@ -99,16 +100,18 @@ class ReaderBackButtonTest {
     @Test
     fun aDoubleTapOnBackStillLeavesTheLibrary() {
         openReader()
-        val button = compose.onNodeWithContentDescription("Back to the library")
-        compose.mainClock.autoAdvance = false // Hold the 700 ms crossfade, so the reader's button is still there.
-        button.performClick()
-        compose.mainClock.advanceTimeBy(100)
-        button.performClick() // During the crossfade: must not pop the library too.
-        compose.mainClock.autoAdvance = true
+        settle()
+        val at = compose.onNodeWithContentDescription("Back to the library").fetchSemanticsNode().boundsInRoot.center
+        // Two quick taps on that spot: the second lands on the library, just shown, and must not pop it too.
+        compose.onRoot().performTouchInput { click(at) }
+        compose.onRoot().performTouchInput { click(at) }
         compose.waitForIdle()
 
         assertTrue("the library is still there", inLibrary())
     }
+
+    /** A screen just shown ignores Back for 300 ms (a double tap goes back once): tests wait that out first. */
+    private fun settle() = Thread.sleep(350)
 
     private fun showing(description: String) = compose.onAllNodes(
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description),

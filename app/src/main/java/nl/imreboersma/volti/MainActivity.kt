@@ -7,11 +7,14 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.StrictMode
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -195,6 +200,24 @@ fun sharedPdfs(intent: Intent): List<Uri> = when (intent.action) {
     else -> emptyList()
 }
 
+/**
+ * [block], only while this screen is the resumed one and has been for [SETTLE_MS]: screens change at once, so a quick
+ * second tap on Back would land on the next screen's Back, in the same corner, and go back a screen too far.
+ */
+@Composable
+private fun dropUnlessSettled(block: () -> Unit): () -> Unit {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resumedAt = remember { longArrayOf(SystemClock.uptimeMillis()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumedAt[0] = SystemClock.uptimeMillis() }
+    return {
+        val settled = SystemClock.uptimeMillis() - resumedAt[0] >= SETTLE_MS
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && settled) block()
+    }
+}
+
+/** How long a screen just shown ignores Back: longer than a double tap, shorter than a deliberate second Back. */
+private const val SETTLE_MS = 300L
+
 /** The most PDFs one share brings in: a route carries them, and its saved state has a size limit. */
 const val MAX_SHARED = 50
 
@@ -209,7 +232,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
         }
     }
     // Stage mode follows the current destination, not the reader screen's own lifetime: the outgoing
-    // screen lives on through the 700 ms crossfade, and its clean-up would switch off the next reader.
+    // screen can outlive the switch by a frame, and its clean-up would switch off the next reader.
     val entry by navController.currentBackStackEntryAsState()
     if (entry?.destination?.hasRoute<Reader>() == true) {
         // The same ViewModel instance ReaderScreen uses: scoped to this back stack entry.
@@ -222,6 +245,9 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
         navController = navController,
         startDestination = Home,
         modifier = Modifier.fillMaxSize(),
+        // Screens change at once: a crossfade is decoration, and it held up every score I opened by 700 ms.
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
     ) {
         composable<Home> { entry ->
             // As for the reader: a second tap during a crossfade must not open a screen twice.
@@ -256,15 +282,15 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                         navController.navigate(Reader(uri, scoreKey))
                     }
                 },
-                onBack = dropUnlessResumed { navController.popBackStack() },
+                onBack = dropUnlessSettled { navController.popBackStack() },
             )
         }
         composable<Settings> {
-            SettingsScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+            SettingsScreen(onBack = dropUnlessSettled { navController.popBackStack() })
         }
         composable<AddEnsemble> { entry ->
             AddEnsembleScreen(
-                onBack = dropUnlessResumed { navController.popBackStack() },
+                onBack = dropUnlessSettled { navController.popBackStack() },
                 onAdded = { id ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         // In place of the form: back from the new ensemble goes to the library, not to the form.
@@ -320,13 +346,13 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                         }
                     })
                 },
-                onBack = dropUnlessResumed { navController.popBackStack() },
+                onBack = dropUnlessSettled { navController.popBackStack() },
             )
         }
         composable<SetlistPieces> { entry ->
             SetlistScreen(
                 onPlay = { reader -> entry.lifecycle.withResumed { navController.navigate(reader) } },
-                onBack = dropUnlessResumed { navController.popBackStack() },
+                onBack = dropUnlessSettled { navController.popBackStack() },
                 onDeleted = dropUnlessResumed { navController.popBackStack() },
             )
         }
@@ -355,7 +381,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
                 enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
                 // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
                 // library and leave nothing on screen.
-                onBack = dropUnlessResumed { navController.popBackStack() },
+                onBack = dropUnlessSettled { navController.popBackStack() },
                 overlay = { page -> PageAnnotations(page, annotations, zoom) },
                 controls = {
                     AnnotationControls(

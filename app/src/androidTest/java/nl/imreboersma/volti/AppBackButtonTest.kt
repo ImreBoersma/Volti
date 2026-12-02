@@ -1,11 +1,14 @@
 package nl.imreboersma.volti
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -56,6 +59,7 @@ class AppBackButtonTest {
         compose.onNodeWithText("Settings").performClick()
         compose.waitForIdle()
         assertTrue(on { it.hasRoute<Settings>() })
+        settle()
         compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
         assertTrue(on { it.hasRoute<Home>() })
@@ -65,6 +69,7 @@ class AppBackButtonTest {
     fun backFromAddingAnEnsembleGoesHome() {
         compose.runOnUiThread { nav.navigate(AddEnsemble()) }
         compose.waitForIdle()
+        settle()
         compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
         assertTrue(on { it.hasRoute<Home>() })
@@ -72,15 +77,21 @@ class AppBackButtonTest {
 
     @Test
     fun aDoubleTapGoesBackOnce() {
-        compose.runOnUiThread { nav.navigate(AddEnsemble()) }
+        // Settings, then adding an ensemble: both have Back in the same corner.
+        compose.runOnUiThread {
+            nav.navigate(Settings)
+            nav.navigate(AddEnsemble())
+        }
         compose.waitForIdle()
-        val button = compose.onNodeWithContentDescription("Back to the library")
-        compose.mainClock.autoAdvance = false // Hold the crossfade, so the button is still there for the second tap.
-        button.performClick()
-        compose.mainClock.advanceTimeBy(100)
-        button.performClick()
-        compose.mainClock.autoAdvance = true
+        settle()
+        val at = compose.onNodeWithContentDescription("Back to the library").fetchSemanticsNode().boundsInRoot.center
+        // Two quick taps on that spot: the second lands on the settings' Back, just shown, which lets it pass.
+        compose.onRoot().performTouchInput { click(at) }
+        compose.onRoot().performTouchInput { click(at) }
         compose.waitForIdle()
-        assertTrue("the library is still there", on { it.hasRoute<Home>() })
+        assertTrue("one screen back, not two", on { it.hasRoute<Settings>() })
     }
+
+    /** A screen just shown ignores Back for 300 ms (a double tap goes back once): tests wait that out first. */
+    private fun settle() = Thread.sleep(350)
 }
