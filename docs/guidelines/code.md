@@ -115,4 +115,3 @@ How changes are made (with `plan.md`'s Way of working and CLAUDE.md):
 ## Not yet following this
 
 - The detekt baseline (`config/detekt/baseline.xml`) holds the findings from before detekt came in: long and complex functions in the big screens and the annotation overlay, broad catches at boundaries, magic numbers in drawn glyphs. Take them out as the code around them changes.
-- Most assertions in the tests (about 430 of 614) have no message. New tests get one; old ones as they are touched.

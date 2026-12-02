@@ -30,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assert.assertTrue
 
 /** An ensemble's setlists in its own screen, the newest three first, gone while searching. */
 @RunWith(AndroidJUnit4::class)
@@ -71,15 +72,15 @@ class SetlistsInEnsembleTest {
         }
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
         compose.waitUntil(10_000) { shows("Concert 5") }
-        listOf("Concert 5", "Concert 4", "Concert 3", "Overture").forEach { assert(shows(it)) { "$it shows" } }
-        assert(!shows("Concert 2")) { "only the newest three" }
+        listOf("Concert 5", "Concert 4", "Concert 3", "Overture").forEach { assertTrue("$it shows", shows(it)) }
+        assertTrue("only the newest three", !shows("Concert 2"))
 
         compose.onNodeWithText("All 5 setlists").performClick()
         compose.waitUntil(5_000) { shows("Concert 1") }
 
         compose.onNode(hasSetTextAction() and hasText("Search this ensemble")).performTextInput("overture")
         compose.waitUntil(5_000) { !shows("Concert 5") } // A search shows only what it found.
-        assert(shows("Overture"))
+        assertTrue("the setlist it found", shows("Overture"))
     }
 
     @Test
