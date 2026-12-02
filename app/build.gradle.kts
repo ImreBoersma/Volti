@@ -115,11 +115,11 @@ dependencies {
 }
 
 // Static analysis and formatting (docs/guidelines/code.md): detekt's own rules on top of its defaults, ktlint's through
-// its wrapper. Findings from before it came in are in the baseline; anything new fails the build.
+// its wrapper. Every finding fails the build: there is no baseline, and a finding kept on purpose is suppressed where it
+// is, with why.
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    baseline = rootProject.file("config/detekt/baseline.xml")
     // Paths in the reports from the repository's root, as code scanning needs them.
     basePath = rootProject.layout.projectDirectory
     source.setFrom("src/main/java", "src/test/java", "src/androidTest/java")

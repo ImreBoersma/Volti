@@ -91,7 +91,7 @@ What gets a test is in testing.md. For the code:
 
 - **detekt with ktlint inside** (`dev.detekt`, its ktlint wrapper): one Gradle task, `./gradlew detekt`, in CI and before every push. Formatting follows `.editorconfig` (ktlint's `intellij_idea` style, the official Kotlin style); detekt's own rules run on top of its defaults, with only Compose's exceptions in `config/detekt/detekt.yml`.
 - **`./gradlew detekt --auto-correct` formats**; run it before committing. Formatting changes go in a commit of their own, never mixed with logic.
-- **Anything new must pass.** What was there when detekt came in is in `config/detekt/baseline.xml`; fixing one of those means deleting its `<ID>` line from the baseline by hand. `./gradlew detektBaseline` rewrites the whole file from every current finding, new ones too: only after a clean `./gradlew detekt`, with its diff read. Never add to the baseline to get past a finding, and never a formatting finding (ktlint's): those are fixed.
+- **Everything must pass.** There is no baseline (2026-12-02): a finding is fixed, or, kept on purpose, suppressed where it is.
 - **A finding kept on purpose is suppressed where it is, with why:** `@Suppress("MagicNumber") // A glyph's coordinates: the drawing itself.`
 
 ## Build and dependencies
@@ -114,4 +114,4 @@ How changes are made (with `plan.md`'s Way of working and CLAUDE.md):
 
 ## Not yet following this
 
-- The detekt baseline (`config/detekt/baseline.xml`) holds the findings from before detekt came in: long and complex functions in the big screens and the annotation overlay, broad catches at boundaries, magic numbers in drawn glyphs. Take them out as the code around them changes.
+Nothing known.

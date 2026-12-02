@@ -169,6 +169,8 @@ Built:
 
 Decision: detekt with ktlint inside, a build-time dependency only (nothing goes into the app): `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`; the existing code was formatted once, in its own commit, and what remained went into a baseline. Enforced in CI's `check` job and before every push. Rules in [code.md](docs/guidelines/code.md).
 
+2026-12-02: the baseline is gone, every finding fails the build. The 131 findings it held were fixed, or, where the code is right (a drawn glyph's coordinates, a catch-all at a boundary with another app or the renderer, a PDF written by hand in a test), suppressed where they are, with why. Three rules were set to match the guidelines: a Room DAO's queries don't count as too many functions, a class is counted by its public functions, and early returns at the top of a function (code.md) don't count as extra returns.
+
 ### CI without an emulator (2026-12-01)
 
 Decision: GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did ([triage](docs/bugs/triage.md)). detekt's findings go to code scanning beside lint's.
