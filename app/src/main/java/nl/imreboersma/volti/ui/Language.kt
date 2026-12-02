@@ -23,7 +23,7 @@ fun appLanguage(context: Context): AppLanguage {
     return AppLanguage.entries.firstOrNull { it.tag == locales[0].language } ?: AppLanguage.System
 }
 
-/** Picks [language] for Volti: Android shows its screens in it at once (the activity is recreated). */
+/** Picks [language] for Volti: its screens show it at once, redrawn in place (the activity handles the change). */
 fun setAppLanguage(context: Context, language: AppLanguage) {
     context.getSystemService(LocaleManager::class.java).applicationLocales =
         language.tag?.let { LocaleList.forLanguageTags(it) } ?: LocaleList.getEmptyLocaleList()

@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import nl.imreboersma.volti.MainActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,9 +41,11 @@ class LanguageTest {
         assertEquals("English", appLanguage(compose.activity).let { compose.activity.getString(it.label) })
         compose.onNodeWithText("Language").performClick()
         compose.waitUntil(5_000) { showing("Nederlands") }
+        val before = compose.activity
         compose.onNodeWithText("Nederlands").performClick()
 
         compose.waitUntil(10_000) { showing("Marges bijsnijden") }
+        assertSame("redrawn in place, not recreated (no blink)", before, compose.activity)
         assertEquals("nl", locales.applicationLocales.toLanguageTags())
         // The row says which one is picked, in it.
         assertTrue("the Language row reads Dutch, with Nederlands picked", showing("Taal") && showing("Nederlands"))

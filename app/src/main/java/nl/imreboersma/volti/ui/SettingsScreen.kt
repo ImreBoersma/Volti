@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -355,8 +356,9 @@ private fun EnsembleSettings(
 @Composable
 private fun LanguageRow() {
     val context = LocalContext.current
-    // Read once per activity: picking another language recreates it.
-    val current = remember { appLanguage(context) }
+    // Read again when the language changes: the activity stays, and is only told.
+    val locales = LocalConfiguration.current.locales
+    val current = remember(locales) { appLanguage(context) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = 12.dp)) {
         Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
