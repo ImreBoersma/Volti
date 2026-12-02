@@ -347,6 +347,7 @@
     <string name="setlist_name_label">Name, e.g. Concert 14 December</string>
     <string name="setlist_no_pieces">This setlist has no pieces.</string>
     <string name="opening_part">Opening…</string>
+    <string name="check_drive_now">Check Google Drive now</string>
     <string name="opening_next_piece">Opening the next piece…</string>
     <string name="opening_previous_piece">Opening the previous piece…</string>
     <string name="end_of_setlist">End of the setlist</string>

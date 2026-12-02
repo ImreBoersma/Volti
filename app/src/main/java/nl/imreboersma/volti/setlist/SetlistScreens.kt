@@ -69,6 +69,7 @@ import nl.imreboersma.volti.data.searchEverywhere
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.ui.RenameFile
 import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.CheckRow
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.MineOrAllChips
@@ -516,27 +517,12 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
                 LazyColumn {
                     items(shown, key = { it.id() }) { part ->
                         val file = part.file
-                        val on = part.id() in ticked
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = on, role = Role.Checkbox) {
-                                    ticked = if (it) ticked + part.id() else ticked - part.id()
-                                }
-                                .padding(vertical = 8.dp),
-                        ) {
-                            Checkbox(checked = on, onCheckedChange = null)
-                            Column(modifier = Modifier.padding(start = 8.dp)) {
-                                Text(file.shownName, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    (listOf(part.ensemble) + file.folders).joinToString(" / "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = NAME_LINES,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                        CheckRow(
+                            file.shownName,
+                            detail = (listOf(part.ensemble) + file.folders).joinToString(" / "),
+                            checked = part.id() in ticked,
+                            onChange = { ticked = if (it) ticked + part.id() else ticked - part.id() },
+                        )
                     }
                 }
             }

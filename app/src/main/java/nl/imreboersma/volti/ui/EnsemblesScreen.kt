@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,7 +54,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -68,6 +74,7 @@ import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.CheckRow
 import nl.imreboersma.volti.ui.components.FolderRow
 import nl.imreboersma.volti.ui.components.MineOrAllChips
 import nl.imreboersma.volti.ui.components.NAME_LINES
@@ -107,6 +114,8 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 onValueChange = { link = it },
                 label = { Text(stringResource(R.string.add_ensemble_link)) },
                 singleLine = true,
+                // Enter goes on to the next field, and on the last one adds: a keyboard on the stand works too.
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,6 +124,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.ensemble_label)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
@@ -122,6 +132,8 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                     onValueChange = { instrument = it },
                     label = { Text(stringResource(R.string.instrument_example)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.add(link, name, instrument, onAdded) }),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -285,14 +297,14 @@ fun EnsembleScreen(
 
                     sync is SyncState.Failed -> StatusLine(
                         text,
-                        Modifier.padding(vertical = Space.s4),
+                        Modifier.widthIn(max = MaxContentWidth).padding(vertical = Space.s4),
                         stringResource(R.string.try_again),
                         filled = false,
                     ) {
                         viewModel.sync(force = true)
                     }
 
-                    else -> StatusLine(text, Modifier.padding(vertical = Space.s4))
+                    else -> StatusLine(text, Modifier.widthIn(max = MaxContentWidth).padding(vertical = Space.s4))
                 }
             }
             // Everything about the scores: the search, the chips and the list. With the setlists beside or above it.
@@ -312,7 +324,7 @@ fun EnsembleScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
                     ) {
                         val where = if (into.isEmpty()) ensemble?.name.orEmpty() else into.joinToString(" / ")
                         Text(
@@ -336,7 +348,7 @@ fun EnsembleScreen(
                         it,
                     )
                 } ?: stringResource(R.string.reading_folder).takeIf { reading }
-                progress?.let { Text(it, modifier = Modifier.padding(bottom = 8.dp)) }
+                progress?.let { Text(it, modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp)) }
                 message?.let {
                     val text = when (it) {
                         EnsembleMessage.FolderUnreadable -> stringResource(R.string.file_unreadable_folder)
@@ -348,13 +360,17 @@ fun EnsembleScreen(
 
                         EnsembleMessage.NoPdfs -> stringResource(R.string.folder_no_pdfs)
                     }
-                    Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(
+                        text,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
+                    )
                 }
                 if (notImported.isNotEmpty()) {
                     Text(
                         notImportedText(res, notImported, device),
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
                     )
                 }
                 pending?.let {
@@ -401,7 +417,7 @@ fun EnsembleScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
                     ) {
                         val count = suggestions.size
                         Text(
@@ -450,11 +466,23 @@ fun EnsembleScreen(
                     )
                 }
                 // Pulled: sync now, also if it just did.
+                val checkNow = stringResource(R.string.check_drive_now)
                 PullToRefreshBox(
                     // Only while Google Drive is asked what changed: the downloads after that show on the sheets.
                     isRefreshing = sync is SyncState.Listing,
                     onRefresh = { viewModel.sync(force = true) },
-                    modifier = Modifier.fillMaxSize(),
+                    // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action. Only with a
+                    // folder in Drive to check.
+                    modifier = Modifier.fillMaxSize().semantics {
+                        if (ensemble?.folderId != null) {
+                            customActions = listOf(
+                                CustomAccessibilityAction(checkNow) {
+                                    viewModel.sync(force = true)
+                                    true
+                                },
+                            )
+                        }
+                    },
                 ) {
                     when (val v = view) {
                         null -> Unit
@@ -670,29 +698,12 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
         text = {
             LazyColumn {
                 items(suggestions, key = { it.fileId }) { file ->
-                    val on = file.fileId in chosen
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = on, role = Role.Checkbox) {
-                                ticked = if (it) ticked + file.fileId else ticked - file.fileId
-                            }
-                            .padding(vertical = 8.dp),
-                    ) {
-                        Checkbox(checked = on, onCheckedChange = null)
-                        Column(modifier = Modifier.padding(start = 8.dp)) {
-                            Text(file.shownName, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
-                            if (file.folders.isNotEmpty()) {
-                                Text(
-                                    file.folders.joinToString(" / "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = NAME_LINES,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+                    CheckRow(
+                        file.shownName,
+                        detail = file.folders.takeIf { it.isNotEmpty() }?.joinToString(" / "),
+                        checked = file.fileId in chosen,
+                        onChange = { ticked = if (it) ticked + file.fileId else ticked - file.fileId },
+                    )
                 }
             }
         },

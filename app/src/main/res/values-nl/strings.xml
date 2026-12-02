@@ -317,6 +317,7 @@
     <string name="opening_next_piece">Volgende stuk openen…</string>
     <string name="opening_previous_piece">Vorige stuk openen…</string>
     <string name="opening_part">Openen…</string>
+    <string name="check_drive_now">Nu Google Drive controleren</string>
     <string name="end_of_setlist">Einde van de setlist</string>
     <string name="start_of_setlist">Begin van de setlist</string>
     <string name="learned_heading">Wat Volti heeft geleerd</string>

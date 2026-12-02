@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -283,6 +286,7 @@ private fun EnsembleSettings(
     var instrument by rememberSaveable(ensemble.id, ensemble.instrument) { mutableStateOf(ensemble.instrument) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val changed = name.trim() != ensemble.name || instrument.trim() != ensemble.instrument
+    val canSave = changed && name.isNotBlank() && instrument.isNotBlank()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -291,6 +295,8 @@ private fun EnsembleSettings(
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.ensemble_label)) },
                 singleLine = true,
+                // Enter goes on to the next field, and on the last one saves, when there is something to save.
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
@@ -298,13 +304,15 @@ private fun EnsembleSettings(
                 onValueChange = { instrument = it },
                 label = { Text(stringResource(R.string.what_you_play)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(ensemble, name, instrument) }),
                 modifier = Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { onSave(ensemble, name, instrument) },
-                enabled = changed && name.isNotBlank() && instrument.isNotBlank(),
+                enabled = canSave,
             ) { Text(stringResource(R.string.save)) }
             OutlinedButton(onClick = { confirming = true }) { Text(stringResource(R.string.remove)) }
         }

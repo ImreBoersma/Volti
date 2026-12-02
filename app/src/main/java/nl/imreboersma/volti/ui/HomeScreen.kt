@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -34,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +75,7 @@ import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.StatusLabel
 import nl.imreboersma.volti.ui.components.StatusLine
 import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /** The local folder as the home screen shows it. */
 sealed interface LocalFolder {
@@ -250,10 +255,19 @@ fun HomeScreen(
     val res = LocalResources.current
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
+        val checkNow = stringResource(R.string.check_drive_now)
         PullToRefreshBox(
             isRefreshing = syncing,
             onRefresh = { viewModel.syncAll(force = true) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action.
+            modifier = Modifier.fillMaxSize().padding(padding).semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(checkNow) {
+                        viewModel.syncAll(force = true)
+                        true
+                    },
+                )
+            },
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 item {
@@ -345,7 +359,7 @@ fun HomeScreen(
                     item {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(vertical = 12.dp),
+                            modifier = Modifier.widthIn(max = MaxContentWidth).padding(vertical = 12.dp),
                         ) {
                             Text(
                                 folder.name ?: stringResource(R.string.folder),

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -74,7 +75,9 @@ import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -156,6 +159,7 @@ fun ReaderScreen(
                 is ReaderState.Failed -> Text(
                     text = readerProblemText(LocalResources.current, s.problem),
                     color = LocalReaderColors.current.message,
+                    modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
                 )
 
                 is ReaderState.Page -> PageView(s, viewModel, overlay, enlarged)

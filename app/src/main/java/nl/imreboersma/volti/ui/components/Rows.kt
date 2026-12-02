@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -252,6 +254,41 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
     }
 }
 
+/**
+ * A part to tick, with where it is under its name ([detail]; none at an ensemble's top): the whole row toggles, and is
+ * at least a touch target high, also without the second line.
+ */
+@Composable
+fun CheckRow(
+    name: String,
+    detail: String?,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = TouchTarget)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = Space.s2),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null) // The whole row toggles.
+        Column(modifier = Modifier.padding(start = Space.s2)) {
+            Text(name, maxLines = NAME_LINES, overflow = TextOverflow.Ellipsis)
+            detail?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 private fun previewPart(
     name: String,
     here: Boolean = true,
@@ -320,4 +357,7 @@ internal fun ListRowsPreview() = PreviewSurface {
         checked = true,
         onChange = {},
     )
+    HorizontalDivider()
+    CheckRow("Farandole - Hoorn 1", detail = null, checked = true, onChange = {})
+    CheckRow("Stille Nacht - Hoorn 2", detail = "Harmonie / Kerstconcert", checked = false, onChange = {})
 }
