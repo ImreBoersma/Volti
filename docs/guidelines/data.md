@@ -1,6 +1,6 @@
 # Data and storage
 
-What Volti keeps on the tablet, and how it keeps it through upgrades. Most of it can be downloaded or imported again. My marks can't: they aren't backed up ([quality.md](quality.md), Backup), so the database is the only copy. A change that loses them is the worst bug Volti can have, worse than a crash.
+What Volti keeps on the tablet, and how it keeps it through upgrades. Most of it can be downloaded or imported again. My marks can't: the database is the only copy, apart from a backup file I made myself (Backups, below). A change that loses them is the worst bug Volti can have, worse than a crash.
 
 ## Where what lives
 
@@ -58,6 +58,16 @@ All three are in internal storage and excluded from backup and device transfer (
 
 **Space.** A download needs its size plus `KEEP_FREE_BYTES` free, so Volti never fills the tablet. Not enough space is a `Rejection.NoSpace`, shown to the musician, not a crash.
 
+## Backups
+
+**A `.volti` file is a zip**: `backup.json` (`BackupContent`, with `format`), `strokes.bin` (the strokes as records, not Base64 in the JSON: years of marks would be too large to read back), and `pdfs/<md5>.pdf` for each PDF Drive can't give again: imported parts', and those of parts gone from Drive that I kept. Drive's other PDFs aren't in it; a sync brings them back. `backup/Backups.kt` writes and reads it.
+
+**A new column, table or setting that I made goes into the backup too**: into `BackupContent`, `snapshot()` and `merge()`, with a test in `BackupsTest`. A field the old format doesn't have gets a default; a change an older Volti can't read raises `BACKUP_FORMAT`, and an older Volti then refuses the file instead of reading half of it.
+
+**Restoring merges, the backup winning.** An ensemble is the one with the same Drive folder; with imported parts only, the one that holds them, else the same name, and never two onto one. An imported part is never put in a second ensemble: deleting that copy would take its marks with it. A part is the same ensemble and file id; a mark is the same id; a setlist the same name and time made, and its pieces still waiting for a removed ensemble stay. What I decided (mine, names, colour) comes from the backup; what the tablet has (downloads, versions) stays. One transaction, under the store's lock, so a clean-up can't remove a restored PDF before its row is in.
+
+**A backup file is untrusted input**, like a PDF: read within limits (the JSON 16 MB, a stroke 512 kB, 10,000 zip entries), every field checked before anything is written (`check()`: md5s look like one, texts stay short), every PDF in it through `copyChecked` with its md5 matched to its name, and nothing written by a name from the zip.
+
 ## Not yet following this
 
-Nothing known.
+- A restored backup's strokes are androidx.ink's own bytes, decoded in the app's process when the part is drawn, not in an isolated one as PDFs are. A file crafted to break ink's decoder could crash Volti. Only a file I chose to restore can bring them in.

@@ -188,6 +188,22 @@ Built:
 - A full device said once on import, with how many PDFs didn't fit.
 - A small PDF imported with less than 500 MB free.
 
+### Milestone 13: backing up what I made (2026-12-02)
+
+Decisions: a file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, ensembles with their colour, what Volti learned (the words I told it to forget included), and the reading switches and last pen colour. This ends milestone 4's "no backup for now". Decided 2026-12-02:
+
+- The file is a `.volti` zip: one JSON file with a format version, plus the PDFs of imported parts, which aren't in Drive. PDFs from Drive aren't in it: they come from Drive again.
+- `Back up` and `Restore` in a `Backup` section of Settings.
+- Restoring merges into what is on the tablet; where both have the same thing, the backup wins. An ensemble is the same one when it reads the same Drive folder; one with only imported parts, when it has the same name.
+- A file from a newer format version is refused with a message, never half read.
+
+Built:
+
+- `Back up` writes a `.volti` file through the system picker; `Restore` reads one, says what it holds, and asks before merging it in, in one transaction under the PDF store's lock.
+- A backup file is untrusted input: the JSON at most 16 MB, the strokes as records beside it within limits, every field checked before anything is written, every PDF through the import's checks and its md5 matched to its name, nothing written by a name from the zip, a newer format refused whole.
+- From the review: an imported part never lands in a second ensemble; parts gone from Drive come back with their PDF; pieces waiting for a removed ensemble stay in their setlists.
+- Tested in `BackupsTest`: everything back on a fresh install, the backup winning where both have the same, the review's three cases, and four files refused. On the emulator: a backup, the app's data cleared, restored, an imported part opened.
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.
@@ -204,21 +220,11 @@ Built:
   - Milestone 10: every screen in Dutch at font scale 2.0. Choices to review: Delete = Verwijderen, Remove = Weghalen, Clear = Wissen; Rename = Hernoemen; "1 partij is waarschijnlijk van jou"; Up to date = Bijgewerkt; Play = Spelen; Undo = Ongedaan maken (long); "Gecontroleerd" for Marks checked; the symbol names (Ademteken, Herstellingsteken, Let op de dirigent, Gum, Kruis, Mol).
   - Milestone 11: a part found from the library's search and opened; my parts from two ensembles in one list.
   - Milestone 12: in a real ensemble, a part named in the orchestra's own way suggested after marking two like it.
+  - Milestone 13: my marks, parts, names and setlists from the tablet back on a fresh install after opening the file.
 
 ## Next milestones
 
 From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/comparison.md)), in this order (2026-11-30). Each starts with questions on what is still open.
-
-### Milestone 13: backing up what I made
-
-Decisions: a file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, ensembles with their colour, what Volti learned (the words I told it to forget included), and the reading switches and last pen colour. This ends milestone 4's "no backup for now". Decided 2026-12-02:
-
-- The file is a `.volti` zip: one JSON file with a format version, plus the PDFs of imported parts, which aren't in Drive. PDFs from Drive aren't in it: they come from Drive again.
-- `Back up` and `Restore` in a `Backup` section of Settings.
-- Restoring merges into what is on the tablet; where both have the same thing, the backup wins. An ensemble is the same one when it reads the same Drive folder; one with only imported parts, when it has the same name.
-- A file from a newer format version is refused with a message, never half read.
-
-Done when: my marks, parts, names and setlists from one tablet are back on a fresh install after opening the file.
 
 ### Milestone 14: jumps for D.S., D.C. and repeats
 

@@ -330,4 +330,34 @@
     <string name="forget_word">%1$s vergeten</string>
     <string name="learned_forgotten">Vergeten: tik om terug te halen</string>
     <string name="remember_word">%1$s terughalen</string>
+    <!-- Back-up, in Instellingen. -->
+    <string name="backup">Back-up</string>
+    <string name="backup_detail">Je aantekeningen, partijen, namen, setlists en instellingen in één bestand, met de pdf\'s die je hebt geïmporteerd. Pdf\'s uit Google Drive komen opnieuw uit Drive.</string>
+    <string name="back_up">Back-up maken</string>
+    <string name="restore">Terugzetten</string>
+    <string name="backing_up">Back-up maken…</string>
+    <string name="restoring">Terugzetten…</string>
+    <string name="backed_up">Back-up gemaakt van %1$s, %2$s en %3$s.</string>
+    <string name="restored">%1$s, %2$s en %3$s teruggezet.</string>
+    <string name="restore_title">Deze back-up terugzetten?</string>
+    <string name="restore_text">Er zitten %1$s, %2$s en %3$s in. Wat in allebei staat, komt uit de back-up; de rest blijft zoals het is.</string>
+    <plurals name="backup_ensembles">
+        <item quantity="one">%1$s ensemble</item>
+        <item quantity="other">%1$s ensembles</item>
+    </plurals>
+    <plurals name="backup_marks">
+        <item quantity="one">%1$s aantekening</item>
+        <item quantity="other">%1$s aantekeningen</item>
+    </plurals>
+    <plurals name="backup_setlists">
+        <item quantity="one">%1$s setlist</item>
+        <item quantity="other">%1$s setlists</item>
+    </plurals>
+    <string name="backup_not_volti">Dit bestand is geen back-up van Volti.</string>
+    <string name="backup_newer">Deze back-up komt van een nieuwere Volti. Werk Volti bij en zet hem dan terug.</string>
+    <string name="backup_no_space_tablet">Er is niet genoeg ruimte op deze tablet voor de pdf\'s in deze back-up.</string>
+    <string name="backup_no_space_phone">Er is niet genoeg ruimte op deze telefoon voor de pdf\'s in deze back-up.</string>
+    <string name="backup_no_space_device">Er is niet genoeg ruimte op dit apparaat voor de pdf\'s in deze back-up.</string>
+    <string name="couldnt_back_up">Kon de back-up niet opslaan. Probeer het opnieuw, of sla hem ergens anders op.</string>
+    <string name="couldnt_restore">Kon de back-up niet terugzetten. Probeer het opnieuw.</string>
 </resources>

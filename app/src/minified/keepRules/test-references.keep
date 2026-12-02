@@ -2324,6 +2324,8 @@
     #noinspection ShrinkerUnresolvedReference
     boolean contains$default(java.lang.CharSequence, java.lang.CharSequence, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    byte[] encodeToByteArray(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
     boolean endsWith$default(java.lang.String, java.lang.String, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean equals(java.lang.String, java.lang.String, boolean);
@@ -2776,6 +2778,13 @@
     java.lang.Object doSelect(kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class kotlinx.coroutines.sync.Mutex
+#noinspection ShrinkerUnresolvedReference
+-keep class kotlinx.coroutines.sync.MutexKt {
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.sync.Mutex Mutex$default(boolean, int, java.lang.Object);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class kotlinx.serialization.DeserializationStrategy
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlinx.serialization.KSerializer
@@ -3010,6 +3019,8 @@
     <init>(java.lang.String, java.lang.String, int, int, float, byte[]);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getId();
+    #noinspection ShrinkerUnresolvedReference
+    byte[] getInputs();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationSymbol {
@@ -3095,7 +3106,11 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.PenColor Black;
     #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.PenColor Blue;
+    #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.PenColor Green;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.PenColor Red;
     #noinspection ShrinkerUnresolvedReference
     int getArgb();
 }
@@ -3107,6 +3122,11 @@
     void keep(nl.imreboersma.volti.annotate.PenColor);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object last(kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.PenColorsKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getPEN_COLOR();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.Point {
@@ -3135,6 +3155,69 @@
     #noinspection ShrinkerUnresolvedReference
     kotlin.enums.EnumEntries getEntries();
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupContent {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(int, long, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, nl.imreboersma.volti.backup.BackupSettings, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupDao {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object ensembles(kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object entries(kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object files(kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setlists(kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupEnsemble {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupFile {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, boolean, java.lang.Long, boolean, boolean, boolean, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupFormatKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String encodeBackup(nl.imreboersma.volti.backup.BackupContent);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupProblem {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.backup.BackupProblem Newer;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.backup.BackupProblem NotABackup;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupRejected {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.backup.BackupProblem getProblem();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupSettings
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.BackupSummary {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(int, int, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.Backups {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(nl.imreboersma.volti.db.VoltiDatabase, nl.imreboersma.volti.drive.PdfStore, kotlinx.coroutines.sync.Mutex, androidx.datastore.core.DataStore);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object read(java.io.InputStream, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object restore(nl.imreboersma.volti.backup.PendingRestore, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object write(kotlin.jvm.functions.Function0, kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.backup.PendingRestore
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.DocumentRow {
     #noinspection ShrinkerUnresolvedReference
@@ -3201,6 +3284,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.PartLearnerKt {
     #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getFORGOTTEN();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String instrumentGroup(java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3220,6 +3305,11 @@
     <init>(boolean, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
     boolean getHalfPageTurns();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.ReaderSettingsKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getCROP_MARGINS();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettingsStore {
@@ -3255,7 +3345,13 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.Long, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.String getColour();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getFolderId();
+    #noinspection ShrinkerUnresolvedReference
     long getId();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getInstrument();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getName();
     #noinspection ShrinkerUnresolvedReference
@@ -3275,6 +3371,10 @@
     kotlinx.coroutines.flow.Flow newFiles();
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object rename(long, java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setColour(long, java.lang.String, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.EnsembleFile {
@@ -3357,6 +3457,8 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.AnnotationDao annotations();
     #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.backup.BackupDao backups();
+    #noinspection ShrinkerUnresolvedReference
     void close();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.db.EnsembleDao ensembles();
@@ -3429,6 +3531,15 @@
 -keep class nl.imreboersma.volti.drive.Incoming {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getName();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.PdfStore {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.io.File, kotlin.jvm.functions.Function0);
+    #noinspection ShrinkerUnresolvedReference
+    java.io.File fileFor(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    boolean has(java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.Received {
@@ -3577,6 +3688,11 @@
     java.lang.Object reorder(long, java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setPieces(long, java.util.List, kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.SetlistEntry {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getFileId();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistPiece {

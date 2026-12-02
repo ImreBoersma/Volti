@@ -33,7 +33,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.MarkWrites
+import nl.imreboersma.volti.backup.Backups
 import nl.imreboersma.volti.data.FolderStore
+import nl.imreboersma.volti.data.dataStore
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -155,6 +157,9 @@ class Syncer private constructor(context: Context) {
     val consent: StateFlow<PendingIntent?> = _consent.asStateFlow()
 
     fun fileFor(md5: String): File = store.fileFor(md5)
+
+    /** Backups share the store and its lock with syncs: a restore's imported PDFs and their rows go in together. */
+    fun backups() = Backups(db, store, storeLock, app.dataStore)
 
     init {
         // Copies of shares that were never imported or let go (the process ended at the question): after a day.

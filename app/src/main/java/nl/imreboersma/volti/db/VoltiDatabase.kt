@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationDao
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.backup.BackupDao
 import nl.imreboersma.volti.data.EnsembleColours
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.setlist.Setlist
@@ -340,6 +341,8 @@ abstract class VoltiDatabase : RoomDatabase() {
     abstract fun annotations(): AnnotationDao
 
     abstract fun setlists(): SetlistDao
+
+    abstract fun backups(): BackupDao
 
     /**
      * An imported file's row, with the marks I made on the same PDF before (on score [marksFrom]), in one go: the

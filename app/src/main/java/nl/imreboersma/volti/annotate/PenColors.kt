@@ -38,7 +38,7 @@ enum class PenColor(val colour: VoltiColour) {
     }
 }
 
-private val PEN_COLOR = intPreferencesKey("pen_color")
+internal val PEN_COLOR = intPreferencesKey("pen_color")
 
 /** The colour the pen had last: the next score starts with it, also after a restart. A setting of the pen's, kept in DataStore. */
 class PenColorStore(context: Context) {

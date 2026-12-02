@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.map
 
 data class ReaderSettings(val cropMargins: Boolean = true, val halfPageTurns: Boolean = false)
 
-private val CROP_MARGINS = booleanPreferencesKey("crop_margins")
-private val HALF_PAGE_TURNS = booleanPreferencesKey("half_page_turns")
+internal val CROP_MARGINS = booleanPreferencesKey("crop_margins")
+internal val HALF_PAGE_TURNS = booleanPreferencesKey("half_page_turns")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {

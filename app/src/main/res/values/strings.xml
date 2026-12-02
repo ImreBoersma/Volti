@@ -366,4 +366,35 @@
     <string name="forget_word">Forget %1$s</string>
     <string name="learned_forgotten">Forgotten: tap to bring back</string>
     <string name="remember_word">Bring back %1$s</string>
+    <!-- Backup, in Settings. -->
+    <string name="backup">Backup</string>
+    <string name="backup_detail">Your marks, parts, names, setlists and settings in one file, with the PDFs you imported. PDFs from Google Drive come from Drive again.</string>
+    <string name="back_up">Back up</string>
+    <string name="restore">Restore</string>
+    <string name="backing_up">Backing up…</string>
+    <string name="restoring">Restoring…</string>
+    <!-- %1$s ensembles, %2$s marks, %3$s setlists, each from the plurals below. -->
+    <string name="backed_up">Backed up %1$s, %2$s and %3$s.</string>
+    <string name="restored">Restored %1$s, %2$s and %3$s.</string>
+    <string name="restore_title">Restore this backup?</string>
+    <string name="restore_text">It holds %1$s, %2$s and %3$s. What is in both is taken from the backup; everything else stays as it is.</string>
+    <plurals name="backup_ensembles">
+        <item quantity="one">%1$s ensemble</item>
+        <item quantity="other">%1$s ensembles</item>
+    </plurals>
+    <plurals name="backup_marks">
+        <item quantity="one">%1$s mark</item>
+        <item quantity="other">%1$s marks</item>
+    </plurals>
+    <plurals name="backup_setlists">
+        <item quantity="one">%1$s setlist</item>
+        <item quantity="other">%1$s setlists</item>
+    </plurals>
+    <string name="backup_not_volti">This file isn\'t a Volti backup.</string>
+    <string name="backup_newer">This backup is from a newer Volti. Update Volti, then restore it.</string>
+    <string name="backup_no_space_tablet">There isn\'t enough space on this tablet for the PDFs in this backup.</string>
+    <string name="backup_no_space_phone">There isn\'t enough space on this phone for the PDFs in this backup.</string>
+    <string name="backup_no_space_device">There isn\'t enough space on this device for the PDFs in this backup.</string>
+    <string name="couldnt_back_up">Couldn\'t save the backup. Try again, or save it somewhere else.</string>
+    <string name="couldnt_restore">Couldn\'t restore the backup. Try again.</string>
 </resources>

@@ -1,0 +1,213 @@
+package nl.imreboersma.volti.ui
+
+import android.app.Application
+import android.content.res.Resources
+import android.database.SQLException
+import android.net.Uri
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import nl.imreboersma.volti.R
+import nl.imreboersma.volti.backup.BackupProblem
+import nl.imreboersma.volti.backup.BackupRejected
+import nl.imreboersma.volti.backup.BackupSummary
+import nl.imreboersma.volti.backup.PendingRestore
+import nl.imreboersma.volti.data.Writes
+import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.ListCard
+import nl.imreboersma.volti.ui.components.SecondaryButton
+import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.Space
+import java.io.IOException
+import java.time.LocalDate
+
+/** Where a backup or a restore is; what it says stays until the next one. */
+sealed interface BackupState {
+    data object Idle : BackupState
+
+    data class Working(val restoring: Boolean) : BackupState
+
+    /** Read and checked: waiting for me to say Restore. */
+    data class Confirm(val pending: PendingRestore) : BackupState
+
+    data class Done(val summary: BackupSummary, val restored: Boolean) : BackupState
+
+    /** [problem] null: the file couldn't be written or read, and another try may work. */
+    data class Problem(val problem: BackupProblem?, val restoring: Boolean) : BackupState
+}
+
+/** Backing up to a file I choose, and restoring from one. The work outlives the screen: a backup isn't cut short. */
+class BackupViewModel(app: Application) : AndroidViewModel(app) {
+    private val backups = Syncer.get(app).backups()
+    private val resolver = app.contentResolver
+    private val _state = MutableStateFlow<BackupState>(BackupState.Idle)
+    val state: StateFlow<BackupState> = _state.asStateFlow()
+
+    fun backUp(uri: Uri) = work(restoring = false) {
+        // "wt": a file chosen again is written over, not added to.
+        val summary = backups.write { resolver.openOutputStream(uri, "wt") ?: throw IOException("No file to write to") }
+        BackupState.Done(summary, restored = false)
+    }
+
+    fun read(uri: Uri) = work(restoring = true) {
+        val input = resolver.openInputStream(uri) ?: throw IOException("No file to read")
+        BackupState.Confirm(backups.read(input))
+    }
+
+    fun restore() {
+        val pending = (_state.value as? BackupState.Confirm)?.pending ?: return
+        work(restoring = true) { BackupState.Done(backups.restore(pending), restored = true) }
+    }
+
+    fun cancel() {
+        (_state.value as? BackupState.Confirm)?.let { backups.discard(it.pending) }
+        _state.value = BackupState.Idle
+    }
+
+    private var cleared = false
+
+    /** Settings closed while the question was open, or before it came: the copies of its PDFs go. */
+    override fun onCleared() {
+        cleared = true
+        cancel()
+    }
+
+    private fun work(restoring: Boolean, block: suspend () -> BackupState) {
+        _state.value = BackupState.Working(restoring)
+        Writes.launch {
+            val result = try {
+                block()
+            } catch (e: BackupRejected) {
+                Log.w("Volti", "Can't restore a backup", e)
+                BackupState.Problem(e.problem, restoring)
+            } catch (e: IOException) {
+                Log.w("Volti", if (restoring) "Can't restore a backup" else "Can't back up", e)
+                BackupState.Problem(null, restoring)
+            } catch (e: SQLException) {
+                Log.w("Volti", "Can't restore a backup", e)
+                BackupState.Problem(null, restoring)
+            } catch (e: SecurityException) {
+                Log.w("Volti", "Can't reach the chosen file", e)
+                BackupState.Problem(null, restoring)
+            }
+            if (cleared && result is BackupState.Confirm) backups.discard(result.pending) else _state.value = result
+        }
+    }
+}
+
+/** The file name the picker offers: the day it was made, so a second backup doesn't take the first one's place. */
+private fun backupFileName() = "Volti ${LocalDate.now()}.volti"
+
+/** The Backup section: what it holds, its two buttons, and how the last one went. */
+internal fun LazyListScope.backupItems(state: BackupState, onBackUp: () -> Unit, onRestore: () -> Unit) {
+    item { SectionHeading(stringResource(R.string.backup)) }
+    item {
+        ListCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Space.s3),
+                modifier = Modifier.padding(vertical = Space.s3),
+            ) {
+                Text(stringResource(R.string.backup_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val idle = state !is BackupState.Working
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    SecondaryButton(onClick = onBackUp, enabled = idle) { Text(stringResource(R.string.back_up)) }
+                    SecondaryButton(onClick = onRestore, enabled = idle) { Text(stringResource(R.string.restore)) }
+                }
+                backupLine(LocalResources.current, state, device())?.let { (text, problem) ->
+                    val scheme = MaterialTheme.colorScheme
+                    Text(text, color = if (problem) scheme.error else scheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** What the Backup section's buttons do: each opens the system's picker, and what is picked goes to [backup]. */
+class BackupActions(val backUp: () -> Unit, val restore: () -> Unit)
+
+@Composable
+internal fun rememberBackupActions(backup: BackupViewModel): BackupActions {
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
+        uri?.let(backup::backUp)
+    }
+    // Any file: a .volti file has no type of its own, and some providers call it anything. Reading checks it.
+    val open = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(backup::read) }
+    return remember(save, open) { BackupActions({ save.launch(backupFileName()) }, { open.launch(arrayOf("*/*")) }) }
+}
+
+/** The question before a restore, once the file is read and checked. */
+@Composable
+internal fun RestoreQuestion(backup: BackupViewModel) {
+    val state by backup.state.collectAsStateWithLifecycle()
+    (state as? BackupState.Confirm)?.let { RestoreDialog(it.pending.summary, backup::restore, backup::cancel) }
+}
+
+private const val BACKUP_TYPE = "application/octet-stream"
+
+/** Asked before a restore: what the backup holds, and that what is in both is taken from it. */
+@Composable
+private fun RestoreDialog(summary: BackupSummary, onRestore: () -> Unit, onDismiss: () -> Unit) {
+    val res = LocalResources.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.restore_title)) },
+        text = { Text(summaryText(res, R.string.restore_text, summary)) },
+        confirmButton = { TextButton(onClick = onRestore) { Text(stringResource(R.string.restore)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** How the last backup or restore went, and whether that is a problem; null when there is nothing to say. */
+private fun backupLine(res: Resources, state: BackupState, device: Device): Pair<String, Boolean>? = when (state) {
+    BackupState.Idle, is BackupState.Confirm -> null
+
+    is BackupState.Working -> res.getString(if (state.restoring) R.string.restoring else R.string.backing_up) to false
+
+    is BackupState.Done ->
+        summaryText(res, if (state.restored) R.string.restored else R.string.backed_up, state.summary) to false
+
+    is BackupState.Problem -> res.getString(
+        when (state.problem) {
+            BackupProblem.NotABackup -> R.string.backup_not_volti
+
+            BackupProblem.Newer -> R.string.backup_newer
+
+            BackupProblem.NoSpace -> device.pick(
+                R.string.backup_no_space_tablet,
+                R.string.backup_no_space_phone,
+                R.string.backup_no_space_device,
+            )
+
+            null -> if (state.restoring) R.string.couldnt_restore else R.string.couldnt_back_up
+        },
+    ) to true
+}
+
+private fun summaryText(res: Resources, sentence: Int, summary: BackupSummary) = res.getString(
+    sentence,
+    res.getQuantityString(R.plurals.backup_ensembles, summary.ensembles, count(res, summary.ensembles)),
+    res.getQuantityString(R.plurals.backup_marks, summary.marks, count(res, summary.marks)),
+    res.getQuantityString(R.plurals.backup_setlists, summary.setlists, count(res, summary.setlists)),
+)

@@ -60,7 +60,7 @@ PDFs are untrusted, and so is everything that comes with them: whatever another 
 
 ### Backup: a deliberate exception
 
-Google asks apps to keep data across backups and device transfers (`App_Data_Backup`). Volti doesn't: `data_extraction_rules.xml` excludes everything from cloud backup and device-to-device transfer. Scores can be downloaded again, or imported again. Annotations exist nowhere else, and milestone 4 decided (2026-11-26) not to back them up for now: a lost or reset device loses them. A backup can come later (a file in my own Google Drive, or an export).
+Google asks apps to keep data across backups and device transfers (`App_Data_Backup`). Volti doesn't: `data_extraction_rules.xml` excludes everything from cloud backup and device-to-device transfer. Scores can be downloaded again, or imported again. What exists nowhere else (marks, my parts, names, setlists) goes into a `.volti` file I save myself, from `Backup` in Settings (milestone 13): nothing automatic, nothing sent anywhere, no permission. Restoring one merges it in; see [data.md](data.md), Backups.
 
 ## Not yet following this
 

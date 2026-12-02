@@ -1,0 +1,295 @@
+package nl.imreboersma.volti.backup
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import nl.imreboersma.volti.annotate.AnnotationStroke
+import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.annotate.PEN_COLOR
+import nl.imreboersma.volti.annotate.PenColor
+import nl.imreboersma.volti.data.CROP_MARGINS
+import nl.imreboersma.volti.data.FORGOTTEN
+import nl.imreboersma.volti.db.Ensemble
+import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.drive.PdfStore
+import nl.imreboersma.volti.setlist.PieceKey
+import nl.imreboersma.volti.setlist.Setlist
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/** A backup from one tablet, restored on another: milestone 13's "Done when", without the picker. */
+@RunWith(AndroidJUnit4::class)
+class BackupsTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val opened = mutableListOf<VoltiDatabase>()
+
+    private inner class Tablet(name: String) {
+        val db = Room.inMemoryDatabaseBuilder(context, VoltiDatabase::class.java).build().also { opened += it }
+        val store = PdfStore(tmp.newFolder(name, "drive")) { Long.MAX_VALUE }
+        val prefs: DataStore<Preferences> = PreferenceDataStoreFactory.create(
+            scope = scope,
+        ) { File(tmp.root, "$name.preferences_pb") }
+        val backups = Backups(db, store, Mutex(), prefs)
+    }
+
+    @After
+    fun tearDown() {
+        opened.forEach { it.close() }
+        scope.cancel()
+    }
+
+    private val pdf = "%PDF-1.4\n% an imported part\n".encodeToByteArray()
+    private val pdfMd5 = MessageDigest.getInstance("MD5").digest(pdf).joinToString("") { "%02x".format(it) }
+
+    /** One tablet with one of everything: a Drive ensemble, an imported part, marks, a name, a setlist, settings. */
+    private suspend fun Tablet.fill(): Pair<Long, EnsembleFile> {
+        val harmonie = db.ensembles().add(Ensemble(name = "Harmonie", instrument = "Horn 1", folderId = "folderAAAAAA"))
+        db.ensembles().setColour(harmonie, "Purple")
+        val imports = db.ensembles().add(Ensemble(name = "Strijkers", instrument = "Viool 2"))
+        store.fileFor(pdfMd5).apply { parentFile!!.mkdirs() }.writeBytes(pdf)
+        val drive = EnsembleFile(
+            harmonie, "driveFile1", null, "Bolero - Hoorn 1.pdf", listOf("Concert"), "a".repeat(32), 100,
+            seenMd5 = "a".repeat(32), mine = true, decided = true,
+        )
+        val imported = EnsembleFile(
+            imports, "local-uuid", null, "Canon.pdf", emptyList(), pdfMd5, pdf.size.toLong(),
+            localMd5 = pdfMd5, mine = true, decided = true, imported = true,
+        )
+        db.files().save(listOf(drive, imported))
+        db.files().rename(drive.fileId, "Bolero, 1st horn")
+        db.annotations().add(
+            listOf(AnnotationStroke("s1", drive.scoreKey, 2, PenColor.Red.argb, 3f, byteArrayOf(1, 2, 3))),
+        )
+        db.annotations().addSymbols(
+            listOf(AnnotationSymbol("y1", imported.scoreKey, 0, "Fermata", 0.5f, 0.25f, PenColor.Black.argb)),
+        )
+        val setlist = db.setlists().add(Setlist(ensembleId = harmonie, name = "Concert", createdAt = 42))
+        db.setlists().addPieces(setlist, listOf(PieceKey(imports, imported.fileId), PieceKey(harmonie, drive.fileId)))
+        prefs.edit {
+            it[CROP_MARGINS] = false
+            it[PEN_COLOR] = PenColor.Blue.argb
+            it[FORGOTTEN] = setOf("horn\u0000concert")
+        }
+        return harmonie to imported
+    }
+
+    private suspend fun Tablet.backUp(): ByteArray = ByteArrayOutputStream().also { out ->
+        backups.write { out }
+    }.toByteArray()
+
+    private suspend fun Tablet.restore(file: ByteArray) = backups.restore(backups.read(ByteArrayInputStream(file)))
+
+    @Test
+    fun everythingIMadeIsBackOnAFreshInstall() = runBlocking {
+        val old = Tablet("old")
+        old.fill()
+        val fresh = Tablet("fresh")
+        val summary = fresh.restore(old.backUp())
+
+        assertEquals("what it says it restored", BackupSummary(ensembles = 2, marks = 2, setlists = 1), summary)
+        val ensembles = fresh.db.backups().ensembles().associateBy { it.name }
+        val harmonie = ensembles.getValue("Harmonie")
+        assertEquals(
+            "the ensemble, its folder and colour",
+            "folderAAAAAA" to "Purple",
+            harmonie.folderId to harmonie.colour,
+        )
+        val files = fresh.db.backups().files().associateBy { it.fileId }
+        val bolero = files.getValue("driveFile1")
+        assertTrue("my Drive part, mine", bolero.mine && bolero.decided)
+        assertEquals("with my name for it", "Bolero, 1st horn", bolero.displayName)
+        assertEquals("not downloaded yet: it comes from Drive", null, bolero.localMd5)
+        val canon = files.getValue("local-uuid")
+        assertEquals("the imported part, with its PDF", pdfMd5, canon.localMd5)
+        assertArrayEquals("the PDF itself", pdf, fresh.store.fileFor(pdfMd5).readBytes())
+        val stroke = fresh.db.annotations().forScore(bolero.scoreKey).single()
+        assertArrayEquals("the stroke, byte for byte", byteArrayOf(1, 2, 3), stroke.inputs)
+        assertEquals(
+            "the symbol on the imported part",
+            "Fermata",
+            fresh.db.annotations().symbolsForScore(canon.scoreKey).single().symbol,
+        )
+        val setlist = fresh.db.backups().setlists().single()
+        assertEquals("the setlist, with its ensemble", "Concert" to harmonie.id, setlist.name to setlist.ensembleId)
+        assertEquals(
+            "its pieces, in order",
+            listOf("local-uuid", "driveFile1"),
+            fresh.db.backups().entries().map { it.fileId },
+        )
+        val prefs = fresh.prefs.data.first()
+        assertEquals("the switch", false, prefs[CROP_MARGINS])
+        assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
+        assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
+    }
+
+    @Test
+    fun theBackupWinsWhereBothHaveTheSameAndTheRestStays() = runBlocking {
+        val old = Tablet("old")
+        old.fill()
+        val file = old.backUp()
+        val here = Tablet("here")
+        val harmonie = here.db.ensembles().add(
+            Ensemble(name = "Harmonie (renamed)", instrument = "Horn 2", folderId = "folderAAAAAA"),
+        )
+        here.db.files().save(
+            listOf(
+                EnsembleFile(
+                    harmonie,
+                    "driveFile1",
+                    null,
+                    "Bolero - Hoorn 1.pdf",
+                    listOf("Concert"),
+                    "a".repeat(32),
+                    100,
+                    localMd5 = "a".repeat(32),
+                ),
+            ),
+        )
+        here.db.annotations().add(listOf(AnnotationStroke("mine-here", "file:driveFile1", 0, 0, 1f, byteArrayOf(9))))
+        here.restore(file)
+
+        val ensembles = here.db.backups().ensembles()
+        assertEquals("the same folder is the same ensemble", 2, ensembles.size)
+        assertEquals(
+            "its name and instrument from the backup",
+            "Harmonie" to "Horn 1",
+            ensembles.first { it.id == harmonie }.let { it.name to it.instrument },
+        )
+        val bolero = here.db.backups().files().first { it.fileId == "driveFile1" }
+        assertTrue("mine, as the backup says", bolero.mine)
+        assertEquals("the download here stays", "a".repeat(32), bolero.localMd5)
+        assertEquals("a mark only here stays", 2, here.db.annotations().forScore("file:driveFile1").size)
+    }
+
+    /** Renamed since the backup: the ensemble that holds its imported parts is the same one, not a second copy. */
+    @Test
+    fun anImportedPartComesBackInTheEnsembleThatHoldsIt() = runBlocking {
+        val tablet = Tablet("renamed")
+        val (_, imported) = tablet.fill()
+        val file = tablet.backUp()
+        val strijkers = imported.ensembleId
+        tablet.db.ensembles().rename(strijkers, "Strijkorkest Arnhem", "Viool 2")
+        tablet.restore(file)
+        assertEquals("no second ensemble", 2, tablet.db.backups().ensembles().size)
+        assertEquals(
+            "the imported part once, where it was",
+            listOf(strijkers),
+            tablet.db.backups().files().filter { it.fileId == imported.fileId }.map { it.ensembleId },
+        )
+    }
+
+    /** Gone from Drive but kept: Drive can't give it again, so its PDF is in the backup. */
+    @Test
+    fun aPartGoneFromDriveComesBackWithItsPdf() = runBlocking {
+        val old = Tablet("old")
+        val (harmonie, _) = old.fill()
+        val gone = EnsembleFile(
+            harmonie, "goneFile", null, "Old march.pdf", emptyList(), "c".repeat(32), 9,
+            localMd5 = pdfMd5, removed = true, mine = true, decided = true,
+        )
+        old.db.files().save(listOf(gone))
+        val fresh = Tablet("fresh")
+        fresh.restore(old.backUp())
+        assertEquals(
+            "the version I kept, here",
+            pdfMd5,
+            fresh.db.backups().files().first { it.fileId == "goneFile" }.localMd5,
+        )
+        assertTrue("its PDF", fresh.store.has(pdfMd5))
+    }
+
+    /** A piece of a removed ensemble waits for its folder to be added again; a restore doesn't take it away. */
+    @Test
+    fun aPieceWaitingForItsEnsembleStays() = runBlocking {
+        val tablet = Tablet("waiting")
+        tablet.fill()
+        val setlist = tablet.db.backups().setlists().single()
+        tablet.db.setlists().addPieces(setlist.id, listOf(PieceKey(999, "fromARemovedEnsemble")))
+        tablet.restore(tablet.backUp())
+        assertTrue(
+            "still in the setlist",
+            tablet.db.backups().entries().any { it.fileId == "fromARemovedEnsemble" },
+        )
+    }
+
+    @Test
+    fun aVersionThatIsntAnMd5RefusesTheFile() = runBlocking {
+        val content = BackupContent(
+            BACKUP_FORMAT,
+            0,
+            ensembles = listOf(BackupEnsemble(1, "E", "Horn")),
+            files = listOf(BackupFile(1, "f", name = "x.pdf", md5 = "../../escape", size = 1, imported = true)),
+        )
+        refused(BackupProblem.NotABackup, zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
+    }
+
+    @Test
+    fun aPdfThatIsntWhatItsNameSaysRefusesTheFile() = runBlocking {
+        val zip = zip(
+            BACKUP_JSON to encodeBackup(BackupContent(BACKUP_FORMAT, 0)).encodeToByteArray(),
+            "pdfs/${"b".repeat(32)}.pdf" to pdf,
+        )
+        refused(BackupProblem.NotABackup, zip)
+    }
+
+    @Test
+    fun aBackupFromANewerVoltiIsRefused() = runBlocking {
+        refused(BackupProblem.Newer, zip(BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray()))
+    }
+
+    @Test
+    fun anyOtherFileIsNotABackup() = runBlocking {
+        refused(BackupProblem.NotABackup, pdf)
+    }
+
+    private suspend fun refused(problem: BackupProblem, file: ByteArray) {
+        val tablet = Tablet("refusing")
+        try {
+            tablet.backups.read(ByteArrayInputStream(file))
+            fail("read a file it should refuse")
+        } catch (e: BackupRejected) {
+            assertEquals("why", problem, e.problem)
+        }
+        assertTrue("nothing restored", tablet.db.backups().ensembles().isEmpty())
+    }
+
+    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { bytes ->
+        ZipOutputStream(bytes).use { zip ->
+            entries.forEach { (name, data) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(data)
+                zip.closeEntry()
+            }
+        }
+    }.toByteArray()
+}

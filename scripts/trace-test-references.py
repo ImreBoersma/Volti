@@ -47,7 +47,7 @@ def main(dexdump, apk, out):
         for name in (n for n in zf.namelist() if re.fullmatch(r"classes\d*\.dex", n)):
             dex = Path(work) / name
             dex.write_bytes(zf.read(name))
-            text = subprocess.run([dexdump, "-d", str(dex)], capture_output=True, text=True, check=True).stdout
+            text = subprocess.run([dexdump, "-d", str(dex)], capture_output=True, text=True, errors="replace", check=True).stdout
             defined |= set(re.findall(r"Class descriptor\s*:\s*'(L[^;]+;)'", text))
             # Supertypes the test classes extend or implement: kept whole, because the test's implementation may be
             # called through any of their methods (kotlinx-coroutines-test's main dispatcher factory was the first).

@@ -177,11 +177,17 @@ data class LearnedFor(val group: String, val instruments: String, val words: Lea
 
 /** How scores open, and my ensembles: their names, what I play in each, and removing one. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(),
+    backup: BackupViewModel = viewModel(),
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val withImports by viewModel.withImports.collectAsStateWithLifecycle()
     val learned by viewModel.learned.collectAsStateWithLifecycle()
+    val backupState by backup.state.collectAsStateWithLifecycle()
+    val backupActions = rememberBackupActions(backup)
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -220,9 +226,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     }
                 }
                 learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
+                backupItems(backupState, backupActions.backUp, backupActions.restore)
             }
         }
     }
+    RestoreQuestion(backup)
 }
 
 /** Back to the library, beside the screen's title. */

@@ -151,7 +151,7 @@ fun suggested(model: PartModel?, instrument: String, file: EnsembleFile, common:
         features(parseInstrument(instrument), file.name, file.folders, common),
     ) > SUGGEST_ABOVE
 
-private val FORGOTTEN = stringSetPreferencesKey("forgotten_part_words")
+internal val FORGOTTEN = stringSetPreferencesKey("forgotten_part_words")
 
 /** Words I told Volti to forget, per instrument group: a wrong lesson undone. A setting: it changes no row. */
 class ForgottenWords(
