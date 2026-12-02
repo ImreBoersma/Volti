@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import nl.imreboersma.volti.data.VoltiColour
 
 // The app icon's palette (design/volti_icon_master.svg).
 val Ink = Color(0xFF0F0F0F)
@@ -39,3 +40,12 @@ val CreamFaded = Color(0xFF8F887B)
 // ink a light yellow (11:1). Blue: BauhausBlue on cream (4.6:1), BlueLight on ink (8.9:1).
 val Ochre = Color(0xFF7A5600)
 val YellowLight = Color(0xFFE8C25A)
+
+/**
+ * A named colour as a fill: the full one on cream, the light one on ink, as blue is in either theme. An ensemble's
+ * letter goes on it in [onEnsembleFill], at 4.5:1 (ThemeContrastTest).
+ */
+fun VoltiColour.fill(dark: Boolean): Color = Color(if (dark) light else full)
+
+/** What goes on an ensemble's colour: cream on the full colours, ink on the light ones. */
+fun onEnsembleFill(dark: Boolean): Color = if (dark) Ink else CreamLight

@@ -10,21 +10,28 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.dataStore
 
 /**
- * The pen's colours, each with a name for TalkBack (android.md: colour is never the only signal). Each is dark
- * enough to read on white paper and on a cream scan. A mark stores its colour as ARGB, so a colour taken out of this
- * list later still draws as it was.
+ * The pen's colours, from Volti's one list, each with a name for TalkBack (android.md: colour is never the only
+ * signal). Each is dark enough to read on white paper and on a cream scan. A mark stores its colour as ARGB, so a
+ * colour taken out of this list later still draws as it was, and a colour's value never changes.
  */
-enum class PenColor(val argb: Int, @StringRes val label: Int) {
-    Black(0xFF0F0F0F.toInt(), R.string.colour_black),
-    Red(0xFFC83823.toInt(), R.string.colour_red),
-    Blue(0xFF2568BA.toInt(), R.string.colour_blue),
-    Green(0xFF2E7D32.toInt(), R.string.colour_green),
-    Orange(0xFFC45100.toInt(), R.string.colour_orange),
-    Purple(0xFF6A1B9A.toInt(), R.string.colour_purple),
+enum class PenColor(val colour: VoltiColour) {
+    Black(VoltiColour.Black),
+    Red(VoltiColour.Red),
+    Blue(VoltiColour.Blue),
+    Green(VoltiColour.Green),
+    Orange(VoltiColour.Orange),
+    Purple(VoltiColour.Purple),
+    Ochre(VoltiColour.Ochre),
     ;
+
+    val argb: Int get() = colour.full
+
+    @get:StringRes
+    val label: Int get() = colour.label
 
     companion object {
         fun of(argb: Int) = entries.firstOrNull { it.argb == argb }

@@ -26,6 +26,8 @@ import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationDao
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.data.EnsembleColours
+import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistDao
 import nl.imreboersma.volti.setlist.SetlistEntry
@@ -46,7 +48,13 @@ data class Ensemble(
     val lastSynced: Long? = null,
     /** When I last left the ensemble's screen: files added after that are new. */
     val lookedAt: Long? = null,
+    /** The colour I chose for it, a [VoltiColour]'s name; null: the next in line when it was added. */
+    @ColumnInfo(defaultValue = "NULL") val colour: String? = null,
 )
+
+/** The colour I chose, to tell my ensembles apart at a glance; else the next in line by when it was added. */
+val Ensemble.shownColour: VoltiColour
+    get() = EnsembleColours.firstOrNull { it.name == colour } ?: EnsembleColours[(id - 1).mod(EnsembleColours.size)]
 
 /** How many files are new in an ensemble: added since I last looked. */
 data class NewFiles(val ensembleId: Long, val count: Int)
@@ -169,6 +177,9 @@ interface EnsembleDao {
 
     @Query("UPDATE ensemble SET name = :name, instrument = :instrument WHERE id = :id")
     suspend fun rename(id: Long, name: String, instrument: String)
+
+    @Query("UPDATE ensemble SET colour = :colour WHERE id = :id")
+    suspend fun setColour(id: Long, colour: String)
 
     @Query(
         "SELECT f.ensembleId AS ensembleId, COUNT(*) AS count FROM ensemble_file f JOIN ensemble e " +
@@ -305,7 +316,7 @@ interface EnsembleFileDao {
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
         Setlist::class, SetlistEntry::class,
     ],
-    version = 11,
+    version = 12,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -317,6 +328,7 @@ interface EnsembleFileDao {
         AutoMigration(from = 8, to = 9, spec = DriveKeysToFileKeys::class),
         AutoMigration(from = 9, to = 10),
         AutoMigration(from = 10, to = 11, spec = SetlistPiecesKnowTheirEnsemble::class),
+        AutoMigration(from = 11, to = 12),
     ],
 )
 @TypeConverters(Converters::class)

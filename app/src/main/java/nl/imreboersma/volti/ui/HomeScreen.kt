@@ -68,11 +68,14 @@ import nl.imreboersma.volti.data.folderName
 import nl.imreboersma.volti.data.pdfsIn
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.ImportProgress
 import nl.imreboersma.volti.drive.ImportStep
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.components.EnsembleBadge
 import nl.imreboersma.volti.ui.components.ListItemRow
+import nl.imreboersma.volti.ui.components.MyPartsBadge
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.PrimaryButton
 import nl.imreboersma.volti.ui.components.SecondaryButton
@@ -355,6 +358,7 @@ private fun LazyListScope.ensembleItems(
                     stringResource(R.string.your_parts),
                     onClick = onOpenParts,
                     subtitle = stringResource(R.string.from_every_ensemble),
+                    leading = { MyPartsBadge() },
                 )
                 HorizontalDivider()
             }
@@ -422,6 +426,7 @@ private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOp
         ensemble.name,
         onClick = onOpen,
         subtitle = ensemble.instrument,
+        leading = { EnsembleBadge(ensemble.name, ensemble.shownColour) },
         detail = if (ensemble.folderId == null) {
             stringResource(R.string.imported_parts_only)
         } else {

@@ -278,6 +278,9 @@
     <string name="colour_green">Groen</string>
     <string name="colour_orange">Oranje</string>
     <string name="colour_purple">Paars</string>
+    <string name="colour_ochre">Oker</string>
+    <!-- Above the colours an ensemble can have, in Settings. -->
+    <string name="ensemble_colour">Kleur</string>
     <string name="symbol_breath">Ademteken</string>
     <string name="symbol_fermata">Fermate</string>
     <string name="symbol_glasses">Let op de dirigent</string>

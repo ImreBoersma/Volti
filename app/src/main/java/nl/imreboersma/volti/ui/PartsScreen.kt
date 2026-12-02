@@ -60,6 +60,7 @@ import nl.imreboersma.volti.data.myParts
 import nl.imreboersma.volti.data.searchEverywhere
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
@@ -103,8 +104,8 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
         asShown,
         showAll,
     ) { ensembles, files, query, shown, all ->
-        val names = ensembles.associate { it.id to it.name }
-        val parts = files.mapNotNull { file -> names[file.ensembleId]?.let { PartIn(file, it) } }
+        val byId = ensembles.associateBy { it.id }
+        val parts = files.mapNotNull { file -> byId[file.ensembleId]?.let { PartIn(file, it.name, it.shownColour) } }
         val mine = { file: EnsembleFile -> shown[file.ensembleId to file.fileId] ?: file.mine }
         when {
             query.isNotBlank() -> searchEverywhere(parts, query, mine)
@@ -351,6 +352,7 @@ private fun PartsList(
                     onMine = { viewModel.setMine(file, it) },
                     onRename = { onRename("${file.ensembleId}:${file.fileId}") },
                     onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },
+                    colour = part.colour,
                 )
                 if (i < list.lastIndex) HorizontalDivider()
             }

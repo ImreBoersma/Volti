@@ -303,6 +303,9 @@
     <string name="colour_green">Green</string>
     <string name="colour_orange">Orange</string>
     <string name="colour_purple">Purple</string>
+    <string name="colour_ochre">Ochre</string>
+    <!-- Above the colours an ensemble can have, in Settings. -->
+    <string name="ensemble_colour">Colour</string>
     <string name="symbol_breath">Breath mark</string>
     <string name="symbol_fermata">Fermata</string>
     <string name="symbol_glasses">Watch the conductor</string>

@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The database version the app is at now: every migration test ends there. */
-private const val LATEST = 11
+private const val LATEST = 12
 
 @RunWith(AndroidJUnit4::class)
 class EnsembleFileDaoTest {
@@ -382,6 +382,26 @@ class EnsembleFileDaoTest {
                     "the name I gave",
                     listOf("Boléro, 2nd horn"),
                     it.row("SELECT name FROM file_name WHERE fileKey = ?", fileKey("fileA")),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /** An ensemble from before it had a colour keeps its name and instrument, and gets the next colour in line. */
+    @Test
+    fun anEnsembleKeepsWhatItWasFromVersion11ToTheLatest() {
+        val name = "migration-colour"
+        migrations.createDatabase(name, 11).use {
+            it.execSQL("INSERT INTO ensemble (id, name, instrument) VALUES (2, 'Koperensemble', 'Hoorn 1')")
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, LATEST, true).use {
+                assertEquals(
+                    "name and instrument as they were, no colour chosen",
+                    listOf("Koperensemble", "Hoorn 1", null),
+                    it.row("SELECT name, instrument, colour FROM ensemble WHERE id = 2"),
                 )
             }
         } finally {

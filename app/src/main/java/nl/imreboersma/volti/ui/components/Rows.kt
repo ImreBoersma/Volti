@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.ui.device
@@ -65,6 +66,7 @@ fun PartRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     problem: String? = null,
+    colour: VoltiColour? = null,
 ) {
     val downloaded = file.localMd5 != null
     Row(
@@ -83,7 +85,7 @@ fun PartRow(
         Box(modifier = Modifier.padding(end = Space.s3).size(24.dp), contentAlignment = Alignment.Center) {
             if (!downloaded) Icon(VoltiIcons.Cloud, contentDescription = notHere, tint = faded)
         }
-        PartText(file, folders, problem, faded = if (downloaded) Color.Unspecified else faded)
+        PartText(file, folders, colour, problem, faded = if (downloaded) Color.Unspecified else faded)
         PartStatus(file, new, download)
         ToggleChip(
             file.mine,
@@ -140,6 +142,7 @@ fun ListItemRow(
     onClickLabel: String? = null,
     subtitle: String? = null,
     detail: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -150,6 +153,7 @@ fun ListItemRow(
             onClick = onClick,
         ).padding(vertical = Space.s3),
     ) {
+        leading?.invoke()
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
@@ -180,7 +184,13 @@ fun ListItemRow(
 
 /** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it isn't here yet. */
 @Composable
-private fun RowScope.PartText(file: EnsembleFile, folders: String?, problem: String?, faded: Color) {
+private fun RowScope.PartText(
+    file: EnsembleFile,
+    folders: String?,
+    colour: VoltiColour?,
+    problem: String?,
+    faded: Color,
+) {
     Column(modifier = Modifier.weight(1f)) {
         Text(
             file.shownName,
@@ -190,13 +200,20 @@ private fun RowScope.PartText(file: EnsembleFile, folders: String?, problem: Str
             overflow = TextOverflow.Ellipsis,
         )
         folders?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = faded,
-                maxLines = NAME_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The ensemble's colour in front, where the list holds more than one: which orchestra, at a glance.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+            ) {
+                colour?.let { EnsembleDot(it) }
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = faded,
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         // Why it didn't open when I tapped it: here, by the part, not above the list.
         problem?.let {
@@ -388,6 +405,7 @@ internal fun PartRowPreview() = PreviewSurface {
             onMine = {},
             onRename = {},
             onDelete = {},
+            colour = VoltiColour.Blue,
         )
         HorizontalDivider()
     }
@@ -412,12 +430,13 @@ internal fun ListRowsPreview() = PreviewSurface {
     HorizontalDivider()
     FolderRow("Kerstconcert", onOpen = {})
     HorizontalDivider()
-    ListItemRow("Your parts", onClick = {}, subtitle = "From every ensemble")
+    ListItemRow("Your parts", onClick = {}, subtitle = "From every ensemble", leading = { MyPartsBadge() })
     HorizontalDivider()
     ListItemRow(
         "Koperensemble",
         onClick = {},
         subtitle = "Hoorn 1",
+        leading = { EnsembleBadge("Koperensemble", VoltiColour.Ochre) },
         detail = "Synced 4 min ago",
         trailing = { StatusLabel("2 new") },
     )

@@ -1,8 +1,10 @@
 package nl.imreboersma.volti.ui
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -19,11 +22,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,6 +47,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -62,14 +71,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.EnsembleColours
 import nl.imreboersma.volti.data.Learned
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.instrumentGroup
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.ListCard
@@ -79,9 +91,12 @@ import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.SwitchRow
+import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.components.fieldColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
+import nl.imreboersma.volti.ui.theme.fill
+import nl.imreboersma.volti.ui.theme.onEnsembleFill
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val readerSettings = ReaderSettingsStore(app)
@@ -147,6 +162,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { dao.rename(ensemble.id, name.trim(), instrument.trim()) }
     }
 
+    fun setColour(ensemble: Ensemble, colour: VoltiColour) {
+        Writes.launch { dao.setColour(ensemble.id, colour.name) }
+    }
+
     /** The ensemble and the PDFs only it needed go; Drive is not touched. */
     fun remove(ensemble: Ensemble) {
         Writes.launch { syncer.remove(ensemble) }
@@ -194,6 +213,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                             ensemble,
                             hasImports = ensemble.id in withImports,
                             onSave = viewModel::rename,
+                            onColour = viewModel::setColour,
                             onRemove = viewModel::remove,
                         )
                         if (i < shown.lastIndex) HorizontalDivider()
@@ -320,6 +340,7 @@ private fun EnsembleSettings(
     ensemble: Ensemble,
     hasImports: Boolean,
     onSave: (Ensemble, String, String) -> Unit,
+    onColour: (Ensemble, VoltiColour) -> Unit,
     onRemove: (Ensemble) -> Unit,
 ) {
     var name by rememberSaveable(ensemble.id, ensemble.name) { mutableStateOf(ensemble.name) }
@@ -351,6 +372,7 @@ private fun EnsembleSettings(
                 modifier = Modifier.weight(1f),
             )
         }
+        EnsembleColourChoice(ensemble.shownColour) { onColour(ensemble, it) }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             PrimaryButton(
                 onClick = { onSave(ensemble, name, instrument) },
@@ -371,6 +393,53 @@ private fun EnsembleSettings(
         )
     }
 }
+
+/** The colours an ensemble can have, each by its name: a tap gives it that colour at once, as a switch does. */
+@Composable
+private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() <= 0.5f
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Text(
+            stringResource(R.string.ensemble_colour),
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.selectableGroup()) {
+            EnsembleColours.forEach { colour ->
+                val picked = colour == chosen
+                FilterChip(
+                    selected = picked,
+                    onClick = { onPick(colour) },
+                    label = { Text(stringResource(colour.label)) },
+                    // The colour itself in front, with a check on the one it has: not by the chip's fill alone.
+                    leadingIcon = {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(SWATCH).clip(CircleShape).background(colour.fill(dark)),
+                        ) {
+                            if (picked) {
+                                Icon(VoltiIcons.Check, contentDescription = null, tint = onEnsembleFill(dark))
+                            }
+                        }
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        labelColor = scheme.onSurface,
+                        selectedContainerColor = scheme.secondaryContainer,
+                        selectedLabelColor = scheme.onSecondaryContainer,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = picked,
+                        borderColor = scheme.outline,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+private val SWATCH = 20.dp
 
 /** Asked before an ensemble goes: what goes with it, and what stays. */
 @Composable

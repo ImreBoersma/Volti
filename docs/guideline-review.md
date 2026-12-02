@@ -23,6 +23,8 @@ From `docs/bugs/triage.md` and the review; none of these can be checked on the e
   - Screens change at once, without the crossfade; a double tap on Back goes back one screen.
   - The colours: `Your part` filled with ink (cream on dark), `New` blue, `Changed` ochre, red only for errors.
   - Opening a slow score says `Opening…`; the part-changed notice goes at the first page turn.
+  - A colour per ensemble, chosen in Settings: a letter on it in the library, a small square before each part in Your parts. In dark too?
+  - Ochre is a pen colour now: on a cream scan, can it be told from black and orange?
   - Higher contrast: buttons outlined in ink, disabled ones solid, chips with a check, white fields, lists on cards. Readable in rehearsal light, and in dark?
   - Every icon is a Material Symbol: the reader's corner buttons and toolbar at weight 600, readable at arm's length in rehearsal light?
 

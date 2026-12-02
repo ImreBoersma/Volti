@@ -3,6 +3,7 @@ package nl.imreboersma.volti.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import nl.imreboersma.volti.data.EnsembleColours
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,6 +60,16 @@ class ThemeContrastTest {
 
     @Test
     fun darkThemeLinesAreVisible() = checkLines("dark", DarkColors, DarkReader)
+
+    @Test
+    fun anEnsemblesLetterIsReadableOnItsColour() {
+        for (dark in listOf(false, true)) {
+            for (colour in EnsembleColours) {
+                val ratio = contrast(onEnsembleFill(dark), colour.fill(dark))
+                assertTrue("$colour, dark $dark: %.2f".format(ratio), ratio >= 4.5)
+            }
+        }
+    }
 
     @Test
     fun theIconsOwnBlueIsTooDarkForTextOnInk() {

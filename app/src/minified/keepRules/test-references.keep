@@ -3253,7 +3253,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.Ensemble {
     #noinspection ShrinkerUnresolvedReference
-    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.Long, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.Long, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
     long getId();
     #noinspection ShrinkerUnresolvedReference
