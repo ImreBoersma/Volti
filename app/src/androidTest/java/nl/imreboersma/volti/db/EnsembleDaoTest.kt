@@ -29,8 +29,8 @@ class EnsembleDaoTest {
         dao.add(Ensemble(name = "harmonie", instrument = "Bb clarinet 2", folderId = "folderAAAAAA"))
         dao.add(Ensemble(name = "Big band", instrument = "Alto sax", folderId = "folderBBBBBB", resourceKey = "0-k"))
         val all = dao.all().first()
-        assertEquals(listOf("Big band", "harmonie"), all.map { it.name })
-        assertEquals("0-k", all[0].resourceKey)
+        assertEquals("listed by name, whatever the case", listOf("Big band", "harmonie"), all.map { it.name })
+        assertEquals("the resource key, kept", "0-k", all[0].resourceKey)
     }
 
     @Test
@@ -41,13 +41,13 @@ class EnsembleDaoTest {
             fail("added the same folder twice")
         } catch (_: SQLiteConstraintException) {
         }
-        assertEquals(1, dao.all().first().size)
+        assertEquals("still the one ensemble", 1, dao.all().first().size)
     }
 
     @Test
     fun removing() = runBlocking {
         val id = dao.add(Ensemble(name = "Harmonie", instrument = "Clarinet", folderId = "folderAAAAAA"))
         dao.remove(dao.get(id)!!)
-        assertNull(dao.get(id))
+        assertNull("the removed ensemble gone", dao.get(id))
     }
 }

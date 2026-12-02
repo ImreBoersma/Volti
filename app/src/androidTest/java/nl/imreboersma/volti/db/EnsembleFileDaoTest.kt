@@ -51,8 +51,8 @@ class EnsembleFileDaoTest {
         files.save(listOf(file(id, "a"), file(id, "b")))
         files.replace(id) { old -> old.filter { it.fileId == "a" } }
         val shown = files.shown(id).first()
-        assertEquals(listOf("a"), shown.map { it.fileId })
-        assertEquals(listOf("Hoorn", "Oud"), shown.single().folders)
+        assertEquals("only the file the update kept", listOf("a"), shown.map { it.fileId })
+        assertEquals("its folders, read back", listOf("Hoorn", "Oud"), shown.single().folders)
     }
 
     @Test
@@ -60,7 +60,7 @@ class EnsembleFileDaoTest {
         val id = ensemble()
         files.save(listOf(file(id, "a", local = v1)))
         files.opened(id, "a", v1)
-        assertEquals(v1, files.all(id).single().seenMd5)
+        assertEquals("the version I opened, remembered as seen", v1, files.all(id).single().seenMd5)
     }
 
     @Test
@@ -68,16 +68,20 @@ class EnsembleFileDaoTest {
         val id = ensemble()
         files.save(listOf(file(id, "a")))
         files.downloaded(id, "a", v2) // A version Drive has since replaced: ignored.
-        assertEquals(null, files.all(id).single().localMd5)
+        assertEquals("a download of an old version doesn't count", null, files.all(id).single().localMd5)
         files.downloaded(id, "a", v1)
-        assertEquals(v1, files.all(id).single().localMd5)
+        assertEquals("the download of the current version counts", v1, files.all(id).single().localMd5)
     }
 
     @Test
     fun versionsInUseIncludeTheOnesISawAndRemovedFiles() = runBlocking {
         val id = ensemble()
         files.save(listOf(file(id, "a", local = v2, seen = v1), file(id, "b", local = v1, removed = true)))
-        assertEquals(setOf(v1, v2), files.versionsInUse().toSet())
+        assertEquals(
+            "the version I saw and the removed file's are both in use",
+            setOf(v1, v2),
+            files.versionsInUse().toSet(),
+        )
     }
 
     @Test
@@ -88,16 +92,28 @@ class EnsembleFileDaoTest {
         // The same Drive file, synced into a second ensemble (a subfolder added on its own): it has my name there too.
         val second = db.ensembles().add(Ensemble(name = "Concert", instrument = "Horn", folderId = "folderBBBBBB"))
         files.replace(second) { listOf(file(second, "x")) }
-        assertEquals("Bizet - Farandole - F Horn 1", files.all(second).single().displayName)
+        assertEquals(
+            "my name, in the second ensemble too",
+            "Bizet - Farandole - F Horn 1",
+            files.all(second).single().displayName,
+        )
         // The first ensemble removed and added again: its first sync brings the name back.
         db.ensembles().remove(db.ensembles().get(first)!!)
         val again = ensemble()
         files.replace(again) { listOf(file(again, "x")) }
-        assertEquals("Bizet - Farandole - F Horn 1", files.all(again).single().displayName)
+        assertEquals(
+            "my name, back with the ensemble added again",
+            "Bizet - Farandole - F Horn 1",
+            files.all(again).single().displayName,
+        )
         // Back to the file name: everywhere.
         files.rename("x", null)
         files.replace(again) { it }
-        assertEquals(listOf(null, null), (files.all(second) + files.all(again)).map { it.displayName })
+        assertEquals(
+            "the file name again, in both ensembles",
+            listOf(null, null),
+            (files.all(second) + files.all(again)).map { it.displayName },
+        )
     }
 
     @Test
@@ -105,7 +121,7 @@ class EnsembleFileDaoTest {
         val id = ensemble()
         files.save(listOf(file(id, "a", local = v1)))
         db.ensembles().remove(db.ensembles().get(id)!!)
-        assertTrue(files.versionsInUse().isEmpty())
+        assertTrue("nothing of the removed ensemble is kept", files.versionsInUse().isEmpty())
     }
 
     @Test
@@ -114,11 +130,19 @@ class EnsembleFileDaoTest {
         files.save(
             listOf(file(id, "baseline"), file(id, "early").copy(addedAt = 100), file(id, "late").copy(addedAt = 300)),
         )
-        assertEquals(2, db.ensembles().newFiles().first().single().count) // Never looked: all added ones.
+        assertEquals(
+            "never looked: both added files are new",
+            2,
+            db.ensembles().newFiles().first().single().count,
+        ) // Never looked: all added ones.
         db.ensembles().looked(id, 200)
-        assertEquals(1, db.ensembles().newFiles().first().single().count)
+        assertEquals(
+            "looked in between: only the later file is new",
+            1,
+            db.ensembles().newFiles().first().single().count,
+        )
         db.ensembles().looked(id, 400)
-        assertTrue(db.ensembles().newFiles().first().isEmpty())
+        assertTrue("looked after both: nothing new", db.ensembles().newFiles().first().isEmpty())
     }
 
     @Test
@@ -128,8 +152,12 @@ class EnsembleFileDaoTest {
         files.setMine(id, listOf("a", "b"), true)
         files.setMine(id, listOf("c"), false)
         val all = files.all(id).associateBy { it.fileId }
-        assertEquals(listOf(true, true, false), listOf("a", "b", "c").map { all.getValue(it).mine })
-        assertTrue(all.values.all { it.decided })
+        assertEquals(
+            "the two I marked are mine, the other not",
+            listOf(true, true, false),
+            listOf("a", "b", "c").map { all.getValue(it).mine },
+        )
+        assertTrue("all three decided", all.values.all { it.decided })
     }
 
     @Test
@@ -144,7 +172,11 @@ class EnsembleFileDaoTest {
         )
         files.forgetUnused(id)
         val local = files.all(id).associate { it.fileId to it.localMd5 }
-        assertEquals(mapOf("mine" to v1, "opened" to v1, "other" to null), local)
+        assertEquals(
+            "my part and the one I opened kept, the other forgotten",
+            mapOf("mine" to v1, "opened" to v1, "other" to null),
+            local,
+        )
     }
 
     @Test
@@ -159,9 +191,13 @@ class EnsembleFileDaoTest {
             byteArrayOf(1, 2),
         )
         strokes.add(listOf(stroke("a", "drive:x"), stroke("b", "drive:x"), stroke("c", "local:y")))
-        assertEquals(setOf("a", "b"), strokes.forScore("drive:x").map { it.id }.toSet())
+        assertEquals(
+            "the score's two strokes, not the other score's",
+            setOf("a", "b"),
+            strokes.forScore("drive:x").map { it.id }.toSet(),
+        )
         strokes.remove(listOf("a"))
-        assertEquals(listOf("b"), strokes.forScore("drive:x").map { it.id })
+        assertEquals("the removed stroke gone", listOf("b"), strokes.forScore("drive:x").map { it.id })
     }
 
     @Test
@@ -177,9 +213,13 @@ class EnsembleFileDaoTest {
             0,
         )
         marks.addSymbols(listOf(symbol("a", "drive:x"), symbol("b", "local:y")))
-        assertEquals(listOf("a"), marks.symbolsForScore("drive:x").map { it.id })
+        assertEquals(
+            "the score's symbol, not the other score's",
+            listOf("a"),
+            marks.symbolsForScore("drive:x").map { it.id },
+        )
         marks.removeSymbols(listOf("a"))
-        assertTrue(marks.symbolsForScore("drive:x").isEmpty())
+        assertTrue("the removed symbol gone", marks.symbolsForScore("drive:x").isEmpty())
     }
 
     @Test
@@ -187,14 +227,18 @@ class EnsembleFileDaoTest {
         val id = ensemble()
         files.save(listOf(file(id, "a", local = v1)))
         files.opened(id, "a", v1)
-        assertEquals(null, files.previousOf("a")) // The first time there is nothing before it.
+        assertEquals(
+            "nothing before the first version I opened",
+            null,
+            files.previousOf("a"),
+        ) // The first time there is nothing before it.
         files.opened(id, "a", v2)
-        assertEquals(v1, files.previousOf("a"))
+        assertEquals("the version I saw before, kept to compare", v1, files.previousOf("a"))
         files.opened(id, "a", v2) // Opening it again keeps what there is to compare.
-        assertEquals(v1, files.previousOf("a"))
-        assertTrue(v1 in files.versionsInUse())
+        assertEquals("still the version before, after opening it again", v1, files.previousOf("a"))
+        assertTrue("the version before is kept on the device", v1 in files.versionsInUse())
         files.checked("a")
-        assertEquals(null, files.previousOf("a"))
+        assertEquals("nothing to compare once checked", null, files.previousOf("a"))
     }
 
     @Test
@@ -205,10 +249,10 @@ class EnsembleFileDaoTest {
         files.opened(a, "x", v1)
         files.opened(b, "x", v1)
         files.opened(a, "x", v2) // A change, seen in the first ensemble,
-        assertEquals(v1, files.previousOf("x"))
+        assertEquals("the version before, after the change in the first ensemble", v1, files.previousOf("x"))
         files.checked("x") // checked there,
         files.opened(b, "x", v2) // and the same version in the second is no change any more.
-        assertEquals(null, files.previousOf("x"))
+        assertEquals("no change left in the second ensemble once checked", null, files.previousOf("x"))
     }
 
     @Test
@@ -221,7 +265,7 @@ class EnsembleFileDaoTest {
         val migrated = Room.databaseBuilder(context, VoltiDatabase::class.java, name).build()
         try {
             val all = runBlocking { migrated.ensembles().all().first() }
-            assertEquals(listOf("Harmonie"), all.map { it.name })
+            assertEquals("the ensemble, after every migration", listOf("Harmonie"), all.map { it.name })
         } finally {
             migrated.close()
             context.deleteDatabase(name)
@@ -243,7 +287,11 @@ class EnsembleFileDaoTest {
             migrations.runMigrationsAndValidate(name, LATEST, true).use {
                 it.query("SELECT id, scoreKey FROM annotation_symbol ORDER BY id").use { c ->
                     val keys = buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
-                    assertEquals(mapOf("l" to "local:123", "s" to fileKey("abc")), keys)
+                    assertEquals(
+                        "the drive symbol under its file's key, the local one as it was",
+                        mapOf("l" to "local:123", "s" to fileKey("abc")),
+                        keys,
+                    )
                 }
             }
         } finally {
@@ -331,6 +379,7 @@ class EnsembleFileDaoTest {
         try {
             migrations.runMigrationsAndValidate(name, LATEST, true).use {
                 assertEquals(
+                    "the name I gave",
                     listOf("Boléro, 2nd horn"),
                     it.row("SELECT name FROM file_name WHERE fileKey = ?", fileKey("fileA")),
                 )
@@ -355,8 +404,12 @@ class EnsembleFileDaoTest {
         val migrated = Room.databaseBuilder(context, VoltiDatabase::class.java, name).build()
         try {
             runBlocking {
-                assertEquals(7L, migrated.setlists().observe(3).first()?.ensembleId)
-                assertEquals(listOf(PieceKey(7, "a"), PieceKey(7, "b")), migrated.setlists().keys(3))
+                assertEquals("the setlist keeps its ensemble", 7L, migrated.setlists().observe(3).first()?.ensembleId)
+                assertEquals(
+                    "each piece knows the setlist's ensemble",
+                    listOf(PieceKey(7, "a"), PieceKey(7, "b")),
+                    migrated.setlists().keys(3),
+                )
             }
         } finally {
             migrated.close()

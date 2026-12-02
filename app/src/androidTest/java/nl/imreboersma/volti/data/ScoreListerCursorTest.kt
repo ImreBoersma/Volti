@@ -22,6 +22,7 @@ class ScoreListerCursorTest {
         }
 
         assertEquals(
+            "only the rows with a name and an id, the unknown type as null",
             listOf(
                 DocumentRow("1", "Bolero.pdf", "application/pdf"),
                 DocumentRow("4", "Unknown type", null),

@@ -53,13 +53,13 @@ class FolderStoreTest {
 
     @Test
     fun noStoredFolderGivesNull() = runBlocking {
-        assertNull(store.folder.first())
+        assertNull("no folder before I pick one", store.folder.first())
     }
 
     @Test
     fun storedFolderWithoutGrantGivesNull() = runBlocking {
         prefs.edit { it[FOLDER_URI] = ungranted.toString() }
-        assertNull(store.folder.first())
+        assertNull("a folder I no longer have access to is none", store.folder.first())
     }
 
     @Test
@@ -67,8 +67,12 @@ class FolderStoreTest {
         val grantsBefore = context.contentResolver.persistedUriPermissions.map { it.uri }
         prefs.edit { it[FOLDER_URI] = ungranted.toString() }
         store.forget()
-        assertNull(prefs.data.first()[FOLDER_URI])
+        assertNull("the forgotten folder gone", prefs.data.first()[FOLDER_URI])
         // Other grants aren't its to let go: on a tablet in use, the app's own stay.
-        assertEquals(grantsBefore, context.contentResolver.persistedUriPermissions.map { it.uri })
+        assertEquals(
+            "the app's other grants kept",
+            grantsBefore,
+            context.contentResolver.persistedUriPermissions.map { it.uri },
+        )
     }
 }

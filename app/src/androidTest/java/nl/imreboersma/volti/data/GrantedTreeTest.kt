@@ -42,7 +42,7 @@ class GrantedTreeTest {
     @Test
     fun theGrantedFolderHasItsRealName() {
         val name = folderName(resolver, tree)
-        assertNotNull(name)
+        assertNotNull("the granted folder has a name", name)
         assertNotEquals("the raw document id is not a name", DocumentsContract.getTreeDocumentId(tree), name)
     }
 
@@ -50,7 +50,7 @@ class GrantedTreeTest {
     fun subfoldersOfTheGrantCanBeListed() {
         val sub = listFolder(resolver, tree)!!.filterIsInstance<Subfolder>().firstOrNull()
         assumeTrue("the granted folder has no subfolders", sub != null)
-        assertNotNull(listFolder(resolver, tree, sub!!.documentId))
+        assertNotNull("a subfolder of the grant lists", listFolder(resolver, tree, sub!!.documentId))
     }
 
     @Test
@@ -85,17 +85,23 @@ class GrantedTreeTest {
         val top = listFolder(resolver, tree)!!
         val all = walkFolder(resolver, tree)
         // Everything at the top, and more below it.
-        assertTrue(top.all { entry -> all.any { it.entry == entry && it.parents.isEmpty() } })
+        assertTrue(
+            "everything at the top found, without parents",
+            top.all { entry -> all.any { it.entry == entry && it.parents.isEmpty() } },
+        )
         val found = all.firstOrNull { it.parents.isNotEmpty() }
         assumeTrue("the granted folder has no subfolders", found != null)
         val nested = found!!
         // The parents are a real chain: listing the last one contains the entry.
-        assertTrue(nested.entry in listFolder(resolver, tree, nested.parents.last().documentId)!!)
+        assertTrue(
+            "the entry is in its last parent",
+            nested.entry in listFolder(resolver, tree, nested.parents.last().documentId)!!,
+        )
     }
 
     @Test
     fun walkingStopsAtTheLimit() {
         assumeTrue("the granted folder has fewer than 4 entries", walkFolder(resolver, tree).size > 3)
-        assertEquals(3, walkFolder(resolver, tree, limit = 3).size)
+        assertEquals("the walk stops at 3 entries", 3, walkFolder(resolver, tree, limit = 3).size)
     }
 }

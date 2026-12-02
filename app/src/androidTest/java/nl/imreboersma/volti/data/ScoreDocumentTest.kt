@@ -51,13 +51,17 @@ class ScoreDocumentTest {
     @Test
     fun rendersPageOneOnWhiteAtFittedSize() {
         openScore(resolver, Uri.fromFile(writePdf())).use { doc ->
-            assertEquals(2, doc.pageCount)
+            assertEquals("both pages", 2, doc.pageCount)
 
             val bitmap = doc.renderPage(0, PixelSize(600, 600))
 
-            assertEquals(PixelSize(424, 600), PixelSize(bitmap.width, bitmap.height))
-            assertEquals(Color.BLACK, bitmap.getPixel(100, 300))
-            assertEquals(Color.WHITE, bitmap.getPixel(320, 300))
+            assertEquals(
+                "fitted inside the space, at the page's shape",
+                PixelSize(424, 600),
+                PixelSize(bitmap.width, bitmap.height),
+            )
+            assertEquals("the black block, black", Color.BLACK, bitmap.getPixel(100, 300))
+            assertEquals("the rest of the page, white", Color.WHITE, bitmap.getPixel(320, 300))
         }
     }
 
@@ -69,11 +73,16 @@ class ScoreDocumentTest {
             val bitmap = doc.renderPage(0, PixelSize(1600, 2560), area = area)
             val cropWidth = 595 * 0.2f
             val cropHeight = 842 * 0.2f
-            assertEquals(bitmap.width / cropWidth, bitmap.height / cropHeight, 1f / cropHeight) // One scale both ways.
+            assertEquals(
+                "one scale both ways",
+                bitmap.width / cropWidth,
+                bitmap.height / cropHeight,
+                1f / cropHeight,
+            ) // One scale both ways.
             // The edge lands where that scale puts it, to the pixel: no stretch on either axis.
             val edge = ((297 - 595 * 0.4f) / cropWidth * bitmap.width).toInt()
-            assertEquals(Color.BLACK, bitmap.getPixel(edge - 2, bitmap.height / 2))
-            assertEquals(Color.WHITE, bitmap.getPixel(edge + 2, bitmap.height / 2))
+            assertEquals("black just left of the edge", Color.BLACK, bitmap.getPixel(edge - 2, bitmap.height / 2))
+            assertEquals("white just right of the edge", Color.WHITE, bitmap.getPixel(edge + 2, bitmap.height / 2))
         }
     }
 
@@ -84,9 +93,13 @@ class ScoreDocumentTest {
 
             val second = doc.renderPage(1, PixelSize(600, 600), reuse = first)
 
-            assertSame(first, second)
-            assertEquals(Color.WHITE, second.getPixel(100, 300)) // Page 1's black block is gone.
-            assertNotSame(first, doc.renderPage(1, PixelSize(300, 300), reuse = first))
+            assertSame("drawn into the bitmap I gave", first, second)
+            assertEquals(
+                "page 2 drawn over page 1's black block",
+                Color.WHITE,
+                second.getPixel(100, 300),
+            ) // Page 1's black block is gone.
+            assertNotSame("a new bitmap for another size", first, doc.renderPage(1, PixelSize(300, 300), reuse = first))
         }
     }
 
@@ -95,7 +108,7 @@ class ScoreDocumentTest {
         assumeTrue(Build.VERSION.SDK_INT == Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         assumeTrue(SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13)
         openScore(resolver, Uri.fromFile(writePdf())).use { doc ->
-            assertEquals("PreVDocument", doc::class.simpleName)
+            assertEquals("the renderer from the Play update", "PreVDocument", doc::class.simpleName)
         }
     }
 
