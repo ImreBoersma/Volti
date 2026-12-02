@@ -14,7 +14,6 @@ import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
 import nl.imreboersma.volti.data.checkArea
-import nl.imreboersma.volti.data.openPdf
 import java.io.File
 import java.util.concurrent.TimeUnit
 

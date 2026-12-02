@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.ext.SdkExtensions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import nl.imreboersma.volti.render.openPdf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame

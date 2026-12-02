@@ -115,15 +115,15 @@
     <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"xref\n0 5\n0000000000 65535 f \n"</ID>
     <ID>SwallowedException:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
     <ID>ThrowsCount:LocalCopy.kt:fun copyChecked: String</ID>
-    <ID>ThrowsCount:ScoreDocument.kt:fun openPdf: ScoreDocument</ID>
+    <ID>ThrowsCount:PdfiumDocument.kt:fun openPdf: ScoreDocument</ID>
     <ID>TooGenericExceptionCaught:AnnotationViewModel.kt:AnnotationViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:EnsemblesViewModel.kt:EnsembleViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HomeScreen.kt:HomeViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:LocalCopy.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:MarkWrites.kt:MarkWrites$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PdfiumDocument.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:ReaderViewModel.kt:ReaderViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScoreDocument.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:ScoreLister.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:Syncer.kt:Syncer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Syncer.kt:e: Exception</ID>

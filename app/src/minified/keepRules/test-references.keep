@@ -3220,11 +3220,6 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreDocument { *; }
 #noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.data.ScoreDocumentKt {
-    #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ScoreDocument openPdf(android.os.ParcelFileDescriptor);
-}
-#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreListerKt {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String folderName(android.content.ContentResolver, android.net.Uri);
@@ -3512,6 +3507,11 @@
 -keep class nl.imreboersma.volti.render.IsolatedRendererKt {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ScoreDocument openIsolated(android.content.Context, android.net.Uri);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.render.PdfiumDocumentKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ScoreDocument openPdf(android.os.ParcelFileDescriptor);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.PieceKey {
