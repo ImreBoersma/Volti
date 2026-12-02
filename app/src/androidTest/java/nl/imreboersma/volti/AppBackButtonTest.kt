@@ -40,7 +40,10 @@ class AppBackButtonTest {
 
     @Test
     fun theHomeScreenHasNoBackButton() {
-        assertTrue(compose.onAllNodesWithContentDescription("Back to the library").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "no Back on the home screen",
+            compose.onAllNodesWithContentDescription("Back to the library").fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
@@ -51,18 +54,18 @@ class AppBackButtonTest {
         ) { compose.onAllNodesWithContentDescription("Don't import").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Don't import").performClick()
         compose.waitForIdle()
-        assertTrue(on { it.hasRoute<Home>() })
+        assertTrue("home again", on { it.hasRoute<Home>() })
     }
 
     @Test
     fun backFromTheSettingsGoesHome() {
         compose.onNodeWithText("Settings").performClick()
         compose.waitForIdle()
-        assertTrue(on { it.hasRoute<Settings>() })
+        assertTrue("in the settings", on { it.hasRoute<Settings>() })
         settle()
         compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
-        assertTrue(on { it.hasRoute<Home>() })
+        assertTrue("home again", on { it.hasRoute<Home>() })
     }
 
     @Test
@@ -72,7 +75,7 @@ class AppBackButtonTest {
         settle()
         compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
-        assertTrue(on { it.hasRoute<Home>() })
+        assertTrue("home again", on { it.hasRoute<Home>() })
     }
 
     @Test

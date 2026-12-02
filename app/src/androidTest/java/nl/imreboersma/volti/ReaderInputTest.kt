@@ -209,7 +209,7 @@ class ReaderInputTest {
 
         press(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { !inReader() }
-        assertFalse(inReader())
+        assertFalse("back out of the reader", inReader())
     }
 
     /**

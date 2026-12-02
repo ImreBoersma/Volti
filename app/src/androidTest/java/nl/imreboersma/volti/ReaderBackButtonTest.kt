@@ -89,7 +89,7 @@ class ReaderBackButtonTest {
     fun theButtonGoesBackToTheLibrary() {
         openReader()
         settle()
-        assertTrue(!inLibrary())
+        assertTrue("reading", !inLibrary())
 
         compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
@@ -144,6 +144,6 @@ class ReaderBackButtonTest {
 
         compose.onNodeWithContentDescription("Back to the library").performClick() // and now goes back.
         compose.waitForIdle()
-        assertTrue(inLibrary())
+        assertTrue("back in the library", inLibrary())
     }
 }

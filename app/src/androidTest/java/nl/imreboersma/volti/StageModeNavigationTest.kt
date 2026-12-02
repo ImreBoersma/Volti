@@ -58,15 +58,15 @@ class StageModeNavigationTest {
 
     @Test
     fun onInTheReaderAndOffBackInTheLibrary() {
-        assertEquals(false, screenOn())
+        assertEquals("the screen may sleep in the library", false, screenOn())
 
         onMain { nav.navigate(scoreA) }
         compose.waitForIdle()
-        assertEquals(true, screenOn())
+        assertEquals("the screen stays on in the reader", true, screenOn())
 
         onMain { nav.popBackStack() }
         compose.waitForIdle()
-        assertEquals(false, screenOn())
+        assertEquals("the screen may sleep again in the library", false, screenOn())
     }
 
     @Test
@@ -80,7 +80,7 @@ class StageModeNavigationTest {
         onMain { nav.navigate(scoreB) }
         compose.mainClock.advanceTimeBy(1_000) // Reader A has now left the composition.
 
-        assertEquals(true, screenOn())
+        assertEquals("the screen stays on for the new part", true, screenOn())
     }
 
     @Test
@@ -91,6 +91,6 @@ class StageModeNavigationTest {
             5_000,
         ) { compose.onAllNodesWithText("Can't open this part.").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        assertEquals(false, screenOn())
+        assertEquals("the screen may sleep on a part that can't open", false, screenOn())
     }
 }
