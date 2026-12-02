@@ -5,6 +5,10 @@ on:
 permissions: { contents: read }
 jobs:
   board:
-    uses: ImreBoersma/projects/.github/workflows/add-to-board.yml@main
+    # Pinned, as every action: it gets a token. The script it runs is pinned through ref, to the same commit (main on
+    # 2026-12-02); move both together.
+    uses: ImreBoersma/projects/.github/workflows/add-to-board.yml@9fea613444c958069c4305f45705c6c48d476d0f
+    with:
+      ref: 9fea613444c958069c4305f45705c6c48d476d0f
     secrets:
       board-token: ${{ secrets.BOARD_TOKEN }}
