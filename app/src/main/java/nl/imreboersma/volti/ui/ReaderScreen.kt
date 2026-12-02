@@ -77,6 +77,8 @@ import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
+import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.components.iconGlyph
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
@@ -199,27 +201,8 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = Corn
     stringResource(R.string.show_back_button),
     onBack,
     modifier,
-) { ink ->
-    val stroke = 2.5.dp.toPx()
-    val arrow = Size(20.dp.toPx(), 20.dp.toPx())
-    val left = (size.width - arrow.width) / 2
-    val mid = size.height / 2
-    drawLine(ink, Offset(left + arrow.width, mid), Offset(left, mid), stroke, StrokeCap.Round)
-    drawLine(
-        ink,
-        Offset(left, mid),
-        Offset(left + arrow.width * 0.45f, mid - arrow.height * 0.4f),
-        stroke,
-        StrokeCap.Round,
-    )
-    drawLine(
-        ink,
-        Offset(left, mid),
-        Offset(left + arrow.width * 0.45f, mid + arrow.height * 0.4f),
-        stroke,
-        StrokeCap.Round,
-    )
-}
+    glyph = iconGlyph(VoltiIcons.ReaderBack),
+)
 
 /** A score that takes a while to open says so, after 400 ms: one that opens at once shows nothing in between. */
 @Composable
@@ -236,8 +219,9 @@ private const val OPENING_SHOWN_AFTER_MS = 400L
 
 /**
  * A round button in a corner of the reader, over the music: it shows for [SHOWN] and then gets out of the way; a tap
- * in its corner brings it back. [glyph] is drawn in the reader's ink (or cream, whichever reads on this paper), on a
- * disc of the paper itself with a ring, so it has the full contrast of the reader's text. Drawn: no icon library.
+ * in its corner brings it back. [glyph] (a Material Symbol, [iconGlyph]) is drawn in the reader's ink (or cream,
+ * whichever reads on this paper), on a disc of the paper itself with a ring, so it has the full contrast of the
+ * reader's text.
  */
 @Composable
 fun CornerButton(

@@ -100,6 +100,8 @@ import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
+import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.components.iconGlyph
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
@@ -189,14 +191,8 @@ private fun AnnotateButton(onClick: () -> Unit, modifier: Modifier) {
         stringResource(R.string.show_annotate_button),
         onClick,
         modifier,
-    ) { ink ->
-        // A pencil, at an angle.
-        val s = 2.5.dp.toPx()
-        val c = size.width / 2
-        val d = 9.dp.toPx()
-        drawLine(ink, Offset(c - d, c + d), Offset(c + d, c - d), s * 2, StrokeCap.Round)
-        drawLine(ink, Offset(c - d - 3.dp.toPx(), c + d + 3.dp.toPx()), Offset(c - d, c + d), s, StrokeCap.Round)
-    }
+        glyph = iconGlyph(VoltiIcons.Annotate),
+    )
 }
 
 /** One of the toolbar's panels, on the reader's surround with a ring. */
@@ -415,12 +411,12 @@ internal fun ToolbarPreview() = PreviewSurface {
                 {},
                 selected = true,
             ) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
-            ToolButton("Eraser", false, {}, selected = false, glyph = DrawScope::eraserGlyph)
-            ToolButton("Zoom in", false, {}, glyph = DrawScope::zoomInGlyph)
-            ToolButton("Whole page", false, {}, enabled = false, glyph = DrawScope::wholePageGlyph)
-            ToolButton("Undo", false, {}, glyph = DrawScope::undoGlyph)
-            ToolButton("Move up", false, {}) { ink -> moveGlyph(ink, down = false) }
-            ToolButton("Done", false, {}, glyph = DrawScope::doneGlyph)
+            ToolButton("Eraser", false, {}, selected = false, glyph = iconGlyph(VoltiIcons.Eraser))
+            ToolButton("Zoom in", false, {}, glyph = iconGlyph(VoltiIcons.ZoomIn))
+            ToolButton("Whole page", false, {}, enabled = false, glyph = iconGlyph(VoltiIcons.WholePage))
+            ToolButton("Undo", false, {}, glyph = iconGlyph(VoltiIcons.Undo))
+            ToolButton("Move up", false, {}, glyph = iconGlyph(VoltiIcons.MoveUp))
+            ToolButton("Done", false, {}, glyph = iconGlyph(VoltiIcons.Done))
         }
         Row {
             PenColor.entries.forEach { pen ->

@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.stateDescription
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
+import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.components.iconGlyph
 
 /** The six pen colours, out above the toolbar while I choose one. */
 @Composable
@@ -88,7 +90,7 @@ internal fun Toolbar(
                 viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
                 onOpen(Choosing.Nothing)
             },
-            glyph = DrawScope::eraserGlyph,
+            glyph = iconGlyph(VoltiIcons.Eraser),
         )
         // What two fingers do, for who can't use them: TalkBack, a keyboard, a switch (android.md).
         ToolButton(
@@ -96,31 +98,32 @@ internal fun Toolbar(
             hints,
             zoom::zoomIn,
             enabled = zoom.allowed && zoom.scale < MAX_ZOOM,
-            glyph = DrawScope::zoomInGlyph,
+            glyph = iconGlyph(VoltiIcons.ZoomIn),
         )
         ToolButton(
             stringResource(R.string.whole_page),
             hints,
             zoom::reset,
             enabled = zoom.zoomed,
-            glyph = DrawScope::wholePageGlyph,
+            glyph = iconGlyph(VoltiIcons.WholePage),
         )
         ToolButton(
             stringResource(R.string.undo),
             hints,
             viewModel::undo,
             enabled = canUndo,
-            glyph = DrawScope::undoGlyph,
+            glyph = iconGlyph(VoltiIcons.Undo),
         )
         ToolButton(
             stringResource(if (atTop) R.string.move_down else R.string.move_up),
             hints,
             onMove,
-        ) { ink -> moveGlyph(ink, down = atTop) }
+            glyph = iconGlyph(if (atTop) VoltiIcons.MoveDown else VoltiIcons.MoveUp),
+        )
         ToolButton(stringResource(R.string.done), hints, {
             viewModel.done()
             onOpen(Choosing.Nothing)
-        }, glyph = DrawScope::doneGlyph)
+        }, glyph = iconGlyph(VoltiIcons.Done))
     }
 }
 
