@@ -308,6 +308,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
      * Every PDF in the folder [tree] and its subfolders, into [folders]: the folder itself and its subfolders become
      * folders here.
      */
+    @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
     fun importFolder(tree: Uri, folders: List<String>) {
         receiveThenAsk(folders) {
             val resolver = getApplication<Application>().contentResolver

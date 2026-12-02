@@ -126,6 +126,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      * The folder Volti read in place before milestone 6, by name, while it still holds it: offered once, to import.
      * [LocalFolder.None] once it is imported or let go.
      */
+    @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
     val localFolder: StateFlow<LocalFolder?> = folders.folder
         .map { uri ->
             if (uri == null) {
@@ -168,6 +169,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      * Copies the old folder in, its subfolders as folders. It is let go only once its batch is imported: until then,
      * cancelled or failed, the offer stays.
      */
+    @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
     fun importOldFolder() {
         if (_copying.value != null) return
         viewModelScope.launch {

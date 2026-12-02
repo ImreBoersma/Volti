@@ -118,6 +118,7 @@ data class FoundEntry(val entry: LibraryEntry, val parents: List<Subfolder>)
  * Everything below [folderId] in [tree]: one query per folder, breadth first, at most [limit] entries.
  * A subfolder that can't be read is skipped, not fatal. Blocking: call off the main thread.
  */
+@Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way: that folder is left out.
 fun walkFolder(
     resolver: ContentResolver,
     tree: Uri,

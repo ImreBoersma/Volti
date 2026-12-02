@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
  * uses the system PDFium, which only firmware updates patch. From Android 15 the platform class
  * comes from that same module.
  */
+@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
 fun openPdf(fd: ParcelFileDescriptor): ScoreDocument {
     val doc = try {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM &&

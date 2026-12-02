@@ -150,6 +150,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     }
 
     /** A local file's annotations belong to its content: a rename keeps them, an edited PDF starts clean. */
+    @Suppress("TooGenericExceptionCaught") // Reads another app's file: any failure is no annotations, not a crash.
     private suspend fun contentKey(uri: String): String? = withContext(Dispatchers.IO) {
         try {
             val digest = MessageDigest.getInstance("MD5")
@@ -335,6 +336,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     }.toByteArray()
 
     /** A stored stroke drawn again; null if its data can't be read (it is then left out, not shown wrongly). */
+    @Suppress("TooGenericExceptionCaught") // Decodes ink's own bytes: whatever it throws, the stroke is left out.
     private fun draw(row: AnnotationStroke): Drawn? = try {
         val inputs = StrokeInputBatch.decode(ByteArrayInputStream(row.inputs))
         Drawn(row, Stroke(brush(row.color, row.size), inputs), points(inputs))

@@ -21,6 +21,7 @@ enum class MarkProblem { Full, Unwritable }
  * never land the wrong way round), in a scope that outlives the reader. Leaving the reader right after the pen
  * lifts doesn't cancel the write; only the process ending can still lose what is queued, a few milliseconds' worth.
  */
+@Suppress("TooGenericExceptionCaught") // A database write: any failure is said in the reader; the next marks go on.
 object MarkWrites {
     /** A write, or (not [saves]) only a mark in the queue that [flush] waits for. */
     private class Item(val saves: Boolean, val block: suspend () -> Unit)

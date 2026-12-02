@@ -119,6 +119,7 @@ class ScoreDocumentTest {
     }
 
     @Test(expected = IOException::class)
+    @Suppress("StringShouldBeRawString") // A PDF written by hand: each \n sits where the offsets count it.
     fun pdfWithoutPagesThrowsIOException() {
         val file = File(tmp.root, "empty.pdf")
         val objects = listOf("<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[]/Count 0>>")
@@ -157,6 +158,7 @@ class ScoreDocumentTest {
     }
 
     /** One page with a black block in the middle 60%, optionally turned with /Rotate. Handwritten: PdfDocument can't rotate. */
+    @Suppress("StringShouldBeRawString") // A PDF written by hand: each \n sits where the offsets count it.
     private fun marginsPdf(rotate: Int = 0): File {
         val content = "0 g 119 168 357 506 re f".toByteArray()
         val objects = listOf(

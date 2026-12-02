@@ -160,6 +160,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Renders the current page and its neighbours at [size]. Called again on rotation; the file stays open.
      * Skips empty and unchanged sizes, and gives up for good once the file failed.
      */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs: whatever the renderer throws, the file can't be shown.
     fun render(size: PixelSize) {
         if (size.width <= 0 || size.height <= 0 || size == lastSize || _state.value is ReaderState.Failed) return
         if (lastSize == null) watchFirstPage()
@@ -198,6 +199,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Looks at a sample of pages once, for the crop ([scoreArea], only with crop margins on) and the paper colour
      * ([paper], always): the median of the sampled pages, so one odd page doesn't decide it.
      */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs: whatever the renderer throws, that page is left out.
     private fun scanScore(doc: ScoreDocument) {
         val started = SystemClock.uptimeMillis()
         // The crop needs the whole sample; the paper colour alone is fine from the first page (about 55 ms, not 330).
@@ -289,6 +291,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Renders [part] of page [index] at the size it shows, after the last one asked for (the fingers moved on);
      * null: none, the page shows whole, and the bitmaps for it go.
      */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs: whatever the renderer throws, the page stays softer.
     fun sharpen(index: Int, part: SharpPart?) {
         sharpJob?.cancel()
         if (part == null) {
@@ -423,6 +426,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Renders [index], into the bitmap of a page that fell out of the window when that bitmap is safe to
      * draw into. Returns null for a page that throws; the rest of the score stays readable.
      */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs: whatever the renderer throws, that page is left out.
     private fun renderInto(doc: ScoreDocument, index: Int): Bitmap? {
         val size = size
         if (index in brokenPages || size == null) return null
@@ -463,6 +467,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (_state.value !is ReaderState.Failed) block()
     }
 
+    @Suppress("TooGenericExceptionCaught") // Closing a renderer that may be gone already: whatever it throws.
     override fun onCleared() {
         // viewModelScope is already cancelled. Close on pdfThread, so it waits for a render in flight.
         CoroutineScope(pdfThread).launch {

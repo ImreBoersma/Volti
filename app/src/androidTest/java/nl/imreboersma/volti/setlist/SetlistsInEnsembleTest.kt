@@ -27,10 +27,10 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.Assert.assertTrue
 
 /** An ensemble's setlists in its own screen, the newest three first, gone while searching. */
 @RunWith(AndroidJUnit4::class)

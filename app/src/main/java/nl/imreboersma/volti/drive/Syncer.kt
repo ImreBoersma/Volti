@@ -96,6 +96,7 @@ enum class ImportStep { Copying, Importing }
 data class ImportProgress(val step: ImportStep, val done: Int, val total: Int)
 
 /** The name another app gives a file; the end of its address if it gives none, or can't say. */
+@Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way.
 fun displayName(resolver: ContentResolver, uri: Uri): String {
     // Any app's provider answers this, and may throw instead.
     val name = try {
@@ -263,6 +264,7 @@ class Syncer private constructor(context: Context) {
      * newer one comes with the sync, and offline the one here still opens. Never waits for another file's download: a
      * transfer holds nothing. Returns what went wrong when it couldn't; null when the file is here.
      */
+    @Suppress("TooGenericExceptionCaught") // Play services and the network fail in their own ways.
     suspend fun fetch(ensembleId: Long, fileId: String, open: Boolean): DriveProblem? = try {
         // Here already and only to open: no need for Google at all, so it works offline.
         val file = storeLock.withLock {
@@ -304,6 +306,7 @@ class Syncer private constructor(context: Context) {
      * doesn't stop it; with no lock, so a slow app holds up only its own files. Completes with the copies, which
      * [import] takes in, and what couldn't be copied.
      */
+    @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file isn't imported.
     fun receive(
         uris: List<Uri>,
         folders: List<List<String>> = uris.map { emptyList() },
@@ -389,6 +392,7 @@ class Syncer private constructor(context: Context) {
     internal var stallMs = 30_000L
 
     /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
+    @Suppress("TooGenericExceptionCaught") // Volti's own file, maybe cut short: unreadable means gone.
     suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
         val file = store.incoming(batch).takeIf { it.isFile } ?: return@withContext null
         try {
@@ -600,6 +604,7 @@ class Syncer private constructor(context: Context) {
      * Runs [step] with a Drive token: null while Google wants consent first. A token that ran out (401) is dropped and
      * the step runs once more with a fresh one; any other failure ends as a [SyncState.Failed], never a crash.
      */
+    @Suppress("TooGenericExceptionCaught") // Play services and the network fail in their own ways.
     private suspend fun <T> withAccess(retry: Boolean = true, step: suspend (token: String) -> T): Outcome<T>? = try {
         when (val access = auth.authorize()) {
             is DriveAccess.NeedsConsent -> {

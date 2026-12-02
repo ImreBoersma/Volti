@@ -40,6 +40,8 @@ class PdfRenderService : Service() {
     }
 
     /** Runs [block] under the one lock the renderer needs, with this process killed if it takes too long. */
+    // Untrusted input, sent back across binder: only the message crosses, so the cause isn't kept.
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun <T> guarded(block: () -> T): T = synchronized(this) {
         val result = try {
             watchdog.guard(block)

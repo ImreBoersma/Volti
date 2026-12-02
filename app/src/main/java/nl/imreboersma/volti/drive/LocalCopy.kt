@@ -97,6 +97,7 @@ fun freeName(name: String, taken: Set<String>): String {
  * tablet is what Drive said it would be. [check] runs between buffers and may throw to stop (a cancelled sync).
  * Returns the md5.
  */
+@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
 fun copyChecked(
     input: InputStream,
     target: File,

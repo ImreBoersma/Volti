@@ -48,26 +48,8 @@
     <ID>ReturnCount:PartMatch.kt:fun looksLikeMyPart: Boolean</ID>
     <ID>ReturnCount:PartMatch.kt:fun signals: Signals?</ID>
     <ID>ReturnCount:SetlistPlayer.kt:suspend fun findPiece: Reached</ID>
-    <ID>StringShouldBeRawString:NameLinesTest.kt:NameLinesTest$"Farandole\nHoorn\nin\nF " + "lang ".repeat(400) + ".pdf"</ID>
-    <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"${i + 1} 0 obj\n$o\nendobj\n"</ID>
-    <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"trailer&lt;&lt;/Size 3/Root 1 0 R&gt;&gt;\nstartxref\n$xref\n%%EOF\n"</ID>
-    <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"trailer&lt;&lt;/Size 5/Root 1 0 R&gt;&gt;\nstartxref\n$xref\n%%EOF\n"</ID>
-    <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"xref\n0 3\n0000000000 65535 f \n"</ID>
-    <ID>StringShouldBeRawString:ScoreDocumentTest.kt:ScoreDocumentTest$"xref\n0 5\n0000000000 65535 f \n"</ID>
-    <ID>SwallowedException:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
-    <ID>ThrowsCount:LocalCopy.kt:fun copyChecked: String</ID>
-    <ID>ThrowsCount:PdfiumDocument.kt:fun openPdf: ScoreDocument</ID>
-    <ID>TooGenericExceptionCaught:AnnotationViewModel.kt:AnnotationViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EnsemblesViewModel.kt:EnsembleViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:HomeScreen.kt:HomeViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:LocalCopy.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MarkWrites.kt:MarkWrites$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PdfRenderService.kt:PdfRenderService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PdfiumDocument.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReaderViewModel.kt:ReaderViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScoreLister.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Syncer.kt:Syncer$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Syncer.kt:e: Exception</ID>
+    <ID>ThrowsCount:LocalCopy.kt:@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller. fun copyChecked: String</ID>
+    <ID>ThrowsCount:PdfiumDocument.kt:@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller. fun openPdf: ScoreDocument</ID>
     <ID>TooManyFunctions:AnnotationViewModel.kt:AnnotationViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:Annotations.kt:AnnotationDao</ID>
     <ID>TooManyFunctions:EnsemblesViewModel.kt:EnsembleViewModel : AndroidViewModel</ID>
