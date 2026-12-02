@@ -2,23 +2,17 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PartMatch.kt:parts.isEmpty() &amp;&amp; at &gt;= 2 &amp;&amp; words[at - 1] in ORDINAL &amp;&amp; words[at - 2].all(Char::isDigit)</ID>
-    <ID>ComplexCondition:ReaderViewModel.kt:ReaderViewModel$size.width &lt;= 0 || size.height &lt;= 0 || size == lastSize || _state.value is ReaderState.Failed</ID>
-    <ID>ComplexCondition:ReaderViewModelTest.kt:ReaderViewModelTest.FakeDocument$onScreen.any { it === reuse } || notYetPresented.any { it === reuse } || (left != null &amp;&amp; SystemClock.uptimeMillis() - left &lt; REUSE_DELAY_MS)</ID>
     <ID>CyclomaticComplexMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
     <ID>CyclomaticComplexMethod:AnnotationToolbar.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>CyclomaticComplexMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt:@Composable fun VoltiApp</ID>
     <ID>CyclomaticComplexMethod:PartLearner.kt:internal fun features: Set&lt;String&gt;</ID>
-    <ID>CyclomaticComplexMethod:PartMatch.kt:private fun partsOf: Set&lt;Int&gt;</ID>
     <ID>CyclomaticComplexMethod:PartsScreen.kt:@Composable fun PartsScreen</ID>
     <ID>CyclomaticComplexMethod:ReaderViewModel.kt:ReaderViewModel$private fun turn</ID>
     <ID>CyclomaticComplexMethod:Rows.kt:@Composable fun PartRow</ID>
     <ID>CyclomaticComplexMethod:SetlistScreens.kt:@Composable fun SetlistScreen</ID>
     <ID>CyclomaticComplexMethod:SyncStatus.kt:fun syncText: String</ID>
-    <ID>CyclomaticComplexMethod:Syncer.kt:Syncer$fun sync</ID>
-    <ID>ForEachOnRange:PartMatch.kt:previous..numbers.first()</ID>
     <ID>LongMethod:AnnotationOverlay.kt:@Composable private fun InkInput</ID>
     <ID>LongMethod:AnnotationToolbar.kt:@Composable fun BoxScope.AnnotationControls</ID>
     <ID>LongMethod:EnsemblesScreen.kt:@Composable fun EnsembleScreen</ID>
@@ -34,28 +28,9 @@
     <ID>LongMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
     <ID>LongMethod:SettingsScreen.kt:@Composable private fun EnsembleSettings</ID>
     <ID>LoopWithTooManyJumpStatements:AnnotationOverlay.kt:while</ID>
-    <ID>LoopWithTooManyJumpStatements:PartMatch.kt:while</ID>
-    <ID>LoopWithTooManyJumpStatements:ScoreLister.kt:while</ID>
-    <ID>LoopWithTooManyJumpStatements:Syncer.kt:Syncer$for</ID>
-    <ID>MatchingDeclarationName:DriveLink.kt:DriveFolderLink</ID>
-    <ID>MatchingDeclarationName:Language.kt:AppLanguage</ID>
-    <ID>MatchingDeclarationName:Previews.kt:ComponentPreviews</ID>
-    <ID>MatchingDeclarationName:Rows.kt:Download</ID>
-    <ID>NestedBlockDepth:DriveFiles.kt:suspend fun walkDriveFolder: DriveListing</ID>
-    <ID>ReturnCount:AnnotationViewModel.kt:AnnotationViewModel$private suspend fun changeOf: ScoreChange?</ID>
-    <ID>ReturnCount:DriveLink.kt:fun parseFolderLink: DriveFolderLink?</ID>
-    <ID>ReturnCount:Enlarged.kt:fun sharpPart: SharpPart?</ID>
-    <ID>ReturnCount:PartMatch.kt:fun looksLikeMyPart: Boolean</ID>
-    <ID>ReturnCount:PartMatch.kt:fun signals: Signals?</ID>
-    <ID>ReturnCount:SetlistPlayer.kt:suspend fun findPiece: Reached</ID>
-    <ID>ThrowsCount:LocalCopy.kt:@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller. fun copyChecked: String</ID>
-    <ID>ThrowsCount:PdfiumDocument.kt:@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller. fun openPdf: ScoreDocument</ID>
     <ID>TooManyFunctions:AnnotationViewModel.kt:AnnotationViewModel : AndroidViewModel</ID>
-    <ID>TooManyFunctions:Annotations.kt:AnnotationDao</ID>
     <ID>TooManyFunctions:EnsemblesViewModel.kt:EnsembleViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:ReaderViewModel.kt:ReaderViewModel : AndroidViewModel</ID>
-    <ID>TooManyFunctions:Setlists.kt:SetlistDao</ID>
     <ID>TooManyFunctions:Syncer.kt:Syncer</ID>
-    <ID>TooManyFunctions:VoltiDatabase.kt:EnsembleFileDao</ID>
   </CurrentIssues>
 </SmellBaseline>

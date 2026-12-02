@@ -97,9 +97,6 @@ fun commonWords(files: List<EnsembleFile>): Set<String> {
 // Fewer files than this, and a word in most of them says nothing about the ensemble.
 private const val MIN_FILES_FOR_COMMON = 4
 
-// Parts go up to 4 (1st to 4th horn): "13" is parts 1 and 3, "15" is part 15.
-private const val MAX_PART_NUMBER = 4
-
 // A file is suggested as mine when the model thinks it more likely than not.
 private const val SUGGEST_ABOVE = 0.5
 

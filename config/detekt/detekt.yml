@@ -10,8 +10,14 @@ complexity:
   LongParameterList:
     # A composable takes its values and its callbacks as parameters: state hoisting, not a smell.
     ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # A Room DAO is a list of queries, one function each: its size is the size of what is stored, not a smell.
+    ignoreAnnotated: ['Dao']
 
 style:
+  ReturnCount:
+    # Early returns at the top, as code.md asks ("?.let, ?: and early returns"), are preconditions, not exits.
+    excludeGuardClauses: true
   MagicNumber:
     # Previews show states with made-up values; layout sizes in composables come from Space where they repeat.
     ignoreAnnotated: ['Composable', 'ComponentPreviews']

@@ -3002,10 +3002,6 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationOverlayKt {
     #noinspection ShrinkerUnresolvedReference
-    void ReaderMessagesPreview(androidx.compose.runtime.Composer, int);
-    #noinspection ShrinkerUnresolvedReference
-    void ToolbarPreview(androidx.compose.runtime.Composer, int);
-    #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.semantics.SemanticsPropertyKey getInkReady();
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3023,6 +3019,13 @@
     java.lang.String getId();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getSymbol();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.AnnotationToolbarKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ReaderMessagesPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    void ToolbarPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationViewModel {
@@ -3615,6 +3618,11 @@
     int getLabel();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.AppLanguageKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.ui.AppLanguage appLanguage(android.content.Context);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.Device {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Other;
@@ -3622,11 +3630,6 @@
     nl.imreboersma.volti.ui.Device Phone;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Tablet;
-}
-#noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.ui.LanguageKt {
-    #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.ui.AppLanguage appLanguage(android.content.Context);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderScreenKt {

@@ -76,7 +76,9 @@ internal fun Cursor.toRows(): List<DocumentRow> {
     val mime = getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE)
     return buildList {
         while (moveToNext()) {
-            add(DocumentRow(getString(id) ?: continue, getString(name) ?: continue, getString(mime)))
+            val rowId = getString(id)
+            val rowName = getString(name)
+            if (rowId != null && rowName != null) add(DocumentRow(rowId, rowName, getString(mime)))
         }
     }
 }

@@ -181,10 +181,7 @@ class Syncer private constructor(context: Context) {
             // every ensemble shows what it will download.
             val listed = mutableListOf<Pair<Ensemble, Listed>>()
             for (id in ids) {
-                val ensemble = db.ensembles().get(id) ?: continue
-                if (ensemble.folderId == null) continue // Only imports: nothing in Drive.
-                val last = ensemble.lastSynced
-                if (!force && last != null && System.currentTimeMillis() - last < RESYNC_AFTER_MS) continue
+                val ensemble = due(id, force) ?: continue
                 set(id, SyncState.Listing)
                 when (val result = withAccess { token -> list(ensemble, token) }) {
                     null -> return@launch signedOut(id)
@@ -225,6 +222,14 @@ class Syncer private constructor(context: Context) {
                 s
             }
         }
+    }
+
+    /** Ensemble [id], when it is to be asked about now: it has a folder in Drive, and wasn't just synced. */
+    private suspend fun due(id: Long, force: Boolean): Ensemble? {
+        val ensemble = db.ensembles().get(id)?.takeIf { it.folderId != null } ?: return null // Only imports: no Drive.
+        val last = ensemble.lastSynced
+        val recent = last != null && System.currentTimeMillis() - last < RESYNC_AFTER_MS
+        return ensemble.takeIf { force || !recent }
     }
 
     /** [owner] went away. Its sync stops; a half-done download is cleaned up next time. */

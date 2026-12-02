@@ -162,7 +162,8 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     @Suppress("TooGenericExceptionCaught") // Untrusted PDFs: whatever the renderer throws, the file can't be shown.
     fun render(size: PixelSize) {
-        if (size.width <= 0 || size.height <= 0 || size == lastSize || _state.value is ReaderState.Failed) return
+        val empty = size.width <= 0 || size.height <= 0
+        if (empty || size == lastSize || _state.value is ReaderState.Failed) return
         if (lastSize == null) watchFirstPage()
         lastSize = size
         resizeJob?.cancel()

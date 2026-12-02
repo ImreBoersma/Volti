@@ -81,9 +81,9 @@ class ReaderViewModelTest {
                 reused.incrementAndGet()
                 synchronized(screenLock) {
                     val left = leftScreenAt[reuse]
-                    if (onScreen.any { it === reuse } || notYetPresented.any { it === reuse } ||
-                        (left != null && SystemClock.uptimeMillis() - left < REUSE_DELAY_MS)
-                    ) {
+                    val shown = onScreen.any { it === reuse } || notYetPresented.any { it === reuse }
+                    val leftJustNow = left != null && SystemClock.uptimeMillis() - left < REUSE_DELAY_MS
+                    if (shown || leftJustNow) {
                         val id = { b: Bitmap -> System.identityHashCode(b).toString(16) }
                         events += "drew into a bitmap on screen: ${id(
                             reuse,

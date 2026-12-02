@@ -53,43 +53,60 @@ suspend fun walkDriveFolder(
     root: DriveFolderLink,
     limit: Int = DRIVE_WALK_LIMIT,
     list: suspend (folder: DriveFolderLink, pageToken: String?) -> DrivePage,
-): DriveListing {
-    val pdfs = mutableListOf<DriveEntry>()
-    val seen = mutableSetOf(root.id)
-    val queue = ArrayDeque(listOf(root to emptyList<String>()))
-    var folders = 0
-    var seenEntries = 0
-    var pages = 0
-    var stopped = false
-    walk@ while (queue.isNotEmpty()) {
-        val (folder, path) = queue.removeFirst()
+): DriveListing = DriveWalk(root, limit, list).run()
+
+/** One [walkDriveFolder]: what it found so far, and how far it is from its limits. */
+private class DriveWalk(
+    root: DriveFolderLink,
+    private val limit: Int,
+    private val list: suspend (folder: DriveFolderLink, pageToken: String?) -> DrivePage,
+) {
+    private val pdfs = mutableListOf<DriveEntry>()
+    private val seen = mutableSetOf(root.id)
+    private val queue = ArrayDeque(listOf(root to emptyList<String>()))
+    private var folders = 0
+    private var entries = 0
+    private var pages = 0
+
+    suspend fun run(): DriveListing {
+        var going = true
+        while (going && queue.isNotEmpty()) {
+            val (folder, path) = queue.removeFirst()
+            going = walk(folder, path)
+        }
+        return DriveListing(pdfs, folders, stopped = !going)
+    }
+
+    /** One folder, page by page; false once a limit stopped the walk. */
+    private suspend fun walk(folder: DriveFolderLink, path: List<String>): Boolean {
+        var going: Boolean
         var token: String? = null
         do {
             // Every folder takes a page, every page should bring something: more than that, and Drive is looping.
-            if (++pages > 2 * limit) {
-                stopped = true
-                break@walk
+            going = ++pages <= 2 * limit
+            if (going) {
+                val page = list(folder, token)
+                going = page.files.all { take(it, path) }
+                token = page.nextPageToken.takeIf { it != token } // The same token again would list the same page.
             }
-            val page = list(folder, token)
-            for (listed in page.files) {
-                if (++seenEntries > limit) {
-                    stopped = true
-                    break@walk
-                }
-                val file = listed.copy(resourceKey = listed.resourceKey?.takeIf(::isDriveId))
-                when {
-                    !isDriveId(file.id) -> Unit
-
-                    file.mimeType == FOLDER_TYPE -> if (seen.add(file.id)) {
-                        folders++
-                        queue.addLast(DriveFolderLink(file.id, file.resourceKey) to path + file.name)
-                    }
-
-                    file.mimeType == PDF_TYPE -> pdfs += DriveEntry(file, path)
-                }
-            }
-            token = page.nextPageToken.takeIf { it != token } // The same token again would list the same page.
-        } while (token != null)
+        } while (going && token != null)
+        return going
     }
-    return DriveListing(pdfs, folders, stopped)
+
+    /** One listed file or folder; false once there are more than [limit]. */
+    private fun take(listed: DriveFile, path: List<String>): Boolean {
+        if (++entries > limit) return false
+        val file = listed.copy(resourceKey = listed.resourceKey?.takeIf(::isDriveId))
+        when {
+            !isDriveId(file.id) -> Unit
+
+            file.mimeType == FOLDER_TYPE -> if (seen.add(file.id)) {
+                folders++
+                queue.addLast(DriveFolderLink(file.id, file.resourceKey) to path + file.name)
+            }
+
+            file.mimeType == PDF_TYPE -> pdfs += DriveEntry(file, path)
+        }
+        return true
+    }
 }

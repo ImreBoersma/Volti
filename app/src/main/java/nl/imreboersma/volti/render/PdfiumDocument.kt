@@ -28,32 +28,38 @@ import kotlin.math.roundToInt
 
 /**
  * Opens [fd], taking it over, in this process: only PdfRenderService calls it, in its isolated one. On Android 14
- * this uses [PdfRendererPreV] when available: it lives in the MediaProvider module, which Google Play keeps patched. The platform [PdfRenderer] on Android 14
- * uses the system PDFium, which only firmware updates patch. From Android 15 the platform class
- * comes from that same module.
+ * this uses [PdfRendererPreV] when available: it lives in the MediaProvider module, which Google Play keeps
+ * patched. The platform [PdfRenderer] on Android 14 uses the system PDFium, which only firmware updates patch. From
+ * Android 15 the platform class comes from that same module.
  */
-@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
 fun openPdf(fd: ParcelFileDescriptor): ScoreDocument {
-    val doc = try {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
-        ) {
-            PreVDocument(PdfRendererPreV(fd))
-        } else {
-            PlatformDocument(PdfRenderer(fd))
-        }
-    } catch (e: SecurityException) {
-        fd.close()
-        throw PasswordProtectedException(e)
-    } catch (e: Exception) {
-        fd.close()
-        throw e
-    }
+    val doc = openRenderer(fd)
     if (doc.pageCount == 0) {
         doc.close()
         throw IOException("No pages")
     }
     return doc
+}
+
+/** The S extension level that brought [PdfRendererPreV] to Android 13 and 14. */
+private const val PDF_RENDERER_PRE_V_EXTENSION = 13
+
+/** The renderer for [fd]; the descriptor closed again if it can't be opened. */
+@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
+private fun openRenderer(fd: ParcelFileDescriptor): ScoreDocument = try {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+        SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= PDF_RENDERER_PRE_V_EXTENSION
+    ) {
+        PreVDocument(PdfRendererPreV(fd))
+    } else {
+        PlatformDocument(PdfRenderer(fd))
+    }
+} catch (e: SecurityException) {
+    fd.close()
+    throw PasswordProtectedException(e)
+} catch (e: Exception) {
+    fd.close()
+    throw e
 }
 
 private fun blankBitmap(size: PixelSize, reuse: Bitmap?): Bitmap {

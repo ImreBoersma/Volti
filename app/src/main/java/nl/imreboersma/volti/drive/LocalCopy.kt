@@ -109,45 +109,59 @@ fun copyChecked(
     val digest = MessageDigest.getInstance("MD5")
     try {
         target.outputStream().use { out ->
-            val buffer = ByteArray(64 * 1024)
-            val head = ByteArray(1024)
-            var headSize = 0
-            var total = 0L
-            while (true) {
-                check()
-                val n = input.read(buffer)
-                if (n < 0) break
-                total += n
-                if (total > limit) throw DownloadRejected(Rejection.TooLarge, "Larger than ${limit / BYTES_PER_MB} MB")
-                if (headSize < head.size) {
-                    val take = minOf(n, head.size - headSize)
-                    System.arraycopy(buffer, 0, head, headSize, take)
-                    headSize += take
-                }
-                digest.update(buffer, 0, n)
-                out.write(buffer, 0, n)
-            }
-            if (!head.copyOf(
-                    headSize,
-                ).decodeToString().contains("%PDF-")
-            ) {
-                throw DownloadRejected(Rejection.NotAPdf, "Not a PDF")
-            }
+            requirePdf(copyCounted(input, out, digest, limit, check))
             // On the disk before it can get its version's name: after a power cut, a file under that name is whole.
             out.fd.sync()
         }
         val md5 = digest.digest().joinToString("") { "%02x".format(it) }
-        if (expectedMd5 != null && !md5.equals(
-                expectedMd5,
-                ignoreCase = true,
-            )
-        ) {
-            throw DownloadRejected(Rejection.WrongChecksum, "Checksum doesn't match")
-        }
+        requireMd5(md5, expectedMd5)
         return md5
     } catch (e: Exception) {
         target.delete()
         throw e
+    }
+}
+
+/** How much is read at a time, and how much of the start is kept: the format allows `%PDF-` within 1024 bytes. */
+private const val COPY_BUFFER_BYTES = 64 * 1024
+private const val PDF_HEAD_BYTES = 1024
+
+/** [input] into [out] and [digest], at most [limit] bytes, [check] between buffers. Returns the file's start. */
+private fun copyCounted(
+    input: InputStream,
+    out: java.io.OutputStream,
+    digest: MessageDigest,
+    limit: Long,
+    check: () -> Unit,
+): ByteArray {
+    val buffer = ByteArray(COPY_BUFFER_BYTES)
+    val head = ByteArray(PDF_HEAD_BYTES)
+    var headSize = 0
+    var total = 0L
+    while (true) {
+        check()
+        val n = input.read(buffer)
+        if (n < 0) break
+        total += n
+        if (total > limit) throw DownloadRejected(Rejection.TooLarge, "Larger than ${limit / BYTES_PER_MB} MB")
+        if (headSize < head.size) {
+            val take = minOf(n, head.size - headSize)
+            System.arraycopy(buffer, 0, head, headSize, take)
+            headSize += take
+        }
+        digest.update(buffer, 0, n)
+        out.write(buffer, 0, n)
+    }
+    return head.copyOf(headSize)
+}
+
+private fun requirePdf(head: ByteArray) {
+    if (!head.decodeToString().contains("%PDF-")) throw DownloadRejected(Rejection.NotAPdf, "Not a PDF")
+}
+
+private fun requireMd5(md5: String, expected: String?) {
+    if (expected != null && !md5.equals(expected, ignoreCase = true)) {
+        throw DownloadRejected(Rejection.WrongChecksum, "Checksum doesn't match")
     }
 }
 

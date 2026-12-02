@@ -35,7 +35,7 @@ private val VOICES: Map<String, Set<String>> = mapOf(
 )
 
 /** Words between an instrument and its part number that say nothing about the part: "Horn in F 1", "Hoorn F 1_2". */
-private val FILLER =
+internal val FILLER =
     setOf("in", "f", "bb", "b", "eb", "es", "bes", "c", "d", "a", "g", "e", "part", "partij", "stem", "nr", "no")
 
 /** Keys, as written next to an instrument: "Bb clarinet", "Es klarinet", "Hoorn in F". */
@@ -48,12 +48,6 @@ private val KEYS: Map<String, String> = mapOf(
     "f" to "f",
     "c" to "c",
 )
-
-/** Part numbers in Roman numerals, as orchestral sets write them: "Corno II". */
-private val ROMAN = mapOf("i" to 1, "ii" to 2, "iii" to 3, "iv" to 4, "v" to 5, "vi" to 6, "vii" to 7, "viii" to 8)
-
-/** What follows a number in front of an instrument: "1e hoorn", "2nd horn", "3rd", "4th", "1ste", "2de". */
-private val ORDINAL = setOf("e", "ste", "de", "st", "nd", "rd", "th")
 
 /** Words, made searchable, with letters and digits apart: "hoorn13" is "hoorn", "13"; "1-2" is "1", "-", "2". */
 internal fun partWords(text: String): List<String> =
@@ -78,47 +72,6 @@ private fun around(words: List<String>, at: Int): List<String> {
         at + 1,
     ).filter { it != "-" }.let { rest -> if (rest.firstOrNull() == "in") rest.drop(1) else rest }.firstOrNull()
     return listOfNotNull(words[at], before, after)
-}
-
-/**
- * The part numbers of the instrument at [at]. After it: "1" is part 1; "13" is parts 1 and 3 (two-digit numbers of
- * parts 1-4 are combined parts, as in "hoorn13"); "1-3" is 1 to 3; "1 2" and "1_2" are 1 and 2; "II" is 2. Else in
- * front of it, as an ordinal: "2e hoorn", "1st horn". Empty: no number, a part for all.
- */
-private fun partsOf(words: List<String>, at: Int): Set<Int> {
-    val parts = mutableSetOf<Int>()
-    var i = at + 1
-    while (i < words.size && words[i] in FILLER) i++
-    var previous: Int? = null
-    var range = false
-    while (i < words.size) {
-        val word = words[i]
-        val numbers = when {
-            word == "-" -> {
-                range = previous != null
-                i++
-                continue
-            }
-
-            word.all(Char::isDigit) -> {
-                val digits = word.map { it.digitToInt() }
-                if (word.length > 1 && digits.all { it in 1..4 }) digits else listOf(word.toInt())
-            }
-
-            word in ROMAN -> listOf(ROMAN.getValue(word))
-
-            else -> break
-        }
-        if (range && previous != null) (previous..numbers.first()).forEach { parts += it }
-        parts += numbers
-        previous = numbers.last()
-        range = false
-        i++
-    }
-    if (parts.isEmpty() && at >= 2 && words[at - 1] in ORDINAL && words[at - 2].all(Char::isDigit)) {
-        parts += words[at - 2].toInt()
-    }
-    return parts
 }
 
 /** What I play, read from what I typed: "F Horn 1" is horn in F, part 1; "Alto sax" is saxophone, alto, any part. */
@@ -154,23 +107,22 @@ fun signals(me: Instrument, name: String, folders: List<String>): Signals? {
     if (me.family == null && me.words.isEmpty()) return null
     // The file name first: its part number counts; a folder only says the instrument.
     val texts = listOf(name.removeSuffix(".pdf").removeSuffix(".PDF")) + folders.reversed()
-    for ((i, text) in texts.withIndex()) {
-        val words = partWords(text)
-        val at = words.indexOfFirst { word ->
-            if (me.family != null) familyOf(word) == me.family else word in me.words
-        }
-        if (at < 0) continue
-        val near = around(words, at)
-        val voice = near.firstNotNullOfOrNull(::voiceOf)
-        val key = near.firstNotNullOfOrNull { KEYS[it] }
-        return Signals(
-            inName = i == 0,
-            otherVoice = voice != me.voice && voice != null,
-            otherKey = me.key != null && key != null && key != me.key,
-            parts = partsOf(words, at),
-        )
-    }
-    return null
+    return texts.withIndex().firstNotNullOfOrNull { (i, text) -> signalsIn(me, partWords(text), inName = i == 0) }
+}
+
+/** [signals] in one name's [words]; null when my instrument isn't named in them. */
+private fun signalsIn(me: Instrument, words: List<String>, inName: Boolean): Signals? {
+    val at = words.indexOfFirst { word -> if (me.family != null) familyOf(word) == me.family else word in me.words }
+    if (at < 0) return null
+    val near = around(words, at)
+    val voice = near.firstNotNullOfOrNull(::voiceOf)
+    val key = near.firstNotNullOfOrNull { KEYS[it] }
+    return Signals(
+        inName = inName,
+        otherVoice = voice != me.voice && voice != null,
+        otherKey = me.key != null && key != null && key != me.key,
+        parts = partsOf(words, at),
+    )
 }
 
 /**
@@ -180,6 +132,6 @@ fun signals(me: Instrument, name: String, folders: List<String>): Signals? {
  */
 fun looksLikeMyPart(me: Instrument, name: String, folders: List<String>): Boolean {
     val seen = signals(me, name, folders) ?: return false
-    if (seen.otherVoice || seen.otherKey) return false
-    return me.parts.isEmpty() || seen.parts.isEmpty() || seen.parts.any { it in me.parts }
+    val myPart = me.parts.isEmpty() || seen.parts.isEmpty() || seen.parts.any { it in me.parts }
+    return !seen.otherVoice && !seen.otherKey && myPart
 }
