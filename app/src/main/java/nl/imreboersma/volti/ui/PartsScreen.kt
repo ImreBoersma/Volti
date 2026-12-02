@@ -279,7 +279,7 @@ fun PartsScreen(
                         when {
                             query.isNotBlank() -> stringResource(R.string.nothing_found, query)
                             showAll -> stringResource(R.string.no_parts_here)
-                            else -> stringResource(R.string.no_parts_yours)
+                            else -> stringResource(R.string.no_parts_yours, stringResource(R.string.your_part))
                         },
                     )
                 }

@@ -158,7 +158,7 @@
     <string name="search_every_ensemble">Zoeken in alle ensembles</string>
     <string name="search">Zoeken</string>
     <string name="from_every_ensemble">Uit al je ensembles</string>
-    <string name="no_parts_yours">Er zijn nog geen partijen als de jouwe gemarkeerd. Tik in een ensemble op Jouw partij bij de partijen die je speelt.</string>
+    <string name="no_parts_yours">Er zijn nog geen partijen als de jouwe gemarkeerd. Tik in een ensemble op “%1$s” bij de partijen die je speelt.</string>
     <string name="clear">Wissen</string>
     <plurals name="shared_to_import">
         <item quantity="one">%1$s pdf om te importeren in %2$s</item>
@@ -216,7 +216,7 @@
     <string name="on_this_device">Op dit apparaat</string>
     <string name="folder">Map</string>
     <string name="old_folder_text">Volti leest een map niet meer ter plekke: de pdf\'s gaan naar een ensemble, met de aantekeningen die erop gemaakt zijn. Submappen komen mee als mappen.</string>
-    <string name="old_folder_too_large">Deze map bevat meer dan %1$s bestanden en mappen. Importeer hem in delen: in een ensemble via %2$s en dan %3$s, één submap tegelijk.</string>
+    <string name="old_folder_too_large">Deze map bevat meer dan %1$s bestanden en mappen. Importeer hem in delen: in een ensemble via “%2$s” en dan “%3$s”, één submap tegelijk.</string>
     <string name="old_folder_no_pdfs">Er staan geen pdf\'s in deze map.</string>
     <string name="old_folder_unreadable">Kan deze map niet meer lezen.</string>
     <string name="import_it">Importeren</string>

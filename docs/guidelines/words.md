@@ -38,6 +38,8 @@ The confirmation dialogue says what goes and what stays (see [messages.md](messa
 
 **A dialogue's confirm button repeats the verb of its title**: `Delete Concert 14 December?` → `Delete`. The way out is `Cancel` when it undoes the step, and `Not now` when the question can come back later.
 
+**A button named in a sentence is passed in from its own string, in quotes**: `In an ensemble, tap “Your part” next to the parts you play.`, `via “Importeren” en dan “Een map”`. Renaming the button renames it in the sentence too, and the quotes make its capital read as a label, not a mistake (2026-12-02).
+
 **Short enough for the tablet at font scale 2.0** without wrapping, and short in Dutch too: Dutch runs about a third longer.
 
 ## Empty lists and states
@@ -60,5 +62,4 @@ From milestone 10 Volti is in English and Dutch, in Android's per-app language: 
 
 ## Not yet following this
 
-- `no_parts_yours` repeats the chip's label in its text ("tap Your part"): renaming the chip leaves the sentence behind. Pass the label in, as one string.
-- `old_folder_too_large` passes `Import` and `A folder` in as placeholders: in Dutch that reads "via Importeren en dan Een map", a capital mid-sentence. Write the path out in each language instead.
+Nothing known.
