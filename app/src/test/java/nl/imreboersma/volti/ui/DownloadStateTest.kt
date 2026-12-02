@@ -11,15 +11,19 @@ class DownloadStateTest {
 
     @Test
     fun theSheetDownloadingNowAndTheOnesStillToComeShowIt() {
-        assertEquals(Download.Now, downloadOf("b", sync, setOf("b")))
-        assertEquals(Download.Waiting, downloadOf("c", sync, emptySet()))
-        assertEquals(null, downloadOf("a", sync, emptySet())) // Done already, or never in this sync.
+        assertEquals("the one downloading now", Download.Now, downloadOf("b", sync, setOf("b")))
+        assertEquals("one still to come", Download.Waiting, downloadOf("c", sync, emptySet()))
+        assertEquals(
+            "one not downloading",
+            null,
+            downloadOf("a", sync, emptySet()),
+        ) // Done already, or never in this sync.
     }
 
     @Test
     fun aSheetDownloadingForAnyReasonIsDownloadingNowWhateverTheSyncDoes() {
-        assertEquals(Download.Now, downloadOf("c", sync, setOf("c")))
-        assertEquals(Download.Now, downloadOf("x", SyncState.Listing, setOf("x")))
-        assertEquals(null, downloadOf("x", SyncState.Listing, emptySet()))
+        assertEquals("downloading, though the sync waits for it", Download.Now, downloadOf("c", sync, setOf("c")))
+        assertEquals("downloading while the sync lists", Download.Now, downloadOf("x", SyncState.Listing, setOf("x")))
+        assertEquals("nothing while the sync lists", null, downloadOf("x", SyncState.Listing, emptySet()))
     }
 }

@@ -12,7 +12,11 @@ class CheckRenderedSizeTest {
 
     @Test
     fun aSizeThatFitsPasses() {
-        assertEquals(PixelSize(1600, 2264), checkRenderedSize(intArrayOf(1600, 2264), max, shared))
+        assertEquals(
+            "the size as rendered",
+            PixelSize(1600, 2264),
+            checkRenderedSize(intArrayOf(1600, 2264), max, shared),
+        )
     }
 
     @Test

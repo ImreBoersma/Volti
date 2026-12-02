@@ -25,7 +25,7 @@ class WatchdogTest {
         repeat(20) { watchdog.guard { Thread.sleep(5) } }
         Thread.sleep(150) // Well past the timeout of every call above.
 
-        assertEquals(0, fired.get())
+        assertEquals("never fired", 0, fired.get())
     }
 
     @Test
@@ -36,7 +36,7 @@ class WatchdogTest {
         runCatching { watchdog.guard { throw IllegalStateException("broken page") } }
         Thread.sleep(150)
 
-        assertEquals(0, fired.get())
+        assertEquals("a broken page's alarm cancelled", 0, fired.get())
     }
 
     @Test
@@ -76,7 +76,7 @@ class WatchdogTest {
         watchdog.guard { }
         Thread.sleep(100)
 
-        assertEquals(emptyList<String>(), reasons.toList())
+        assertEquals("no memory alarm between calls", emptyList<String>(), reasons.toList())
     }
 
     @Test
@@ -98,7 +98,7 @@ class WatchdogTest {
             Thread.sleep(80)
         }
 
-        assertEquals(emptyList<String>(), reasons.toList())
+        assertEquals("growth under the limit trips nothing", emptyList<String>(), reasons.toList())
     }
 
     @Test
@@ -121,6 +121,6 @@ class WatchdogTest {
         watchdog.guard { reading.await(2, TimeUnit.SECONDS) }
         Thread.sleep(200)
 
-        assertEquals(emptyList<String>(), reasons.toList())
+        assertEquals("a late reading after the call trips nothing", emptyList<String>(), reasons.toList())
     }
 }

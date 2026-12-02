@@ -13,12 +13,12 @@ class PartMatchTest {
 
     @Test
     fun readsWhatIPlay() {
-        assertEquals(Instrument("horn", null, "f", setOf(1), listOf("horn")), horn1)
-        assertEquals("bb", parseInstrument("Bb clarinet 2").key)
-        assertEquals("clarinet", parseInstrument("Bb clarinet 2").family)
-        assertEquals(setOf(2), parseInstrument("Bb clarinet 2").parts)
-        assertEquals("alto", parseInstrument("Alto sax").voice)
-        assertEquals(emptySet<Int>(), parseInstrument("Alto sax").parts)
+        assertEquals("F Horn 1: a horn in F, part 1", Instrument("horn", null, "f", setOf(1), listOf("horn")), horn1)
+        assertEquals("the key of a Bb clarinet", "bb", parseInstrument("Bb clarinet 2").key)
+        assertEquals("a clarinet, whatever its key", "clarinet", parseInstrument("Bb clarinet 2").family)
+        assertEquals("part 2", setOf(2), parseInstrument("Bb clarinet 2").parts)
+        assertEquals("the voice of an alto sax", "alto", parseInstrument("Alto sax").voice)
+        assertEquals("no part number: every part", emptySet<Int>(), parseInstrument("Alto sax").parts)
     }
 
     /** The horn folder of Harmonieorkest Brummen, as it was on 2026-11-26. */
@@ -53,70 +53,70 @@ class PartMatchTest {
 
     @Test
     fun wordsAreMatchedWhole() {
-        assertFalse(mine("Concerto - Flugelhorn 1.pdf"))
-        assertFalse(mine("Hornpipe - Trumpet 1.pdf"))
-        assertTrue(mine("March - Hn. 1.pdf"))
+        assertFalse("a flugelhorn is no horn", mine("Concerto - Flugelhorn 1.pdf"))
+        assertFalse("a hornpipe is no horn", mine("Hornpipe - Trumpet 1.pdf"))
+        assertTrue("Hn. is a horn", mine("March - Hn. 1.pdf"))
     }
 
     @Test
     fun numbersInTheTitleDontCount() {
-        assertTrue(mine("1812 Overture - Horn in F 1.pdf"))
-        assertFalse(mine("Symphony 1 - Horn 2.pdf"))
+        assertTrue("1812 is the title, part 1 mine", mine("1812 Overture - Horn in F 1.pdf"))
+        assertFalse("Symphony 1 is the title, part 2 not mine", mine("Symphony 1 - Horn 2.pdf"))
     }
 
     @Test
     fun aFolderCanSayTheInstrument() {
-        assertTrue(mine("Despacito.pdf", folders = listOf("Hoorn")))
-        assertFalse(mine("Despacito.pdf", folders = listOf("Klarinet")))
+        assertTrue("in the horn folder: mine", mine("Despacito.pdf", folders = listOf("Hoorn")))
+        assertFalse("in the clarinet folder: not mine", mine("Despacito.pdf", folders = listOf("Klarinet")))
     }
 
     @Test
     fun voicesMustAgreeWhenBothSayOne() {
         val alto = parseInstrument("Alto sax")
-        assertTrue(mine("Pennsylvania 6-5000 - Alto Sax 1.pdf", alto))
-        assertTrue(mine("Pennsylvania 6-5000 - Altsax.pdf", alto))
-        assertFalse(mine("Pennsylvania 6-5000 - Tenor Sax.pdf", alto))
-        assertTrue(mine("Pennsylvania 6-5000 - Saxofoon.pdf", alto))
+        assertTrue("an alto sax 1 is mine", mine("Pennsylvania 6-5000 - Alto Sax 1.pdf", alto))
+        assertTrue("an altsax is mine", mine("Pennsylvania 6-5000 - Altsax.pdf", alto))
+        assertFalse("a tenor sax is not mine", mine("Pennsylvania 6-5000 - Tenor Sax.pdf", alto))
+        assertTrue("a sax of no voice is mine", mine("Pennsylvania 6-5000 - Saxofoon.pdf", alto))
     }
 
     @Test
     fun romanNumeralsAndOrdinalsArePartNumbers() {
-        assertTrue(mine("Symphonie 5 - Corno I in F.pdf"))
-        assertFalse(mine("Symphonie 5 - Corno II in F.pdf"))
-        assertFalse(mine("Symphonie 5 - Horn III.pdf"))
-        assertTrue(mine("Wilhelmus - 1e Hoorn.pdf"))
-        assertFalse(mine("Wilhelmus - 2e Hoorn.pdf"))
-        assertFalse(mine("Wilhelmus - 2nd Horn.pdf"))
+        assertTrue("corno I is part 1", mine("Symphonie 5 - Corno I in F.pdf"))
+        assertFalse("corno II is part 2", mine("Symphonie 5 - Corno II in F.pdf"))
+        assertFalse("horn III is part 3", mine("Symphonie 5 - Horn III.pdf"))
+        assertTrue("1e hoorn is part 1", mine("Wilhelmus - 1e Hoorn.pdf"))
+        assertFalse("2e hoorn is part 2", mine("Wilhelmus - 2e Hoorn.pdf"))
+        assertFalse("2nd horn is part 2", mine("Wilhelmus - 2nd Horn.pdf"))
     }
 
     @Test
     fun anotherKeyIsAnotherInstrument() {
-        assertFalse(mine("Mars - Es hoorn 1.pdf")) // A fanfare's alto horn, not mine.
-        assertTrue(mine("Mars - Hoorn in F 1.pdf"))
+        assertFalse("a horn in Eb is not mine", mine("Mars - Es hoorn 1.pdf")) // A fanfare's alto horn, not mine.
+        assertTrue("a horn in F is mine", mine("Mars - Hoorn in F 1.pdf"))
         val clarinet = parseInstrument("Bb clarinet 1")
-        assertTrue(mine("Mars - Bb Klarinet 1.pdf", clarinet))
-        assertTrue(mine("Mars - Klarinet 1.pdf", clarinet))
-        assertFalse(mine("Mars - Es Klarinet 1.pdf", clarinet))
+        assertTrue("a Bb clarinet is mine", mine("Mars - Bb Klarinet 1.pdf", clarinet))
+        assertTrue("a clarinet of no key is mine", mine("Mars - Klarinet 1.pdf", clarinet))
+        assertFalse("an Eb clarinet is not mine", mine("Mars - Es Klarinet 1.pdf", clarinet))
     }
 
     @Test
     fun aVoiceIDidntNameIsAnotherInstrument() {
         val clarinet = parseInstrument("Bb clarinet 1")
-        assertFalse(mine("Mars - Bas Klarinet.pdf", clarinet))
-        assertFalse(mine("Mars - Alto Clarinet.pdf", clarinet))
+        assertFalse("a bass clarinet is not mine", mine("Mars - Bas Klarinet.pdf", clarinet))
+        assertFalse("an alto clarinet is not mine", mine("Mars - Alto Clarinet.pdf", clarinet))
     }
 
     @Test
     fun theVoiceIsReadNextToTheInstrumentNotInTheTitle() {
         val tenor = parseInstrument("Tenor sax")
-        assertTrue(mine("Alto Blues - Tenor Sax.pdf", tenor))
-        assertFalse(mine("Tenor Madness - Alto Sax.pdf", tenor))
+        assertTrue("Alto in the title: the tenor sax is mine", mine("Alto Blues - Tenor Sax.pdf", tenor))
+        assertFalse("Tenor in the title: the alto sax is not mine", mine("Tenor Madness - Alto Sax.pdf", tenor))
     }
 
     @Test
     fun anInstrumentVoltiDoesntKnowMatchesByItsWords() {
         val me = parseInstrument("Doedelzak 1")
-        assertTrue(mine("Amazing Grace - Doedelzak.pdf", me))
-        assertFalse(mine("Amazing Grace - Fluit.pdf", me))
+        assertTrue("a part for my doedelzak", mine("Amazing Grace - Doedelzak.pdf", me))
+        assertFalse("a flute part is not mine", mine("Amazing Grace - Fluit.pdf", me))
     }
 }

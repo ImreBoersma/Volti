@@ -32,7 +32,7 @@ class MarginsTest {
 
     @Test
     fun aBlankPageIsShownWhole() {
-        assertEquals(PageArea.WHOLE, contentArea(page(), 100, 100))
+        assertEquals("a blank page shown whole", PageArea.WHOLE, contentArea(page(), 100, 100))
     }
 
     @Test
@@ -55,7 +55,7 @@ class MarginsTest {
     @Test
     fun contentToTheEdgeKeepsTheEdge() {
         val pixels = page { it.block(0, 0, 100, 100) }
-        assertEquals(PageArea.WHOLE, contentArea(pixels, 100, 100))
+        assertEquals("ink to the edges: the page whole", PageArea.WHOLE, contentArea(pixels, 100, 100))
     }
 
     @Test
@@ -84,26 +84,30 @@ class MarginsTest {
             val v = 238 + random.nextInt(25) - 12
             (0xff shl 24) or (v shl 16) or (v shl 8) or v
         }
-        assertEquals(PageArea.WHOLE, contentArea(pixels, 100, 100))
+        assertEquals("scan noise alone: the page whole", PageArea.WHOLE, contentArea(pixels, 100, 100))
     }
 
     @Test
     fun theWholeScoreIsSampledFirstLastAndBetween() {
-        assertEquals(listOf(0, 1, 2), samplePages(3))
-        assertEquals(listOf(0, 3, 7, 11, 15, 19), samplePages(20))
-        assertEquals(listOf(0), samplePages(1))
+        assertEquals("three pages, every one", listOf(0, 1, 2), samplePages(3))
+        assertEquals("twenty pages, first, last and between", listOf(0, 3, 7, 11, 15, 19), samplePages(20))
+        assertEquals("one page, that one", listOf(0), samplePages(1))
     }
 
     @Test
     fun oneCropHoldsEverySampledPage() {
         val a = PageArea(0.10f, 0.12f, 0.88f, 0.85f)
         val b = PageArea(0.15f, 0.05f, 0.90f, 0.80f)
-        assertEquals(PageArea(0.10f, 0.05f, 0.90f, 0.85f), a.union(b))
+        assertEquals("both crops held", PageArea(0.10f, 0.05f, 0.90f, 0.85f), a.union(b))
     }
 
     @Test
     fun anAreaFromTheOtherProcessIsChecked() {
-        assertEquals(PageArea(0.1f, 0.1f, 0.9f, 0.9f), checkArea(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)))
+        assertEquals(
+            "a sound area kept",
+            PageArea(0.1f, 0.1f, 0.9f, 0.9f),
+            checkArea(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)),
+        )
         for (bad in listOf(
             null,
             floatArrayOf(0.1f, 0.1f, 0.9f),
@@ -112,28 +116,37 @@ class MarginsTest {
             floatArrayOf(-1f, 0f, 1f, 1f),
             floatArrayOf(0f, 0f, Float.NaN, 1f),
         )) {
-            assertEquals(PageArea.WHOLE, checkArea(bad))
+            assertEquals("a broken area shows the page whole: ${bad?.toList()}", PageArea.WHOLE, checkArea(bad))
         }
     }
 
     @Test
     fun thePaperColourIsThePapersNotTheInks() {
         val white = page { it.block(10, 12, 90, 88) } // Lots of ink: the paper is still white.
-        assertEquals(this.white, paperColor(white))
+        assertEquals("white paper under lots of ink", this.white, paperColor(white))
         val yellowed = 0xffeee2be.toInt()
         val scan = IntArray(100 * 100) { yellowed }.also { it.block(20, 20, 80, 30) }
-        assertEquals(yellowed, paperColor(scan))
+        assertEquals("the yellowed paper of a scan", yellowed, paperColor(scan))
     }
 
     @Test
     fun aScanFromTheOtherProcessIsChecked() {
         assertEquals(
+            "the area and the paper colour kept",
             PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt()),
             checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f, 238f, 226f, 190f)),
         )
-        assertEquals(PageScan(PageArea.WHOLE, white), checkScan(null))
+        assertEquals("nothing: the page whole on white", PageScan(PageArea.WHOLE, white), checkScan(null))
         // No colour: the area stands, the paper falls back to white.
-        assertEquals(PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), white), checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)))
-        assertEquals(0xff00ff00.toInt(), checkScan(floatArrayOf(0f, 0f, 1f, 1f, -40f, 999f, 0f)).paper) // Clamped.
+        assertEquals(
+            "no colour: the area kept, on white",
+            PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), white),
+            checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)),
+        )
+        assertEquals(
+            "a colour out of range clamped",
+            0xff00ff00.toInt(),
+            checkScan(floatArrayOf(0f, 0f, 1f, 1f, -40f, 999f, 0f)).paper, // Clamped.
+        )
     }
 }

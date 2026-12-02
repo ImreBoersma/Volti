@@ -10,27 +10,31 @@ class FitInsideTest {
     @Test
     fun a4FitsTheWidthOfAPortraitTablet() {
         // A4 is 595 x 842 points; width is the limit.
-        assertEquals(PixelSize(1600, 2264), fitInside(595, 842, portraitTablet))
+        assertEquals("A4 as wide as the tablet", PixelSize(1600, 2264), fitInside(595, 842, portraitTablet))
     }
 
     @Test
     fun landscapePageFitsTheWidth() {
-        assertEquals(PixelSize(1600, 1131), fitInside(842, 595, portraitTablet))
+        assertEquals("landscape as wide as the tablet", PixelSize(1600, 1131), fitInside(842, 595, portraitTablet))
     }
 
     @Test
     fun tallNarrowPageFitsTheHeight() {
-        assertEquals(PixelSize(244, 2440), fitInside(100, 1000, portraitTablet))
+        assertEquals("a tall page as high as the tablet", PixelSize(244, 2440), fitInside(100, 1000, portraitTablet))
     }
 
     @Test
     fun smallPageScalesUp() {
-        assertEquals(PixelSize(1600, 1600), fitInside(10, 10, portraitTablet))
+        assertEquals("a small page scaled up", PixelSize(1600, 1600), fitInside(10, 10, portraitTablet))
     }
 
     @Test
     fun absurdPageStaysInsideTheView() {
-        assertEquals(PixelSize(1600, 1), fitInside(1_000_000, 1, portraitTablet))
+        assertEquals(
+            "an absurd page inside the view, at least a pixel high",
+            PixelSize(1600, 1),
+            fitInside(1_000_000, 1, portraitTablet),
+        )
     }
 
     @Test

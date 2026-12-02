@@ -31,8 +31,8 @@ class LocalCopyTest {
         val imported = row("mine", v3).copy(imported = true, folders = listOf("Emailed"))
         // Not in Drive, and Drive has nothing by its id: it stays, not marked removed.
         val rows = reconcile(1, listOf(imported, row("a", v1)), listOf(found("a", v2)))
-        assertEquals(listOf(imported), rows.filter { it.imported })
-        assertEquals(listOf("a"), rows.filter { !it.imported }.map { it.fileId })
+        assertEquals("my import, untouched", listOf(imported), rows.filter { it.imported })
+        assertEquals("Drive's file, still there", listOf("a"), rows.filter { !it.imported }.map { it.fileId })
     }
 
     @Test
@@ -40,14 +40,14 @@ class LocalCopyTest {
         val store = PdfStore(tmp.newFolder("store")) { Long.MAX_VALUE }
         val pdf = "%PDF-1.4 imported".toByteArray()
         val (copy, md5) = store.receive(pdf.inputStream())
-        assertEquals(md5(pdf), md5)
+        assertEquals("named by its md5", md5(pdf), md5)
         assertFalse("copied outside the store", store.has(md5))
         store.keep(copy, md5)
-        assertTrue(store.has(md5))
+        assertTrue("in the store once kept", store.has(md5))
         val (again, sameMd5) = store.receive(pdf.inputStream()) // Again: the same file, nothing left behind.
         store.keep(again, sameMd5)
-        assertEquals(listOf("$md5.pdf"), tmp.root.resolve("store").list()!!.toList())
-        assertTrue(tmp.root.resolve("store-incoming").list()!!.isEmpty())
+        assertEquals("the same PDF stored once", listOf("$md5.pdf"), tmp.root.resolve("store").list()!!.toList())
+        assertTrue("nothing left behind", tmp.root.resolve("store-incoming").list()!!.isEmpty())
     }
 
     @Test
@@ -59,7 +59,7 @@ class LocalCopyTest {
             PdfStore(tmp.newFolder("full")) { 99 * mb }.receive(pdf.inputStream())
             fail("imported")
         } catch (e: DownloadRejected) {
-            assertEquals(Rejection.NoSpace, e.reason)
+            assertEquals("no space on a full device", Rejection.NoSpace, e.reason)
         }
     }
 
@@ -71,7 +71,7 @@ class LocalCopyTest {
             PdfStore(dir) { KEEP_FREE_BYTES + 50 }.receive(pdf.inputStream())
             fail("imported")
         } catch (e: DownloadRejected) {
-            assertEquals(Rejection.NoSpace, e.reason)
+            assertEquals("an import stops short of the space kept free", Rejection.NoSpace, e.reason)
         }
         assertTrue("nothing left half", tmp.root.resolve("tight-incoming").list()!!.isEmpty())
         try {
@@ -79,7 +79,7 @@ class LocalCopyTest {
                 .download(md5(pdf), size = 0, input = pdf.inputStream()) // Drive didn't say its size.
             fail("downloaded")
         } catch (e: DownloadRejected) {
-            assertEquals(Rejection.NoSpace, e.reason)
+            assertEquals("a download of unknown size stops short too", Rejection.NoSpace, e.reason)
         }
         PdfStore(tmp.newFolder("roomy")) { KEEP_FREE_BYTES + 500 }.receive(pdf.inputStream())
     }
@@ -104,9 +104,9 @@ class LocalCopyTest {
             PdfStore(dir) { Long.MAX_VALUE }.receive("<html>not a score</html>".toByteArray().inputStream())
             fail("imported")
         } catch (e: DownloadRejected) {
-            assertEquals(Rejection.NotAPdf, e.reason)
+            assertEquals("rejected as no PDF", Rejection.NotAPdf, e.reason)
         }
-        assertTrue(tmp.root.resolve("rejected-incoming").list()!!.isEmpty())
+        assertTrue("nothing left of it", tmp.root.resolve("rejected-incoming").list()!!.isEmpty())
     }
 
     @Test
@@ -121,6 +121,7 @@ class LocalCopyTest {
             oldFolder = true,
         )
         assertEquals(
+            "the batch as it was written",
             received,
             kotlinx.serialization.json.Json.decodeFromString<Received>(
                 kotlinx.serialization.json.Json.encodeToString(received),
@@ -130,78 +131,93 @@ class LocalCopyTest {
 
     @Test
     fun aSecondFileOfTheSameNameGetsANumber() {
-        assertEquals("Part.pdf", freeName("Part.pdf", setOf("Other.pdf")))
-        assertEquals("Part (2).pdf", freeName("Part.pdf", setOf("Part.pdf")))
-        assertEquals("Part (3).pdf", freeName("Part.pdf", setOf("Part.pdf", "Part (2).pdf")))
-        assertEquals("README (2)", freeName("README", setOf("README")))
+        assertEquals("a free name kept", "Part.pdf", freeName("Part.pdf", setOf("Other.pdf")))
+        assertEquals("the second gets a 2", "Part (2).pdf", freeName("Part.pdf", setOf("Part.pdf")))
+        assertEquals("the third gets a 3", "Part (3).pdf", freeName("Part.pdf", setOf("Part.pdf", "Part (2).pdf")))
+        assertEquals("a name without extension numbered too", "README (2)", freeName("README", setOf("README")))
     }
 
     @Test
     fun aNewPdfIsAddedNotYetDownloaded() {
         val rows = reconcile(1, emptyList(), listOf(found("a", v1, folders = listOf("Hoorn"))))
-        assertEquals(listOf(EnsembleFile(1, "a", null, "a.pdf", listOf("Hoorn"), v1, 100)), rows)
+        assertEquals(
+            "added, nothing downloaded yet",
+            listOf(EnsembleFile(1, "a", null, "a.pdf", listOf("Hoorn"), v1, 100)),
+            rows,
+        )
     }
 
     @Test
     fun theFirstSyncFindsNothingNewLaterOnesDo() {
-        assertNull(reconcile(1, emptyList(), listOf(found("a", v1))).single().addedAt)
+        assertNull("nothing new on the first sync", reconcile(1, emptyList(), listOf(found("a", v1))).single().addedAt)
         val later = reconcile(1, listOf(row("a", v1)), listOf(found("a", v2), found("b", v1)), addedAt = 500)
-        assertEquals(listOf("a" to null, "b" to 500L), later.map { it.fileId to it.addedAt }) // A change isn't new.
+        assertEquals(
+            "only the added one new",
+            listOf("a" to null, "b" to 500L),
+            later.map { it.fileId to it.addedAt },
+        ) // A change isn't new.
     }
 
     @Test
     fun aChangedPdfKeepsWhatIsOnTheTabletAndWhatISaw() {
         val rows = reconcile(1, listOf(row("a", v1, seen = v1)), listOf(found("a", v2)))
-        assertEquals(v2, rows.single().md5)
-        assertEquals(v1, rows.single().localMd5) // Until the new one is downloaded.
-        assertEquals(v1, rows.single().seenMd5)
-        assertFalse(rows.single().changed) // Not yet: the new version isn't here.
-        assertTrue(rows.single().copy(localMd5 = v2).changed)
+        assertEquals("Drive's new version", v2, rows.single().md5)
+        assertEquals("the old one still on the tablet", v1, rows.single().localMd5) // Until the new one is downloaded.
+        assertEquals("the version I saw", v1, rows.single().seenMd5)
+        assertFalse("not changed yet", rows.single().changed) // Not yet: the new version isn't here.
+        assertTrue("changed once the new one is here", rows.single().copy(localMd5 = v2).changed)
     }
 
     @Test
     fun myNameStaysThroughARenameAndANewVersionInDrive() {
         val mine = row("a", v1).copy(displayName = "Bizet - Farandole - F Horn 1")
         val rows = reconcile(1, listOf(mine), listOf(found("a", v2, "Farandole (new).pdf")))
-        assertEquals("Bizet - Farandole - F Horn 1", rows.single().displayName)
-        assertEquals("Farandole (new).pdf", rows.single().name)
+        assertEquals("my name kept", "Bizet - Farandole - F Horn 1", rows.single().displayName)
+        assertEquals("Drive's new name", "Farandole (new).pdf", rows.single().name)
     }
 
     @Test
     fun renamesAndMovesFollowDrive() {
         val rows = reconcile(1, listOf(row("a", v1)), listOf(found("a", v1, "Hoorn 1.pdf", listOf("Hoorn"))))
-        assertEquals("Hoorn 1.pdf", rows.single().name)
-        assertEquals(listOf("Hoorn"), rows.single().folders)
-        assertEquals(v1, rows.single().localMd5)
+        assertEquals("renamed as in Drive", "Hoorn 1.pdf", rows.single().name)
+        assertEquals("moved as in Drive", listOf("Hoorn"), rows.single().folders)
+        assertEquals("the copy on the tablet kept", v1, rows.single().localMd5)
     }
 
     @Test
     fun goneIsDroppedUnlessIOpenedIt() {
         val rows = reconcile(1, listOf(row("never", v1), row("played", v2, seen = v2)), emptyList())
-        assertEquals(listOf("played"), rows.map { it.fileId })
-        assertTrue(rows.single().removed)
-        assertFalse(reconcile(1, rows, listOf(found("played", v2))).single().removed) // And it can come back.
+        assertEquals("only the one I opened kept", listOf("played"), rows.map { it.fileId })
+        assertTrue("marked removed", rows.single().removed)
+        assertFalse(
+            "back when Drive has it again",
+            reconcile(1, rows, listOf(found("played", v2))).single().removed,
+        ) // And it can come back.
     }
 
     @Test
     fun goneButMineIsKeptIfItIsHere() {
         val mine = row("part", v1).copy(mine = true, decided = true)
         val rows = reconcile(1, listOf(mine, row("never", v1, local = null).copy(mine = true)), emptyList())
-        assertEquals(listOf("part"), rows.map { it.fileId }) // One that never downloaded has nothing to play from.
-        assertTrue(rows.single().removed)
-        assertTrue(rows.single().mine)
+        assertEquals(
+            "only my part that is here kept",
+            listOf("part"),
+            rows.map { it.fileId },
+        ) // One that never downloaded has nothing to play from.
+        assertTrue("marked removed", rows.single().removed)
+        assertTrue("still mine", rows.single().mine)
     }
 
     @Test
     fun whatIDecidedSurvivesASync() {
         val rows = reconcile(1, listOf(row("a", v1).copy(mine = false, decided = true)), listOf(found("a", v2)))
-        assertTrue(rows.single().decided)
+        assertTrue("what I decided kept", rows.single().decided)
     }
 
     @Test
     fun anIncompleteWalkDropsNothingItDidntReach() {
         val rows = reconcile(1, listOf(row("a", v1), row("b", v1)), listOf(found("a", v1)), complete = false)
-        assertEquals(listOf("a" to false, "b" to false), rows.map { it.fileId to it.removed })
+        assertEquals("nothing removed", listOf("a" to false, "b" to false), rows.map { it.fileId to it.removed })
     }
 
     @Test
@@ -216,7 +232,7 @@ class LocalCopyTest {
                 found("c", v1, folders = listOf("y")),
             ),
         )
-        assertEquals(listOf("c" to listOf("x")), rows.map { it.fileId to it.folders })
+        assertEquals("only the good one, once", listOf("c" to listOf("x")), rows.map { it.fileId to it.folders })
     }
 
     private fun md5(bytes: ByteArray) = MessageDigest.getInstance(
@@ -229,12 +245,12 @@ class LocalCopyTest {
     fun aDownloadWaitsBesideTheStoreUntilTakenInSoACleanUpCantTakeIt() {
         val store = PdfStore(tmp.newFolder("drive")) { Long.MAX_VALUE }
         val copy = store.download(md5(pdf), pdf.size.toLong(), pdf.inputStream())
-        assertFalse(store.has(md5(pdf))) // Not in the store while it transfers,
+        assertFalse("not in the store yet", store.has(md5(pdf))) // Not in the store while it transfers,
         store.keepOnly(emptySet()) // so a clean-up meanwhile,
-        assertTrue(copy.exists()) // doesn't touch it.
+        assertTrue("the download survived the clean-up", copy.exists()) // doesn't touch it.
         store.keep(copy, md5(pdf))
-        assertTrue(store.has(md5(pdf)))
-        assertEquals(pdf.toList(), store.fileFor(md5(pdf)).readBytes().toList())
+        assertTrue("in the store once taken in", store.has(md5(pdf)))
+        assertEquals("the PDF as downloaded", pdf.toList(), store.fileFor(md5(pdf)).readBytes().toList())
     }
 
     private fun rejected(bytes: ByteArray, md5: String, limit: Long = MAX_PDF_BYTES): String {
@@ -251,10 +267,10 @@ class LocalCopyTest {
 
     @Test
     fun whatIsntWhatDriveSaidIsRejected() {
-        assertEquals("Checksum doesn't match", rejected(pdf, v1))
+        assertEquals("a wrong checksum", "Checksum doesn't match", rejected(pdf, v1))
         val html = "<html>Sign in</html>".toByteArray()
-        assertEquals("Not a PDF", rejected(html, md5(html)))
-        assertEquals("Larger than 0 MB", rejected(pdf, md5(pdf), limit = 10))
+        assertEquals("a sign-in page", "Not a PDF", rejected(html, md5(html)))
+        assertEquals("too large", "Larger than 0 MB", rejected(pdf, md5(pdf), limit = 10))
     }
 
     @Test
@@ -270,7 +286,7 @@ class LocalCopyTest {
             fail("kept going")
         } catch (_: java.util.concurrent.CancellationException) {
         }
-        assertFalse(target.exists())
+        assertFalse("nothing left of it", target.exists())
     }
 
     @Test
@@ -286,7 +302,7 @@ class LocalCopyTest {
         listOf(v1, v2).forEach { store.fileFor(it).writeText("x") }
         File(dir, "download-abc.tmp").writeText("half")
         store.keepOnly(setOf(v2))
-        assertEquals(listOf("$v2.pdf"), dir.list()!!.toList())
+        assertEquals("only the one in use", listOf("$v2.pdf"), dir.list()!!.toList())
     }
 
     /** A share that couldn't be read copies nothing: its list (of what couldn't be read) is still written. */
@@ -294,6 +310,6 @@ class LocalCopyTest {
     fun anImportsListCanBeWrittenBeforeAnythingWasCopied() {
         val store = PdfStore(tmp.newFolder("fresh")) { Long.MAX_VALUE }
         store.incoming("batch-1.tmp").writeText("{}")
-        assertTrue(store.incoming("batch-1.tmp").isFile)
+        assertTrue("the list written", store.incoming("batch-1.tmp").isFile)
     }
 }

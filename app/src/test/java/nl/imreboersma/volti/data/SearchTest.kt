@@ -13,28 +13,34 @@ class SearchTest {
 
     @Test
     fun ignoresCaseAndAccents() {
-        assertEquals("handel - messiah", searchable("Händel - Messiah"))
-        assertTrue(matches("HANDEL", score("Händel - Messiah.pdf")))
-        assertTrue(matches("händel", score("Handel - Messiah.pdf")))
+        assertEquals("no case or accents to search by", "handel - messiah", searchable("Händel - Messiah"))
+        assertTrue("found whatever the case", matches("HANDEL", score("Händel - Messiah.pdf")))
+        assertTrue("found whatever the accent", matches("händel", score("Handel - Messiah.pdf")))
     }
 
     @Test
     fun everyWordMustAppearInTheNameOrAFolderOnTheWay() {
         val part = score("Viool 1.pdf", "Bach - Mass in B minor")
-        assertTrue(matches("bach viool", part))
-        assertTrue(matches("  viool   bach ", part))
-        assertFalse(matches("bach cello", part))
+        assertTrue("both words found, one in the folder", matches("bach viool", part))
+        assertTrue("found whatever the spaces and order", matches("  viool   bach ", part))
+        assertFalse("cello is not there", matches("bach cello", part))
     }
 
     @Test
     fun anEmptyQueryMatchesNothing() {
-        assertFalse(matches("   ", score("Anything.pdf")))
+        assertFalse("only spaces find nothing", matches("   ", score("Anything.pdf")))
     }
 
     @Test
     fun theSeparatorBetweenNamesMatchesNothing() {
-        assertFalse(matches("/", score("Viool 1.pdf", "Bach")))
-        assertFalse(matches("bach/viool", score("Viool 1.pdf", "Bach"))) // One word that only exists across names.
-        assertTrue(matches("bach viool", score("Viool 1.pdf", "Bach"))) // Two words, each in a name.
+        assertFalse("a slash alone finds nothing", matches("/", score("Viool 1.pdf", "Bach")))
+        assertFalse(
+            "one word across names finds nothing",
+            matches("bach/viool", score("Viool 1.pdf", "Bach")), // One word that only exists across names.
+        )
+        assertTrue(
+            "two words, each in a name, found",
+            matches("bach viool", score("Viool 1.pdf", "Bach")), // Two words, each in a name.
+        )
     }
 }

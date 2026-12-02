@@ -22,17 +22,17 @@ class DriveFilesTest {
             }
             """,
         )
-        assertEquals("next", page.nextPageToken)
-        assertEquals(DriveFile("f1", "Clarinet 2.pdf", PDF_TYPE, "abc", "12345"), page.files[0])
-        assertEquals("0-key", page.files[1].resourceKey)
-        assertNull(page.files[1].md5Checksum)
+        assertEquals("the next page's token", "next", page.nextPageToken)
+        assertEquals("the PDF", DriveFile("f1", "Clarinet 2.pdf", PDF_TYPE, "abc", "12345"), page.files[0])
+        assertEquals("the folder's resource key", "0-key", page.files[1].resourceKey)
+        assertNull("a folder has no checksum", page.files[1].md5Checksum)
     }
 
     @Test
     fun anEmptyFolderHasNoFilesField() {
         val page = parsePage("""{"kind": "drive#fileList"}""")
-        assertTrue(page.files.isEmpty())
-        assertNull(page.nextPageToken)
+        assertTrue("no files", page.files.isEmpty())
+        assertNull("no next page", page.nextPageToken)
     }
 
     private fun pdf(id: String) = DriveFile(id, "$id.pdf", PDF_TYPE)
@@ -65,6 +65,7 @@ class DriveFilesTest {
         )
         val listing = walkDriveFolder(DriveFolderLink("root")) { f, t -> drive.list(f, t) }
         assertEquals(
+            "every PDF with its folders, other types left out",
             listOf(
                 "score" to listOf(),
                 "cl1" to listOf("clarinets"),
@@ -74,8 +75,8 @@ class DriveFilesTest {
             ),
             listing.pdfs.map { it.file.id to it.folders },
         )
-        assertEquals(2, listing.folders)
-        assertFalse(listing.stopped)
+        assertEquals("both subfolders walked", 2, listing.folders)
+        assertFalse("walked to the end", listing.stopped)
     }
 
     @Test
@@ -89,9 +90,9 @@ class DriveFilesTest {
             ),
         )
         val listing = walkDriveFolder(DriveFolderLink("root")) { f, t -> drive.list(f, t) }
-        assertEquals(listOf("p"), listing.pdfs.map { it.file.id })
-        assertEquals(1, drive.calls.count { it == "shared" })
-        assertEquals(1, drive.calls.count { it == "root" })
+        assertEquals("the PDF once", listOf("p"), listing.pdfs.map { it.file.id })
+        assertEquals("the shared folder listed once", 1, drive.calls.count { it == "shared" })
+        assertEquals("the top listed once", 1, drive.calls.count { it == "root" })
     }
 
     @Test
@@ -103,8 +104,8 @@ class DriveFilesTest {
             ),
         )
         val listing = walkDriveFolder(DriveFolderLink("root"), limit = 4) { f, t -> drive.list(f, t) }
-        assertTrue(listing.stopped)
-        assertEquals(listOf("1", "2", "3"), listing.pdfs.map { it.file.id })
+        assertTrue("stopped at the limit", listing.stopped)
+        assertEquals("the top level complete", listOf("1", "2", "3"), listing.pdfs.map { it.file.id })
     }
 
     @Test
@@ -124,8 +125,8 @@ class DriveFilesTest {
                 DrivePage()
             }
         }
-        assertEquals(listOf("rootFolder01"), asked)
-        assertEquals(listOf("goodFile0001"), listing.pdfs.map { it.file.id })
+        assertEquals("the sneaky folder never asked for", listOf("rootFolder01"), asked)
+        assertEquals("only the good PDF", listOf("goodFile0001"), listing.pdfs.map { it.file.id })
     }
 
     @Test
@@ -141,7 +142,7 @@ class DriveFilesTest {
                 DrivePage()
             }
         }
-        assertEquals(DriveFolderLink("sub", "0-k"), asked[1])
+        assertEquals("the subfolder asked with its key", DriveFolderLink("sub", "0-k"), asked[1])
     }
 
     @Test
@@ -163,7 +164,7 @@ class DriveFilesTest {
             DrivePage(if (token == null) listOf(pdf("first")) else emptyList(), nextPageToken = "again")
         }
         assertEquals("the first page, then the token once", 2, asked)
-        assertEquals(listOf("first"), listing.pdfs.map { it.file.id })
+        assertEquals("the first page's PDF", listOf("first"), listing.pdfs.map { it.file.id })
     }
 
     @Test
@@ -189,6 +190,6 @@ class DriveFilesTest {
             }
         }
         assertEquals("no header from a listing", DriveFolderLink("sub", null), asked[1])
-        assertEquals(null, listing.pdfs.single().file.resourceKey)
+        assertEquals("the PDF's bad key dropped", null, listing.pdfs.single().file.resourceKey)
     }
 }

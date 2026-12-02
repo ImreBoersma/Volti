@@ -63,8 +63,8 @@ class ThemeContrastTest {
     @Test
     fun theIconsOwnBlueIsTooDarkForTextOnInk() {
         // Why the dark theme uses lighter blue and red: the icon's own are below 4.5:1 on its near-black.
-        assertTrue(contrast(BauhausBlue, Ink) < 4.5)
-        assertTrue(contrast(BauhausRed, Ink) < 4.5)
+        assertTrue("the icon's blue too dark on ink", contrast(BauhausBlue, Ink) < 4.5)
+        assertTrue("the icon's red too dark on ink", contrast(BauhausRed, Ink) < 4.5)
     }
 
     @Test

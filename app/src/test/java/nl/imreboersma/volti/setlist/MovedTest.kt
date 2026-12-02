@@ -8,15 +8,15 @@ class MovedTest {
 
     @Test
     fun aPieceMovesAndTheRestKeepTheirOrder() {
-        assertEquals(listOf("b", "c", "a", "d"), pieces.moved(0, 2))
-        assertEquals(listOf("d", "a", "b", "c"), pieces.moved(3, 0))
-        assertEquals(listOf("a", "c", "b", "d"), pieces.moved(1, 2))
+        assertEquals("the first moved down", listOf("b", "c", "a", "d"), pieces.moved(0, 2))
+        assertEquals("the last moved to the top", listOf("d", "a", "b", "c"), pieces.moved(3, 0))
+        assertEquals("one moved a place down", listOf("a", "c", "b", "d"), pieces.moved(1, 2))
     }
 
     @Test
     fun nowhereToGoChangesNothing() {
-        assertEquals(pieces, pieces.moved(0, 0))
-        assertEquals(pieces, pieces.moved(0, -1))
-        assertEquals(pieces, pieces.moved(4, 0))
+        assertEquals("moved onto itself", pieces, pieces.moved(0, 0))
+        assertEquals("moved above the top", pieces, pieces.moved(0, -1))
+        assertEquals("a piece past the end", pieces, pieces.moved(4, 0))
     }
 }

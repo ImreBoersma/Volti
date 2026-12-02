@@ -62,18 +62,22 @@ class PartLearnerTest {
             turnedDown("Farandole - Waldhorn 2.pdf"),
             mine("Hymne - Hoorn 1.pdf"),
         )
-        assertTrue(suggests(model, "Danse macabre - Waldhorn 1.pdf"))
+        assertTrue("Waldhorn 1, learned from the two I marked", suggests(model, "Danse macabre - Waldhorn 1.pdf"))
         assertFalse("not the other part number", suggests(model, "Danse macabre - Waldhorn 2.pdf"))
         assertTrue("the rules still hold", suggests(model, "Danse macabre - Hoorn 1.pdf"))
-        assertEquals(listOf("waldhorn"), model!!.learned.yes.filter { it == "waldhorn" })
+        assertEquals(
+            "waldhorn learned as a word for my part",
+            listOf("waldhorn"),
+            model!!.learned.yes.filter { it == "waldhorn" },
+        )
         assertTrue("what the rules know isn't a lesson", model.learned.yes.none { it in setOf("hoorn", "in", "f") })
     }
 
     @Test
     fun oneOddFileTeachesNothing() {
         val model = learned(mine("Bolero - Waldhorn 1.pdf"), mine("Hymne - Hoorn 1.pdf"))
-        assertFalse(suggests(model, "Danse macabre - Waldhorn 1.pdf"))
-        assertTrue(model!!.learned.yes.isEmpty())
+        assertFalse("one Waldhorn part teaches nothing", suggests(model, "Danse macabre - Waldhorn 1.pdf"))
+        assertTrue("nothing learned", model!!.learned.yes.isEmpty())
     }
 
     @Test
@@ -84,9 +88,9 @@ class PartLearnerTest {
             mine("Bolero - Hoorn 1.pdf"),
             mine("Farandole - Hoorn 1.pdf"),
         )
-        assertFalse(suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
-        assertTrue(suggests(model, "Danse macabre - Hoorn 1.pdf"))
-        assertTrue("solo" in model!!.learned.no)
+        assertFalse("solo, turned down twice, not suggested", suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
+        assertTrue("my part without solo still suggested", suggests(model, "Danse macabre - Hoorn 1.pdf"))
+        assertTrue("solo learned as not mine", "solo" in model!!.learned.no)
     }
 
     @Test
@@ -98,8 +102,8 @@ class PartLearnerTest {
             mine("Farandole - Hoorn 1.pdf"),
         )
         val model = learned(*decisions, forgotten = setOf("solo"))
-        assertTrue(suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
-        assertFalse("solo" in model!!.learned.no)
+        assertTrue("solo forgotten: suggested again", suggests(model, "Danse macabre - Hoorn 1 solo.pdf"))
+        assertFalse("solo no longer learned", "solo" in model!!.learned.no)
     }
 
     @Test
@@ -113,18 +117,18 @@ class PartLearnerTest {
             mine("Gavotte - Horn 2.pdf", kwartet),
             turnedDown("Menuet - Horn 1.pdf", kwartet),
         )
-        assertTrue(suggests(model, "Danse - Hoorn 1.pdf", harmonie))
-        assertFalse(suggests(model, "Danse - Hoorn 2.pdf", harmonie))
-        assertTrue(suggests(model, "Danse - Horn 2.pdf", kwartet))
-        assertFalse(suggests(model, "Danse - Horn 1.pdf", kwartet))
+        assertTrue("part 1 in the harmonie", suggests(model, "Danse - Hoorn 1.pdf", harmonie))
+        assertFalse("not part 2 in the harmonie", suggests(model, "Danse - Hoorn 2.pdf", harmonie))
+        assertTrue("part 2 in the quartet", suggests(model, "Danse - Horn 2.pdf", kwartet))
+        assertFalse("not part 1 in the quartet", suggests(model, "Danse - Horn 1.pdf", kwartet))
     }
 
     @Test
     fun instrumentsLearnTogetherByFamily() {
-        assertEquals("horn", instrumentGroup("Hoorn 1"))
-        assertEquals("horn", instrumentGroup("F Horn 2"))
-        assertEquals("clarinet", instrumentGroup("Bb klarinet 2"))
-        assertEquals("ukelele", instrumentGroup("Ukelele"))
+        assertEquals("Hoorn, a horn", "horn", instrumentGroup("Hoorn 1"))
+        assertEquals("F Horn, a horn", "horn", instrumentGroup("F Horn 2"))
+        assertEquals("klarinet, a clarinet", "clarinet", instrumentGroup("Bb klarinet 2"))
+        assertEquals("an instrument Volti does not know, by its name", "ukelele", instrumentGroup("Ukelele"))
     }
 
     @Test
@@ -139,7 +143,7 @@ class PartLearnerTest {
         }
         val models = learnParts(listOf(harmonie), all)
         val common = commonWords(all)
-        assertTrue("stemmen" in common)
+        assertTrue("Stemmen is in every file", "stemmen" in common)
         val model = models["horn"]
         fun suggests(name: String, folders: List<String>) = suggested(
             model,
@@ -147,8 +151,8 @@ class PartLearnerTest {
             file(name, folders = folders),
             common,
         )
-        assertTrue(suggests("Danse - Wh 1.pdf", listOf("Stemmen", "Danse")))
+        assertTrue("Wh 1, my part", suggests("Danse - Wh 1.pdf", listOf("Stemmen", "Danse")))
         assertFalse("not every part in the folder", suggests("Danse - Trompet 1.pdf", listOf("Stemmen", "Danse")))
-        assertFalse(suggests("Danse - Fluit.pdf", listOf("Stemmen", "Danse")))
+        assertFalse("not the flute part in the folder", suggests("Danse - Fluit.pdf", listOf("Stemmen", "Danse")))
     }
 }
