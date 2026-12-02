@@ -22,28 +22,29 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
-import nl.imreboersma.volti.ui.theme.BauhausRedShadow
+import nl.imreboersma.volti.ui.theme.BauhausBlue
+import nl.imreboersma.volti.ui.theme.BlueLight
+import nl.imreboersma.volti.ui.theme.Ochre
+import nl.imreboersma.volti.ui.theme.YellowLight
 
 /**
- * What is new about a part, or how many parts are ("New", "Changed", "2 new"): a word, outlined in red. Not filled:
- * a filled red is a chip that is switched on ("Your part"), right beside it, and this is no control. On cream, the
- * icon's darker red (6:1); the bright one is too little for text there (4.25:1).
+ * What is new about a part, or how many parts are ("New", "Changed", "2 new"): a word, outlined. Blue for new, ochre
+ * (yellow on ink) for changed: red is for errors only. Not filled: a filled chip right beside it ("Your part") is a
+ * control that is switched on, and this is none.
  */
 @Composable
-fun StatusLabel(text: String, modifier: Modifier = Modifier) {
-    val red = if (MaterialTheme.colorScheme.background.luminance() >
-        0.5f
-    ) {
-        BauhausRedShadow
-    } else {
-        MaterialTheme.colorScheme.secondary
+fun StatusLabel(text: String, modifier: Modifier = Modifier, status: Status = Status.New) {
+    val onCream = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val color = when (status) {
+        Status.New -> if (onCream) BauhausBlue else BlueLight
+        Status.Changed -> if (onCream) Ochre else YellowLight
     }
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
-        color = red,
+        color = color,
         modifier = modifier
-            .border(1.dp, red, MaterialTheme.shapes.extraSmall)
+            .border(1.dp, color, MaterialTheme.shapes.extraSmall)
             .padding(horizontal = Space.s2, vertical = 2.dp),
     )
 }
@@ -122,7 +123,7 @@ internal fun ControlsPreview() = PreviewSurface {
     SectionHeading("Ensembles")
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
         StatusLabel("New")
-        StatusLabel("Changed")
+        StatusLabel("Changed", status = Status.Changed)
         StatusLabel("2 new")
     }
     SearchField(

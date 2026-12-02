@@ -139,7 +139,7 @@ fun PartRow(
             file.removed -> Unit
 
             // Said under its name.
-            file.changed -> StatusLabel(stringResource(R.string.changed))
+            file.changed -> StatusLabel(stringResource(R.string.changed), status = Status.Changed)
 
             new -> StatusLabel(stringResource(R.string.new_label))
         }

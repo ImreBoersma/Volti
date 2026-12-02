@@ -23,6 +23,7 @@ class ThemeContrastTest {
         "onPrimaryContainer on primaryContainer" to (onPrimaryContainer to primaryContainer),
         "onSecondaryContainer on secondaryContainer (selected chips)" to (onSecondaryContainer to secondaryContainer),
         "onSecondary on secondary" to (onSecondary to secondary),
+        "error on background (problem lines)" to (error to background),
     )
 
     private fun check(name: String, scheme: ColorScheme) {

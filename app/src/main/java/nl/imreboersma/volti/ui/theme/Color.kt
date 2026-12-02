@@ -33,3 +33,9 @@ val CreamMuted = Color(0xFFC9C1B0)
 // colour on cream (4.6:1), and its counterpart on ink (5.5:1).
 val InkFaded = InkLine
 val CreamFaded = Color(0xFF8F887B)
+
+// What is new or changed about a part, apart from red (errors only): the icon's blue for new, and
+// the Bauhaus third, yellow, for changed. Yellow itself is unreadable on cream (1.4:1), so an ochre there (5.5:1); on
+// ink a light yellow (11:1). Blue: BauhausBlue on cream (4.6:1), BlueLight on ink (8.9:1).
+val Ochre = Color(0xFF7A5600)
+val YellowLight = Color(0xFFE8C25A)

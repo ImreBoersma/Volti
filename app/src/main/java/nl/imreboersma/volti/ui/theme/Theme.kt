@@ -11,16 +11,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
-/** Cream paper with ink, the Bauhaus blue for actions, the red for what is switched on. */
+/**
+ * Cream paper with ink, the Bauhaus blue for actions, ink for what is switched on (a filled chip), and red only for
+ * errors: on cream the icon's darker red, readable as text (6.2:1).
+ */
 internal val LightColors = lightColorScheme(
     primary = BauhausBlue,
     onPrimary = CreamLight,
     primaryContainer = BauhausBlue,
     onPrimaryContainer = CreamLight,
-    secondary = BauhausRed,
+    secondary = Ink,
     onSecondary = CreamLight,
-    secondaryContainer = BauhausRed,
+    secondaryContainer = Ink,
     onSecondaryContainer = CreamLight,
+    error = BauhausRedShadow,
+    onError = CreamLight,
     tertiary = BauhausRedShadow,
     onTertiary = CreamLight,
     background = Cream,
@@ -38,16 +43,18 @@ internal val LightColors = lightColorScheme(
     outlineVariant = CreamLine,
 )
 
-/** The icon itself: near-black, cream, and lighter blue and red so they read on the dark. */
+/** The icon itself: near-black, cream for what is switched on, and lighter blue and red so they read on the dark. */
 internal val DarkColors = darkColorScheme(
     primary = BlueLight,
     onPrimary = Ink,
     primaryContainer = BauhausBlue,
     onPrimaryContainer = Cream,
-    secondary = RedLight,
+    secondary = Cream,
     onSecondary = Ink,
-    secondaryContainer = BauhausRedShadow,
-    onSecondaryContainer = Cream,
+    secondaryContainer = Cream,
+    onSecondaryContainer = Ink,
+    error = RedLight,
+    onError = Ink,
     tertiary = Cream,
     onTertiary = Ink,
     background = Ink,
