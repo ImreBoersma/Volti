@@ -616,7 +616,7 @@ private fun RowList(
             }
         }) { row ->
             when (row) {
-                is EnsembleRow.Folder -> FolderRow(row.name) { onOpenFolder(row.name) }
+                is EnsembleRow.Folder -> FolderRow(row.name, onOpen = { onOpenFolder(row.name) })
                 is EnsembleRow.Pdf -> file(row.file)
             }
             HorizontalDivider()

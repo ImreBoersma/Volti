@@ -38,9 +38,9 @@ fun AppBackButton(onBack: () -> Unit, description: String, modifier: Modifier = 
  * [items]: label and action. Drawn, as there is no icon library.
  */
 @Composable
-fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>) {
+fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) } // Still open after a rotation.
-    Box {
+    Box(modifier = modifier) {
         IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
             val ink = MaterialTheme.colorScheme.onSurfaceVariant
             Canvas(modifier = Modifier.size(24.dp)) {

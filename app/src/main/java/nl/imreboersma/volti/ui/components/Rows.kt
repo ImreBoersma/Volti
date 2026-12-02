@@ -61,12 +61,13 @@ fun PartRow(
     onMine: (Boolean) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
     problem: String? = null,
 ) {
     val downloaded = file.localMd5 != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onOpen(file) }
             .padding(vertical = if (folders == null) Space.s4 else Space.s3),
@@ -161,27 +162,27 @@ fun PartRow(
 
 /** A folder in an ensemble, as a path reads: bold, with a trailing slash. */
 @Composable
-fun FolderRow(name: String, onOpen: () -> Unit) {
+fun FolderRow(name: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text = "$name/",
         style = MaterialTheme.typography.bodyLarge,
         maxLines = NAME_LINES,
         overflow = TextOverflow.Ellipsis,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = Space.s4),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = Space.s4),
     )
 }
 
 /** Inside a folder, first: one folder up, to [parent] (the folder above, or the ensemble's name at its top). */
 @Composable
-fun UpRow(parent: String, onUp: () -> Unit) {
+fun UpRow(parent: String, onUp: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.up_to, parent),
         style = MaterialTheme.typography.bodyLarge,
         fontWeight = FontWeight.SemiBold,
         maxLines = NAME_LINES,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onUp).padding(vertical = Space.s4),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onUp).padding(vertical = Space.s4),
     )
 }
 
@@ -237,11 +238,17 @@ fun ListItemRow(
 
 /** A setting that is on or off: the whole row toggles, with what it does under its name. */
 @Composable
-fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s4),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = Space.s3),
