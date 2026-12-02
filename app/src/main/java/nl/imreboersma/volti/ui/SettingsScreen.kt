@@ -72,6 +72,7 @@ import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.SwitchRow
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
@@ -164,7 +165,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
-                .padding(16.dp),
+                .padding(Space.s4),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppBackButton(onBack, stringResource(R.string.back_to_library))
@@ -236,7 +237,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRemember: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s1), modifier = Modifier.padding(vertical = Space.s2)) {
         Text(
             group.instruments,
             style = MaterialTheme.typography.bodyLarge,
@@ -254,7 +255,7 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                 words.forEach { word ->
                     val action = stringResource(if (forgotten) R.string.remember_word else R.string.forget_word, word)
                     InputChip(
@@ -289,8 +290,8 @@ private fun EnsembleSettings(
     val changed = name.trim() != ensemble.name || instrument.trim() != ensemble.instrument
     val canSave = changed && name.isNotBlank() && instrument.isNotBlank()
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -310,7 +311,7 @@ private fun EnsembleSettings(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             Button(
                 onClick = { onSave(ensemble, name, instrument) },
                 enabled = canSave,
@@ -360,7 +361,7 @@ private fun LanguageRow() {
     val locales = LocalConfiguration.current.locales
     val current = remember(locales) { appLanguage(context) }
     var choosing by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = Space.s3)) {
         Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
         Text(
             stringResource(current.label),
@@ -383,10 +384,10 @@ private fun LanguageRow() {
                                     choosing = false
                                     if (language != current) setAppLanguage(context, language)
                                 }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = Space.s3),
                         ) {
                             RadioButton(selected = language == current, onClick = null)
-                            Text(stringResource(language.label), modifier = Modifier.padding(start = 16.dp))
+                            Text(stringResource(language.label), modifier = Modifier.padding(start = Space.s4))
                         }
                     }
                 }

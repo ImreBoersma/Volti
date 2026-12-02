@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -79,6 +80,8 @@ import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.SearchField
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.TouchTarget
+import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.skippedText
@@ -127,7 +130,7 @@ fun ColumnScope.SetlistsSection(
         )
         HorizontalDivider()
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s2)) {
         if (list.size > SHOWN_SETLISTS) {
             TextButton(
                 onClick = { viewModel.showAll(!all) },
@@ -198,7 +201,7 @@ fun SetlistScreen(
     val mixed = order.map { it.ensembleId }.distinct().size > 1
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Back to where I came from: the library or an ensemble.
                 AppBackButton(onBack, stringResource(R.string.back))
@@ -212,7 +215,10 @@ fun SetlistScreen(
                 TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.rename)) }
                 TextButton(onClick = { deleting = true }) { Text(stringResource(R.string.delete)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                modifier = Modifier.padding(vertical = Space.s3),
+            ) {
                 // From the first piece on, turning straight into the next.
                 if (!pieces.isNullOrEmpty()) {
                     Button(
@@ -451,19 +457,10 @@ private fun DragHandle(modifier: Modifier) {
     val dragToMove = stringResource(R.string.drag_to_move)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(48.dp).semantics { contentDescription = dragToMove },
+        modifier = modifier.size(TouchTarget).semantics { contentDescription = dragToMove },
     ) {
-        val ink = MaterialTheme.colorScheme.onSurfaceVariant
-        Canvas(modifier = Modifier.size(24.dp)) {
-            listOf(0.3f, 0.5f, 0.7f).forEach { y ->
-                drawLine(
-                    ink,
-                    Offset(0f, size.height * y),
-                    Offset(size.width, size.height * y),
-                    strokeWidth = 2.dp.toPx(),
-                )
-            }
-        }
+        // Described on the box: the icon itself is for the eye only.
+        Icon(VoltiIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -511,7 +508,7 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
                         } else {
                             stringResource(R.string.nothing_left_to_add)
                         },
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = Space.s4),
                     )
                 }
                 LazyColumn {

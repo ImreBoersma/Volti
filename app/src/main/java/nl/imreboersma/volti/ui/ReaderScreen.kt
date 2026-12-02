@@ -76,6 +76,7 @@ import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
@@ -258,8 +259,8 @@ fun CornerButton(
         modifier = modifier
             // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
             .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(12.dp)
-            .size(48.dp)
+            .padding(Space.s3)
+            .size(TouchTarget)
             .clip(CircleShape)
             .clickable(
                 onClickLabel = if (shown) label else showLabel,

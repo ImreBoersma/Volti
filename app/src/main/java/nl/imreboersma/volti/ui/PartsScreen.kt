@@ -207,7 +207,7 @@ fun PartsScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
-                .padding(16.dp),
+                .padding(Space.s4),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppBackButton(

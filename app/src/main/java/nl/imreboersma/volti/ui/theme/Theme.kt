@@ -78,9 +78,11 @@ val MaxContentWidth = 600.dp
 /**
  * The reader's own colours. The page is white paper in both themes, so what touches it is fixed rather than
  * taken from the scheme: around the page, white in the light theme (cream would frame each page as a white box)
- * and ink in the dark one; the half-turn line is drawn across paper, so dark in both.
+ * and ink in the dark one; the half-turn line is drawn across paper, so dark in both. [markPaper]: what a symbol
+ * or a pen colour is shown on in the toolbar, paper white in every theme, so a black or purple mark shows on a dark
+ * reader too.
  */
-data class ReaderColors(val surround: Color, val line: Color, val message: Color)
+data class ReaderColors(val surround: Color, val line: Color, val message: Color, val markPaper: Color = Paper)
 
 internal val LightReader = ReaderColors(surround = Paper, line = InkMuted, message = Ink)
 internal val DarkReader = ReaderColors(surround = Ink, line = InkMuted, message = Cream)

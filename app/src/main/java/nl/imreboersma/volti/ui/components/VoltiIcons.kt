@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /**
- * Volti's icons: Material's own shapes, copied as paths, one each. No icon library for four icons. Tinted where used.
+ * Volti's icons: Material's own shapes, copied as paths, one each. No icon library for six icons. Tinted where used.
  */
 object VoltiIcons {
     /** Material's "arrow back", the one glyph needed: no icon library for it. */
@@ -72,5 +72,21 @@ object VoltiIcons {
             verticalLineToRelative(-2f)
             close()
         }
+        .build()
+
+    /** Material's "more vert": the three dots of a row's More menu. */
+    val MoreVert: ImageVector = ImageVector.Builder("MoreVert", 24.dp, 24.dp, 24f, 24f)
+        .addPath(
+            addPathNodes(
+                "M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 " +
+                    "2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
+            ),
+            fill = SolidColor(Color.Black),
+        )
+        .build()
+
+    /** Material's "drag handle": where a setlist's piece is held to move it. */
+    val DragHandle: ImageVector = ImageVector.Builder("DragHandle", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M20,9H4v2h16V9zM4,15h16v-2H4V15z"), fill = SolidColor(Color.Black))
         .build()
 }

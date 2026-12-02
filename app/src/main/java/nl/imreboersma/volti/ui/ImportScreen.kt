@@ -31,6 +31,7 @@ import nl.imreboersma.volti.R
 import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /**
@@ -51,7 +52,7 @@ fun ImportIntoScreen(
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val res = LocalResources.current
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppBackButton(onCancel, stringResource(R.string.dont_import))
                 Text(
@@ -67,18 +68,18 @@ fun ImportIntoScreen(
                 Text(
                     notImportedText(res, notReceived, device()),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier.padding(top = Space.s4),
                 )
             }
             if (dropped > 0) {
                 Text(
                     pluralStringResource(R.plurals.share_dropped, dropped, count(res, MAX_SHARED), count(res, dropped)),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier.padding(top = Space.s4),
                 )
             }
             if (count == 0) return@Column // Nothing came in: only why.
-            Text(stringResource(R.string.into_which_ensemble), modifier = Modifier.padding(vertical = 16.dp))
+            Text(stringResource(R.string.into_which_ensemble), modifier = Modifier.padding(vertical = Space.s4))
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
                     Column(
@@ -87,7 +88,7 @@ fun ImportIntoScreen(
                             .clickable(
                                 onClickLabel = stringResource(R.string.import_into, ensemble.name),
                             ) { onChoose(ensemble.id) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = Space.s3),
                     ) {
                         Text(
                             ensemble.name,
@@ -103,7 +104,7 @@ fun ImportIntoScreen(
             }
             OutlinedButton(
                 onClick = onNewEnsemble,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = Space.s3),
             ) { Text(stringResource(R.string.new_ensemble)) }
         }
     }

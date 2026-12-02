@@ -98,6 +98,7 @@ import nl.imreboersma.volti.ui.Region
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
@@ -454,16 +455,16 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
         modifier = Modifier
             .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
             // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
             .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(horizontal = 12.dp)
-            .padding(top = if (atTop) 72.dp else 0.dp, bottom = if (atTop) 0.dp else 12.dp),
+            .padding(horizontal = Space.s3)
+            .padding(top = if (atTop) BELOW_CORNER_BUTTONS else 0.dp, bottom = if (atTop) 0.dp else Space.s3),
     ) {
         // Marks that aren't kept, said where they are made: it moves with the toolbar, up or down.
-        notSaved?.let { MarksNotSaved(it, Modifier.panel().padding(horizontal = 16.dp, vertical = 8.dp)) }
+        notSaved?.let { MarksNotSaved(it, Modifier.panel().padding(horizontal = Space.s4, vertical = Space.s2)) }
         val stamp = tool as? Tool.Stamp
         if (stamp != null && choosing) {
             StampChooser(stamp.symbol, Color(color.argb), onPick = {
@@ -474,8 +475,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         if (choosingColor) {
             // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.panel().selectableGroup().horizontalScroll(rememberScrollState()).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.s1),
+                modifier = Modifier.panel().selectableGroup().horizontalScroll(rememberScrollState()).padding(Space.s2),
             ) {
                 PenColor.entries.forEach { pen ->
                     val picked = color == pen
@@ -483,7 +484,7 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(TouchTarget)
                             .clip(CircleShape)
                             .clickable(role = Role.RadioButton) {
                                 viewModel.pickColor(pen)
@@ -500,8 +501,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         // Onto a second line where it doesn't fit, as on a phone.
         FlowRow(
             itemVerticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            modifier = Modifier.panel().padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
+            modifier = Modifier.panel().padding(horizontal = Space.s3, vertical = Space.s1),
         ) {
             // The pen's colour; its six choices open above, as the symbols do: few things at a time on the music.
             val penColour = stringResource(R.string.pen_colour, stringResource(color.label))
@@ -509,7 +510,7 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(TouchTarget)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.choose_pen_colour)) {
                         open = if (choosingColor) Choosing.Nothing else Choosing.Colour
@@ -606,7 +607,7 @@ private fun BoxScope.ChangeNotice(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(top = 72.dp, start = 12.dp, end = 12.dp)
+            .padding(top = BELOW_CORNER_BUTTONS, start = Space.s3, end = Space.s3)
             .clip(shape)
             .background(colors.surround)
             .border(1.5.dp, colors.message, shape)
@@ -624,13 +625,13 @@ private fun BoxScope.ChangeNotice(
                     }
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Space.s4, vertical = Space.s2),
     ) {
         when (change) {
             is ScoreChange.Changed -> {
                 Text(stringResource(R.string.part_changed), color = colors.message)
                 // Wraps at a large font size or on a phone: Not now, the way out, is never pushed off.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally)) {
                     TextButton(
                         onClick = { onOpenPrevious(change.previousUri) },
                     ) { Text(stringResource(R.string.previous_version), color = colors.message) }
@@ -653,17 +654,17 @@ private fun BoxScope.ChangeNotice(
 private fun StampChooser(picked: Symbol, ink: Color, onPick: (Symbol) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.s1),
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(Space.s2),
     ) {
         Symbol.entries.forEach { symbol ->
             val isPicked = picked == symbol
             val label = stringResource(symbol.label)
             Canvas(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(TouchTarget)
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(colors.markPaper)
                     .border(if (isPicked) 3.dp else 1.dp, colors.message, CircleShape)
                     .clickable(role = Role.RadioButton) { onPick(symbol) }
                     .semantics {
@@ -711,7 +712,7 @@ private fun ToolButton(
     ) {
         Canvas(
             modifier = Modifier
-                .size(48.dp)
+                .size(TouchTarget)
                 .clip(CircleShape)
                 .then(
                     if (selected == null) {
@@ -808,6 +809,12 @@ private fun DrawScope.doneGlyph(ink: Color) {
 /** How far above a finger a symbol is placed: about a centimetre, clear of the fingertip. */
 private val FINGER_LIFT = 56.dp
 
+/** Clear of the corner buttons above: their padding, their target and the padding again. */
+private val BELOW_CORNER_BUTTONS = Space.s3 + TouchTarget + Space.s3
+
+/** Between a swatch's ring and its colour: a 24 dp dot in the 36 dp circle. */
+private val SWATCH_RING = 6.dp
+
 /** Which row of choices is out above the toolbar: at most one. */
 private enum class Choosing { Nothing, Symbol, Colour }
 
@@ -820,9 +827,9 @@ private fun Swatch(pen: PenColor, picked: Boolean) {
             .size(36.dp)
             .clip(CircleShape)
             // On paper, as the symbols are: black and purple show on a dark reader too.
-            .background(Color.White)
+            .background(LocalReaderColors.current.markPaper)
             .border(if (picked) 3.dp else 1.dp, ring, CircleShape)
-            .padding(6.dp)
+            .padding(SWATCH_RING)
             .clip(CircleShape)
             .background(Color(pen.argb)),
     )
@@ -837,7 +844,7 @@ internal fun ToolbarPreview() = PreviewSurface {
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(TouchTarget),
             ) { Swatch(PenColor.Black, picked = true) }
             ToolButton(
                 "Symbols",
@@ -856,7 +863,7 @@ internal fun ToolbarPreview() = PreviewSurface {
             PenColor.entries.forEach { pen ->
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(TouchTarget),
                 ) { Swatch(pen, picked = pen == PenColor.Red) }
             }
         }
@@ -878,7 +885,7 @@ internal fun ReaderMessagesPreview() = PreviewSurface {
         verticalArrangement = Arrangement.spacedBy(Space.s2),
         modifier = Modifier.background(colors.surround).padding(Space.s2),
     ) {
-        MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = 16.dp, vertical = 8.dp))
+        MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = Space.s4, vertical = Space.s2))
         StampChooser(Symbol.Fermata, Color(PenColor.Black.argb), onPick = {}, modifier = panel)
     }
 }

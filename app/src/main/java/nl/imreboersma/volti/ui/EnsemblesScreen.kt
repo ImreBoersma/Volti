@@ -96,14 +96,14 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.s2),
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
-                .padding(16.dp),
+                .padding(Space.s4),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppBackButton(onBack, stringResource(R.string.back_to_library))
@@ -116,9 +116,9 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 singleLine = true,
                 // Enter goes on to the next field, and on the last one adds: a keyboard on the stand works too.
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = Space.s4),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -221,7 +221,7 @@ fun EnsembleScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
-                .padding(16.dp),
+                .padding(Space.s4),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppBackButton(
@@ -323,8 +323,8 @@ fun EnsembleScreen(
                     // Shared from another app: I go to the folder it belongs in, then say so.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = Space.s2),
                     ) {
                         val where = if (into.isEmpty()) ensemble?.name.orEmpty() else into.joinToString(" / ")
                         Text(
@@ -348,7 +348,12 @@ fun EnsembleScreen(
                         it,
                     )
                 } ?: stringResource(R.string.reading_folder).takeIf { reading }
-                progress?.let { Text(it, modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp)) }
+                progress?.let {
+                    Text(
+                        it,
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = Space.s2),
+                    )
+                }
                 message?.let {
                     val text = when (it) {
                         EnsembleMessage.FolderUnreadable -> stringResource(R.string.file_unreadable_folder)
@@ -363,14 +368,14 @@ fun EnsembleScreen(
                     Text(
                         text,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = Space.s2),
                     )
                 }
                 if (notImported.isNotEmpty()) {
                     Text(
                         notImportedText(res, notImported, device),
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = Space.s2),
                     )
                 }
                 pending?.let {
@@ -416,8 +421,8 @@ fun EnsembleScreen(
                 if (suggestions.isNotEmpty()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.s4),
+                        modifier = Modifier.widthIn(max = MaxContentWidth).padding(bottom = Space.s2),
                     ) {
                         val count = suggestions.size
                         Text(
@@ -508,7 +513,7 @@ fun EnsembleScreen(
                                         } else {
                                             stringResource(R.string.no_parts_here)
                                         },
-                                        modifier = Modifier.padding(vertical = 24.dp),
+                                        modifier = Modifier.padding(vertical = Space.s6),
                                     )
                                 }
                             } else {
@@ -572,7 +577,7 @@ fun EnsembleScreen(
                         Column(
                             modifier = Modifier.width(
                                 SETLISTS_WIDTH,
-                            ).padding(end = 24.dp).verticalScroll(rememberScrollState()),
+                            ).padding(end = Space.s6).verticalScroll(rememberScrollState()),
                         ) {
                             setlists()
                         }

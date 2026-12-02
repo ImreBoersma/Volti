@@ -72,6 +72,7 @@ import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.SectionHeading
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.StatusLabel
 import nl.imreboersma.volti.ui.components.StatusLine
 import nl.imreboersma.volti.ui.components.VoltiIcons
@@ -269,7 +270,7 @@ fun HomeScreen(
                 )
             },
         ) {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(Space.s4)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -279,7 +280,7 @@ fun HomeScreen(
                         )
                         // Through every part in every ensemble: the search an ensemble has, for all of them.
                         // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
-                        IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = 8.dp)) {
+                        IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = Space.s2)) {
                             Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
                         }
                         OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
@@ -289,7 +290,7 @@ fun HomeScreen(
                 // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
                 item(
                     key = "setlists",
-                ) { Column(modifier = Modifier.padding(top = 24.dp)) { setlists(!ensembles.isNullOrEmpty()) } }
+                ) { Column(modifier = Modifier.padding(top = Space.s6)) { setlists(!ensembles.isNullOrEmpty()) } }
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 needsConsent?.let { intent ->
                     item {
@@ -343,7 +344,7 @@ fun HomeScreen(
                     HorizontalDivider()
                 }
                 item {
-                    OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = 12.dp)) {
+                    OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = Space.s3)) {
                         Text(stringResource(R.string.add_an_ensemble))
                     }
                 }
@@ -358,8 +359,8 @@ fun HomeScreen(
                     }
                     item {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.widthIn(max = MaxContentWidth).padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.s2),
+                            modifier = Modifier.widthIn(max = MaxContentWidth).padding(vertical = Space.s3),
                         ) {
                             Text(
                                 folder.name ?: stringResource(R.string.folder),
@@ -391,7 +392,7 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             } else {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                                     Button(
                                         onClick = viewModel::importOldFolder,
                                     ) { Text(stringResource(R.string.import_it)) }

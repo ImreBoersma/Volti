@@ -115,6 +115,4 @@ How changes are made (with `plan.md`'s Way of working and CLAUDE.md):
 ## Not yet following this
 
 - The detekt baseline (`config/detekt/baseline.xml`) holds the findings from before detekt came in: long and complex functions in the big screens and the annotation overlay, broad catches at boundaries, magic numbers in drawn glyphs. Take them out as the code around them changes.
-- About 100 spacing values are literal dp instead of `Space` (most in `annotate/AnnotationOverlay.kt` and `ui/EnsemblesScreen.kt`), and a few `48.dp` instead of `TouchTarget`. Replace them as the code around them changes.
-- Two icons are drawn in a `Canvas` instead of coming from `VoltiIcons` (`MoreMenu`'s dots, the setlist's drag handle), and the annotation overlay uses `Color.White` for its paper discs instead of a token in `LocalReaderColors`.
 - Most assertions in the tests (about 430 of 614) have no message. New tests get one; old ones as they are touched.

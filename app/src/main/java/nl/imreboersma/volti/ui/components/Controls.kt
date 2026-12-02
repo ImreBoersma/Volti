@@ -45,7 +45,7 @@ fun StatusLabel(text: String, modifier: Modifier = Modifier, status: Status = St
         color = color,
         modifier = modifier
             .border(1.dp, color, MaterialTheme.shapes.extraSmall)
-            .padding(horizontal = Space.s2, vertical = 2.dp),
+            .padding(horizontal = Space.s2, vertical = Space.s1),
     )
 }
 

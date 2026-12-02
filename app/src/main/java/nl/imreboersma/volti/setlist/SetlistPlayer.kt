@@ -43,6 +43,7 @@ import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.skippedText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
@@ -235,7 +236,7 @@ fun BoxScope.SetlistLine(viewModel: SetlistPlayerViewModel) {
         Modifier
             .align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp),
+            .padding(bottom = Space.s4, start = Space.s4, end = Space.s4),
     )
 }
 
@@ -251,7 +252,7 @@ fun SetlistBanner(text: String, modifier: Modifier = Modifier) {
             .clip(shape)
             .background(colors.surround)
             .border(1.dp, colors.message, shape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = Space.s3, vertical = Space.s2),
     )
 }
 
@@ -261,6 +262,6 @@ internal fun SetlistBannerPreview() = PreviewSurface {
     SetlistBanner("2 / 5 · Stille Nacht - Hoorn 1")
     SetlistBanner(
         "Finlandia - Hoorn 1 skipped. It couldn't be downloaded.\nEnd of the setlist",
-        Modifier.padding(top = 8.dp),
+        Modifier.padding(top = Space.s2),
     )
 }
