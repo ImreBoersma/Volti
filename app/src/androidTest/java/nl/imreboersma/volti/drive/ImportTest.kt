@@ -262,6 +262,26 @@ class ImportTest {
         assertTrue("the PDF went with it", !syncer.fileFor(file.md5).exists())
     }
 
+    /** An app that stalls holds up only its own PDF: it counts as unreadable, and the next one comes in. */
+    @Test
+    fun aStalledAppHoldsUpOnlyItsOwnPdf() = runBlocking {
+        val real = syncer.stallMs
+        syncer.stallMs = 2_000
+        val received = try {
+            syncer.receive(
+                listOf(
+                    Uri.parse("content://nl.imreboersma.volti.test.sharing/Stalled.pdf"),
+                    Uri.parse("content://nl.imreboersma.volti.test.sharing/Fine.pdf"),
+                ),
+            ).await()
+        } finally {
+            syncer.stallMs = real
+        }
+        assertEquals(listOf("Stalled.pdf" to Rejection.Unreadable), received.problems)
+        assertEquals(listOf("Fine.pdf"), received.incoming.map { it.name })
+        syncer.discard(received)
+    }
+
     /** A full device stays full: the import stops at the first PDF that doesn't fit, and I'm told for each. */
     @Test
     fun aFullDeviceStopsTheImportAtTheFirstPdfThatDoesntFit() {

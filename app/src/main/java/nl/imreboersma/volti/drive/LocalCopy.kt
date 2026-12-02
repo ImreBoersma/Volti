@@ -194,11 +194,11 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
      * Copies a PDF from the device or another app next to the store, under the same limits as a download: the copy,
      * and its md5. Slow input (a cloud provider) holds up nothing; [keep] then takes it in.
      */
-    fun receive(input: InputStream): Pair<File, String> {
+    fun receive(input: InputStream, check: () -> Unit = {}): Pair<File, String> {
         incoming.mkdirs()
         if (freeBytes() < KEEP_FREE_BYTES) throw DownloadRejected(Rejection.NoSpace, "Not enough space on this device")
         val temp = File(incoming, "${UUID.randomUUID()}.tmp")
-        return temp to copyWithinRoom(input, temp, md5 = null)
+        return temp to copyWithinRoom(input, temp, md5 = null, check)
     }
 
     /** A [receive]d copy into the store, named by its [md5]; the same PDF twice is stored once. */

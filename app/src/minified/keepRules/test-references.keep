@@ -3414,9 +3414,16 @@
     nl.imreboersma.volti.drive.ImportStep Importing;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.Incoming {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getName();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.Received {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getBatch();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getIncoming();
     #noinspection ShrinkerUnresolvedReference
     java.util.List getProblems();
 }
@@ -3477,9 +3484,13 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object delete(nl.imreboersma.volti.db.EnsembleFile, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    void discard(nl.imreboersma.volti.drive.Received);
+    #noinspection ShrinkerUnresolvedReference
     java.io.File fileFor(java.lang.String);
     #noinspection ShrinkerUnresolvedReference
     kotlin.jvm.functions.Function0 getFreeBytes$app();
+    #noinspection ShrinkerUnresolvedReference
+    long getStallMs$app();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
@@ -3490,6 +3501,8 @@
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     void setFreeBytes$app(kotlin.jvm.functions.Function0);
+    #noinspection ShrinkerUnresolvedReference
+    void setStallMs$app(long);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.render.IsolatedRendererKt {

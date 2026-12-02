@@ -46,11 +46,19 @@ public class SharingAppProvider extends ContentProvider {
         ParcelFileDescriptor write = pipe[1];
         new Thread(() -> {
             try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(write)) {
+                // An app that stalls: the start of a PDF, then nothing for a long time.
+                String name = uri.getLastPathSegment();
+                if (name != null && name.startsWith("Stall")) {
+                    out.write("%PDF-1.4\n".getBytes());
+                    out.flush();
+                    Thread.sleep(120_000);
+                    return;
+                }
                 PdfDocument doc = new PdfDocument();
                 doc.finishPage(doc.startPage(new PdfDocument.PageInfo.Builder(595, 842, 1).create()));
                 doc.writeTo(out);
                 doc.close();
-            } catch (IOException ignored) {
+            } catch (IOException | InterruptedException ignored) {
                 // The reader went away: nothing to do.
             }
         }).start();

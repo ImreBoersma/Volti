@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteFullException
 import android.net.Uri
+import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import android.util.Log
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.MarkWrites
@@ -39,6 +41,7 @@ import nl.imreboersma.volti.db.localKey
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 sealed interface SyncState {
     data object Idle : SyncState
@@ -56,6 +59,9 @@ sealed interface SyncState {
     data class Done(val stopped: Boolean, val failed: Int) : SyncState
     data class Failed(val problem: DriveProblem) : SyncState
 }
+
+/** How often a copy from another app is checked for coming in still. */
+private const val STALL_CHECK_MS = 1_000L
 
 /** How long a copy from another app waits to be imported before it is cleaned up. */
 private const val INCOMING_KEPT_MS = 24 * 60 * 60 * 1000L
@@ -302,13 +308,7 @@ class Syncer private constructor(context: Context) {
                 showImport(into, ImportProgress(ImportStep.Copying, i, uris.size))
                 val name = withContext(Dispatchers.IO) { displayName(resolver, uri) }
                 try {
-                    val (copy, md5) = withContext(Dispatchers.IO) {
-                        (
-                            resolver.openInputStream(
-                                uri,
-                            ) ?: throw IOException("Can't read a shared PDF")
-                            ).use(store::receive)
-                    }
+                    val (copy, md5) = receiveOne(resolver, uri)
                     copies += Incoming(name, copy.name, md5, inFolders)
                 } catch (e: CancellationException) {
                     throw e
@@ -348,6 +348,32 @@ class Syncer private constructor(context: Context) {
             showImport(into, null)
         }
     }
+
+    /**
+     * Copies one PDF in from another app, giving up once nothing came for [stallMs]: a stalled app holds up only its
+     * own file, and the rest of the share comes in. A slow one is fine as long as bytes keep coming. The copy runs on
+     * its own: a read blocked in the other app can't be interrupted, so it is left to end by itself (its half copy is
+     * cleared with the other leftovers).
+     */
+    private suspend fun receiveOne(resolver: ContentResolver, uri: Uri): Pair<File, String> {
+        val lastBytes = AtomicLong(SystemClock.uptimeMillis())
+        val copying = scope.async(Dispatchers.IO) {
+            (resolver.openInputStream(uri) ?: throw IOException("Can't read a shared PDF")).use { input ->
+                store.receive(input) { lastBytes.set(SystemClock.uptimeMillis()) }
+            }
+        }
+        try {
+            while (true) {
+                withTimeoutOrNull(STALL_CHECK_MS) { copying.await() }?.let { return it }
+                if (SystemClock.uptimeMillis() - lastBytes.get() > stallMs) throw IOException("A shared PDF stalled")
+            }
+        } finally {
+            if (!copying.isCompleted) copying.cancel()
+        }
+    }
+
+    /** How long a shared PDF may send nothing before it counts as unreadable. A test makes it short. */
+    internal var stallMs = 30_000L
 
     /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
     suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
