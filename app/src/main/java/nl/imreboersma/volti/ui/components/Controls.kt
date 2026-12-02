@@ -28,9 +28,7 @@ import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.theme.BauhausBlue
 import nl.imreboersma.volti.ui.theme.BlueLight
-import nl.imreboersma.volti.ui.theme.InkRaised
 import nl.imreboersma.volti.ui.theme.Ochre
-import nl.imreboersma.volti.ui.theme.Paper
 import nl.imreboersma.volti.ui.theme.YellowLight
 
 /**
@@ -174,13 +172,12 @@ fun ToggleChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: 
 }
 
 /**
- * A text field's colours: a white field on cream (raised ink on the dark theme), with a dark outline, so where to type
- * stands out from the screen around it.
+ * A text field's colours: filled as the lists' cards, with a dark outline, so where to type stands out from the screen
+ * around it. Not white: too stark on the cream.
  */
 @Composable
 fun fieldColors(): TextFieldColors {
-    val onCream = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val field = if (onCream) Paper else InkRaised
+    val field = MaterialTheme.colorScheme.surfaceContainer
     return OutlinedTextFieldDefaults.colors(
         focusedContainerColor = field,
         unfocusedContainerColor = field,
