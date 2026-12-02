@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
@@ -464,31 +466,10 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         notSaved?.let { MarksNotSaved(it, Modifier.panel().padding(horizontal = 16.dp, vertical = 8.dp)) }
         val stamp = tool as? Tool.Stamp
         if (stamp != null && choosing) {
-            // The symbols on paper, so a black one shows on a dark surround too. One row, scrolling: low.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.panel().horizontalScroll(rememberScrollState()).padding(8.dp),
-            ) {
-                Symbol.entries.forEach { symbol ->
-                    val picked = stamp.symbol == symbol
-                    val label = stringResource(symbol.label)
-                    Canvas(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .border(if (picked) 3.dp else 1.dp, colors.message, CircleShape)
-                            .clickable(role = Role.RadioButton) {
-                                viewModel.pick(Tool.Stamp(symbol))
-                                open = Choosing.Nothing
-                            }
-                            .semantics {
-                                contentDescription = label
-                                selected = picked
-                            },
-                    ) { drawSymbol(symbol, center, size.minDimension * 0.55f, Color(color.argb)) }
-                }
-            }
+            StampChooser(stamp.symbol, Color(color.argb), Modifier.panel(), onPick = {
+                viewModel.pick(Tool.Stamp(it))
+                open = Choosing.Nothing
+            })
         }
         if (choosingColor) {
             // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
@@ -663,6 +644,33 @@ private fun BoxScope.ChangeNotice(
 
             ScoreChange.ShowingPrevious ->
                 Text(stringResource(R.string.previous_version_text), color = colors.message)
+        }
+    }
+}
+
+/** The symbols to stamp, on paper, so a black one shows on a dark surround too. One row, scrolling: low. */
+@Composable
+private fun StampChooser(picked: Symbol, ink: Color, panel: Modifier, onPick: (Symbol) -> Unit) {
+    val colors = LocalReaderColors.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = panel.horizontalScroll(rememberScrollState()).padding(8.dp),
+    ) {
+        Symbol.entries.forEach { symbol ->
+            val isPicked = picked == symbol
+            val label = stringResource(symbol.label)
+            Canvas(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .border(if (isPicked) 3.dp else 1.dp, colors.message, CircleShape)
+                    .clickable(role = Role.RadioButton) { onPick(symbol) }
+                    .semantics {
+                        contentDescription = label
+                        selected = isPicked
+                    },
+            ) { drawSymbol(symbol, center, size.minDimension * 0.55f, ink) }
         }
     }
 }
@@ -852,5 +860,25 @@ internal fun ToolbarPreview() = PreviewSurface {
                 ) { Swatch(pen, picked = pen == PenColor.Red) }
             }
         }
+    }
+}
+
+@ComponentPreviews
+@Composable
+internal fun ReaderMessagesPreview() = PreviewSurface {
+    val colors = LocalReaderColors.current
+    val panel = RoundedCornerShape(
+        24.dp,
+    ).let { Modifier.clip(it).background(colors.surround).border(1.5.dp, colors.message, it) }
+    Box(modifier = Modifier.background(colors.surround).fillMaxWidth()) {
+        // As tall as the notice: none of it cut off.
+        ChangeNotice(ScoreChange.Changed("file:///previous.pdf"), onOpenPrevious = {}, onChecked = {}, onLater = {})
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        modifier = Modifier.background(colors.surround).padding(Space.s2),
+    ) {
+        MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = 16.dp, vertical = 8.dp))
+        StampChooser(Symbol.Fermata, Color(PenColor.Black.argb), panel, onPick = {})
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import nl.imreboersma.volti.annotate.ReaderMessagesPreview
 import nl.imreboersma.volti.annotate.ToolbarPreview
 import nl.imreboersma.volti.setlist.PieceRowPreview
 import nl.imreboersma.volti.setlist.SetlistBannerPreview
@@ -46,6 +47,7 @@ class ComponentShots {
         "Controls" to { ControlsPreview() },
         "Buttons" to { ButtonsPreview() },
         "Toolbar" to { ToolbarPreview() },
+        "ReaderMessages" to { ReaderMessagesPreview() },
         "CornerButton" to { CornerButtonPreview() },
         "PieceRow" to { PieceRowPreview() },
         "SetlistBanner" to { SetlistBannerPreview() },

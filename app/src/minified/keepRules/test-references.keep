@@ -386,6 +386,8 @@
     #noinspection ShrinkerUnresolvedReference
     float getBottom();
     #noinspection ShrinkerUnresolvedReference
+    long getCenter?F1C5BW0();
+    #noinspection ShrinkerUnresolvedReference
     float getLeft();
     #noinspection ShrinkerUnresolvedReference
     float getRight();
@@ -2999,6 +3001,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationOverlayKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ReaderMessagesPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
     void ToolbarPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
