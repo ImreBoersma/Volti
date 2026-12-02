@@ -3218,7 +3218,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreDocumentKt {
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ScoreDocument openScore(android.content.ContentResolver, android.net.Uri);
+    nl.imreboersma.volti.data.ScoreDocument openPdf(android.os.ParcelFileDescriptor);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreListerKt {

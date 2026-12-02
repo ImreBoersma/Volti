@@ -50,14 +50,7 @@ interface ScoreDocument : Closeable {
 }
 
 /**
- * Opens [uri] read-only, in this process. The app itself renders through the isolated
- * PdfRenderService instead; this is what that service runs, and what the renderer tests use.
- */
-fun openScore(resolver: ContentResolver, uri: Uri): ScoreDocument =
-    openPdf(resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException(uri.toString()))
-
-/**
- * Opens [fd], taking it over. On Android 14 this uses [PdfRendererPreV] when available: it lives in the
+ * Opens [fd], taking it over, in this process: only PdfRenderService calls it, in its isolated one. On Android 14 this uses [PdfRendererPreV] when available: it lives in the
  * MediaProvider module, which Google Play keeps patched. The platform [PdfRenderer] on Android 14
  * uses the system PDFium, which only firmware updates patch. From Android 15 the platform class
  * comes from that same module.

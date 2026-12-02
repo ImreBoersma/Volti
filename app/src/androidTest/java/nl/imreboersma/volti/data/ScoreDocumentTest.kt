@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.data
 
+import android.content.ContentResolver
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -18,7 +19,12 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
+
+/** [uri] opened read-only in the test's own process, as PdfRenderService opens a score in its isolated one. */
+private fun openScore(resolver: ContentResolver, uri: Uri): ScoreDocument =
+    openPdf(resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException(uri.toString()))
 
 @RunWith(AndroidJUnit4::class)
 class ScoreDocumentTest {
