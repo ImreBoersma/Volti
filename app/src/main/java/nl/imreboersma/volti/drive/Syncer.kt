@@ -94,11 +94,14 @@ data class ImportProgress(val step: ImportStep, val done: Int, val total: Int)
 /** The name another app gives a file; the end of its address if it gives none, or can't say. */
 fun displayName(resolver: ContentResolver, uri: Uri): String {
     // Any app's provider answers this, and may throw instead.
-    val name = runCatching {
+    val name = try {
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
-    }.getOrNull()
+    } catch (e: Exception) {
+        Log.w("Volti", "Can't read a shared PDF's name", e) // The file name from its link instead.
+        null
+    }
     return name ?: uri.lastPathSegment ?: "Imported.pdf"
 }
 

@@ -7,6 +7,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.buildChildDocumentsUriUsingTree
 import android.provider.DocumentsContract.buildDocumentUriUsingTree
 import android.provider.DocumentsContract.getTreeDocumentId
+import android.util.Log
 import java.text.Collator
 import java.text.Normalizer
 
@@ -130,7 +131,9 @@ fun walkFolder(
         val (id, parents) = queue.removeFirst()
         val entries = try {
             listFolder(resolver, tree, id)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // Another app's folder can fail in any way: this one is left out, the rest is listed.
+            Log.w("Volti", "Can't list a folder", e)
             null
         } ?: continue
         for (entry in entries) {

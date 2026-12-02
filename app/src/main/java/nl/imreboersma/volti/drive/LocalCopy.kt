@@ -37,14 +37,16 @@ fun reconcile(
 ): List<EnsembleFile> {
     val (imported, fromDrive) = old.partition { it.imported }
     val before = fromDrive.associateBy { it.fileId }
-    val now = found.filter { it.file.md5Checksum?.matches(MD5) == true }.distinctBy { it.file.id }.map { entry ->
+    // Only with a well-formed checksum: it names the file on the tablet. Kept beside the entry, checked.
+    val checked = found.mapNotNull { entry -> entry.file.md5Checksum?.takeIf { it.matches(MD5) }?.let { entry to it } }
+    val now = checked.distinctBy { (entry, _) -> entry.file.id }.map { (entry, md5) ->
         val file = entry.file
         val size = file.size?.toLongOrNull() ?: 0
         before[file.id]?.copy(
             resourceKey = file.resourceKey,
             name = file.name,
             folders = entry.folders,
-            md5 = file.md5Checksum!!,
+            md5 = md5,
             size = size,
             removed = false,
         ) ?: EnsembleFile(
@@ -53,7 +55,7 @@ fun reconcile(
             file.resourceKey,
             file.name,
             entry.folders,
-            file.md5Checksum!!,
+            md5,
             size,
             addedAt = addedAt,
         )

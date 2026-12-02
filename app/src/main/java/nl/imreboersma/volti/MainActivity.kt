@@ -109,7 +109,7 @@ data class SetlistPieces(val setlistId: Long)
 
 /**
  * [uri] is the document URI of the score, as a string. [scoreKey] is what its annotations belong to when the opener
- * knows (`drive:<file id>` for an ensemble's score); without it, the file's content decides. [previous]: this is the
+ * knows (`file:<file id>` for an ensemble's score); without it, the file's content decides. [previous]: this is the
  * version before a change, opened to compare my marks against. [fromEnd]: open at the last page. [setlistId] and
  * [position]: the score is piece [position] of that setlist, so turning past its ends goes on to the next or previous
  * piece (the reader itself doesn't know; see `setlist/`). [skipped]: why the pieces before this one were passed over.
@@ -234,9 +234,10 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
     // Stage mode follows the current destination, not the reader screen's own lifetime: the outgoing
     // screen can outlive the switch by a frame, and its clean-up would switch off the next reader.
     val entry by navController.currentBackStackEntryAsState()
-    if (entry?.destination?.hasRoute<Reader>() == true) {
+    val readerEntry = entry?.takeIf { it.destination.hasRoute<Reader>() }
+    if (readerEntry != null) {
         // The same ViewModel instance ReaderScreen uses: scoped to this back stack entry.
-        val reader = viewModel<ReaderViewModel>(viewModelStoreOwner = entry!!)
+        val reader = viewModel<ReaderViewModel>(viewModelStoreOwner = readerEntry)
         val state by reader.state.collectAsStateWithLifecycle()
         // A file that can't be opened doesn't need the screen on.
         if (state !is ReaderState.Failed) StageMode()

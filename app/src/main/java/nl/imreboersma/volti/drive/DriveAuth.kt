@@ -3,9 +3,11 @@ package nl.imreboersma.volti.drive
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,16 +36,25 @@ class DriveAuth(context: Context) {
         val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DRIVE_READONLY))).build()
         val result = client.authorize(request).await()
         val token = result.accessToken
+        val consent = result.pendingIntent.takeIf { result.hasResolution() }
         return when {
-            result.hasResolution() -> DriveAccess.NeedsConsent(result.pendingIntent!!)
+            consent != null -> DriveAccess.NeedsConsent(consent)
             token != null -> DriveAccess.Granted(token)
             else -> throw IllegalStateException("Authorization returned neither a token nor a resolution")
         }
     }
 
     /** The token after the consent screen, or null when it was cancelled. */
-    fun tokenFrom(data: Intent?): String? =
-        runCatching { client.getAuthorizationResultFromIntent(data).accessToken }.getOrNull()
+    fun tokenFrom(data: Intent?): String? = if (data == null) {
+        null
+    } else {
+        try {
+            client.getAuthorizationResultFromIntent(data).accessToken
+        } catch (e: ApiException) {
+            Log.w("Volti", "Can't read the consent screen's answer", e) // Cancelled, or Google said no.
+            null
+        }
+    }
 
     /** Drops a token Drive turned down (401), so the next [authorize] gets a fresh one. */
     suspend fun forget(token: String) {

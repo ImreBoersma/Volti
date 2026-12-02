@@ -421,11 +421,12 @@ class ReaderViewModel @JvmOverloads constructor(
      * draw into. Returns null for a page that throws; the rest of the score stays readable.
      */
     private fun renderInto(doc: ScoreDocument, index: Int): Bitmap? {
-        if (index in brokenPages) return null
-        val dropped = window.keys.filter { it !in windowRange }.map { window.remove(it)!! }
+        val size = size
+        if (index in brokenPages || size == null) return null
+        val dropped = window.keys.filter { it !in windowRange }.mapNotNull { window.remove(it) }
         val reuse = if (dropped.isEmpty()) null else safeToDrawInto(dropped)
         return try {
-            doc.renderPage(index, size!!, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }
+            doc.renderPage(index, size, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }
         } catch (e: Exception) {
             Log.w("Volti", "Can't render page ${index + 1} of $uri", e)
             brokenPages += index

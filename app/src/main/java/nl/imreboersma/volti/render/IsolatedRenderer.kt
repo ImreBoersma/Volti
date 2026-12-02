@@ -128,6 +128,7 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
         } catch (_: RemoteException) {
             // The renderer is gone, and the document with it.
         } catch (_: IllegalStateException) {
+            // Already closed on the renderer's side (it restarted): nothing left to close.
         }
         pixels?.close()
         pixels = null
@@ -167,7 +168,7 @@ private object RendererConnection : ServiceConnection {
 
     /** Under [lock]. */
     private fun rebind() {
-        val context = app!!
+        val context = app ?: throw IOException("The PDF renderer was used before it was given the app")
         if (bound) context.unbindService(this)
         service = null
         bound = context.bindService(Intent(context, PdfRenderService::class.java), this, Context.BIND_AUTO_CREATE)
