@@ -143,4 +143,52 @@ class DriveFilesTest {
         }
         assertEquals(DriveFolderLink("sub", "0-k"), asked[1])
     }
+
+    @Test
+    fun aDriveThatKeepsSayingThereIsMoreStops() = runBlocking {
+        var asked = 0
+        val listing = walkDriveFolder(DriveFolderLink("root"), limit = 10) { _, _ ->
+            asked++
+            DrivePage(emptyList(), nextPageToken = "page$asked") // Always more, never anything.
+        }
+        assertTrue("stopped, as for a folder too big", listing.stopped)
+        assertTrue("not looping on: asked $asked times", asked <= 20)
+    }
+
+    @Test
+    fun theSameTokenAgainEndsTheFolder() = runBlocking {
+        var asked = 0
+        val listing = walkDriveFolder(DriveFolderLink("root")) { _, token ->
+            asked++
+            DrivePage(if (token == null) listOf(pdf("first")) else emptyList(), nextPageToken = "again")
+        }
+        assertEquals("the first page, then the token once", 2, asked)
+        assertEquals(listOf("first"), listing.pdfs.map { it.file.id })
+    }
+
+    @Test
+    fun aResourceKeyThatIsNotWellFormedIsDropped() = runBlocking {
+        val asked = mutableListOf<DriveFolderLink>()
+        val listing = walkDriveFolder(DriveFolderLink("root")) { f, _ ->
+            asked += f
+            if (f.id == "root") {
+                DrivePage(
+                    listOf(
+                        DriveFile("sub", "Sub", FOLDER_TYPE, resourceKey = "0-k\r\nX-Evil: 1"),
+                        DriveFile(
+                            "score",
+                            "Score.pdf",
+                            PDF_TYPE,
+                            md5Checksum = "0".repeat(32),
+                            resourceKey = "bad key",
+                        ),
+                    ),
+                )
+            } else {
+                DrivePage()
+            }
+        }
+        assertEquals("no header from a listing", DriveFolderLink("sub", null), asked[1])
+        assertEquals(null, listing.pdfs.single().file.resourceKey)
+    }
 }

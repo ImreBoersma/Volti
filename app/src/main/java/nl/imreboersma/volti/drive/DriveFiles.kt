@@ -44,7 +44,9 @@ const val DRIVE_WALK_LIMIT = 5000
 /**
  * Every PDF in [root] and its subfolders, breadth first so the top levels are complete if the [limit] stops it.
  * Other file types are left out, shortcuts included, and so is anything whose id isn't a well-formed Drive id: ids
- * go into the next query. A folder that sits in two places is walked once.
+ * go into the next query. A resource key that isn't well-formed is dropped: it goes into a request's header. A folder
+ * that sits in two places is walked once. Pages are limited too: an answer that keeps saying there is more, with
+ * nothing in it, stops like a folder that is too big.
  * [list] fetches one page of a folder's children.
  */
 suspend fun walkDriveFolder(
@@ -57,25 +59,37 @@ suspend fun walkDriveFolder(
     val queue = ArrayDeque(listOf(root to emptyList<String>()))
     var folders = 0
     var seenEntries = 0
-    while (queue.isNotEmpty()) {
+    var pages = 0
+    var stopped = false
+    walk@ while (queue.isNotEmpty()) {
         val (folder, path) = queue.removeFirst()
         var token: String? = null
         do {
+            // Every folder takes a page, every page should bring something: more than that, and Drive is looping.
+            if (++pages > 2 * limit) {
+                stopped = true
+                break@walk
+            }
             val page = list(folder, token)
-            for (file in page.files) {
-                if (++seenEntries > limit) return DriveListing(pdfs, folders, stopped = true)
-                if (!isDriveId(file.id)) continue
-                when (file.mimeType) {
-                    FOLDER_TYPE -> if (seen.add(file.id)) {
+            for (listed in page.files) {
+                if (++seenEntries > limit) {
+                    stopped = true
+                    break@walk
+                }
+                val file = listed.copy(resourceKey = listed.resourceKey?.takeIf(::isDriveId))
+                when {
+                    !isDriveId(file.id) -> Unit
+
+                    file.mimeType == FOLDER_TYPE -> if (seen.add(file.id)) {
                         folders++
                         queue.addLast(DriveFolderLink(file.id, file.resourceKey) to path + file.name)
                     }
 
-                    PDF_TYPE -> pdfs += DriveEntry(file, path)
+                    file.mimeType == PDF_TYPE -> pdfs += DriveEntry(file, path)
                 }
             }
-            token = page.nextPageToken
+            token = page.nextPageToken.takeIf { it != token } // The same token again would list the same page.
         } while (token != null)
     }
-    return DriveListing(pdfs, folders, stopped = false)
+    return DriveListing(pdfs, folders, stopped)
 }

@@ -12,6 +12,9 @@ import javax.net.ssl.HttpsURLConnection
 /** Volti's tag on its Google Drive traffic. */
 private const val DRIVE_TRAFFIC_TAG = 0x766F6C74 // "volt"
 
+/** The most Volti reads of one answer from Drive (not a download): far past a full page, short of filling memory. */
+private const val MAX_ANSWER_BYTES = 8 * 1024 * 1024
+
 /** Drive said no. [status] is the HTTP status: 401 means the access token ran out, 403 and 404 no access. */
 class DriveException(val status: Int, message: String) : IOException(message)
 
@@ -40,8 +43,12 @@ class DriveApi(private val token: String) {
     suspend fun <T> download(file: DriveFolderLink, read: (InputStream) -> T): T =
         request("files/${file.id}?alt=media&supportsAllDrives=true", file, read)
 
-    private suspend fun get(path: String, folder: DriveFolderLink): String =
-        request(path, folder) { it.readBytes().decodeToString() }
+    /** An answer as text, at most [MAX_ANSWER_BYTES]: a page of 1,000 files is a few hundred kB. */
+    private suspend fun get(path: String, folder: DriveFolderLink): String = request(path, folder) { input ->
+        val bytes = input.readNBytes(MAX_ANSWER_BYTES + 1)
+        if (bytes.size > MAX_ANSWER_BYTES) throw IOException("Drive's answer is larger than $MAX_ANSWER_BYTES bytes")
+        bytes.decodeToString()
+    }
 
     private suspend fun <T> request(path: String, item: DriveFolderLink, read: (InputStream) -> T): T =
         withContext(Dispatchers.IO) {
