@@ -52,6 +52,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -102,6 +103,7 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import nl.imreboersma.volti.ui.theme.ReaderColors
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 /**
@@ -116,22 +118,9 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
     if (!annotating) change?.let { ChangeNotice(it, onOpenPrevious, viewModel::marksChecked, viewModel::later) }
     // On the previous version, nothing to annotate: it is there to look at.
     if (!annotating && change != ScoreChange.ShowingPrevious) {
-        CornerButton(
-            stringResource(R.string.annotate),
-            stringResource(R.string.show_annotate_button),
-            viewModel::start,
-            Modifier.align(Alignment.TopEnd),
-        ) { ink ->
-            // A pencil, at an angle.
-            val s = 2.5.dp.toPx()
-            val c = size.width / 2
-            val d = 9.dp.toPx()
-            drawLine(ink, Offset(c - d, c + d), Offset(c + d, c - d), s * 2, StrokeCap.Round)
-            drawLine(ink, Offset(c - d - 3.dp.toPx(), c + d + 3.dp.toPx()), Offset(c - d, c + d), s, StrokeCap.Round)
-        }
+        AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
         return
     }
-    val colors = LocalReaderColors.current
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
@@ -149,12 +138,72 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         viewModel.done()
         open = Choosing.Nothing
     }
-    val shape = RoundedCornerShape(24.dp)
+    val panel = Modifier.panel(LocalReaderColors.current, RoundedCornerShape(24.dp))
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        modifier = Modifier
+            .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
+            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
+            .windowInsetsPadding(WindowInsets.safeContent)
+            .padding(horizontal = Space.s3)
+            .padding(top = if (atTop) BELOW_CORNER_BUTTONS else 0.dp, bottom = if (atTop) 0.dp else Space.s3),
+    ) {
+        // Marks that aren't kept, said where they are made: it moves with the toolbar, up or down.
+        notSaved?.let { MarksNotSaved(it, panel.padding(horizontal = Space.s4, vertical = Space.s2)) }
+        val stamp = tool as? Tool.Stamp
+        if (stamp != null && choosing) {
+            StampChooser(stamp.symbol, Color(color.argb), onPick = {
+                viewModel.pick(Tool.Stamp(it))
+                open = Choosing.Nothing
+            }, modifier = panel)
+        }
+        if (choosingColor) {
+            // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
+            ColourChooser(color, onPick = { pen ->
+                viewModel.pickColor(pen)
+                open = Choosing.Nothing
+            }, modifier = panel)
+        }
+        Toolbar(
+            viewModel,
+            zoom,
+            tool,
+            color,
+            canUndo,
+            atTop,
+            open,
+            onOpen = { open = it },
+            onMove = { atTop = !atTop },
+            modifier = panel,
+        )
+    }
+}
 
+/** The corner button that starts annotating. */
+@Composable
+private fun AnnotateButton(onClick: () -> Unit, modifier: Modifier) {
+    CornerButton(
+        stringResource(R.string.annotate),
+        stringResource(R.string.show_annotate_button),
+        onClick,
+        modifier,
+    ) { ink ->
+        // A pencil, at an angle.
+        val s = 2.5.dp.toPx()
+        val c = size.width / 2
+        val d = 9.dp.toPx()
+        drawLine(ink, Offset(c - d, c + d), Offset(c + d, c - d), s * 2, StrokeCap.Round)
+        drawLine(ink, Offset(c - d - 3.dp.toPx(), c + d + 3.dp.toPx()), Offset(c - d, c + d), s, StrokeCap.Round)
+    }
+}
+
+/** One of the toolbar's panels, on the reader's surround with a ring. */
+private fun Modifier.panel(colors: ReaderColors, shape: Shape): Modifier {
     // A touch in a gap between a panel's buttons must not reach the page: having touch handling at all keeps it from
     // the page underneath, and taking the release that no button took keeps it from being a page turn. Down and move
     // are the buttons' own: taking those would cancel their clicks.
-    fun Modifier.panel() = clip(shape)
+    return clip(shape)
         .background(colors.surround)
         .border(1.5.dp, colors.message, shape)
         .pointerInput(Unit) {
@@ -170,140 +219,6 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
                 }
             }
         }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
-        modifier = Modifier
-            .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
-            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
-            .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(horizontal = Space.s3)
-            .padding(top = if (atTop) BELOW_CORNER_BUTTONS else 0.dp, bottom = if (atTop) 0.dp else Space.s3),
-    ) {
-        // Marks that aren't kept, said where they are made: it moves with the toolbar, up or down.
-        notSaved?.let { MarksNotSaved(it, Modifier.panel().padding(horizontal = Space.s4, vertical = Space.s2)) }
-        val stamp = tool as? Tool.Stamp
-        if (stamp != null && choosing) {
-            StampChooser(stamp.symbol, Color(color.argb), onPick = {
-                viewModel.pick(Tool.Stamp(it))
-                open = Choosing.Nothing
-            }, modifier = Modifier.panel())
-        }
-        if (choosingColor) {
-            // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Space.s1),
-                modifier = Modifier.panel().selectableGroup().horizontalScroll(rememberScrollState()).padding(Space.s2),
-            ) {
-                PenColor.entries.forEach { pen ->
-                    val picked = color == pen
-                    val label = stringResource(pen.label)
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(TouchTarget)
-                            .clip(CircleShape)
-                            .clickable(role = Role.RadioButton) {
-                                viewModel.pickColor(pen)
-                                open = Choosing.Nothing
-                            }
-                            .semantics {
-                                contentDescription = label
-                                selected = picked
-                            },
-                    ) { Swatch(pen, picked) }
-                }
-            }
-        }
-        // Onto a second line where it doesn't fit, as on a phone.
-        FlowRow(
-            itemVerticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
-            modifier = Modifier.panel().padding(horizontal = Space.s3, vertical = Space.s1),
-        ) {
-            // The pen's colour; its six choices open above, as the symbols do: few things at a time on the music.
-            val penColour = stringResource(R.string.pen_colour, stringResource(color.label))
-            val colours = stringResource(if (choosingColor) R.string.colours_shown else R.string.colours_hidden)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(TouchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.choose_pen_colour)) {
-                        open = if (choosingColor) Choosing.Nothing else Choosing.Colour
-                    }
-                    .semantics {
-                        contentDescription = penColour
-                        stateDescription = colours
-                    },
-            ) { Swatch(color, picked = tool !is Tool.Eraser) }
-            val hints = atTop // Hints below a toolbar at the top, above one at the bottom.
-            ToolButton(
-                stringResource(R.string.symbols),
-                hints,
-                selected = stamp != null,
-                // Once one is picked, it says which, and shows it.
-                state = stamp?.let { stringResource(it.symbol.label) },
-                onClick = {
-                    when {
-                        stamp == null -> {
-                            viewModel.pick(Tool.Stamp(Symbol.Breath))
-                            open = Choosing.Symbol
-                        }
-
-                        choosing -> {
-                            viewModel.pick(Tool.Pen)
-                            open = Choosing.Nothing
-                        }
-
-                        else -> open = Choosing.Symbol // Change the symbol.
-                    }
-                },
-            ) { ink -> drawSymbol(stamp?.symbol ?: Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
-            ToolButton(
-                stringResource(R.string.eraser),
-                hints,
-                selected = tool == Tool.Eraser,
-                // Again: back to the pen, as the symbols button does.
-                onClick = {
-                    viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
-                    open = Choosing.Nothing
-                },
-                glyph = DrawScope::eraserGlyph,
-            )
-            // What two fingers do, for who can't use them: TalkBack, a keyboard, a switch (android.md).
-            ToolButton(
-                stringResource(R.string.zoom_in),
-                hints,
-                zoom::zoomIn,
-                enabled = zoom.allowed && zoom.scale < MAX_ZOOM,
-                glyph = DrawScope::zoomInGlyph,
-            )
-            ToolButton(
-                stringResource(R.string.whole_page),
-                hints,
-                zoom::reset,
-                enabled = zoom.zoomed,
-                glyph = DrawScope::wholePageGlyph,
-            )
-            ToolButton(
-                stringResource(R.string.undo),
-                hints,
-                viewModel::undo,
-                enabled = canUndo,
-                glyph = DrawScope::undoGlyph,
-            )
-            ToolButton(
-                stringResource(if (atTop) R.string.move_down else R.string.move_up),
-                hints,
-                { atTop = !atTop },
-            ) { ink -> moveGlyph(ink, down = atTop) }
-            ToolButton(stringResource(R.string.done), hints, {
-                viewModel.done()
-                open = Choosing.Nothing
-            }, glyph = DrawScope::doneGlyph)
-        }
-    }
 }
 
 /**
@@ -410,7 +325,7 @@ private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
  */
 @OptIn(ExperimentalMaterial3Api::class) // The long-press hint.
 @Composable
-private fun ToolButton(
+internal fun ToolButton(
     label: String,
     hints: Boolean,
     onClick: () -> Unit,
@@ -463,11 +378,11 @@ private val BELOW_CORNER_BUTTONS = Space.s3 + TouchTarget + Space.s3
 private val SWATCH_RING = 6.dp
 
 /** Which row of choices is out above the toolbar: at most one. */
-private enum class Choosing { Nothing, Symbol, Colour }
+internal enum class Choosing { Nothing, Symbol, Colour }
 
 /** A colour as a 36 dp circle in its 48 dp target; the picked one with a thick ring. */
 @Composable
-private fun Swatch(pen: PenColor, picked: Boolean) {
+internal fun Swatch(pen: PenColor, picked: Boolean) {
     val ring = LocalReaderColors.current.message
     Box(
         modifier = Modifier

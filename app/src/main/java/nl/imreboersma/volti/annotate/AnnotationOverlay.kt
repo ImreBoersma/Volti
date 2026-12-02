@@ -39,6 +39,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -75,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -186,7 +189,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
     // The page each stroke was started on: ink reports a stroke finished a frame or more later, maybe after a turn.
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
     // The symbol being placed, where it will land: it follows the finger or pen until it lifts.
-    var stamping by remember { mutableStateOf<Pair<Point, Symbol>?>(null) }
+    val stamping = remember { mutableStateOf<Pair<Point, Symbol>?>(null) }
 
     AndroidView(
         factory = { context ->
@@ -205,7 +208,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
         },
         modifier = Modifier.fillMaxSize().semantics { inkReady = Unit },
     )
-    stamping?.let { (at, symbol) ->
+    stamping.value?.let { (at, symbol) ->
         val color by viewModel.color.collectAsStateWithLifecycle()
         Canvas(modifier = Modifier.fillMaxSize()) {
             val on = geometry.toScreen(at)
@@ -218,172 +221,227 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
             // While annotating, a stroke from the very edge of the screen draws instead of going Back. Done leaves.
             .then(if (annotating) Modifier.systemGestureExclusion() else Modifier)
             .pointerInput(viewModel) {
-                val batch = MutableStrokeInputBatch()
+                val pen = PenGesture(viewModel, startedOn, stamping, density = this)
                 awaitPointerEventScope {
-                    var active: PointerId? = null
-                    var stroke: InProgressStrokeId? = null
-                    var erasing = false
-                    var started = 0L
-                    // A symbol is placed when the touch lifts, not when it lands: a second finger after it is a zoom.
-                    var byFinger = false
-                    // Once the pen is down, the whole gesture is the pen's: nothing in it may turn the page, also a hand
-                    // that is still on the glass after the pen lifts. Until every pointer is up.
-                    var claimed = false
-                    // Pointers seen going down since: when the pen lifts, the system may hand a hand still on the glass
-                    // back as a new pointer that never went down. That is the pen's gesture still, not a tap.
-                    val fresh = mutableSetOf<PointerId>()
                     while (true) {
                         val event = awaitPointerEvent()
-                        if (claimed) {
-                            event.changes.forEach { it.consume() }
-                            if (event.changes.none { it.pressed }) {
-                                claimed = false
-                                fresh.clear()
-                            }
-                        } else {
-                            event.changes.forEach { change ->
-                                when {
-                                    // A real touch-down comes as a Press; the handed-back pointer starts in a Move.
-                                    change.changedToDownIgnoreConsumed() && event.type == PointerEventType.Press ->
-                                        fresh +=
-                                            change.id
-
-                                    change.id !in fresh -> change.consume()
-                                }
-                                if (!change.pressed) fresh -= change.id
-                            }
-                        }
-                        val (index, g, fingerDraws) = current
+                        pen.keepFromReader(event)
                         val ink = view ?: continue
-                        fun input(position: Offset, time: Long, change: PointerInputChange) = StrokeInput().apply {
-                            val page = g.toPage(Point(position.x, position.y))
-                            val touch = change.type == PointerType.Touch
-                            update(
-                                page.x,
-                                page.y,
-                                (time - started).coerceAtLeast(0),
-                                if (touch) InputToolType.TOUCH else InputToolType.STYLUS,
-                                // A finger's pressure isn't measured on most screens: ink draws it evenly.
-                                pressure = if (touch) {
-                                    change.pressure.coerceIn(
-                                        0f,
-                                        1f,
-                                    )
-                                } else {
-                                    penPressure(change.pressure)
-                                },
-                            )
-                        }
-                        fun pagePoint(position: Offset) = g.toPage(Point(position.x, position.y))
-
-                        // Above a finger, which would hide it; right at the pen's tip.
-                        fun stampPoint(position: Offset) = pagePoint(
-                            if (byFinger) position - Offset(0f, FINGER_LIFT.toPx()) else position,
-                        )
-
-                        val id = active
-                        if (id == null) {
-                            val down = event.changes.firstOrNull { change ->
-                                change.changedToDown() &&
-                                    (
-                                        change.type == PointerType.Stylus || change.type == PointerType.Eraser ||
-                                            fingerDraws
-                                        )
-                            } ?: continue // Not ours: the reader turns the page.
-                            active = down.id
-                            byFinger = down.type == PointerType.Touch
-                            claimed = true
-                            event.changes.forEach { it.consume() } // A hand already down is no tap any more.
-                            started = down.uptimeMillis
-                            // The pen's rubber end, its button held, or the rubber picked in the toolbar.
-                            erasing = down.type == PointerType.Eraser || event.buttons.isSecondaryPressed ||
-                                viewModel.tool.value == Tool.Eraser
-                            val stamp = viewModel.tool.value as? Tool.Stamp
-                            if (erasing) {
-                                viewModel.eraseStart()
-                                viewModel.eraseAt(index, pagePoint(down.position))
-                            } else if (stamp != null) {
-                                stamping = stampPoint(down.position) to stamp.symbol // Placed as it lifts.
-                            } else {
-                                stroke = ink.startStroke(
-                                    input(down.position, down.uptimeMillis, down),
-                                    viewModel.brush(stylus = !byFinger),
-                                    g.pageToScreen(),
-                                )
-                                    .also { startedOn[it] = index }
-                            }
-                            down.consume()
-                            continue
-                        }
-                        val change = event.changes.firstOrNull { it.id == id }
-                        if (byFinger && event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2) {
-                            // A second finger: the reader zooms, and this finger's stroke or symbol was no mark.
-                            if (erasing) viewModel.eraseEnd() else stroke?.let(ink::cancelStroke)
-                            active = null
-                            stroke = null
-                            stamping = null
-                            erasing = false
-                            continue
-                        }
-                        if (change == null || !change.pressed) {
-                            // Lifted (or gone): the stroke ends here, whatever other pointers still touch.
-                            // Where it lifts: a device's resampled moves can lag behind the finger.
-                            if (change != null) {
-                                stamping?.let { (_, symbol) ->
-                                    viewModel.place(
-                                        index,
-                                        stampPoint(change.position),
-                                        symbol,
-                                    )
-                                }
-                            }
-                            if (erasing) {
-                                viewModel.eraseEnd()
-                            } else {
-                                stroke?.let { s ->
-                                    if (change != null) {
-                                        ink.finishStroke(
-                                            input(change.position, change.uptimeMillis, change),
-                                            s,
-                                        )
-                                    } else {
-                                        ink.cancelStroke(s)
-                                    }
-                                }
-                            }
-                            change?.consume()
-                            active = null
-                            stroke = null
-                            stamping = null
-                            erasing = false
-                            continue
-                        }
-                        stamping?.let { (_, symbol) -> stamping = stampPoint(change.position) to symbol }
-                        if (erasing) {
-                            (change.historical.map { it.position } + change.position).forEach {
-                                viewModel.eraseAt(
-                                    index,
-                                    pagePoint(it),
-                                )
-                            }
-                        } else {
-                            stroke?.let { s ->
-                                batch.clear()
-                                // An event can repeat its last historical point as the current one; ink refuses the
-                                // same point twice, and the pen would crash the reader mid-stroke.
-                                (
-                                    change.historical.map { it.position to it.uptimeMillis } +
-                                        (change.position to change.uptimeMillis)
-                                    )
-                                    .distinct()
-                                    .forEach { (position, time) -> batch.add(input(position, time, change)) }
-                                ink.addToStroke(batch, s)
-                            }
-                        }
-                        change.consume()
+                        pen.follow(event, ink, current)
                     }
                 }
             },
+    )
+}
+
+/**
+ * The pen's gestures on a page, one after another: which pointer draws, erases or places a symbol, and what of it the
+ * reader may still see. One for as long as the page takes input.
+ */
+private class PenGesture(
+    private val viewModel: AnnotationViewModel,
+    private val startedOn: MutableMap<InProgressStrokeId, Int>,
+    private val stamping: MutableState<Pair<Point, Symbol>?>,
+    private val density: Density,
+) {
+    private val batch = MutableStrokeInputBatch()
+    private var active: PointerId? = null
+    private var stroke: InProgressStrokeId? = null
+    private var erasing = false
+    private var started = 0L
+
+    // A symbol is placed when the touch lifts, not when it lands: a second finger after it is a zoom.
+    private var byFinger = false
+
+    // Once the pen is down, the whole gesture is the pen's: nothing in it may turn the page, also a hand
+    // that is still on the glass after the pen lifts. Until every pointer is up.
+    private var claimed = false
+
+    // Pointers seen going down since: when the pen lifts, the system may hand a hand still on the glass
+    // back as a new pointer that never went down. That is the pen's gesture still, not a tap.
+    private val fresh = mutableSetOf<PointerId>()
+
+    /** Takes from [event] what must not turn the page: all of it while the gesture is the pen's. */
+    fun keepFromReader(event: PointerEvent) {
+        if (claimed) {
+            event.changes.forEach { it.consume() }
+            if (event.changes.none { it.pressed }) {
+                claimed = false
+                fresh.clear()
+            }
+        } else {
+            event.changes.forEach { change ->
+                when {
+                    // A real touch-down comes as a Press; the handed-back pointer starts in a Move.
+                    change.changedToDownIgnoreConsumed() && event.type == PointerEventType.Press ->
+                        fresh +=
+                            change.id
+
+                    change.id !in fresh -> change.consume()
+                }
+                if (!change.pressed) fresh -= change.id
+            }
+        }
+    }
+
+    /** Draws, erases or places a symbol with [event] into [ink], on the page, as [current] has it now. */
+    fun follow(event: PointerEvent, ink: InProgressStrokesView, current: Triple<Int, PageGeometry, Boolean>) {
+        val (index, g, fingerDraws) = current
+        val id = active
+        if (id == null) {
+            start(event, ink, index, g, fingerDraws)
+            return
+        }
+        val change = event.changes.firstOrNull { it.id == id }
+        when {
+            byFinger && event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2 -> zoomInstead(ink)
+            change == null || !change.pressed -> lift(change, ink, index, g)
+            else -> move(change, ink, index, g)
+        }
+    }
+
+    /** The pen, or a finger while annotating, going down: from here the gesture is the pen's. */
+    private fun start(
+        event: PointerEvent,
+        ink: InProgressStrokesView,
+        index: Int,
+        g: PageGeometry,
+        fingerDraws: Boolean,
+    ) {
+        val down = event.changes.firstOrNull { change ->
+            change.changedToDown() &&
+                (
+                    change.type == PointerType.Stylus || change.type == PointerType.Eraser ||
+                        fingerDraws
+                    )
+        } ?: return // Not ours: the reader turns the page.
+        active = down.id
+        byFinger = down.type == PointerType.Touch
+        claimed = true
+        event.changes.forEach { it.consume() } // A hand already down is no tap any more.
+        started = down.uptimeMillis
+        // The pen's rubber end, its button held, or the rubber picked in the toolbar.
+        erasing = down.type == PointerType.Eraser || event.buttons.isSecondaryPressed ||
+            viewModel.tool.value == Tool.Eraser
+        val stamp = viewModel.tool.value as? Tool.Stamp
+        if (erasing) {
+            viewModel.eraseStart()
+            viewModel.eraseAt(index, pagePoint(g, down.position))
+        } else if (stamp != null) {
+            stamping.value = stampPoint(g, down.position) to stamp.symbol // Placed as it lifts.
+        } else {
+            stroke = ink.startStroke(
+                input(g, down.position, down.uptimeMillis, down),
+                viewModel.brush(stylus = !byFinger),
+                g.pageToScreen(),
+            )
+                .also { startedOn[it] = index }
+        }
+        down.consume()
+    }
+
+    /** A second finger next to the one drawing. */
+    private fun zoomInstead(ink: InProgressStrokesView) {
+        // A second finger: the reader zooms, and this finger's stroke or symbol was no mark.
+        if (erasing) viewModel.eraseEnd() else stroke?.let(ink::cancelStroke)
+        end()
+    }
+
+    /** The drawing pointer lifted, or gone ([change] null). */
+    private fun lift(change: PointerInputChange?, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
+        // Lifted (or gone): the stroke ends here, whatever other pointers still touch.
+        // Where it lifts: a device's resampled moves can lag behind the finger.
+        if (change != null) {
+            stamping.value?.let { (_, symbol) ->
+                viewModel.place(
+                    index,
+                    stampPoint(g, change.position),
+                    symbol,
+                )
+            }
+        }
+        if (erasing) {
+            viewModel.eraseEnd()
+        } else {
+            stroke?.let { s ->
+                if (change != null) {
+                    ink.finishStroke(
+                        input(g, change.position, change.uptimeMillis, change),
+                        s,
+                    )
+                } else {
+                    ink.cancelStroke(s)
+                }
+            }
+        }
+        change?.consume()
+        end()
+    }
+
+    /** The drawing pointer moved: the stroke, the rubber or the symbol follows it. */
+    private fun move(change: PointerInputChange, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
+        stamping.value?.let { (_, symbol) -> stamping.value = stampPoint(g, change.position) to symbol }
+        if (erasing) {
+            (change.historical.map { it.position } + change.position).forEach {
+                viewModel.eraseAt(
+                    index,
+                    pagePoint(g, it),
+                )
+            }
+        } else {
+            stroke?.let { s ->
+                batch.clear()
+                // An event can repeat its last historical point as the current one; ink refuses the
+                // same point twice, and the pen would crash the reader mid-stroke.
+                (
+                    change.historical.map { it.position to it.uptimeMillis } +
+                        (change.position to change.uptimeMillis)
+                    )
+                    .distinct()
+                    .forEach { (position, time) -> batch.add(input(g, position, time, change)) }
+                ink.addToStroke(batch, s)
+            }
+        }
+        change.consume()
+    }
+
+    /** Nothing drawing any more: the next pen or finger down starts afresh. */
+    private fun end() {
+        active = null
+        stroke = null
+        stamping.value = null
+        erasing = false
+    }
+
+    /** A point of the stroke, on the page, timed from the stroke's start. */
+    private fun input(g: PageGeometry, position: Offset, time: Long, change: PointerInputChange) = StrokeInput().apply {
+        val page = g.toPage(Point(position.x, position.y))
+        val touch = change.type == PointerType.Touch
+        update(
+            page.x,
+            page.y,
+            (time - started).coerceAtLeast(0),
+            if (touch) InputToolType.TOUCH else InputToolType.STYLUS,
+            // A finger's pressure isn't measured on most screens: ink draws it evenly.
+            pressure = if (touch) {
+                change.pressure.coerceIn(
+                    0f,
+                    1f,
+                )
+            } else {
+                penPressure(change.pressure)
+            },
+        )
+    }
+
+    /** Where on the page [position] on the screen is. */
+    private fun pagePoint(g: PageGeometry, position: Offset) = g.toPage(Point(position.x, position.y))
+
+    /** Where a symbol lands for a touch at [position]. */
+    private fun stampPoint(g: PageGeometry, position: Offset) = pagePoint(
+        g,
+        // Above a finger, which would hide it; right at the pen's tip.
+        if (byFinger) position - Offset(0f, with(density) { FINGER_LIFT.toPx() }) else position,
     )
 }
 
