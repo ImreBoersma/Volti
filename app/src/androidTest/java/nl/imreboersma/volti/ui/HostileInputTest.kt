@@ -70,7 +70,11 @@ class HostileInputTest {
 
     @Test
     fun passwordProtectedSaysSo() {
-        assertEquals(ReaderState.Failed(ReaderState.Problem.PasswordProtected), open("password.pdf").settled())
+        assertEquals(
+            "a password-protected part says so",
+            ReaderState.Failed(ReaderState.Problem.PasswordProtected),
+            open("password.pdf").settled(),
+        )
     }
 
     @Test
@@ -79,44 +83,44 @@ class HostileInputTest {
         assumeTrue(SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13)
         val fd = ParcelFileDescriptor.open(fixture("password.pdf"), ParcelFileDescriptor.MODE_READ_ONLY)
         PdfRendererPreV(fd, LoadParams.Builder().setPassword("secret").build()).use {
-            assertEquals(1, it.pageCount)
+            assertEquals("the fixture opens with its password", 1, it.pageCount)
         }
     }
 
     @Test
     fun notAPdfCannotBeOpened() {
-        assertEquals(ReaderState.Failed(), open("not-a-pdf.pdf").settled())
+        assertEquals("not a PDF can't be opened", ReaderState.Failed(), open("not-a-pdf.pdf").settled())
     }
 
     @Test
     fun truncatedCannotBeOpened() {
-        assertEquals(ReaderState.Failed(), open("truncated.pdf").settled())
+        assertEquals("a cut-off PDF can't be opened", ReaderState.Failed(), open("truncated.pdf").settled())
     }
 
     @Test
     fun zeroPagesCannotBeOpened() {
-        assertEquals(ReaderState.Failed(), open("zero-pages.pdf").settled())
+        assertEquals("a PDF without pages can't be opened", ReaderState.Failed(), open("zero-pages.pdf").settled())
     }
 
     @Test
     fun zeroSizePageFallsBackToADefaultSize() {
         // PDFium replaces an empty media box with a default page size. fitInside's own guard is for other renderers.
         val bitmap = (open("zero-size-page.pdf").settled() as ReaderState.Page).bitmap
-        assertNotNull(bitmap)
-        assertTrue(bitmap!!.width <= size.width && bitmap.height <= size.height)
+        assertNotNull("an empty page still shows", bitmap)
+        assertTrue("the page fits the view", bitmap!!.width <= size.width && bitmap.height <= size.height)
     }
 
     @Test
     fun hugePageStaysInsideTheView() {
         val bitmap = (open("huge-page.pdf").settled() as ReaderState.Page).bitmap
-        assertNotNull(bitmap)
-        assertTrue(bitmap!!.width <= size.width && bitmap.height <= size.height)
+        assertNotNull("a huge page still shows", bitmap)
+        assertTrue("the huge page fits the view", bitmap!!.width <= size.width && bitmap.height <= size.height)
     }
 
     @Test
     fun brokenContentOnOnePageLeavesTheOthersReadable() {
         val vm = open("broken-page.pdf")
-        assertNotNull((vm.settled() as ReaderState.Page).bitmap)
+        assertNotNull("the first page reads", (vm.settled() as ReaderState.Page).bitmap)
         vm.next()
         val second = runBlocking {
             withTimeout(
@@ -131,8 +135,8 @@ class HostileInputTest {
         }
         // PDFium doesn't throw on a broken content stream: it draws what it can. So "Can't show page N."
         // is never reached with the real renderer; ReaderViewModelTest covers it with a fake.
-        assertNotNull((second as ReaderState.Page).bitmap)
-        assertNotNull((third as ReaderState.Page).bitmap)
+        assertNotNull("the broken page draws what it can", (second as ReaderState.Page).bitmap)
+        assertNotNull("the page after it reads", (third as ReaderState.Page).bitmap)
     }
 
     @Test
@@ -140,7 +144,11 @@ class HostileInputTest {
         // form-bomb.pdf opens fine; rendering its page makes PDFium abort. In the isolated renderer that kills
         // only the service process: the page shows as "Can't show page 1." and the test process lives on.
         val bomb = open("form-bomb.pdf").settled()
-        assertEquals(ReaderState.Page(bitmap = null, index = 0, pageCount = 1), bomb)
+        assertEquals(
+            "the crashing page shows as unreadable",
+            ReaderState.Page(bitmap = null, index = 0, pageCount = 1),
+            bomb,
+        )
 
         store.clear()
         val next = open("huge-page.pdf").settled()
@@ -151,7 +159,7 @@ class HostileInputTest {
     fun aPageThatCrashesPdfiumLeavesTheOtherPagesOfTheScoreReadable() {
         // Page 2 aborts PDFium, every time. The document is reopened in a fresh renderer after each crash.
         val vm = open("bomb-on-page-2.pdf")
-        assertNotNull((vm.settled() as ReaderState.Page).bitmap)
+        assertNotNull("the first page reads", (vm.settled() as ReaderState.Page).bitmap)
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { vm.next() }
         val second = runBlocking {

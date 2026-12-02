@@ -96,7 +96,11 @@ class DisplayNameTest {
         nameField(holding = "Farandole - Hoorn in F").performTextReplacement("Bizet - Farandole - F Horn 1")
         renameButton().performClick()
         waitFor("Bizet - Farandole - F Horn 1")
-        assertEquals("Bizet - Farandole - F Horn 1", runBlocking { db.files().all(ensemble).single().displayName })
+        assertEquals(
+            "my name for the part, stored",
+            "Bizet - Farandole - F Horn 1",
+            runBlocking { db.files().all(ensemble).single().displayName },
+        )
 
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         waitFor("Bizet - Farandole - F Horn 1") // The setlist shows it by my name too.
@@ -105,7 +109,7 @@ class DisplayNameTest {
         compose.onAllNodesWithText("Rename").onLast().performClick() // The menu's, over the setlist's own Rename.
         compose.onNodeWithText("Use the file name").performClick()
         waitFor("Farandole-Hoorn_in_F")
-        assertEquals(null, runBlocking { db.files().all(ensemble).single().displayName })
+        assertEquals("back to the file name", null, runBlocking { db.files().all(ensemble).single().displayName })
     }
 
     /** The suggested name, saved as it is, is the name I chose: the list shows it, not the file name. */
@@ -138,6 +142,10 @@ class DisplayNameTest {
         compose.waitUntil(
             10_000,
         ) { !shows("Farandole-Hoorn_in_F") || runBlocking { db.files().all(ensemble).single().displayName } != null }
-        assertEquals("Farandole - Hoorn in F", runBlocking { db.files().all(ensemble).single().displayName })
+        assertEquals(
+            "the cleaned name, stored",
+            "Farandole - Hoorn in F",
+            runBlocking { db.files().all(ensemble).single().displayName },
+        )
     }
 }

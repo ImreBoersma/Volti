@@ -33,14 +33,18 @@ class StageModeTest {
         var reading by mutableStateOf(false)
         compose.setContent { if (reading) StageMode() }
         compose.waitForIdle()
-        assertEquals(false to true, keepsScreenOn() to barsVisible())
+        assertEquals(
+            "before reading: the screen may sleep and the bars show",
+            false to true,
+            keepsScreenOn() to barsVisible(),
+        )
 
         reading = true
         compose.waitUntil(2_000) { !barsVisible() }
-        assertEquals(true, keepsScreenOn())
+        assertEquals("the screen stays on while reading", true, keepsScreenOn())
 
         reading = false
         compose.waitUntil(2_000) { barsVisible() }
-        assertEquals(false, keepsScreenOn())
+        assertEquals("the screen may sleep again afterwards", false, keepsScreenOn())
     }
 }

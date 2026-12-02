@@ -38,7 +38,11 @@ class LanguageTest {
     fun nederlandsInSettingsShowsVoltiInDutch() {
         compose.onNodeWithText("Settings").performClick()
         compose.waitUntil(5_000) { showing("Language") }
-        assertEquals("English", appLanguage(compose.activity).let { compose.activity.getString(it.label) })
+        assertEquals(
+            "English to start with",
+            "English",
+            appLanguage(compose.activity).let { compose.activity.getString(it.label) },
+        )
         compose.onNodeWithText("Language").performClick()
         compose.waitUntil(5_000) { showing("Nederlands") }
         val before = compose.activity
@@ -46,7 +50,7 @@ class LanguageTest {
 
         compose.waitUntil(10_000) { showing("Marges bijsnijden") }
         assertSame("redrawn in place, not recreated (no blink)", before, compose.activity)
-        assertEquals("nl", locales.applicationLocales.toLanguageTags())
+        assertEquals("Dutch picked for Volti", "nl", locales.applicationLocales.toLanguageTags())
         // The row says which one is picked, in it.
         assertTrue("the Language row reads Dutch, with Nederlands picked", showing("Taal") && showing("Nederlands"))
     }

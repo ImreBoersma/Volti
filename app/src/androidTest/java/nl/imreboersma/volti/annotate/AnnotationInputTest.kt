@@ -158,7 +158,7 @@ class AnnotationInputTest {
         send(MotionEvent.ACTION_MOVE, palm) // the hand moves on its own (this crashed before),
         send(MotionEvent.ACTION_UP, palm) // and lifts.
         finished()
-        assertEquals(1, strokes())
+        assertEquals("one stroke, the pen's", 1, strokes())
         assertEquals("the hand didn't turn the page", "Page 1 of 2", shown())
     }
 
@@ -236,8 +236,8 @@ class AnnotationInputTest {
         } // In the gap before it.
         compose.waitForIdle()
         Thread.sleep(300) // Room for a symbol to be stored or a page turned, if the tap did either.
-        assertEquals(0, symbols())
-        assertEquals("Page 1 of 2", shown())
+        assertEquals("the tap in the gap stamped nothing", 0, symbols())
+        assertEquals("the tap in the gap turned no page", "Page 1 of 2", shown())
     }
 
     @Test
@@ -250,7 +250,7 @@ class AnnotationInputTest {
         send(MotionEvent.ACTION_MOVE, pen)
         send(MotionEvent.ACTION_UP, pen)
         finished()
-        assertEquals(1, strokes())
+        assertEquals("one stroke, the pen's", 1, strokes())
         assertEquals("the pen didn't turn the page", "Page 1 of 2", shown())
     }
 
@@ -267,7 +267,7 @@ class AnnotationInputTest {
         send(pointer(MotionEvent.ACTION_POINTER_UP, 1), palm, pen)
         send(MotionEvent.ACTION_UP, palm)
         finished()
-        assertEquals(1, strokes())
+        assertEquals("one stroke, the pen's", 1, strokes())
         assertEquals("the hand didn't turn the page", true, showing("Page 1 of 2"))
     }
 
@@ -330,7 +330,7 @@ class AnnotationInputTest {
         send(MotionEvent.ACTION_MOVE, pen)
         send(MotionEvent.ACTION_UP, pen)
         finished()
-        assertEquals(1, strokes())
+        assertEquals("one stroke, on the enlarged page", 1, strokes())
 
         compose.onNodeWithContentDescription("Done").performClick() // Done shows the whole page again.
         compose.waitUntil(5_000) { !zoomedIn() }

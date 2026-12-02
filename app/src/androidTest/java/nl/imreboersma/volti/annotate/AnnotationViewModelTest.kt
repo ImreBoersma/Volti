@@ -69,8 +69,8 @@ class AnnotationViewModelTest {
             }
             kotlinx.coroutines.delay(20)
         }
-        assertEquals(strokes, db.annotations().forScore(key).size)
-        assertEquals(symbols, db.annotations().symbolsForScore(key).size)
+        assertEquals("strokes stored", strokes, db.annotations().forScore(key).size)
+        assertEquals("stamps stored", symbols, db.annotations().symbolsForScore(key).size)
     }
 
     private suspend fun main(block: () -> Unit) = withContext(Dispatchers.Main) { block() }
@@ -78,10 +78,10 @@ class AnnotationViewModelTest {
     @Test
     fun aStampIsPlacedAndUndone() = runBlocking {
         main { vm.place(0, Point(100f, 200f), Symbol.Fermata) }
-        assertEquals(listOf("Fermata"), vm.symbols.value[0]?.map { it.symbol })
+        assertEquals("the fermata on the page", listOf("Fermata"), vm.symbols.value[0]?.map { it.symbol })
         stored(strokes = 0, symbols = 1)
         main { vm.undo() }
-        assertTrue(vm.symbols.value[0].isNullOrEmpty())
+        assertTrue("the stamp gone after undo", vm.symbols.value[0].isNullOrEmpty())
         stored(strokes = 0, symbols = 0)
     }
 
@@ -95,13 +95,13 @@ class AnnotationViewModelTest {
             vm.eraseAt(0, Point(100f, 205f))
             vm.eraseEnd()
         }
-        assertTrue(vm.strokes.value[0].isNullOrEmpty())
-        assertTrue(vm.symbols.value[0].isNullOrEmpty())
-        assertEquals(1, vm.symbols.value[1]?.size)
+        assertTrue("the stroke erased", vm.strokes.value[0].isNullOrEmpty())
+        assertTrue("the stamp erased", vm.symbols.value[0].isNullOrEmpty())
+        assertEquals("the stamp on the other page untouched", 1, vm.symbols.value[1]?.size)
         stored(strokes = 0, symbols = 1)
         main { vm.undo() }
-        assertEquals(1, vm.strokes.value[0]?.size)
-        assertEquals(listOf("MF"), vm.symbols.value[0]?.map { it.symbol })
+        assertEquals("the stroke back after undo", 1, vm.strokes.value[0]?.size)
+        assertEquals("the stamp back after undo", listOf("MF"), vm.symbols.value[0]?.map { it.symbol })
         stored(strokes = 1, symbols = 2)
     }
 
@@ -177,7 +177,11 @@ class AnnotationViewModelTest {
         gate.complete(Unit)
         MarkWrites.flush()
         try {
-            assertEquals(1, db.annotations().symbolsForScore(fileKey(fileId)).size)
+            assertEquals(
+                "the mark saved after I left the reader",
+                1,
+                db.annotations().symbolsForScore(fileKey(fileId)).size,
+            )
         } finally {
             db.annotations().removeScore(fileKey(fileId))
         }
@@ -196,7 +200,7 @@ class AnnotationViewModelTest {
         gate.complete(Unit)
         MarkWrites.flush()
         try {
-            assertTrue(db.annotations().symbolsForScore(fileKey(fileId)).isEmpty())
+            assertTrue("the mark and its undo cancel out", db.annotations().symbolsForScore(fileKey(fileId)).isEmpty())
         } finally {
             db.annotations().removeScore(fileKey(fileId))
         }
@@ -206,10 +210,10 @@ class AnnotationViewModelTest {
     fun aMarkThatCantBeSavedIsSaidUntilOneIsAgain() = runBlocking {
         MarkWrites.write { throw SQLiteFullException("the tablet is full") }
         MarkWrites.flush()
-        assertEquals(MarkProblem.Full, MarkWrites.problem.value)
+        assertEquals("a full tablet said", MarkProblem.Full, MarkWrites.problem.value)
         MarkWrites.write { }
         MarkWrites.flush()
-        assertEquals(null, MarkWrites.problem.value)
+        assertEquals("said no more once a mark saves", null, MarkWrites.problem.value)
     }
 
     @Test
@@ -219,13 +223,13 @@ class AnnotationViewModelTest {
         db.annotations().addSymbols(listOf(AnnotationSymbol("s-$fileId", fileKey(fileId), 0, "Fermata", 1f, 1f, 0)))
         try {
             val vm = openDrive(fileId)
-            assertTrue(vm.change.value is ScoreChange.Changed)
+            assertTrue("my marks on a changed part said", vm.change.value is ScoreChange.Changed)
             main { vm.marksChecked() }
             repeat(50) {
                 if (db.files().previousOf(fileId) == null) return@repeat
                 kotlinx.coroutines.delay(20)
             }
-            assertEquals(null, db.files().previousOf(fileId))
+            assertEquals("the previous version let go once I checked my marks", null, db.files().previousOf(fileId))
         } finally {
             db.annotations().removeSymbols(listOf("s-$fileId"))
             db.ensembles().remove(db.ensembles().get(ensemble)!!)
@@ -238,8 +242,8 @@ class AnnotationViewModelTest {
         val ensemble = changedDriveScore(fileId)
         try {
             val vm = openDrive(fileId)
-            assertEquals(null, vm.change.value)
-            assertEquals(null, db.files().previousOf(fileId))
+            assertEquals("a changed part without marks says nothing", null, vm.change.value)
+            assertEquals("the previous version let go", null, db.files().previousOf(fileId))
         } finally {
             db.ensembles().remove(db.ensembles().get(ensemble)!!)
         }
@@ -257,7 +261,7 @@ class AnnotationViewModelTest {
             if (previous.change.value != null) return@repeat
             kotlinx.coroutines.delay(20)
         }
-        assertEquals(ScoreChange.ShowingPrevious, previous.change.value)
+        assertEquals("the previous version shown", ScoreChange.ShowingPrevious, previous.change.value)
         assertEquals("no pen on the old layout", false, previous.ready.value)
     }
 }

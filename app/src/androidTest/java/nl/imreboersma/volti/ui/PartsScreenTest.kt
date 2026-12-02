@@ -97,9 +97,13 @@ class PartsScreenTest {
         waitFor("From every ensemble")
         compose.onNodeWithText("Your parts").performClick()
         waitFor(hoorn)
-        assertTrue(shows("Parts test Harmonie"))
-        assertTrue(!shows(bolero) && !shows(trompet)) // Not mine.
-        assertEquals(1, compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size) // Mine in one ensemble only.
+        assertTrue("listed with its ensemble", shows("Parts test Harmonie"))
+        assertTrue("parts that aren't mine left out", !shows(bolero) && !shows(trompet)) // Not mine.
+        assertEquals(
+            "mine listed once",
+            1,
+            compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size,
+        ) // Mine in one ensemble only.
     }
 
     @Test
@@ -132,15 +136,19 @@ class PartsScreenTest {
 
         field.performTextReplacement("$tag farandole")
         waitFor(trompet)
-        assertTrue(!shows(bolero))
-        assertEquals(2, compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size) // In both ensembles.
+        assertTrue("the other ensemble's left out", !shows(bolero))
+        assertEquals(
+            "found in both ensembles",
+            2,
+            compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size,
+        ) // In both ensembles.
         assertTrue("Mine first", top(hoorn) < top(trompet))
 
         // The ensemble's name counts as a folder on the way.
         field.performTextReplacement("$tag big band")
         // Only Big Band's.
         compose.waitUntil(10_000) { compose.onAllNodesWithText(hoorn).fetchSemanticsNodes().size == 1 }
-        assertTrue(shows(trompet) && !shows("Parts test Harmonie"))
+        assertTrue("only Big Band's", shows(trompet) && !shows("Parts test Harmonie"))
 
         field.performTextReplacement("$tag nothing")
         waitFor("Nothing found for \"$tag nothing\"")
@@ -148,7 +156,7 @@ class PartsScreenTest {
         // Back clears the search first, and shows my parts.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor(hoorn)
-        assertTrue(shows("Your parts") && !shows(trompet))
+        assertTrue("my parts again, the search cleared", shows("Your parts") && !shows(trompet))
     }
 
     @Test

@@ -66,6 +66,7 @@ class DownloadedLookTest {
             10_000,
         ) { compose.onAllNodesWithText("Farandole - Hoorn 1").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(
+            "one part not on this tablet",
             1,
             compose.onAllNodes(hasContentDescription("Not on this", substring = true)).fetchSemanticsNodes().size,
         )
