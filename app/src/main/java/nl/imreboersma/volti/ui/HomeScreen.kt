@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -255,39 +257,15 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.left() }
     // Only while Google Drive is asked what changed: the downloads after that show on the ensembles, not here.
     val syncing = syncStates.values.any { it is SyncState.Listing }
-    val res = LocalResources.current
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        val checkNow = stringResource(R.string.check_drive_now)
-        PullToRefreshBox(
-            isRefreshing = syncing,
-            onRefresh = { viewModel.syncAll(force = true) },
-            // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action.
-            modifier = Modifier.fillMaxSize().padding(padding).semantics {
-                customActions = listOf(
-                    CustomAccessibilityAction(checkNow) {
-                        viewModel.syncAll(force = true)
-                        true
-                    },
-                )
-            },
+        PullToCheckDrive(
+            syncing,
+            onCheck = { viewModel.syncAll(force = true) },
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(Space.s4)) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.library),
-                            style = MaterialTheme.typography.headlineLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        // Through every part in every ensemble: the search an ensemble has, for all of them.
-                        // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
-                        IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = Space.s2)) {
-                            Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
-                        }
-                        OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
-                    }
-                }
+                item { HomeHeader(onOpenParts, onOpenSettings) }
                 // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
                 // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
                 item(
@@ -295,117 +273,222 @@ fun HomeScreen(
                 ) { Column(modifier = Modifier.padding(top = Space.s6)) { setlists(!ensembles.isNullOrEmpty()) } }
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 needsConsent?.let { intent ->
-                    item {
-                        StatusLine(
-                            stringResource(R.string.drive_signed_out),
-                            action = stringResource(R.string.sign_in_to_drive),
-                        ) {
-                            consent.launch(IntentSenderRequest.Builder(intent).build())
-                        }
-                    }
+                    item { DriveSignedOut { consent.launch(IntentSenderRequest.Builder(intent).build()) } }
                 }
-                // My parts from every ensemble in one list, above the ensembles they come from.
-                if (!ensembles.isNullOrEmpty()) {
-                    item(key = "parts") {
-                        ListItemRow(
-                            stringResource(R.string.your_parts),
-                            onClick = { onOpenParts(false) },
-                            subtitle = stringResource(R.string.from_every_ensemble),
-                        )
-                        HorizontalDivider()
-                    }
-                }
-                items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                    val new = newFiles[ensemble.id] ?: 0
-                    ListItemRow(
-                        ensemble.name,
-                        onClick = { onOpenEnsemble(ensemble.id) },
-                        subtitle = ensemble.instrument,
-                        detail = if (ensemble.folderId == null) {
-                            stringResource(R.string.imported_parts_only)
-                        } else {
-                            syncText(
-                                res,
-                                syncStates[ensemble.id] ?: SyncState.Idle,
-                                ensemble.lastSynced,
-                                System.currentTimeMillis(),
-                            )
-                        },
-                        trailing = if (new > 0) {
-                            (
-                                {
-                                    StatusLabel(
-                                        pluralStringResource(R.plurals.new_parts, new, count(res, new)),
-                                    )
-                                }
-                                )
-                        } else {
-                            null
-                        },
-                    )
-                    HorizontalDivider()
-                }
-                item {
-                    OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = Space.s3)) {
-                        Text(stringResource(R.string.add_an_ensemble))
-                    }
-                }
+                ensembleItems(
+                    ensembles.orEmpty(),
+                    newFiles,
+                    syncStates,
+                    onOpenParts = { onOpenParts(false) },
+                    onOpenEnsemble = onOpenEnsemble,
+                    onAddEnsemble = onAddEnsemble,
+                )
                 // The folder Volti read in place before every PDF became an ensemble's: once, the offer to import it.
                 (local as? LocalFolder.Chosen)?.let { folder ->
-                    item {
-                        SectionHeading(
-                            stringResource(
-                                device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device),
-                            ),
-                        )
-                    }
-                    item {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(Space.s2),
-                            modifier = Modifier.widthIn(max = MaxContentWidth).padding(vertical = Space.s3),
-                        ) {
-                            Text(
-                                folder.name ?: stringResource(R.string.folder),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = NAME_LINES,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(stringResource(R.string.old_folder_text))
-                            folderProblem?.let {
-                                val text = when (it) {
-                                    OldFolderProblem.TooLarge -> stringResource(
-                                        R.string.old_folder_too_large,
-                                        count(res, WALK_LIMIT),
-                                        stringResource(R.string.import_button),
-                                        stringResource(R.string.import_folder_menu),
-                                    )
-
-                                    OldFolderProblem.NoPdfs -> stringResource(R.string.old_folder_no_pdfs)
-
-                                    OldFolderProblem.Unreadable -> stringResource(R.string.old_folder_unreadable)
-                                }
-                                Text(text, color = MaterialTheme.colorScheme.error)
-                            }
-                            val progress = copying
-                            if (progress != null) {
-                                Text(
-                                    importProgressText(res, progress),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                                    Button(
-                                        onClick = viewModel::importOldFolder,
-                                    ) { Text(stringResource(R.string.import_it)) }
-                                    TextButton(
-                                        onClick = viewModel::letGoOldFolder,
-                                    ) { Text(stringResource(R.string.remove)) }
-                                }
-                            }
-                        }
-                    }
+                    oldFolderItems(
+                        folder,
+                        folderProblem,
+                        copying,
+                        onImport = viewModel::importOldFolder,
+                        onLetGo = viewModel::letGoOldFolder,
+                    )
                 }
+            }
+        }
+    }
+}
+
+/** Pulled down, or asked by an action, the library checks Google Drive now; [syncing] while Drive is asked. */
+@Composable
+private fun PullToCheckDrive(
+    syncing: Boolean,
+    onCheck: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val checkNow = stringResource(R.string.check_drive_now)
+    PullToRefreshBox(
+        isRefreshing = syncing,
+        onRefresh = onCheck,
+        // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action.
+        modifier = modifier.semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(checkNow) {
+                    onCheck()
+                    true
+                },
+            )
+        },
+        content = content,
+    )
+}
+
+/** Google Drive wants me to sign in again before it syncs; one tap to do so. */
+@Composable
+private fun DriveSignedOut(onSignIn: () -> Unit) {
+    StatusLine(
+        stringResource(R.string.drive_signed_out),
+        action = stringResource(R.string.sign_in_to_drive),
+    ) {
+        onSignIn()
+    }
+}
+
+/** My parts from all my ensembles, each ensemble with what is new and when it synced, and adding one. */
+private fun LazyListScope.ensembleItems(
+    ensembles: List<Ensemble>,
+    newFiles: Map<Long, Int>,
+    syncStates: Map<Long, SyncState>,
+    onOpenParts: () -> Unit,
+    onOpenEnsemble: (Long) -> Unit,
+    onAddEnsemble: () -> Unit,
+) {
+    // My parts from every ensemble in one list, above the ensembles they come from.
+    if (ensembles.isNotEmpty()) {
+        item(key = "parts") {
+            ListItemRow(
+                stringResource(R.string.your_parts),
+                onClick = onOpenParts,
+                subtitle = stringResource(R.string.from_every_ensemble),
+            )
+            HorizontalDivider()
+        }
+    }
+    items(ensembles, key = { it.id }) { ensemble ->
+        EnsembleRow(
+            ensemble,
+            new = newFiles[ensemble.id] ?: 0,
+            syncState = syncStates[ensemble.id] ?: SyncState.Idle,
+            onOpen = { onOpenEnsemble(ensemble.id) },
+        )
+        HorizontalDivider()
+    }
+    item {
+        OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = Space.s3)) {
+            Text(stringResource(R.string.add_an_ensemble))
+        }
+    }
+}
+
+/** What is on this device itself: the old [folder], under a heading that names the device. */
+private fun LazyListScope.oldFolderItems(
+    folder: LocalFolder.Chosen,
+    folderProblem: OldFolderProblem?,
+    copying: ImportProgress?,
+    onImport: () -> Unit,
+    onLetGo: () -> Unit,
+) {
+    item {
+        SectionHeading(
+            stringResource(
+                device().pick(R.string.on_this_tablet, R.string.on_this_phone, R.string.on_this_device),
+            ),
+        )
+    }
+    item { OldFolderOffer(folder, folderProblem, copying, onImport, onLetGo) }
+}
+
+/** The library's title, with the search through every part and the way to settings beside it. */
+@Composable
+private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.library),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.weight(1f),
+        )
+        // Through every part in every ensemble: the search an ensemble has, for all of them.
+        // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
+        IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = Space.s2)) {
+            Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
+        }
+        OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
+    }
+}
+
+/** One of my ensembles: what I play in it, when it last synced, and how many files are [new] since I looked. */
+@Composable
+private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOpen: () -> Unit) {
+    val res = LocalResources.current
+    ListItemRow(
+        ensemble.name,
+        onClick = onOpen,
+        subtitle = ensemble.instrument,
+        detail = if (ensemble.folderId == null) {
+            stringResource(R.string.imported_parts_only)
+        } else {
+            syncText(
+                res,
+                syncState,
+                ensemble.lastSynced,
+                System.currentTimeMillis(),
+            )
+        },
+        trailing = if (new > 0) {
+            (
+                {
+                    StatusLabel(
+                        pluralStringResource(R.plurals.new_parts, new, count(res, new)),
+                    )
+                }
+                )
+        } else {
+            null
+        },
+    )
+}
+
+/** The old [folder], offered once to import or let go; while it copies, how far it is, and if it failed, why. */
+@Composable
+private fun OldFolderOffer(
+    folder: LocalFolder.Chosen,
+    folderProblem: OldFolderProblem?,
+    copying: ImportProgress?,
+    onImport: () -> Unit,
+    onLetGo: () -> Unit,
+) {
+    val res = LocalResources.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        modifier = Modifier.widthIn(max = MaxContentWidth).padding(vertical = Space.s3),
+    ) {
+        Text(
+            folder.name ?: stringResource(R.string.folder),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(stringResource(R.string.old_folder_text))
+        folderProblem?.let {
+            val text = when (it) {
+                OldFolderProblem.TooLarge -> stringResource(
+                    R.string.old_folder_too_large,
+                    count(res, WALK_LIMIT),
+                    stringResource(R.string.import_button),
+                    stringResource(R.string.import_folder_menu),
+                )
+
+                OldFolderProblem.NoPdfs -> stringResource(R.string.old_folder_no_pdfs)
+
+                OldFolderProblem.Unreadable -> stringResource(R.string.old_folder_unreadable)
+            }
+            Text(text, color = MaterialTheme.colorScheme.error)
+        }
+        val progress = copying
+        if (progress != null) {
+            Text(
+                importProgressText(res, progress),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                Button(
+                    onClick = onImport,
+                ) { Text(stringResource(R.string.import_it)) }
+                TextButton(
+                    onClick = onLetGo,
+                ) { Text(stringResource(R.string.remove)) }
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -167,29 +168,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 .imePadding()
                 .padding(Space.s4),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppBackButton(onBack, stringResource(R.string.back_to_library))
-                Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
-            }
+            SettingsHeader(onBack)
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { LanguageRow() }
-                item { SectionHeading(stringResource(R.string.reading)) }
-                item {
-                    SwitchRow(
-                        title = stringResource(R.string.crop_margins),
-                        detail = stringResource(R.string.crop_margins_detail),
-                        checked = settings.cropMargins,
-                        onChange = viewModel::setCropMargins,
-                    )
-                }
-                item {
-                    SwitchRow(
-                        title = stringResource(R.string.half_page_turns),
-                        detail = stringResource(R.string.half_page_turns_detail),
-                        checked = settings.halfPageTurns,
-                        onChange = viewModel::setHalfPageTurns,
-                    )
-                }
+                readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns)
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
                     item {
@@ -208,25 +190,68 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     )
                     HorizontalDivider()
                 }
-                // Where suggestions come from, so a wrong lesson can be seen and undone.
-                item { SectionHeading(stringResource(R.string.learned_heading)) }
-                if (learned.isEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.learned_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                items(learned, key = { "learned:" + it.group }) { group ->
-                    LearnedWords(
-                        group,
-                        onForget = { viewModel.forget(group.group, it) },
-                        onRemember = { viewModel.remember(group.group, it) },
-                    )
-                }
+                learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
             }
         }
+    }
+}
+
+/** Back to the library, beside the screen's title. */
+@Composable
+private fun SettingsHeader(onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppBackButton(onBack, stringResource(R.string.back_to_library))
+        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
+    }
+}
+
+/** How scores open: margins cropped or not, and whether a page turns in halves. */
+private fun LazyListScope.readingItems(
+    settings: ReaderSettings,
+    onCropMargins: (Boolean) -> Unit,
+    onHalfPageTurns: (Boolean) -> Unit,
+) {
+    item { SectionHeading(stringResource(R.string.reading)) }
+    item {
+        SwitchRow(
+            title = stringResource(R.string.crop_margins),
+            detail = stringResource(R.string.crop_margins_detail),
+            checked = settings.cropMargins,
+            onChange = onCropMargins,
+        )
+    }
+    item {
+        SwitchRow(
+            title = stringResource(R.string.half_page_turns),
+            detail = stringResource(R.string.half_page_turns_detail),
+            checked = settings.halfPageTurns,
+            onChange = onHalfPageTurns,
+        )
+    }
+}
+
+/** What was learned about my parts, per instrument, each word to forget or bring back. */
+private fun LazyListScope.learnedItems(
+    learned: List<LearnedFor>,
+    onForget: (group: String, word: String) -> Unit,
+    onRemember: (group: String, word: String) -> Unit,
+) {
+    // Where suggestions come from, so a wrong lesson can be seen and undone.
+    item { SectionHeading(stringResource(R.string.learned_heading)) }
+    if (learned.isEmpty()) {
+        item {
+            Text(
+                stringResource(R.string.learned_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    items(learned, key = { "learned:" + it.group }) { group ->
+        LearnedWords(
+            group,
+            onForget = { onForget(group.group, it) },
+            onRemember = { onRemember(group.group, it) },
+        )
     }
 }
 
@@ -320,34 +345,50 @@ private fun EnsembleSettings(
         }
     }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = {
-                Text(
-                    stringResource(R.string.remove_title, ensemble.name),
-                    maxLines = NAME_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        RemoveEnsembleDialog(
+            ensemble,
+            hasImports,
+            onRemove = {
+                confirming = false
+                onRemove(ensemble)
             },
-            text = {
-                Text(
-                    removeEnsembleText(
-                        LocalResources.current,
-                        hasFolder = ensemble.folderId != null,
-                        hasImports,
-                        device(),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    onRemove(ensemble)
-                }) { Text(stringResource(R.string.remove)) }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { confirming = false },
         )
     }
+}
+
+/** Asked before an ensemble goes: what goes with it, and what stays. */
+@Composable
+private fun RemoveEnsembleDialog(
+    ensemble: Ensemble,
+    hasImports: Boolean,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(R.string.remove_title, ensemble.name),
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Text(
+                removeEnsembleText(
+                    LocalResources.current,
+                    hasFolder = ensemble.folderId != null,
+                    hasImports,
+                    device(),
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /**

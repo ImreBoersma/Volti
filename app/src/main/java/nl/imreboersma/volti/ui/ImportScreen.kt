@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.MAX_SHARED
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.NAME_LINES
@@ -53,17 +54,7 @@ fun ImportIntoScreen(
     val res = LocalResources.current
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppBackButton(onCancel, stringResource(R.string.dont_import))
-                Text(
-                    if (count == 0) {
-                        stringResource(R.string.nothing_to_import)
-                    } else {
-                        pluralStringResource(R.plurals.import_pdfs, count, count(res, count))
-                    },
-                    style = MaterialTheme.typography.headlineLarge,
-                )
-            }
+            ImportIntoHeader(count, onCancel)
             if (notReceived.isNotEmpty()) {
                 Text(
                     notImportedText(res, notReceived, device()),
@@ -82,23 +73,7 @@ fun ImportIntoScreen(
             Text(stringResource(R.string.into_which_ensemble), modifier = Modifier.padding(vertical = Space.s4))
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                onClickLabel = stringResource(R.string.import_into, ensemble.name),
-                            ) { onChoose(ensemble.id) }
-                            .padding(vertical = Space.s3),
-                    ) {
-                        Text(
-                            ensemble.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = NAME_LINES,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(ensemble.instrument, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    EnsembleChoice(ensemble) { onChoose(ensemble.id) }
                     HorizontalDivider()
                 }
             }
@@ -107,5 +82,44 @@ fun ImportIntoScreen(
                 modifier = Modifier.padding(top = Space.s3),
             ) { Text(stringResource(R.string.new_ensemble)) }
         }
+    }
+}
+
+/** Back, and how many PDFs came in to be imported, or that nothing did. */
+@Composable
+private fun ImportIntoHeader(count: Int, onCancel: () -> Unit) {
+    val res = LocalResources.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppBackButton(onCancel, stringResource(R.string.dont_import))
+        Text(
+            if (count == 0) {
+                stringResource(R.string.nothing_to_import)
+            } else {
+                pluralStringResource(R.plurals.import_pdfs, count, count(res, count))
+            },
+            style = MaterialTheme.typography.headlineLarge,
+        )
+    }
+}
+
+/** One of my ensembles, by name and what I play in it: a tap imports the PDFs into it. */
+@Composable
+private fun EnsembleChoice(ensemble: Ensemble, onChoose: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(R.string.import_into, ensemble.name),
+            ) { onChoose() }
+            .padding(vertical = Space.s3),
+    ) {
+        Text(
+            ensemble.name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(ensemble.instrument, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
