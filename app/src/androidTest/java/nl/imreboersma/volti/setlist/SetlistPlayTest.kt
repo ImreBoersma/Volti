@@ -122,16 +122,16 @@ class SetlistPlayTest {
         compose.onNodeWithText("Play").performClick()
 
         waitFor("Page 1 of 2")
-        assertEquals(0, reader()?.position)
+        assertEquals("the first piece playing", 0, reader()?.position)
         turn(forward = true)
         waitFor("Page 2 of 2")
         turn(forward = true) // Past the first piece's last page: the second piece, from its start.
         waitFor("Page 1 of 3")
-        assertEquals(1, reader()?.position)
+        assertEquals("past its last page: the second piece", 1, reader()?.position)
         compose.waitUntil(10_000) { saying("2 / 2 · Bizet - Farandole") }
         turn(forward = false) // Back before its first page: the first piece, at its last page.
         waitFor("Page 2 of 2")
-        assertEquals(0, reader()?.position)
+        assertEquals("back before its first page: the first piece again", 0, reader()?.position)
 
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the setlist, not through the pieces played.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
@@ -168,7 +168,7 @@ class SetlistPlayTest {
         compose.onNodeWithText("Play").performClick()
 
         waitFor("Page 1 of 2")
-        assertEquals(1, reader()?.position)
+        assertEquals("the gone piece skipped: the second playing", 1, reader()?.position)
         compose.waitUntil(10_000) { saying("A piece skipped. It isn't in Google Drive any more.") }
         turn(forward = true)
         waitFor("Page 2 of 2")

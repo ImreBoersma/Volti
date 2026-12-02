@@ -51,20 +51,33 @@ class SetlistTest {
             val setlist = db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1))
             db.setlists().setPieces(setlist, listOf("b", "gone", "a").map { PieceKey(ensemble, it) })
             val pieces = db.setlists().pieces(setlist).first()
-            assertEquals(listOf("b", "gone", "a"), pieces.map { it.fileId })
-            assertEquals("b.pdf", pieces[0].file?.name)
-            assertNull(pieces[1].file)
+            assertEquals(
+                "the pieces in the order I set, the gone one too",
+                listOf("b", "gone", "a"),
+                pieces.map { it.fileId },
+            )
+            assertEquals("the first piece, its file", "b.pdf", pieces[0].file?.name)
+            assertNull("the gone piece has no file", pieces[1].file)
             db.removeEnsemble(db.ensembles().get(ensemble)!!) // The setlist stays, its Drive pieces too, gone for now.
             val kept = db.setlists().observe(setlist).first()!!
-            assertEquals(null, kept.ensembleId)
-            assertEquals(listOf("b", "gone", "a"), db.setlists().fileIds(setlist))
-            assertEquals(listOf(null, null, null), db.setlists().pieces(setlist).first().map { it.file })
+            assertEquals("the setlist kept, without an ensemble", null, kept.ensembleId)
+            assertEquals("every piece kept in its place", listOf("b", "gone", "a"), db.setlists().fileIds(setlist))
+            assertEquals(
+                "all its pieces gone for now",
+                listOf(null, null, null),
+                db.setlists().pieces(setlist).first().map { it.file },
+            )
 
             // The folder added again and synced: they are its pieces again, in their places.
             val again = db.ensembles().add(Ensemble(name = "E", instrument = "Horn", folderId = "folderAAAAAA"))
             db.files().replace(again) { listOf(file(again, "a"), file(again, "b")) }
-            assertEquals(listOf("b.pdf", null, "a.pdf"), db.setlists().pieces(setlist).first().map { it.file?.name })
             assertEquals(
+                "the pieces back in their places",
+                listOf("b.pdf", null, "a.pdf"),
+                db.setlists().pieces(setlist).first().map { it.file?.name },
+            )
+            assertEquals(
+                "the pieces in the ensemble added again",
                 listOf(again, again),
                 db.setlists().keys(setlist).filter { it.fileId != "gone" }.map { it.ensembleId },
             )
@@ -84,7 +97,7 @@ class SetlistTest {
             dao.addPieces(setlist, listOf("c").map { PieceKey(ensemble, it) })
             dao.removePiece(setlist, PieceKey(ensemble, "a"))
             dao.removePiece(setlist, PieceKey(ensemble, "b")) // Right after: from what is stored, so "a" stays gone.
-            assertEquals(listOf("c"), dao.fileIds(setlist))
+            assertEquals("both removed, from what is stored", listOf("c"), dao.fileIds(setlist))
             dao.addPieces(setlist, listOf("d", "e").map { PieceKey(ensemble, it) })
             dao.reorder(
                 setlist,
@@ -92,7 +105,11 @@ class SetlistTest {
                     PieceKey(ensemble, it)
                 },
             ) // An old order: "a" isn't brought back, "d" isn't dropped.
-            assertEquals(listOf("e", "c", "d"), dao.fileIds(setlist))
+            assertEquals(
+                "an old order brings nothing back and drops nothing",
+                listOf("e", "c", "d"),
+                dao.fileIds(setlist),
+            )
         } finally {
             db.close()
         }
@@ -107,7 +124,11 @@ class SetlistTest {
             val setlist = db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1))
             db.setlists().setPieces(setlist, listOf("drive", "imported").map { PieceKey(ensemble, it) })
             db.removeEnsemble(db.ensembles().get(ensemble)!!)
-            assertEquals(listOf("drive"), db.setlists().fileIds(setlist)) // It can't come back; one from Drive can.
+            assertEquals(
+                "only the piece from Drive kept",
+                listOf("drive"),
+                db.setlists().fileIds(setlist),
+            ) // It can't come back; one from Drive can.
         } finally {
             db.close()
         }
@@ -131,12 +152,28 @@ class SetlistTest {
                 listOf(PieceKey(harmonie, "x"), PieceKey(bigBand, "y"), PieceKey(bigBand, "x")),
             )
             val pieces = db.setlists().pieces(setlist).first()
-            assertEquals(listOf("Harmonie", "Big Band", "Big Band"), pieces.map { it.ensembleName })
-            assertEquals(listOf(bigBand, bigBand), pieces.drop(1).map { it.file?.ensembleId })
-            assertEquals(listOf(setlist), db.setlists().forEnsemble(harmonie).first().map { it.id }) // Made there,
+            assertEquals(
+                "each piece shows its own ensemble",
+                listOf("Harmonie", "Big Band", "Big Band"),
+                pieces.map { it.ensembleName },
+            )
+            assertEquals(
+                "the second ensemble's pieces, its files",
+                listOf(bigBand, bigBand),
+                pieces.drop(1).map { it.file?.ensembleId },
+            )
+            assertEquals(
+                "in the ensemble it was made in",
+                listOf(setlist),
+                db.setlists().forEnsemble(harmonie).first().map { it.id },
+            ) // Made there,
             // and holds its parts.
-            assertEquals(listOf(setlist), db.setlists().forEnsemble(bigBand).first().map { it.id })
-            assertEquals(listOf(setlist), db.setlists().all().first().map { it.id })
+            assertEquals(
+                "in the ensemble it holds parts from",
+                listOf(setlist),
+                db.setlists().forEnsemble(bigBand).first().map { it.id },
+            )
+            assertEquals("once among all setlists", listOf(setlist), db.setlists().all().first().map { it.id })
         } finally {
             db.close()
         }
@@ -196,7 +233,7 @@ class SetlistTest {
             }
             stored
         }
-        assertEquals(listOf("two", "one", "three"), order)
+        assertEquals("the dragged piece one down, none lost", listOf("two", "one", "three"), order)
     }
 
     @Test
@@ -235,7 +272,7 @@ class SetlistTest {
             }
             stored
         }
-        assertEquals(listOf("two", "three", "one", "four"), order)
+        assertEquals("the first piece moved down two places", listOf("two", "three", "one", "four"), order)
     }
 
     /** Made in one ensemble, a setlist takes a part from another; the library shows it too. */

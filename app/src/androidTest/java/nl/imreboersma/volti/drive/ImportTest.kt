@@ -95,7 +95,11 @@ class ImportTest {
     @Test
     fun anImportedPdfIsListedAndOpens() {
         val ensemble = ensemble()
-        assertEquals(emptyList<Pair<String, Rejection>>(), import(ensemble, "Quartet.pdf", pdf(pages = 2)))
+        assertEquals(
+            "nothing refused",
+            emptyList<Pair<String, Rejection>>(),
+            import(ensemble, "Quartet.pdf", pdf(pages = 2)),
+        )
         lateinit var nav: NavHostController
         compose.setContent {
             nav = rememberNavController()
@@ -128,7 +132,11 @@ class ImportTest {
         compose.onNodeWithText("1 PDF to import into Import test").assertExists()
         compose.onNodeWithText("Import here").performClick()
         compose.waitUntil(10_000) { files(ensemble).size == 2 }
-        assertEquals(listOf("Already.pdf", "Shared part.pdf"), files(ensemble).map { it.name }.sorted())
+        assertEquals(
+            "the shared PDF next to the one already there",
+            listOf("Already.pdf", "Shared part.pdf"),
+            files(ensemble).map { it.name }.sorted(),
+        )
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Import here").fetchSemanticsNodes().isEmpty() }
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the library, not to the question.
         // Its title: always in view, where Add an ensemble can be below the setlists on a low window.
@@ -137,25 +145,43 @@ class ImportTest {
 
     @Test
     fun onlyAnotherAppsFilesAreTakenFromAShare() {
-        assertTrue(fromAnotherApp(context, Uri.parse("content://nl.imreboersma.volti.test.sharing/a.pdf")))
+        assertTrue(
+            "another app's file is taken",
+            fromAnotherApp(context, Uri.parse("content://nl.imreboersma.volti.test.sharing/a.pdf")),
+        )
         // A path, or Volti's own provider: files Volti could read but the sender couldn't.
-        assertFalse(fromAnotherApp(context, Uri.fromFile(java.io.File(context.filesDir, "drive/x.pdf"))))
-        assertFalse(fromAnotherApp(context, Uri.parse("content://${context.packageName}.androidx-startup/x.pdf")))
+        assertFalse(
+            "a path is not taken",
+            fromAnotherApp(context, Uri.fromFile(java.io.File(context.filesDir, "drive/x.pdf"))),
+        )
+        assertFalse(
+            "Volti's own provider is not taken",
+            fromAnotherApp(context, Uri.parse("content://${context.packageName}.androidx-startup/x.pdf")),
+        )
     }
 
     @Test
     fun anOpenWithOrAShareHandsOverItsPdfs() {
         val a = Uri.parse("content://x/a.pdf")
         val b = Uri.parse("content://x/b.pdf")
-        assertEquals(listOf(a), sharedPdfs(Intent(Intent.ACTION_VIEW, a)))
-        assertEquals(listOf(a), sharedPdfs(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, a)))
+        assertEquals("Open with hands over its PDF", listOf(a), sharedPdfs(Intent(Intent.ACTION_VIEW, a)))
         assertEquals(
+            "a share hands over its PDF",
+            listOf(a),
+            sharedPdfs(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, a)),
+        )
+        assertEquals(
+            "a share of two hands over both",
             listOf(a, b),
             sharedPdfs(
                 Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(a, b)),
             ),
         )
-        assertEquals(emptyList<Uri>(), sharedPdfs(Intent(Intent.ACTION_MAIN)))
+        assertEquals(
+            "no PDFs from an intent that shares none",
+            emptyList<Uri>(),
+            sharedPdfs(Intent(Intent.ACTION_MAIN)),
+        )
     }
 
     @Test
@@ -179,19 +205,31 @@ class ImportTest {
             assertTrue("the batch goes once imported", syncer.received(received.batch) == null)
         }
         val byName = files(ensemble).associateBy { it.name }
-        assertEquals(listOf("Season", "Concert"), byName.getValue("Overture.pdf").folders)
-        assertEquals(listOf("Season", "Concert", "Encores"), byName.getValue("Suite.pdf").folders)
+        assertEquals(
+            "the top PDF under the folder I picked",
+            listOf("Season", "Concert"),
+            byName.getValue("Overture.pdf").folders,
+        )
+        assertEquals(
+            "the PDF in a subfolder keeps that subfolder",
+            listOf("Season", "Concert", "Encores"),
+            byName.getValue("Suite.pdf").folders,
+        )
         val overture = byName.getValue("Overture.pdf")
-        assertEquals(listOf(mark), runBlocking { db.annotations().symbolsForScore(overture.scoreKey) }.map { it.id })
+        assertEquals(
+            "the mark made in place comes along",
+            listOf(mark),
+            runBlocking { db.annotations().symbolsForScore(overture.scoreKey) }.map { it.id },
+        )
     }
 
     @Test
     fun aBatchThatCantBeReadIsGone() = runBlocking {
         val received = syncer.receive(emptyList()).await()
         val file = java.io.File(context.filesDir, "drive-incoming/${received.batch}")
-        assertTrue(file.isFile)
+        assertTrue("the batch written to the device", file.isFile)
         file.writeText("{ half a batch") // A process that ended mid-write, before batches were written whole.
-        assertEquals(null, syncer.received(received.batch))
+        assertEquals("half a batch is no batch", null, syncer.received(received.batch))
     }
 
     @Test
@@ -208,7 +246,11 @@ class ImportTest {
         }
         import(ensemble, "Hoorn 2.pdf", again, replace = true)
         val file = files(ensemble).single()
-        assertEquals(listOf(mark), runBlocking { db.annotations().symbolsForScore(file.scoreKey) }.map { it.id })
+        assertEquals(
+            "the mark made in place comes along",
+            listOf(mark),
+            runBlocking { db.annotations().symbolsForScore(file.scoreKey) }.map { it.id },
+        )
     }
 
     @Test
@@ -220,11 +262,19 @@ class ImportTest {
 
         import(ensemble, "Part.pdf", pdf(pages = 2), replace = true)
         val now = files(ensemble).single()
-        assertEquals(first.fileId, now.fileId) // The same score, so its marks and setlist places stay,
-        assertTrue(now.changed) // and I'm told it changed under them.
+        assertEquals(
+            "the same score, so its marks and setlist places stay",
+            first.fileId,
+            now.fileId,
+        ) // The same score, so its marks and setlist places stay,
+        assertTrue("told it changed under them", now.changed) // and I'm told it changed under them.
 
         import(ensemble, "Part.pdf", pdf(pages = 3), replace = false) // Keep both: one more, under a name of its own.
-        assertEquals(listOf("Part (2).pdf", "Part.pdf"), files(ensemble).map { it.name }.sorted())
+        assertEquals(
+            "keep both: the second under a name of its own",
+            listOf("Part (2).pdf", "Part.pdf"),
+            files(ensemble).map { it.name }.sorted(),
+        )
     }
 
     @Test
@@ -234,8 +284,8 @@ class ImportTest {
             ensemble,
             listOf("Notes.txt" to "not a score".toByteArray(), "Good.pdf" to pdf(pages = 1)),
         )
-        assertEquals(listOf("Notes.txt" to Rejection.NotAPdf), problems)
-        assertEquals(listOf("Good.pdf"), files(ensemble).map { it.name })
+        assertEquals("the text file refused, as no PDF", listOf("Notes.txt" to Rejection.NotAPdf), problems)
+        assertEquals("the PDF came in", listOf("Good.pdf"), files(ensemble).map { it.name })
     }
 
     @Test
@@ -256,9 +306,9 @@ class ImportTest {
 
         runBlocking { syncer.delete(file) }
 
-        assertTrue(files(ensemble).isEmpty())
-        assertTrue(runBlocking { db.setlists().fileIds(setlist) }.isEmpty())
-        assertTrue(runBlocking { db.annotations().symbolsForScore(file.scoreKey) }.isEmpty())
+        assertTrue("the score is gone", files(ensemble).isEmpty())
+        assertTrue("the setlist kept, without the score", runBlocking { db.setlists().fileIds(setlist) }.isEmpty())
+        assertTrue("its marks went with it", runBlocking { db.annotations().symbolsForScore(file.scoreKey) }.isEmpty())
         assertTrue("the PDF went with it", !syncer.fileFor(file.md5).exists())
     }
 
@@ -277,8 +327,12 @@ class ImportTest {
         } finally {
             syncer.stallMs = real
         }
-        assertEquals(listOf("Stalled.pdf" to Rejection.Unreadable), received.problems)
-        assertEquals(listOf("Fine.pdf"), received.incoming.map { it.name })
+        assertEquals(
+            "the stalled PDF counts as unreadable",
+            listOf("Stalled.pdf" to Rejection.Unreadable),
+            received.problems,
+        )
+        assertEquals("the next PDF came in", listOf("Fine.pdf"), received.incoming.map { it.name })
         syncer.discard(received)
     }
 
@@ -295,7 +349,11 @@ class ImportTest {
         } finally {
             syncer.freeBytes = real
         }
-        assertEquals(listOf("One.pdf", "Two.pdf", "Three.pdf").map { it to Rejection.NoSpace }, problems)
+        assertEquals(
+            "each PDF told it doesn't fit",
+            listOf("One.pdf", "Two.pdf", "Three.pdf").map { it to Rejection.NoSpace },
+            problems,
+        )
         assertTrue("nothing taken in", files(ensemble).isEmpty())
     }
 

@@ -96,8 +96,12 @@ class SetlistsInEnsembleTest {
         compose.onNodeWithText("Make setlist").performClick()
         compose.waitUntil(10_000) { nav.currentBackStackEntry?.destination?.route?.contains("SetlistPieces") == true }
         val opened = runBlocking { db.setlists().forEnsemble(ensemble).first().single() }
-        assertEquals("Kerstconcert", opened.name)
-        assertEquals(opened.id, nav.currentBackStackEntry!!.toRoute<SetlistPieces>().setlistId)
+        assertEquals("the setlist I made, with the name I typed", "Kerstconcert", opened.name)
+        assertEquals(
+            "the new setlist opened",
+            opened.id,
+            nav.currentBackStackEntry!!.toRoute<SetlistPieces>().setlistId,
+        )
     }
 
     @Test
