@@ -1,9 +1,12 @@
 package nl.imreboersma.volti.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +25,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,11 +85,11 @@ fun PartRow(
         }
         PartText(file, folders, problem, faded = if (downloaded) Color.Unspecified else faded)
         PartStatus(file, new, download)
-        FilterChip(
-            selected = file.mine,
-            onClick = { onMine(!file.mine) },
-            label = { Text(stringResource(R.string.your_part)) },
-            modifier = Modifier.padding(start = Space.s3),
+        ToggleChip(
+            file.mine,
+            { onMine(!file.mine) },
+            stringResource(R.string.your_part),
+            Modifier.padding(start = Space.s3),
         )
         // A Drive file comes and goes with the folder; only what I imported is mine to delete.
         MoreMenu(
@@ -238,6 +249,55 @@ private fun PartStatus(file: EnsembleFile, new: Boolean, download: Download?) {
         new -> StatusLabel(stringResource(R.string.new_label))
     }
 }
+
+/**
+ * A short list on its own card: a lighter paper than the screen, with a line around it, so the list stands out from
+ * the background. Rows go in [content], a divider between them.
+ */
+@Composable
+fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(horizontal = Space.s4),
+        content = content,
+    )
+}
+
+/**
+ * One row of a long, lazy list drawn as one [ListCard]: each row draws its piece of the card, the rounded top on the
+ * [first], the rounded bottom on the [last], the sides on all. A lazy list can't sit in one card without giving up
+ * being lazy, and a list of parts runs to hundreds.
+ */
+@Composable
+fun Modifier.cardRow(first: Boolean, last: Boolean): Modifier {
+    val fill = MaterialTheme.colorScheme.surfaceContainer
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val corner = with(LocalDensity.current) { CARD_CORNER.toPx() }
+    return drawBehind {
+        val stroke = 1.dp.toPx()
+        // The card's rounded rectangle, run on past this row where the card goes on, and cut to this row.
+        val top = if (first) stroke / 2 else -2 * corner
+        val bottom = if (last) size.height - stroke / 2 else size.height + 2 * corner
+        clipRect {
+            drawRoundRect(fill, Offset(0f, top), Size(size.width, bottom - top), CornerRadius(corner))
+            drawRoundRect(
+                line,
+                Offset(stroke / 2, top),
+                Size(size.width - stroke, bottom - top),
+                CornerRadius(corner),
+                style = Stroke(stroke),
+            )
+        }
+    }.padding(horizontal = Space.s4)
+}
+
+/** A card's corners, as [ListCard]'s shape (Material's medium). */
+private val CARD_CORNER = 12.dp
 
 /** A setting that is on or off: the whole row toggles, with what it does under its name. */
 @Composable

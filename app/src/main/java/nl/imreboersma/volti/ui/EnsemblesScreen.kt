@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -80,11 +81,15 @@ import nl.imreboersma.volti.ui.components.FolderRow
 import nl.imreboersma.volti.ui.components.MineOrAllChips
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.PartRow
+import nl.imreboersma.volti.ui.components.PrimaryButton
 import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.StatusLine
 import nl.imreboersma.volti.ui.components.UpRow
+import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.components.downloadOf
+import nl.imreboersma.volti.ui.components.fieldColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /** A form to add an ensemble from a shared folder's link. */
@@ -111,6 +116,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 Text(stringResource(R.string.add_an_ensemble), style = MaterialTheme.typography.headlineLarge)
             }
             OutlinedTextField(
+                colors = fieldColors(),
                 value = link,
                 onValueChange = { link = it },
                 label = { Text(stringResource(R.string.add_ensemble_link)) },
@@ -121,6 +127,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.ensemble_label)) },
@@ -129,6 +136,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = instrument,
                     onValueChange = { instrument = it },
                     label = { Text(stringResource(R.string.instrument_example)) },
@@ -138,18 +146,24 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                     modifier = Modifier.weight(1f),
                 )
             }
-            error?.let { problem ->
-                val text = when (problem) {
-                    AddProblem.NotALink -> R.string.add_not_a_link
-                    AddProblem.NoName -> R.string.add_no_name
-                    AddProblem.NoInstrument -> R.string.add_no_instrument
-                    AddProblem.AlreadyAdded -> R.string.add_already
-                }
-                Text(stringResource(text), color = MaterialTheme.colorScheme.error)
-            }
-            Button(onClick = { viewModel.add(link, name, instrument, onAdded) }) { Text(stringResource(R.string.add)) }
+            error?.let { AddError(it) }
+            PrimaryButton(
+                onClick = { viewModel.add(link, name, instrument, onAdded) },
+            ) { Text(stringResource(R.string.add)) }
         }
     }
+}
+
+/** Why the ensemble wasn't added, under the fields. */
+@Composable
+private fun AddError(problem: AddProblem) {
+    val text = when (problem) {
+        AddProblem.NotALink -> R.string.add_not_a_link
+        AddProblem.NoName -> R.string.add_no_name
+        AddProblem.NoInstrument -> R.string.add_no_instrument
+        AddProblem.AlreadyAdded -> R.string.add_already
+    }
+    Text(stringResource(text), color = MaterialTheme.colorScheme.error)
 }
 
 /**
@@ -305,7 +319,7 @@ private fun EnsembleHeader(
             )
         }
         Box {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { onChoosingImport(true) },
                 enabled = importing == null && !reading,
             ) { Text(stringResource(R.string.import_button)) }
@@ -461,7 +475,7 @@ private fun SharedToImport(viewModel: EnsembleViewModel, into: List<String>) {
                 maxLines = NAME_LINES + 1, // The sentence around the folder's name.
                 overflow = TextOverflow.Ellipsis,
             )
-            Button(onClick = { viewModel.imports.place(into) }) { Text(stringResource(R.string.import_here)) }
+            PrimaryButton(onClick = { viewModel.imports.place(into) }) { Text(stringResource(R.string.import_here)) }
             TextButton(onClick = viewModel.imports::dontPlace) { Text(stringResource(R.string.cancel)) }
         }
     }
@@ -594,7 +608,7 @@ private fun MineAndSuggestions(
                 ),
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Button(
+            PrimaryButton(
                 onClick = { onReviewing(suggestions.map { it.fileId }) },
             ) { Text(stringResource(R.string.review)) }
         }
@@ -757,21 +771,25 @@ private fun RowList(
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         up?.let { parent ->
             item(key = "up") {
-                UpRow(parent, onUp)
-                HorizontalDivider()
+                Column(Modifier.cardRow(first = true, last = rows.isEmpty())) {
+                    UpRow(parent, onUp)
+                    if (rows.isNotEmpty()) HorizontalDivider()
+                }
             }
         }
-        items(rows, key = { row ->
+        itemsIndexed(rows, key = { _, row ->
             when (row) {
                 is EnsembleRow.Folder -> "folder:" + row.name
                 is EnsembleRow.Pdf -> row.file.fileId
             }
-        }) { row ->
-            when (row) {
-                is EnsembleRow.Folder -> FolderRow(row.name, onOpen = { onOpenFolder(row.name) })
-                is EnsembleRow.Pdf -> file(row.file)
+        }) { i, row ->
+            Column(Modifier.cardRow(first = i == 0 && up == null, last = i == rows.lastIndex)) {
+                when (row) {
+                    is EnsembleRow.Folder -> FolderRow(row.name, onOpen = { onOpenFolder(row.name) })
+                    is EnsembleRow.Pdf -> file(row.file)
+                }
+                if (i < rows.lastIndex) HorizontalDivider()
             }
-            HorizontalDivider()
         }
     }
 }
@@ -786,9 +804,11 @@ private fun FoundList(
         // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
         // list would open at the first part, with the setlists above it out of view once they come in.
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
-        items(files, key = { it.fileId }) { f ->
-            file(f)
-            HorizontalDivider()
+        itemsIndexed(files, key = { _, item -> item.fileId }) { i, f ->
+            Column(Modifier.cardRow(first = i == 0, last = i == files.lastIndex)) {
+                file(f)
+                if (i < files.lastIndex) HorizontalDivider()
+            }
         }
     }
 }

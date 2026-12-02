@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,11 +74,14 @@ import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.PrimaryButton
+import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.StatusLabel
 import nl.imreboersma.volti.ui.components.StatusLine
 import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /** The local folder as the home screen shows it. */
@@ -346,25 +350,29 @@ private fun LazyListScope.ensembleItems(
     // My parts from every ensemble in one list, above the ensembles they come from.
     if (ensembles.isNotEmpty()) {
         item(key = "parts") {
-            ListItemRow(
-                stringResource(R.string.your_parts),
-                onClick = onOpenParts,
-                subtitle = stringResource(R.string.from_every_ensemble),
-            )
-            HorizontalDivider()
+            Column(Modifier.cardRow(first = true, last = false)) {
+                ListItemRow(
+                    stringResource(R.string.your_parts),
+                    onClick = onOpenParts,
+                    subtitle = stringResource(R.string.from_every_ensemble),
+                )
+                HorizontalDivider()
+            }
         }
     }
-    items(ensembles, key = { it.id }) { ensemble ->
-        EnsembleRow(
-            ensemble,
-            new = newFiles[ensemble.id] ?: 0,
-            syncState = syncStates[ensemble.id] ?: SyncState.Idle,
-            onOpen = { onOpenEnsemble(ensemble.id) },
-        )
-        HorizontalDivider()
+    itemsIndexed(ensembles, key = { _, item -> item.id }) { i, ensemble ->
+        Column(Modifier.cardRow(first = false, last = i == ensembles.lastIndex)) {
+            EnsembleRow(
+                ensemble,
+                new = newFiles[ensemble.id] ?: 0,
+                syncState = syncStates[ensemble.id] ?: SyncState.Idle,
+                onOpen = { onOpenEnsemble(ensemble.id) },
+            )
+            if (i < ensembles.lastIndex) HorizontalDivider()
+        }
     }
     item {
-        OutlinedButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = Space.s3)) {
+        SecondaryButton(onClick = onAddEnsemble, modifier = Modifier.padding(top = Space.s3)) {
             Text(stringResource(R.string.add_an_ensemble))
         }
     }
@@ -402,7 +410,7 @@ private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: (
         IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = Space.s2)) {
             Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
         }
-        OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
+        SecondaryButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings)) }
     }
 }
 
@@ -483,7 +491,7 @@ private fun OldFolderOffer(
             )
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                Button(
+                PrimaryButton(
                     onClick = onImport,
                 ) { Text(stringResource(R.string.import_it)) }
                 TextButton(

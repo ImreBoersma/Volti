@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -68,6 +69,7 @@ import nl.imreboersma.volti.ui.components.PartRow
 import nl.imreboersma.volti.ui.components.SearchField
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.StatusLine
+import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.components.downloadOf
 
 private const val QUERY = "query"
@@ -336,20 +338,22 @@ private fun PartsList(
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         // The same part can be in two ensembles.
-        items(list, key = { "${it.file.ensembleId}:${it.file.fileId}" }) { part ->
+        itemsIndexed(list, key = { _, item -> "${item.file.ensembleId}:${item.file.fileId}" }) { i, part ->
             val file = part.file
-            PartRow(
-                file,
-                new = false,
-                folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
-                download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
-                problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
-                onOpen = { viewModel.open(it, onOpenScore) },
-                onMine = { viewModel.setMine(file, it) },
-                onRename = { onRename("${file.ensembleId}:${file.fileId}") },
-                onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },
-            )
-            HorizontalDivider()
+            Column(Modifier.cardRow(first = i == 0, last = i == list.lastIndex)) {
+                PartRow(
+                    file,
+                    new = false,
+                    folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
+                    download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
+                    problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
+                    onOpen = { viewModel.open(it, onOpenScore) },
+                    onMine = { viewModel.setMine(file, it) },
+                    onRename = { onRename("${file.ensembleId}:${file.fileId}") },
+                    onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },
+                )
+                if (i < list.lastIndex) HorizontalDivider()
+            }
         }
     }
 }

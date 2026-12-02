@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,7 +33,9 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.Space
+import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /**
@@ -72,12 +75,15 @@ fun ImportIntoScreen(
             if (count == 0) return@Column // Nothing came in: only why.
             Text(stringResource(R.string.into_which_ensemble), modifier = Modifier.padding(vertical = Space.s4))
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                    EnsembleChoice(ensemble) { onChoose(ensemble.id) }
-                    HorizontalDivider()
+                val shown = ensembles.orEmpty()
+                itemsIndexed(shown, key = { _, item -> item.id }) { i, ensemble ->
+                    Column(Modifier.cardRow(first = i == 0, last = i == shown.lastIndex)) {
+                        EnsembleChoice(ensemble) { onChoose(ensemble.id) }
+                        if (i < shown.lastIndex) HorizontalDivider()
+                    }
                 }
             }
-            OutlinedButton(
+            SecondaryButton(
                 onClick = onNewEnsemble,
                 modifier = Modifier.padding(top = Space.s3),
             ) { Text(stringResource(R.string.new_ensemble)) }

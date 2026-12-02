@@ -60,6 +60,9 @@ object VoltiIcons {
             "3.5 56.5T480-640Z",
     )
 
+    /** "check": in front of a chip that is on, so it says so without colour. */
+    val Check: ImageVector = symbol("Check", "M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z", size = 18.dp)
+
     /** "drag handle": where a setlist's piece is held to move it. */
     val DragHandle: ImageVector = symbol("DragHandle", "M160-360v-80h640v80H160Zm0-160v-80h640v80H160Z")
 

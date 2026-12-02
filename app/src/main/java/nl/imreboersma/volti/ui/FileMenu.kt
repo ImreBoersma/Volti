@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.ui.components.fieldColors
 
 /**
  * My name for [file], one line in my own convention, starting from the one it has or its cleaned file name. Saving
@@ -37,6 +38,7 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
             // Scrolls: a file name of thousands of characters mustn't push the buttons below out of reach.
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.rename_part_label)) },

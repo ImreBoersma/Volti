@@ -72,16 +72,20 @@ import nl.imreboersma.volti.ui.RenameFile
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.CheckRow
 import nl.imreboersma.volti.ui.components.ComponentPreviews
+import nl.imreboersma.volti.ui.components.ListCard
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.MineOrAllChips
 import nl.imreboersma.volti.ui.components.MoreMenu
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.PreviewSurface
+import nl.imreboersma.volti.ui.components.PrimaryButton
 import nl.imreboersma.volti.ui.components.SearchField
+import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
+import nl.imreboersma.volti.ui.components.fieldColors
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.skippedText
@@ -118,17 +122,22 @@ fun ColumnScope.SetlistsSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    (if (all) list else list.take(SHOWN_SETLISTS)).forEach { setlist ->
-        ListItemRow(
-            setlist.name,
-            onClick = { onOpen(setlist.id) },
-            onClickLabel = stringResource(R.string.open_setlist, setlist.name),
-            detail = stringResource(
-                R.string.setlist_made,
-                DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt)),
-            ),
-        )
-        HorizontalDivider()
+    val shown = if (all) list else list.take(SHOWN_SETLISTS)
+    if (shown.isNotEmpty()) {
+        ListCard {
+            shown.forEachIndexed { i, setlist ->
+                ListItemRow(
+                    setlist.name,
+                    onClick = { onOpen(setlist.id) },
+                    onClickLabel = stringResource(R.string.open_setlist, setlist.name),
+                    detail = stringResource(
+                        R.string.setlist_made,
+                        DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(setlist.createdAt)),
+                    ),
+                )
+                if (i < shown.lastIndex) HorizontalDivider()
+            }
+        }
     }
     SetlistsButtons(
         size = list.size,
@@ -173,7 +182,7 @@ private fun SetlistsButtons(size: Int, all: Boolean, onShowAll: () -> Unit, onNe
                 )
             }
         }
-        OutlinedButton(onClick = onNew) { Text(stringResource(R.string.new_setlist)) }
+        SecondaryButton(onClick = onNew) { Text(stringResource(R.string.new_setlist)) }
     }
 }
 
@@ -400,11 +409,11 @@ private fun SetlistButtons(canPlay: Boolean, onPlay: () -> Unit, onAdd: () -> Un
     ) {
         // From the first piece on, turning straight into the next.
         if (canPlay) {
-            Button(
+            PrimaryButton(
                 onClick = onPlay,
             ) { Text(stringResource(R.string.play)) }
         }
-        OutlinedButton(onClick = onAdd) { Text(stringResource(R.string.add_pieces)) }
+        SecondaryButton(onClick = onAdd) { Text(stringResource(R.string.add_pieces)) }
     }
 }
 
@@ -681,6 +690,7 @@ private fun NameDialog(
         title = { Text(title) },
         text = {
             OutlinedTextField(
+                colors = fieldColors(),
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.setlist_name_label)) },

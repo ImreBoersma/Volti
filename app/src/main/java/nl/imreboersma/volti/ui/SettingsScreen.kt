@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
@@ -71,10 +72,15 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.ListCard
 import nl.imreboersma.volti.ui.components.NAME_LINES
+import nl.imreboersma.volti.ui.components.PrimaryButton
+import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.SwitchRow
+import nl.imreboersma.volti.ui.components.cardRow
+import nl.imreboersma.volti.ui.components.fieldColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
@@ -170,7 +176,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
         ) {
             SettingsHeader(onBack)
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item { LanguageRow() }
+                item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
                 readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns)
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
@@ -181,14 +187,17 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                         )
                     }
                 }
-                items(ensembles.orEmpty(), key = { it.id }) { ensemble ->
-                    EnsembleSettings(
-                        ensemble,
-                        hasImports = ensemble.id in withImports,
-                        onSave = viewModel::rename,
-                        onRemove = viewModel::remove,
-                    )
-                    HorizontalDivider()
+                val shown = ensembles.orEmpty()
+                itemsIndexed(shown, key = { _, item -> item.id }) { i, ensemble ->
+                    Column(Modifier.cardRow(first = i == 0, last = i == shown.lastIndex)) {
+                        EnsembleSettings(
+                            ensemble,
+                            hasImports = ensemble.id in withImports,
+                            onSave = viewModel::rename,
+                            onRemove = viewModel::remove,
+                        )
+                        if (i < shown.lastIndex) HorizontalDivider()
+                    }
                 }
                 learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
             }
@@ -213,20 +222,21 @@ private fun LazyListScope.readingItems(
 ) {
     item { SectionHeading(stringResource(R.string.reading)) }
     item {
-        SwitchRow(
-            title = stringResource(R.string.crop_margins),
-            detail = stringResource(R.string.crop_margins_detail),
-            checked = settings.cropMargins,
-            onChange = onCropMargins,
-        )
-    }
-    item {
-        SwitchRow(
-            title = stringResource(R.string.half_page_turns),
-            detail = stringResource(R.string.half_page_turns_detail),
-            checked = settings.halfPageTurns,
-            onChange = onHalfPageTurns,
-        )
+        ListCard {
+            SwitchRow(
+                title = stringResource(R.string.crop_margins),
+                detail = stringResource(R.string.crop_margins_detail),
+                checked = settings.cropMargins,
+                onChange = onCropMargins,
+            )
+            HorizontalDivider()
+            SwitchRow(
+                title = stringResource(R.string.half_page_turns),
+                detail = stringResource(R.string.half_page_turns_detail),
+                checked = settings.halfPageTurns,
+                onChange = onHalfPageTurns,
+            )
+        }
     }
 }
 
@@ -246,12 +256,15 @@ private fun LazyListScope.learnedItems(
             )
         }
     }
-    items(learned, key = { "learned:" + it.group }) { group ->
-        LearnedWords(
-            group,
-            onForget = { onForget(group.group, it) },
-            onRemember = { onRemember(group.group, it) },
-        )
+    itemsIndexed(learned, key = { _, item -> "learned:" + item.group }) { i, group ->
+        Column(Modifier.cardRow(first = i == 0, last = i == learned.lastIndex)) {
+            LearnedWords(
+                group,
+                onForget = { onForget(group.group, it) },
+                onRemember = { onRemember(group.group, it) },
+            )
+            if (i < learned.lastIndex) HorizontalDivider()
+        }
     }
 }
 
@@ -318,6 +331,7 @@ private fun EnsembleSettings(
     Column(verticalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             OutlinedTextField(
+                colors = fieldColors(),
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.ensemble_label)) },
@@ -327,6 +341,7 @@ private fun EnsembleSettings(
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
+                colors = fieldColors(),
                 value = instrument,
                 onValueChange = { instrument = it },
                 label = { Text(stringResource(R.string.what_you_play)) },
@@ -337,11 +352,11 @@ private fun EnsembleSettings(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-            Button(
+            PrimaryButton(
                 onClick = { onSave(ensemble, name, instrument) },
                 enabled = canSave,
             ) { Text(stringResource(R.string.save)) }
-            OutlinedButton(onClick = { confirming = true }) { Text(stringResource(R.string.remove)) }
+            SecondaryButton(onClick = { confirming = true }) { Text(stringResource(R.string.remove)) }
         }
     }
     if (confirming) {

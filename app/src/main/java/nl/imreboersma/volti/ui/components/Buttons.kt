@@ -1,14 +1,19 @@
 package nl.imreboersma.volti.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,3 +69,48 @@ internal fun ButtonsPreview() = PreviewSurface {
         MoreMenu("More for Bolero - Hoorn 1", listOf("Rename" to {}, "Delete" to {}))
     }
 }
+
+/**
+ * The main action on a screen, filled. Disabled, it is a solid dim fill with dark text rather than Material's faded
+ * one, so it still reads, and can be told apart from the screen by more than its colour.
+ */
+@Composable
+fun PrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        content = content,
+    )
+}
+
+/** A second action beside a [PrimaryButton], or one on its own: outlined in ink, its words in ink, full contrast. */
+@Composable
+fun SecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        border = BorderStroke(SECONDARY_BORDER, if (enabled) ink else MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
+        content = content,
+    )
+}
+
+/** The outline of a [SecondaryButton]: heavier than Material's, so it holds its own next to a filled button. */
+private val SECONDARY_BORDER = 1.5.dp

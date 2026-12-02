@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.theme.BauhausBlue
 import nl.imreboersma.volti.ui.theme.BlueLight
+import nl.imreboersma.volti.ui.theme.InkRaised
 import nl.imreboersma.volti.ui.theme.Ochre
+import nl.imreboersma.volti.ui.theme.Paper
 import nl.imreboersma.volti.ui.theme.YellowLight
 
 /**
@@ -60,6 +66,7 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
         trailingIcon = {
             if (query.isNotEmpty()) TextButton(onClick = { onQuery("") }) { Text(stringResource(R.string.clear)) }
         },
+        colors = fieldColors(),
         modifier = modifier.fillMaxWidth(),
     )
 }
@@ -68,16 +75,8 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
 @Composable
 fun MineOrAllChips(showAll: Boolean, onShowAll: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = modifier) {
-        FilterChip(
-            selected = !showAll,
-            onClick = { onShowAll(false) },
-            label = { Text(stringResource(R.string.your_parts)) },
-        )
-        FilterChip(
-            selected = showAll,
-            onClick = { onShowAll(true) },
-            label = { Text(stringResource(R.string.all_parts)) },
-        )
+        ToggleChip(!showAll, { onShowAll(false) }, stringResource(R.string.your_parts))
+        ToggleChip(showAll, { onShowAll(true) }, stringResource(R.string.all_parts))
     }
 }
 
@@ -112,7 +111,13 @@ fun StatusLine(
     ) {
         Text(text, modifier = Modifier.weight(1f, fill = false))
         action?.let {
-            if (filled) Button(onClick = onAction) { Text(it) } else OutlinedButton(onClick = onAction) { Text(it) }
+            if (filled) {
+                PrimaryButton(
+                    onClick = onAction,
+                ) { Text(it) }
+            } else {
+                SecondaryButton(onClick = onAction) { Text(it) }
+            }
         }
     }
 }
@@ -139,4 +144,47 @@ internal fun ControlsPreview() = PreviewSurface {
         modifier = Modifier.padding(vertical = Space.s3),
     )
     StatusLine("Couldn't reach Google Drive. Synced 2 hours ago.", action = "Try again", filled = false)
+}
+
+/**
+ * A chip that is on or off ("Your part", "All parts"). On: filled ink (cream on the dark theme) with a check in front,
+ * so it says so without colour, and not in the blue of actions or of "New". Off: a dark outline and ink words.
+ */
+@Composable
+fun ToggleChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(VoltiIcons.Check, contentDescription = null) } // The chip's state says it to TalkBack.
+        } else {
+            null
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            labelColor = scheme.onSurface,
+            selectedContainerColor = scheme.secondaryContainer,
+            selectedLabelColor = scheme.onSecondaryContainer,
+            selectedLeadingIconColor = scheme.onSecondaryContainer,
+        ),
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = scheme.outline),
+        modifier = modifier,
+    )
+}
+
+/**
+ * A text field's colours: a white field on cream (raised ink on the dark theme), with a dark outline, so where to type
+ * stands out from the screen around it.
+ */
+@Composable
+fun fieldColors(): TextFieldColors {
+    val onCream = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val field = if (onCream) Paper else InkRaised
+    return OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = field,
+        unfocusedContainerColor = field,
+        disabledContainerColor = field,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    )
 }
