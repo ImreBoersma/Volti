@@ -27,11 +27,11 @@ The choices that made code.md, as a link: [builder](https://www.agentrulegen.com
 | Permissions & Privacy | quality.md, Privacy and security: `INTERNET` only, `exported` explicit, no names in logs, backup a deliberate exception. |
 | Security Guidelines | quality.md, Input from other apps and Drive: PDFs untrusted and parsed in `:pdf`, copy first, one gate, limits. |
 | Offline-First & Sync | data.md, "Everything works in aeroplane mode" (added 2026-12-03), and how the store and sync write. |
-| GitHub Actions: Caching & Workflow Optimization | ci.yml: `setup-gradle` caches; the emulator left CI (plan.md, CI without an emulator), so CI takes about 3.5 minutes. |
-| Rules & Context Files | CLAUDE.md, the guidelines and their "Not yet following this", `plan.md`. |
+| GitHub Actions: Caching & Workflow Optimization | ci.yml: `setup-gradle` caches; the emulator left CI (decisions.md, CI without an emulator), so CI takes about 3.5 minutes. |
+| Rules & Context Files | CLAUDE.md, the guidelines and their "Not yet following this", `plan.md`, `decisions.md`. |
 | Minimal (documentation) | CLAUDE.md, Code: comments say why, from the musician's side. |
 | Subagent Strategy | A review agent per step (memory). |
-| Task Decomposition | `plan.md` milestones, each a GitHub milestone with an issue per step. |
+| Task Decomposition | GitHub milestones with an issue per step (`plan.md`, Way of working). |
 | Test-Driven Development | testing.md: a bug fix starts with a failing test; a feature gets its tests in the same step, not necessarily first. |
 | Git Conventions (additional rules) | CLAUDE.md, Commits: prefix and one line, one change per commit on `main`, generated files with their change, no rewriting pushed commits, no secrets. Volti's own wording: the builder's single rules only show in its page, not readable outside a browser. |
 | User Custom | Volti's own rules live in the repository's guidelines, not on the site. |
@@ -40,7 +40,7 @@ The choices that made code.md, as a link: [builder](https://www.agentrulegen.com
 
 | Option | Where |
 |---|---|
-| Production Readiness | `plan.md`, Later milestones, "Ready for others": release key, Play App Signing, a privacy note. Its server parts (health checks, observability) don't apply. |
+| Production Readiness | GitHub milestone "Later: ready for others": release key, Play App Signing, a privacy note. Its server parts (health checks, observability) don't apply. |
 
 ## No
 
@@ -63,5 +63,5 @@ The choices that made code.md, as a link: [builder](https://www.agentrulegen.com
 | Cloud & Infra: AWS, Azure, GCP, Terraform, Kubernetes | No server, no cloud of its own; Google Cloud only holds the OAuth client for Drive. |
 | Docker, Jenkins, GitLab CI/CD, CircleCI, Azure DevOps, Bitbucket Pipelines, Argo CD | CI is GitHub Actions. |
 | Deep Linking; Smart Contract, Embedded, Desktop, Game Development Architecture | Volti opens from Share and Open with only. |
-| Linear, Jira / ADO Integration | GitHub Issues and milestones instead (2026-12-03): beside the code and CI, closed by a commit, no other service holding project data. New issues go onto the shared Projects board on their own (`board.yml`, from ImreBoersma/projects). |
+| Linear, Jira / ADO Integration | GitHub Issues and milestones instead (2026-12-03, decisions.md): beside the code and CI, closed by a commit, no other service holding project data. New issues go onto the shared Projects board on their own (`board.yml`, from ImreBoersma/projects). |
 | Import | The guidelines are the source; nothing to load into the builder. |

@@ -1,0 +1,154 @@
+# Decisions
+
+What was decided for Volti, and why, oldest first. What was built for each milestone, and what is still to do, is on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones?state=all) and [issues](https://github.com/ImreBoersma/Volti/issues). Priorities and the way of working are in [plan.md](../plan.md). The full write-ups up to milestone 12 (measurements, review fixes, what was checked where) are in the plan as of commit `953ac46`: `git show 953ac46:plan.md`.
+
+A new decision goes at the end, under the milestone or the date it was made, with its reason. A decision that replaces an earlier one says so, and the earlier one gets a line pointing to it; neither is deleted.
+
+## Milestone 1: a reader for one folder (2026-11-25)
+
+- One folder granted through the system picker, read-only and persisted; no storage permission.
+- The platform renderer, not a bundled PDF parser: `PdfRendererPreV` on Android 14, `PdfRenderer` on 15 and up. Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train.
+- The Jetpack `androidx.pdf` library is not used: a viewer on top of the same module, so no security gain, and its UI doesn't fit three-bitmap page turns.
+- Three bitmaps (previous, current, next); a dropped bitmap is reused only 50 ms after the screen stopped showing it.
+- The release build minified and resource-shrunk, `-dontobfuscate`, debug logs stripped, no backup or device transfer.
+
+## Milestone 2: a better library and reader (2026-11-25)
+
+- PDFium runs in an isolated service (`isolatedProcess`, no permissions); the app checks every answer it gets. A crashing PDF leaves the app and other scores working.
+- A watchdog stops the renderer after 10 s in one call, and when one call grows its memory by more than 300 MB: `form-bomb.pdf` grows PDFium by about 500 MB a second and took CI's emulator down. Measured on the tablet: a normal score about 120 MB, a 20000 x 20000 image 137 MB; `form-bomb.pdf` is stopped after 324 MB, without a native crash.
+- Instrumented tests run against a `minified` build type, so R8 problems show in tests.
+- Remembering the page per score: out of scope (was step 2).
+
+## Milestone 3: ensembles from Google Drive (2026-11-26)
+
+- Network, changed 2026-11-25 from "no network permission": only Google's Drive API over HTTPS, only to download, only while the app is open. The reader never needs the network.
+- Volti pulls Drive folders itself, read-only (`drive.readonly` through Play services' Authorization API; Volti stores no token). It never writes to a folder.
+- The library's top level is ensembles: a shared folder plus what I play in it. My parts are marked by me; matching only suggests.
+- Everything Volti adds (my parts, names, marks, setlists) hangs off the Drive file id.
+- Downloaded PDFs are as untrusted as local ones; sync only while the library or an ensemble shows; scores live in the app's storage, so everything works offline.
+- Published "In production" without verification, so sign-ins don't run out after 7 days.
+
+## Milestone 4: annotations (2026-11-26)
+
+- No backup for now (replaced by milestone 13). A pen writes and a finger turns pages; on a device without a pen, an Annotate button makes a finger draw. Jetpack `androidx.ink`.
+- Structure: everything in `annotate/`, with its own ViewModel and tables; the reader only says where the page is (one overlay per page). Page to screen is one pure function; marks are stored in whole-page coordinates, so a crop, a half turn or a zoom never moves them. A score's identity is decided once when it opens. A review counts annotation logic outside `annotate/` as a finding.
+
+## Milestone 5: setlists (2026-11-27)
+
+Per ensemble (replaced after the first concert), made by hand, dragged into order; past the last page straight into the next piece; no extras (breaks, notes, repeats). Setlists live in `setlist/`; the reader only hears that a turn hit an end.
+
+## Milestone 6: one library (2026-11-27)
+
+An imported PDF is a copy in the app's storage and an ensemble file like any other; an ensemble may have no Drive folder; three ways in (picker, Share and Open with, a whole folder); the old folder library goes.
+
+## Milestone 7: display names (2026-11-27)
+
+One text field in my own convention, pre-filled with the cleaned file name; renamed from the ensemble and from a setlist; every file can have one, kept per file id. The Drive name stays.
+
+## Milestone 8: annotating, closer (2026-11-27)
+
+Zoom only while annotating; six named colours, shown only while choosing; the last colour is the default, no setting. The zoom is the annotation layer's; the reader knows "shown enlarged" as a plain value, because rendering is its job.
+
+## Milestone 9: downloads in the background (2026-11-27)
+
+The spinner means "checking Google Drive" only; sheets show their download; downloads still pause while reading.
+
+## Milestone 10: Volti in Dutch (2026-11-28)
+
+One word per thing, the musician's word ([words.md](guidelines/words.md)); Android's per-app language, also set from Volti's Settings; Dutch terms partij, stuk, setlist, aantekeningen, with "je". Tests always run in English.
+
+## Milestone 11: search across ensembles (2026-11-28)
+
+A search button on the library opens its own screen; it finds every part in every ensemble, also ones not on the device, mine first, each naming its ensemble (whose name counts as a folder in the search). The same screen without a search is "Your parts": my parts from every ensemble, by name. It doesn't sync: that stays the library's and an ensemble's. A part I tick or untick there keeps its place until I leave, so a slip is undone where it happened.
+
+## Milestone 12: learning my parts (2026-11-28)
+
+Machine learning on the device, from my own decisions only: a small logistic regression in plain Kotlin, no new library, no network. It learns per instrument family across all ensembles, starts out as the rules and moves away from them only with evidence (a word counts once it is in two of my decisions); words in parts I turn down stop suggestions. What it learned shows in Settings, each word with Forget.
+
+Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, keeping the tablet's data), six runs after the first: first frame 210-238 ms, library fully drawn 225-253 ms.
+
+## After the first concert (2026-11-30)
+
+- Setlists are their own thing (replaces milestone 5's "per ensemble"): a setlist holds parts from any ensemble, shows in the library and in every ensemble it uses (or was made in), and stays when an ensemble goes (database version 11). Adding pieces lists my parts from every ensemble, the one it was made in first, with a search.
+- A part not on the device shows a cloud and is faded, not only greyer.
+- One file as a piece instead of a part: out of scope; finding my part among a band's is what Volti is for.
+- The next milestones come from the comparison with MobileSheets and IMSLP ([comparison.md](comparison.md)), in order: jumps, text and a highlighter, two pages in landscape, sharing a setlist.
+
+## After the rehearsal (2026-12-01)
+
+- The annotation toolbar is icons, its words for TalkBack and on a long press; the "part changed" notice keeps its words.
+- The pen's pressure sets the weight of its line, a finger draws evenly: ink 1.0.0's stock pen only reacts above 80% pressure, so the pen's whole range is mapped into that band (light to hard about 1 to 1.5 times), no custom brush on an alpha ink.
+- A symbol follows the finger or pen and lands where it lifts: above a finger (56 dp), at the pen's tip.
+
+## Static analysis (2026-12-01)
+
+detekt with ktlint inside, a build-time dependency only: `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`. Enforced in CI's `check` job and before every push; rules in [code.md](guidelines/code.md).
+
+2026-12-02: no baseline any more, every finding fails the build. Findings where the code is right are suppressed where they are, with why. Three rules set to match the guidelines: a Room DAO's queries don't count as too many functions, a class is counted by its public functions, early returns at the top of a function don't count as extra returns.
+
+## CI without an emulator (2026-12-01)
+
+GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did (a clue for issue #5). detekt's findings go to code scanning beside lint's.
+
+## After the comparison (2026-12-01)
+
+100 MB kept free on top of a PDF's size, not 500 MB: on top of Android's own low-storage reserve, which the free space Volti measures already leaves out. 500 MB refused 53 PDFs of 17 kB with 453 MB free, where MobileSheets and IMSLP took them. A share of the device instead would be stricter on a big tablet (2% of 64 GB is 1.3 GB). Rule in [quality.md](guidelines/quality.md).
+
+## Material Symbols (2026-12-02)
+
+Every icon is a Material Symbol (Outlined), its path copied into `VoltiIcons`, no icon library: weight 400 in the app's screens, 600 for the reader's corner buttons and annotation toolbar, read at arm's length. This replaces the toolbar's hand-drawn glyphs; Back and Annotate are symbols too. The musical symbols stay drawn: Material has none.
+
+## Milestone 13: backing up what I made (2026-12-02)
+
+A file I save and open myself through the system picker; no new permission or scope, nothing automatic. It carries everything I made: marks, my parts and the suggestions I turned down, display names, setlists, ensembles with their colour, what Volti learned (the words I told it to forget included), and the reading switches and last pen colour. This ends milestone 4's "no backup for now".
+
+- The file is a `.volti` zip: one JSON file with a format version, plus the PDFs of imported parts, which aren't in Drive. PDFs from Drive aren't in it: they come from Drive again.
+- `Back up` and `Restore` in a `Backup` section of Settings.
+- Restoring merges into what is on the tablet; where both have the same thing, the backup wins. An ensemble is the same one when it reads the same Drive folder; one with only imported parts, when it has the same name.
+- A file from a newer format version is refused with a message, never half read.
+- A backup is untrusted input, with limits (data.md). One that Restore would refuse for its size isn't written; I'm told it is too large instead (2026-12-03).
+- Not compressed further or written as protobuf (2026-12-03): the zip already compresses the JSON, the strokes are ink's own bytes, and the PDFs don't shrink.
+
+## After the second rehearsal (2026-12-03)
+
+- The corner buttons (Back, Annotate) stay, faint (40%), and act at the first tap; they no longer hide after 3 seconds.
+- Zoom in and Whole page leave the annotation toolbar: two fingers zoom (android.md).
+- The pen's colour is the way back to the pen from a symbol or the rubber; Symbols tapped again is the pen too.
+- The line of a half turn is dragged per page: held, then dragged up or down between two systems (held first, so a tap that slides a little mid-music still turns). Kept by the page and the page above it, as how far down the page, so a rotation or a crop keeps it between the same systems; with the marks, and in the backup (format 3). On the page and between 15% and 85% of the screen; without one, the middle. Not on the previous version.
+- Composer, arranger or artist per part, read from the PDF, and a name format chosen in Settings: a later milestone.
+
+## Milestone 14: jumps for D.S., D.C. and repeats (2026-12-03)
+
+Stored alongside the part, like its marks, and in the backup.
+
+- A jump is set in annotate, with a Jump stamp among the symbols: placed at the D.S. (or D.C., repeat, To Coda), then the target tapped, on the same page or another. Both ends are drawn on the page as a numbered arrow (→1 at the jump, 1 at the target), and the rubber removes the pair.
+- Once per play-through: the first turn from the page with the jump goes to its target; then the jump is spent and turns go on as usual. Spent jumps come back when the part is opened again, or at its first page.
+- With half-page turns, a jump turn is a half turn too: the target's top half over the end of this page, then the target whole.
+- A back turn right after a jump undoes it: the page with the jump again, and the jump can be taken again.
+- While setting where a jump goes, the panel's Previous page and Next page turn past every jump: a finger draws while annotating.
+- A jump to its own page (a repeat within it) is drawn but turns nothing; a score come back to from the next one in a setlist starts with its jumps taken, so a turn from its end goes on.
+- The toolbar's Move up / Move down button is gone: the toolbar stays at the bottom; two fingers zoom to reach the last staff.
+
+## Working with GitHub (2026-12-03)
+
+- Bugs, feedback from rehearsals and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this file the decisions.
+- The repository stays public, so are its issues: no orchestra, people, concert or part names in them.
+- No Linear, Jira or ADO ([agent-rules-options.md](agent-rules-options.md)). New issues go onto the shared Projects board on their own (`board.yml`).
+- The Agent Rules Builder's options, each decided: [agent-rules-options.md](agent-rules-options.md).
+
+## Milestone 15: text and a highlighter
+
+Two more tools beside the pen, rubber and stamps; no layers.
+
+## Milestone 17: sharing a setlist
+
+A shared setlist carries piece names, not my files. The receiver's Volti suggests their own part for each piece from the instrument they play (asked when it doesn't know), and they confirm. Open: how it travels, and what a piece name is (folder, display name).
+
+## Out of scope
+
+- IMSLP catalogue browsing.
+- On-device optical music recognition.
+- Remembering the page per score (2026-11-25, milestone 2).
+- Layers of marks: musicians don't use them (MobileSheets forum, 2025).
+- One tablet turning pages for the band's other tablets.
+- One file as a piece instead of a part (2026-11-30).

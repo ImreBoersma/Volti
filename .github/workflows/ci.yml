@@ -1,7 +1,7 @@
 name: CI
 # Unit tests, lint and detekt. The instrumented tests run before every push instead (scripts/ci-local.sh, through the
 # pre-push hook): CI's x86_64 software-rendered emulator was slower and crashed in ink's renderer where no other device
-# did (plan.md, CI without an emulator).
+# did (docs/decisions.md, CI without an emulator).
 # Not for a push or pull request of only Markdown (the plan, the guidelines): nothing to build or test, as the
 # pre-push hook (scripts/ci-local.sh) skips it too.
 on:

@@ -14,7 +14,7 @@ Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetp
 - **Pure logic in `data/`, as plain functions:** matching parts, natural order, search, browsing a folder, learning parts. That logic takes no Android types, so a unit test covers it on the Mac; the stores beside it (DataStore, the folder I picked) and the score document's shape (`ScoreDocument`, a `Bitmap` per page) do. A screen's decisions belong there, not in a composable.
 - **ViewModels own state, screens draw it.** A ViewModel exposes `StateFlow`s and plain functions (`open`, `setQuery`, `rename`); a screen collects them with `collectAsStateWithLifecycle()` and calls the functions. No business logic in a composable beyond what to show.
 - **Process-wide work in a singleton with its own scope**, reached by `get(context)` (`Syncer`, `PartLearning`, `VoltiDatabase`, `MarkWrites`): work that must outlive a screen (a download, a mark being saved) never runs in `viewModelScope`.
-- **No dependency injection framework.** Constructors take what they need; a test builds the real thing (`Room.inMemoryDatabaseBuilder`, a `PdfStore` on a temporary folder). Add one only with a decision in `plan.md`.
+- **No dependency injection framework.** Constructors take what they need; a test builds the real thing (`Room.inMemoryDatabaseBuilder`, a `PdfStore` on a temporary folder). Add one only with a decision in `docs/decisions.md`.
 - **Untrusted input stays behind a wall:** PDFs are parsed only in `PdfRenderService` (`:pdf`, `isolatedProcess`); whatever it throws becomes a `Problem`, never a crash (quality.md).
 
 ## Kotlin
@@ -97,7 +97,7 @@ What gets a test is in testing.md. For the code:
 ## Build and dependencies
 
 - **Versions in `gradle/libs.versions.toml`**, never in a build file; Renovate proposes updates, CI checks them.
-- **A new dependency, permission or background work needs a decision in `plan.md` first** (CLAUDE.md, quality.md).
+- **A new dependency, permission or background work needs a decision in `docs/decisions.md` first** (CLAUDE.md, quality.md).
 - **Warnings are read:** lint runs on every build in CI (`lintDebug`), and its findings go to code scanning.
 - **GitHub Actions:** every action pinned by its full commit SHA, the token read-only (`permissions: { contents: read }`), one run per branch at a time (`concurrency`), no secrets in workflow files, never `pull_request_target` with a pull request's code; Renovate proposes action updates.
 

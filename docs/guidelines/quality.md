@@ -30,7 +30,7 @@ Left out because Volti has none of it: notifications, audio, video, sharing from
 
 ## Privacy and security
 
-**The permission list stays as it is: `INTERNET`, nothing else.** Files come through the system folder picker, Drive through Google's authorisation flow. A new permission needs a decision in `plan.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
+**The permission list stays as it is: `INTERNET`, nothing else.** Files come through the system folder picker, Drive through Google's authorisation flow. A new permission needs a decision in `docs/decisions.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
 
 **Every component sets `android:exported` explicitly**; only `MainActivity` is exported. (`Component_Export`)
 
@@ -56,7 +56,7 @@ PDFs are untrusted, and so is everything that comes with them: whatever another 
 
 **Another app can fail in any way.** A provider's `query` and `openInputStream` may return null, throw, or stall. Catch per file: that file isn't imported, the rest are, and I'm told which (`Rejection`). Never a crash. A Drive response that doesn't parse is a `DriveProblem`, not a crash.
 
-**An intent filter is a door.** A new action, MIME type or exported component needs a decision in `plan.md`. Intents from outside only bring files in. They never delete, change settings or start a sync.
+**An intent filter is a door.** A new action, MIME type or exported component needs a decision in `docs/decisions.md`. Intents from outside only bring files in. They never delete, change settings or start a sync.
 
 ### Backup: a deliberate exception
 

@@ -73,4 +73,4 @@ Ordered by what I'd do first: what a musician in a band misses during a rehearsa
 ## Next
 
 - Run Volti with the test set on the tablet emulator (`Pixel_Tablet`), or on this emulator with more storage.
-- The two low-storage findings are in [bugs/triage.md](bugs/triage.md), 2 and 3.
+- The two low-storage findings were bug triage entries 2 and 3, since fixed (decisions.md, After the comparison).

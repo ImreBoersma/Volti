@@ -44,7 +44,7 @@ The one exception is annotating: a stroke that starts at the edge must draw, not
 
 **Text fields work with an external keyboard** and switch between it and the on-screen keyboard without a restart. `Enter` submits a single-field form or moves to the next field. (Tier 3, `Keyboard_Input`.)
 
-**Stylus input is touch input**, and works by default. In annotation mode the stylus and the finger both draw (see milestone 4 in `plan.md`). Handwriting into text fields works on Android 14 without code; don't disable it.
+**Stylus input is touch input**, and works by default. In annotation mode the stylus and the finger both draw (see milestone 4 in `docs/decisions.md`). Handwriting into text fields works on Android 14 without code; don't disable it.
 
 **Mouse and trackpad**: click, scroll and select must work. Material components give hover states; a custom clickable gets one through `clickable`'s indication. No right-click menus: Volti has no context menus. The reader is the exception to scroll: its pages turn by pedal, key or tap, and a scroll wheel or a resting palm on a trackpad turning pages mid-piece is worse than no scroll at all (decided 2026-12-02).
 

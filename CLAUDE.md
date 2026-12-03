@@ -2,7 +2,7 @@
 
 A sheet music reader for Android tablets, used on a music stand during rehearsals and concerts. Offline, fast, low battery use. Kotlin, Jetpack Compose, Room, DataStore. `minSdk` 34, reference device Galaxy Tab S7 FE (Android 14).
 
-`plan.md` is the source of truth: priorities (security, speed, battery), milestones with their "Done when" checks, decisions, and the way of working. Read the Priorities section and the current milestone before changing anything.
+`plan.md` holds the priorities (security, speed, battery) and the way of working: milestones, steps, bugs and feedback. [docs/decisions.md](docs/decisions.md) is the decision log, oldest first. Milestones, steps, bugs, feedback and tablet checks are GitHub [milestones](https://github.com/ImreBoersma/Volti/milestones) and [issues](https://github.com/ImreBoersma/Volti/issues) (`gh`). Read the priorities, the current milestone and its decisions before changing anything.
 
 ## Guidelines
 
@@ -19,7 +19,7 @@ Follow these for every change:
 
 Each guideline ends with "Not yet following this". When a change fixes one of those, remove it from the list. When a change knowingly adds one, add it.
 
-Known bugs and gaps, and feedback from rehearsals, are GitHub issues: label `bug` with a severity (`data loss`, `wrong`, `gap`), `feedback`, `tablet check` for what only the tablet can show. A bug's issue says how to reproduce it; its fix ends the commit line with `(closes #n)`. Each milestone in `plan.md` is a GitHub milestone with an issue per step; `plan.md` stays the source of truth for priorities, decisions and "Done when". The repository is public, so are its issues: no orchestra, people, concert or part names in them; describe a score generically ("a part with a D.S. three pages back").
+Known bugs and gaps (label `bug`, with `data loss`, `wrong` or `gap`), feedback from rehearsals (`feedback`) and what only the tablet can show (`tablet check`) are GitHub issues; how to write them is in `plan.md`, Way of working. The repository is public, so are its issues: no orchestra, people, concert or part names in them.
 
 ## Code
 
@@ -27,7 +27,7 @@ Known bugs and gaps, and feedback from rehearsals, are GitHub issues: label `bug
    `render/` PDF rendering in an isolated process, `drive/` Google Drive sync, `db/` Room, `data/` DataStore and folder access, `annotate/` annotations.
 - PDFs are untrusted input. Parsing stays in `PdfRenderService` (`:pdf`, `isolatedProcess`). Catch whatever it throws and turn it into a `Problem`, never a crash.
 - Comments say why, from the musician's side ("I" is the musician): `/** The suggested parts, all ticked: I untick what isn't mine. */`.
-- No new permissions, no background work, no decorative animation, without a decision in `plan.md` first.
+- No new permissions, no background work, no decorative animation, without a decision in `docs/decisions.md` first.
 
 ## Build and test
 

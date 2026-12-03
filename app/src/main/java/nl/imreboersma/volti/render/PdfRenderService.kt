@@ -121,7 +121,7 @@ class PdfRenderService : Service() {
 
         /**
          * A crafted PDF can make PDFium grow by 500 MB a second (form-bomb.pdf), squeezing the whole device: on
-         * the CI emulator it took the system down. One normal render adds far less; see plan.md. Polled every
+         * the CI emulator it took the system down. One normal render adds far less; see docs/decisions.md, milestone 2. Polled every
          * 50 ms, so a fast runaway overshoots by what it touches in that time.
          */
         const val MEMORY_GROWTH_LIMIT_BYTES = 300L shl 20

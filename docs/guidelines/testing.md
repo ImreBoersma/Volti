@@ -42,7 +42,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 ## On the tablet
 
-**A step is done when its "Done when" is checked on the reference tablet** (Galaxy Tab S7 FE, Android 14), not on the emulator alone. Checked somewhere else first? `plan.md` says where, and "on the tablet still to do" until it is.
+**A milestone's "Done when" is checked on the reference tablet** (Galaxy Tab S7 FE, Android 14), not on the emulator alone: an issue labelled `tablet check`, open until it is. Checked somewhere else first? The issue says where.
 
 **The instrumented tests pass on the tablet too** before a milestone is done, not only on the emulator.
 
@@ -55,7 +55,7 @@ The budgets are in `plan.md`, Priorities. They are measured by hand, not in a te
 - Cold start: `adb shell am start -W -S nl.imreboersma.volti/.MainActivity` for the first frame, and the `Fully drawn` line in logcat (`ReportDrawnWhen` in `HomeScreen`) for the library with its list.
 - A page turn: from the tap to the frame that shows the page, at reading pace and in a burst. Write down how it was measured next to the number.
 
-**Recorded in `plan.md`**, at the step or milestone it belongs to: date, device, build, the ranges. A milestone that touches startup or the reader measures again; a number that goes over a budget is a bug in [triage.md](../bugs/triage.md).
+**Recorded in [decisions.md](../decisions.md)**, under the milestone it belongs to: date, device, build, the ranges. A milestone that touches startup or the reader measures again; a number that goes over a budget is a bug (an issue labelled `bug`).
 
 ## Not yet following this
 
