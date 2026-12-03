@@ -98,7 +98,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             val result = try {
                 block()
             } catch (e: BackupRejected) {
-                Log.w("Volti", "Can't restore a backup", e)
+                Log.w("Volti", if (restoring) "Can't restore a backup" else "Can't back up", e)
                 BackupState.Problem(e.problem, restoring)
             } catch (e: IOException) {
                 Log.w("Volti", if (restoring) "Can't restore a backup" else "Can't back up", e)
@@ -193,6 +193,8 @@ private fun backupLine(res: Resources, state: BackupState, device: Device): Pair
             BackupProblem.NotABackup -> R.string.backup_not_volti
 
             BackupProblem.Newer -> R.string.backup_newer
+
+            BackupProblem.TooLarge -> R.string.backup_too_large
 
             BackupProblem.NoSpace -> device.pick(
                 R.string.backup_no_space_tablet,

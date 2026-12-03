@@ -200,7 +200,7 @@ Decisions: a file I save and open myself through the system picker; no new permi
 Built:
 
 - `Back up` writes a `.volti` file through the system picker; `Restore` reads one, says what it holds, and asks before merging it in, in one transaction under the PDF store's lock.
-- A backup file is untrusted input: the JSON at most 16 MB, the strokes as records beside it within limits, every field checked before anything is written, every PDF through the import's checks and its md5 matched to its name, nothing written by a name from the zip, a newer format refused whole.
+- A backup file is untrusted input: the JSON at most 16 MB, the strokes as records beside it within limits, every field checked before anything is written, every PDF through the import's checks and its md5 matched to its name, nothing written by a name from the zip, a newer format refused whole. A backup that Restore would refuse for its size isn't written: I'm told it is too large instead (2026-12-03).
 - From the review: an imported part never lands in a second ensemble; parts gone from Drive come back with their PDF; pieces waiting for a removed ensemble stay in their setlists.
 - Tested in `BackupsTest`: everything back on a fresh install, the backup winning where both have the same, the review's three cases, and four files refused. On the emulator: a backup, the app's data cleared, restored, an imported part opened.
 

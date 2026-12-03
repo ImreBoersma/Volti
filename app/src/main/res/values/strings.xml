@@ -395,6 +395,7 @@
     <string name="backup_no_space_tablet">There isn\'t enough space on this tablet for the PDFs in this backup.</string>
     <string name="backup_no_space_phone">There isn\'t enough space on this phone for the PDFs in this backup.</string>
     <string name="backup_no_space_device">There isn\'t enough space on this device for the PDFs in this backup.</string>
+    <string name="backup_too_large">Your marks and imported PDFs are too much for one backup, so it isn\'t saved.</string>
     <string name="couldnt_back_up">Couldn\'t save the backup. Try again, or save it somewhere else.</string>
     <string name="couldnt_restore">Couldn\'t restore the backup. Try again.</string>
 </resources>

@@ -107,8 +107,8 @@ data class BackupSettings(
     val forgotten: Set<String> = emptySet(),
 )
 
-/** Why a file can't be restored. */
-enum class BackupProblem { NotABackup, Newer, NoSpace }
+/** Why a file can't be restored, or a backup can't be written. */
+enum class BackupProblem { NotABackup, Newer, NoSpace, TooLarge }
 
 class BackupRejected(val problem: BackupProblem, message: String, cause: Throwable? = null) : Exception(message, cause)
 

@@ -358,6 +358,7 @@
     <string name="backup_no_space_tablet">Er is niet genoeg ruimte op deze tablet voor de pdf\'s in deze back-up.</string>
     <string name="backup_no_space_phone">Er is niet genoeg ruimte op deze telefoon voor de pdf\'s in deze back-up.</string>
     <string name="backup_no_space_device">Er is niet genoeg ruimte op dit apparaat voor de pdf\'s in deze back-up.</string>
+    <string name="backup_too_large">Je aantekeningen en geïmporteerde pdf\'s zijn te veel voor één back-up, dus hij is niet opgeslagen.</string>
     <string name="couldnt_back_up">Kon de back-up niet opslaan. Probeer het opnieuw, of sla hem ergens anders op.</string>
     <string name="couldnt_restore">Kon de back-up niet terugzetten. Probeer het opnieuw.</string>
 </resources>

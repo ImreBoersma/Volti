@@ -55,12 +55,17 @@ internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
     }
 }
 
+/** Whether [readStrokes] takes [strokes] back: if not, they aren't written. */
+internal fun strokesFit(strokes: List<AnnotationStroke>): Boolean = strokes.size <= MAX_STROKES &&
+    strokes.all { it.inputs.size <= MAX_STROKE_BYTES } &&
+    strokes.sumOf { it.inputs.size.toLong() } <= MAX_TOTAL_BYTES
+
 private fun within(ok: Boolean) {
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "Strokes out of bounds")
 }
 
 /** A stroke's bytes stay well within a database row (Android reads at most 2 MB at a time). */
-private const val MAX_STROKE_BYTES = 512 * 1024
-private const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
+internal const val MAX_STROKE_BYTES = 512 * 1024
+internal const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 private const val MAX_STROKES = 2_000_000
 private const val INITIAL_CAPACITY = 10_000

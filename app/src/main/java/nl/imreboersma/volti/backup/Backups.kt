@@ -29,7 +29,6 @@ import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistEntry
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -65,7 +64,14 @@ class Backups(
         MarkWrites.flush() // A mark made just now is in it.
         val (content, strokes) = snapshot()
         val text = encodeBackup(content).encodeToByteArray()
-        if (text.size > MAX_JSON_BYTES) throw IOException("Too large to read back: ${text.size} bytes")
+        val pdfs = notInDrive(content).associateWith(store::fileFor).filterValues(File::isFile)
+        // A backup that Restore would refuse is worse than none: I'd find out on the day I need it.
+        if (text.size > MAX_JSON_BYTES || !strokesFit(strokes) || pdfs.size + 2 > MAX_ENTRIES) {
+            throw BackupRejected(
+                BackupProblem.TooLarge,
+                "Too large to read back: ${text.size} bytes, ${strokes.size} strokes, ${pdfs.size} PDFs",
+            )
+        }
         ZipOutputStream(open().buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(BACKUP_JSON))
             zip.write(text)
@@ -73,13 +79,10 @@ class Backups(
             zip.putNextEntry(ZipEntry(BACKUP_STROKES))
             writeStrokes(zip, strokes)
             zip.closeEntry()
-            for (md5 in notInDrive(content)) {
-                val pdf = store.fileFor(md5)
-                if (pdf.isFile) {
-                    zip.putNextEntry(ZipEntry("pdfs/$md5.pdf"))
-                    pdf.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
-                }
+            for ((md5, pdf) in pdfs) {
+                zip.putNextEntry(ZipEntry("pdfs/$md5.pdf"))
+                pdf.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
             }
         }
         summary(content, strokes.size)
@@ -329,6 +332,7 @@ class Backups(
     }
 
     private companion object {
+        /** The JSON, the strokes and the PDFs. */
         const val MAX_ENTRIES = 10_000
 
         /** Everything but the strokes: names, parts, setlists. Mine are a few hundred kB; this leaves room to parse. */
