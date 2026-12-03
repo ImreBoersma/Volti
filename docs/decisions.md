@@ -133,8 +133,8 @@ Stored alongside the part, like its marks, and in the backup.
 
 - Bugs, feedback from rehearsals and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this file the decisions.
 - The repository stays public, so are its issues: no orchestra, people, concert or part names in them.
-- No Linear, Jira or ADO ([agent-rules-options.md](agent-rules-options.md)). New issues go onto the shared Projects board on their own (`board.yml`).
-- The Agent Rules Builder's options, each decided: [agent-rules-options.md](agent-rules-options.md).
+- No Linear, Jira or ADO: another service holding project data, for nothing Issues don't do at this size. New issues go onto the shared Projects board on their own (`board.yml`).
+- The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md and Claude Code's memory cover them), and Analyze (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
 - No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator beside the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
 
 ## Milestone 15: text and a highlighter
