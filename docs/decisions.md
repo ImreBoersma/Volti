@@ -135,6 +135,7 @@ Stored alongside the part, like its marks, and in the backup.
 - The repository stays public, so are its issues: no orchestra, people, concert or part names in them.
 - No Linear, Jira or ADO ([agent-rules-options.md](agent-rules-options.md)). New issues go onto the shared Projects board on their own (`board.yml`).
 - The Agent Rules Builder's options, each decided: [agent-rules-options.md](agent-rules-options.md).
+- No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator beside the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
 
 ## Milestone 15: text and a highlighter
 
