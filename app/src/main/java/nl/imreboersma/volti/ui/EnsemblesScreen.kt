@@ -200,7 +200,7 @@ fun EnsembleScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.sync() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.left() }
 
-    val (active, inFolder) = EnsembleBack(viewModel, path, query, view)
+    val (active, inFolder) = ensembleBack(viewModel, path, query, view)
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
@@ -250,7 +250,7 @@ fun EnsembleScreen(
  * active screen, and whether I'm in a folder.
  */
 @Composable
-private fun EnsembleBack(
+private fun ensembleBack(
     viewModel: EnsembleViewModel,
     path: List<String>,
     query: String,

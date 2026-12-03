@@ -271,7 +271,10 @@ private fun BoxScope.ChangeNotice(
     }
 }
 
-/** The symbols (and the jump) to pick from while [choosing]; else, with a jump half set, how to set where it goes. */
+/**
+ * The symbols (and the jump) to pick from while [choosing]; else, with a jump half set, how to set where it goes. Either
+ * is a panel: [modifier] draws it.
+ */
 @Composable
 private fun StampChoices(
     viewModel: AnnotationViewModel,
@@ -280,17 +283,17 @@ private fun StampChoices(
     choosing: Boolean,
     onTurn: (Int) -> Unit,
     onClose: () -> Unit,
-    panel: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
     when {
         choosing && (tool is Tool.Stamp || tool == Tool.Jump) -> StampChooser(tool, Color(color.argb), onPick = {
             viewModel.pick(it)
             onClose()
-        }, modifier = panel)
+        }, modifier = modifier)
 
         jumpStart != null ->
-            JumpTarget(onTurn, viewModel::cancelJump, panel.padding(horizontal = Space.s4, vertical = Space.s2))
+            JumpTarget(onTurn, viewModel::cancelJump, modifier.padding(horizontal = Space.s4, vertical = Space.s2))
     }
 }
 

@@ -274,7 +274,7 @@ private fun PageView(
     splitY: Float?,
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)?,
 ) {
-    val pageModifier = enlargedPage(enlarged)
+    val pageModifier = Modifier.enlargedPage(enlarged)
     var box by remember { mutableStateOf(IntSize.Zero) }
     val halfTurnLine = if (page.half) rememberHalfTurnLine(page, box, splitY) else null
     val split = { halfTurnLine?.split ?: MIDDLE }
@@ -336,14 +336,14 @@ private fun PageView(
         }
         page.bitmap?.let { overlay(PageOverlay(page.index, page.area, it.width, it.height, region)) }
         if (halfTurnLine != null) {
-            NextPageTop(page, split, halfTurnLine.placed, pageModifier, overlay)
+            NextPageTop(page, split, halfTurnLine.placed, enlarged, overlay)
             if (onSplit != null) halfTurnLine.Drag(onSplit)
         }
     }
 }
 
 /** Enlarged: the image as it is, stretched, at once (read while drawing); the part on screen sharp at rest. */
-private fun enlargedPage(enlarged: () -> Enlarged) = Modifier.graphicsLayer {
+private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {
     val now = enlarged()
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = now.scale
@@ -377,7 +377,7 @@ private fun NextPageTop(
     page: ReaderState.Page,
     split: () -> Float,
     placed: Boolean,
-    pageModifier: Modifier,
+    enlarged: () -> Enlarged,
     overlay: @Composable (PageOverlay) -> Unit,
 ) {
     val background = LocalReaderColors.current.surround
@@ -394,7 +394,7 @@ private fun NextPageTop(
                 if (placed) drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
             },
     ) {
-        PageImage(page.top, page.topIndex, Region.Top, pageModifier, split)
+        PageImage(page.top, page.topIndex, Region.Top, Modifier.enlargedPage(enlarged), split)
         page.top?.let { overlay(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.Top)) }
     }
 }
