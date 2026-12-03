@@ -12,6 +12,8 @@ What Volti keeps on the tablet, and how it keeps it through upgrades. Most of it
 
 All three are in internal storage and excluded from backup and device transfer (`data_extraction_rules.xml`).
 
+**Everything works in aeroplane mode.** Reading, turning, marking, setlists, imports and backups need no network. Drive only adds: a sync brings new parts and versions, and a sync that fails or is cut off removes nothing that is on the tablet and leaves what was there readable. Nothing waits for the network before showing what is already here.
+
 ## Marks belong to the file, not the version
 
 **A mark is keyed by `scoreKey`**: `file:<file id>` for an ensemble's file, so a new version in Drive keeps my marks; `local:<md5>` for a local file, so a rename keeps them. Use `fileKey()` and `localKey()`, never build the string by hand.

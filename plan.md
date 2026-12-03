@@ -277,6 +277,7 @@ Done when: a setlist made on one device opens on another with that player's own 
 
 ## Later milestones (not planned yet)
 
+- Ready for others (2026-12-03): before anyone but me installs Volti, a real release key and Play App Signing, a privacy note (what stays on the tablet, what Drive sees), and what the Agent Rules Builder's Production Readiness asks of a mobile app.
 - Composer, arranger or artist (2026-12-03): on each part, recognised from the PDF (its text, where it has one; a scan has none), and a name format for Rename chosen in Settings, e.g. Composer - Title - Part.
 - System-by-system view.
 - MusicXML as a second document type.

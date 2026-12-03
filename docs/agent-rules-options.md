@@ -1,174 +1,67 @@
-# Agent Rules Builder: every option, and what fits Volti
+# Agent Rules Builder: every option, decided
 
-Agent Rules Builder (agentrulegen.com) puts together rules for coding agents from a community library. This lists every option its builder offers (read 2026-12-01), which ones Volti's code guideline ([guidelines/code.md](guidelines/code.md)) already uses, and for the rest whether they would help and why.
+Agent Rules Builder (agentrulegen.com) puts together rules for coding agents from a community library. This lists every option its builder offers (read 2026-12-01) and what Volti does with each, decided with the musician on 2026-12-03.
 
-Since 2026-12-01 code.md also takes in ktlint + detekt (set up in the build), Integration and E2E Testing, Performance Guidelines, Result types, OOP design patterns, GitHub Actions Security, Incremental Development, Agent Safety & Boundaries, Verification Before Done and Code Review Patterns, each adapted, with what it leaves out listed there.
-
-Legend: **Used**: in code.md. **Add**: would help; why given. **Partly**: some rules worth taking, the rest not. **No**: doesn't apply, or goes against a decision in `plan.md` or CLAUDE.md.
+Legend: **Used**: taken into [guidelines/code.md](guidelines/code.md), adapted. **Used in effect**: Volti follows it already, in its own words, in the file named; the generic text adds nothing. **Later**: not now; where it is planned. **No**: doesn't apply, or goes against a decision in `plan.md` or CLAUDE.md.
 
 The choices that made code.md, as a link: [builder](https://www.agentrulegen.com/builder?language=kotlin&framework=android&projectType=mobile&codingStyle=mixed&naming=camelCase&errorHandling=mixed&options=style_guide%3A%3Akotlin%3A%3Akotlin-defaults%2Cstyle_guide%3A%3Akotlin%3A%3Akotlin-conventions%2Cerror_handling%3A%3A_universal%3A%3Amixed%2Cperformance%3A%3A_universal%3A%3Amobile-battery-perf%2Clibrary%3A%3Akotlin%3A%3Akotlinx-serialization%2Ctesting%3A%3A_universal%3A%3Aunit-testing).
 
-## Recommended additions, in short
+## Used
 
-1. **ktlint + detekt** (Software Dev, Linter): the one gap code.md names. Formatting and code smells checked by CI instead of by review. Needs a decision in `plan.md` (a new build dependency).
-2. **Permissions & Privacy** and **Security Guidelines** (Best Practices, Security): Volti's whole security story is a small reach and untrusted PDFs; rules that keep agents from adding a permission, a network call or a log of a file name are worth having in writing.
-3. **Offline-First & Sync** (Best Practices, Architecture: Mobile): what Volti is. The Drive sync, the store, "works in aeroplane mode".
-4. **GitHub Actions: Security, Caching & Workflow Optimization** (DevOps): CI is GitHub Actions; pinned actions are done, caching is half done.
-5. **Verification Before Done, Agent Safety & Boundaries, Incremental Development, Code Review Patterns** (Workflow & AI): they say in general what CLAUDE.md and the memory already ask (CI green before done, own files only, emulator not the phone, a review per step).
-6. **E2E Testing, Integration Testing** (Software Dev, Testing): Volti's instrumented tests are exactly these; rules on keeping them stable (wait for state, find by text, clean up) match lessons learned this month.
-
-## Software Dev
-
-### Language
-
-| Option | Status | Why |
+| Option | Where | Note |
 |---|---|---|
-| **Kotlin** | Used | The app's only language. |
-| JavaScript, TypeScript, Python, Go, Rust, Java, C#, Ruby, PHP, Swift, SQL, C, C++, and 26 more | No | Not in the app. Shell/Bash is used for `scripts/`, but they are short; not worth its own rules. |
+| Kotlin, Android Jetpack, Mobile, Mixed (style), Mixed (error handling), Balanced (verbosity) | code.md | Jetpack's Hilt rules left out. |
+| Kotlin Defaults, Kotlin Coding Conventions | code.md | |
+| ktlint + detekt | code.md, the build | On CI and before every push. |
+| Unit, Integration and E2E Testing | code.md, testing.md | Unit testing's "mock everything" and "a test per function" left out. |
+| Battery & Performance, Performance Guidelines | code.md, quality.md | Push, GPS, WorkManager and web rules left out; budgets in `plan.md`. |
+| Kotlinx Serialization, Result types, OOP design patterns | code.md | |
+| Mobile Architecture | code.md | Its deep-link rule left out. |
+| GitHub Actions Security | code.md, ci.yml | Actions pinned by commit, read-only permissions. |
+| Incremental Development, Agent Safety & Boundaries, Verification Before Done, Code Review Patterns | code.md, CLAUDE.md | |
 
-### Runtime
+## Used in effect
 
-| Option | Status | Why |
-|---|---|---|
-| Kotlin/Native, Kotlin/JS | No | Volti runs on the JVM on Android. |
+| Option | Where |
+|---|---|
+| Permissions & Privacy | quality.md, Privacy and security: `INTERNET` only, `exported` explicit, no names in logs, backup a deliberate exception. |
+| Security Guidelines | quality.md, Input from other apps and Drive: PDFs untrusted and parsed in `:pdf`, copy first, one gate, limits. |
+| Offline-First & Sync | data.md, "Everything works in aeroplane mode" (added 2026-12-03), and how the store and sync write. |
+| GitHub Actions: Caching & Workflow Optimization | ci.yml: `setup-gradle` caches; the emulator left CI (plan.md, CI without an emulator), so CI takes about 3.5 minutes. |
+| Rules & Context Files | CLAUDE.md, the guidelines and their "Not yet following this", `plan.md`. |
+| Minimal (documentation) | CLAUDE.md, Code: comments say why, from the musician's side. |
+| Subagent Strategy | A review agent per step (memory). |
+| Task Decomposition | `plan.md` milestones and steps. |
+| Test-Driven Development | testing.md: a bug fix starts with a failing test; a feature gets its tests in the same step, not necessarily first. |
+| Git Conventions (additional rules) | CLAUDE.md, Commits: prefix and one line, one change per commit on `main`, generated files with their change, no rewriting pushed commits, no secrets. Volti's own wording: the builder's single rules only show in its page, not readable outside a browser. |
+| User Custom | Volti's own rules live in the repository's guidelines, not on the site. |
 
-### Framework
+## Later
 
-| Option | Status | Why |
-|---|---|---|
-| **Android Jetpack** | Used | Compose, ViewModel, Navigation, Room, DataStore. Its Hilt rules are left out (code.md). |
-| Compose Multiplatform, Kotlin Multiplatform | No | Android only. Would matter only if an iPad version were planned. |
-| Ktor, Spring Boot | No | Server frameworks; Volti has no server. |
+| Option | Where |
+|---|---|
+| Production Readiness | `plan.md`, Later milestones, "Ready for others": release key, Play App Signing, a privacy note. Its server parts (health checks, observability) don't apply. |
 
-### Project type, style, error handling, verbosity
+## No
 
-| Option | Status | Why |
-|---|---|---|
-| **Mobile** (project type) | Used | Brought in "Mobile Architecture". |
-| Web App, API, CLI, Library | No | |
-| **Mixed** (coding style) | Used | Classes for state, plain functions for logic: how `data/` and the ViewModels are split. |
-| Functional, OOP | No | Each alone fits only half the code. |
-| **Mixed** (error handling) | Used | Typed problems for expected failures, exceptions for the unexpected. |
-| Try/Catch, Result Types | No | Mixed covers both. |
-| **Balanced** (verbosity) | Used | Concise drops the reasons; Detailed repeats what CLAUDE.md says. |
-
-### Style guide
-
-| Option | Status | Why |
-|---|---|---|
-| **Kotlin Defaults**, **Kotlin Coding Conventions** (JetBrains) | Used | |
-
-### Linter / formatter
-
-| Option | Status | Why |
-|---|---|---|
-| ktlint + detekt | **Add** | No formatter or static analysis runs now; conventions are kept by review only. ktlint makes formatting a non-question, detekt catches complexity and smells (long functions, deep nesting) before review. A new dependency: decide in `plan.md` first. |
-
-### Testing
-
-| Option | Status | Why |
-|---|---|---|
-| **Unit Testing** | Used | Its "mock everything" and "a test per function" are left out (code.md). |
-| E2E Testing | **Add** | Volti's Compose UI tests drive whole screens on an emulator: rules on waiting for state rather than sleeping, finding by text or description, and cleaning up only one's own data match what went wrong this month (a test assuming an empty library, a fixed `Thread.sleep`). |
-| Integration Testing | **Add** | Room migrations, the Drive store and imports are tested against a real database and files; rules for that level fit. |
-| Test Coverage & CI | Partly | CI runs every test; coverage numbers aren't measured. Take the CI rules, skip coverage targets: testing.md decides what gets a test by what a musician relies on, not by a percentage. |
-| JUnit 5 | No | Android instrumented tests run on JUnit 4; two frameworks in one module costs more than it brings. |
-| Kotlin Testing (JUnit 5, MockK, Kotest) | No | No mocking library by choice (code.md). |
-
-### Performance
-
-| Option | Status | Why |
-|---|---|---|
-| **Battery & Performance** | Used | Its push, GPS and WorkManager rules are left out (code.md). |
-| Performance Guidelines | Partly | General rules (measure before optimising, avoid work on the main thread) fit; web-oriented ones don't. Volti's own budgets are in `plan.md` and testing.md. |
-
-### Libraries
-
-| Option | Status | Why |
-|---|---|---|
-| **Kotlinx Serialization** | Used | Routes, import batches, setlist skips. |
-| Koin | No | No dependency injection framework, by choice. |
-
-## Cloud & Infra
-
-| Option | Status | Why |
-|---|---|---|
-| Amazon Web Services (CDK, Lambda, API Gateway, S3, ECS, DynamoDB, SQS/SNS, Step Functions, IAM, secrets, deployment, naming, error handling) | No | No server, no cloud of its own. |
-| Microsoft Azure (Functions, App Services, naming, Cosmos DB, identity, Entra ID) | No | |
-| Google Cloud Platform (Functions, Run, IAM, project hierarchy, Firestore, BigQuery, service accounts) | No | Volti only uses Google's Drive API with the musician's own sign-in, and one Cloud project for the OAuth client. Nothing to deploy there. |
-| Terraform (state, modules, secrets, security, style, testing, TFLint) | No | No infrastructure as code. |
-| Kubernetes (pods, resources, security, deployment, Helm, probes) | No | |
-
-## DevOps
-
-| Option | Status | Why |
-|---|---|---|
-| GitHub Actions: Security | **Add** | CI already pins every action by commit and has read-only permissions; rules keep it that way when an agent edits `ci.yml`. |
-| GitHub Actions: Caching & Workflow Optimization, CI/CD Pipeline Optimization | **Add** | The instrumented job takes about 6.5 minutes; the emulator snapshot was tried and taken out again (triage.md). Rules on caching are directly useful there. |
-| GitHub Actions: Workflows, Workflow Conventions, Error Handling | Partly | Conventions for job names and failure reports; Volti's `ci.yml` and `ci-local.sh` already mirror each other, which matters more than general conventions. |
-| Docker, Jenkins, GitLab CI/CD, CircleCI, Azure DevOps Pipelines, Bitbucket Pipelines, Argo CD | No | Not used. |
-
-## Best Practices
-
-### Architecture
-
-| Option | Status | Why |
-|---|---|---|
-| **Mobile Architecture** | Used | Came with project type Mobile. Its deep-link rule is left out. |
-| Offline-First & Sync | **Add** | Volti's core: everything readable offline, Drive synced only while the library shows, downloads taken into the store only when complete. Rules on conflict-free sync and on never losing local data fit how `Syncer` and the store are built. |
-| Clean Architecture | Partly | Pure logic in `data/` and ViewModels between it and the screens already follows the idea; full layers (use cases, repositories, mappers) would be ceremony in one small module. |
-| Modular Architecture | Partly | One Gradle module by choice; the package rules (annotate/, setlist/ separate, the reader offers slots) are the modular part worth keeping. |
-| Production Readiness | Partly | Worth reading before Volti goes to anyone else (a real release key, signing, a privacy note); the server-side parts (health checks, observability) don't apply. |
-| Design Patterns, System Architecture, Fundamentals | Partly | General; useful only where they don't add layers. |
-| Deep Linking | No | Volti opens from Share and Open with only. |
-| Smart Contract, Embedded Systems, Desktop, Game Development Architecture | No | |
-
-### Documentation, security, error handling
-
-| Option | Status | Why |
-|---|---|---|
-| Minimal (documentation) | Partly | Fits "comments say why"; Volti adds the musician's voice, which no generic rule has. |
-| Security Guidelines | **Add** | Untrusted PDFs, OAuth tokens never stored, no network beyond Drive: worth having agents check every change against. |
-| Permissions & Privacy | **Add** | No storage or network permission beyond what is decided, no backup, no names in logs (quality.md, messages.md): exactly the area where an agent adding "just one permission" does damage. |
-| Try/Catch, Result Types, **Mixed** | Used (Mixed) | |
-
-## Workflow & AI
-
-### Agent workflow
-
-| Option | Status | Why |
-|---|---|---|
-| Verification Before Done | **Add** | Volti's rule: a step is done when GitHub CI passes on its commit. |
-| Agent Safety & Boundaries | **Add** | Other sessions edit the repo: stage only own files, never `git add -A`; tests on the emulator, not on the phone with real data; ask before anything that deletes. |
-| Incremental Development | **Add** | Steps and milestones in `plan.md`, one commit per change. |
-| Plan Mode Default, Planning, Planning & Task Execution, Agentic Planning | Partly | Questions before each step are asked already (memory); a written plan per step would add little to `plan.md`. |
-| Subagent Strategy | Partly | A separate review agent per step is the practice; the rest (fan-out) is rarely needed in one small app. |
-| Test-Driven Development | Partly | A bug fix starts with a failing test (testing.md); new features don't have to be test-first. |
-| Self-Improvement Loop, Task Management, Core Principles, Workflow Orchestration, Demand Elegance, Autonomous Bug Fixing | Partly | Generic; "autonomous bug fixing" must still reproduce first and stay within these guidelines. |
-
-### Context management
-
-| Option | Status | Why |
-|---|---|---|
-| Rules & Context Files | **Add** | CLAUDE.md, the guidelines and `plan.md` are Volti's context; rules on keeping them current (the "Not yet following this" lists) fit. |
-| Memory Bank Pattern, Context Management | Partly | Claude Code's memory already does this. |
-
-### Project management
-
-| Option | Status | Why |
-|---|---|---|
-| Code Review Patterns | **Add** | A review per step, the three most serious findings, all fixed. |
-| Task Decomposition | Partly | `plan.md` milestones and steps. |
-| Linear Integration, Jira / ADO Integration | No | No issue tracker; `plan.md` and `docs/bugs/triage.md` are it. |
-
-## User Custom, Import, Analyze
-
-| Option | Status | Why |
-|---|---|---|
-| User Custom | Used, in effect | Volti's own rules live in the repository's guidelines, not on the site. |
-| Import | No | Would load an existing rules file into the builder; nothing to gain, the guidelines are the source. |
-| Analyze | Partly | The site can analyse a rules file; worth a one-off run on CLAUDE.md to spot gaps. |
-
-## Rule categories in the generated file
-
-The builder's "Additional rules" add single rules by category: Code Style, Error Handling, Testing, Security, Performance, Documentation, Git Conventions, Agent Workflow, Context & Memory, Project Management (and Deployment, Infrastructure once Cloud & Infra or DevOps is opened). Worth picking from: **Git Conventions** (Volti uses conventional commit prefixes and one line for the musician), **Security**, and **Documentation**. Deployment and Infrastructure don't apply.
+| Option | Why |
+|---|---|
+| Test Coverage & CI | CI runs every check already; testing.md decides what gets a test by what a musician relies on, not by a percentage. |
+| GitHub Actions: Workflows, Workflow Conventions, Error Handling | `ci.yml` and `ci-local.sh` mirror each other (CLAUDE.md); that matters more than general conventions. |
+| Clean Architecture | Use cases, repositories and mappers would be ceremony in one small module; code.md's Architecture decides. |
+| Modular Architecture | One Gradle module by choice; the package boundaries (annotate/, setlist/, the reader's slots) are the modular part. |
+| Design Patterns, System Architecture, Fundamentals | General; code.md already says what Volti uses. |
+| Planning, Plan Mode Default, Planning & Task Execution, Agentic Planning | Questions at the start of each step (memory) and `plan.md` cover it. |
+| Self-Improvement Loop, Task Management, Core Principles, Workflow Orchestration, Demand Elegance, Autonomous Bug Fixing | Generic; bug fixes reproduce first and stay within the guidelines anyway. |
+| Memory Bank Pattern, Context Management | Claude Code's memory does this. |
+| Analyze | It would mean uploading CLAUDE.md to the site: no project text to an outside service. |
+| Additional rule categories other than Git Conventions | Code Style, Error Handling, Testing, Security, Performance, Documentation, Agent Workflow, Context & Memory, Project Management: Volti's guidelines cover each. Deployment, Infrastructure: nothing to deploy. |
+| Every other language and runtime (JavaScript, TypeScript, Python, Go, Rust, Java, C#, Swift, Kotlin/Native, Kotlin/JS, and the rest) | Kotlin on Android only. Shell scripts in `scripts/` are too short for rules of their own. |
+| Compose Multiplatform, Kotlin Multiplatform, Ktor, Spring Boot | Android only, no server. |
+| Web App, API, CLI, Library; Functional, OOP alone; Try/Catch, Result Types alone; Concise, Detailed | Mobile and Mixed fit; Balanced keeps the reasons without repeating CLAUDE.md. |
+| JUnit 5, Kotlin Testing (MockK, Kotest), Koin | Instrumented tests run on JUnit 4; no mocking library and no DI framework, by choice (code.md). |
+| Cloud & Infra: AWS, Azure, GCP, Terraform, Kubernetes | No server, no cloud of its own; Google Cloud only holds the OAuth client for Drive. |
+| Docker, Jenkins, GitLab CI/CD, CircleCI, Azure DevOps, Bitbucket Pipelines, Argo CD | CI is GitHub Actions. |
+| Deep Linking; Smart Contract, Embedded, Desktop, Game Development Architecture | Volti opens from Share and Open with only. |
+| Linear, Jira / ADO Integration | No tracker: `plan.md` and `docs/bugs/triage.md` are it. |
+| Import | The guidelines are the source; nothing to load into the builder. |
