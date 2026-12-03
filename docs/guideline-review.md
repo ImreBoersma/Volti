@@ -16,7 +16,7 @@ From `docs/bugs/triage.md` and the review; none of these can be checked on the e
   - **Pedal:** one press is one turn, also after annotating with the pen, a long-press tooltip, Back from the previous version, and a setlist moving on.
   - **Edge swipes, with gesture navigation on:** in the reader the first edge swipe only shows the bars, the second goes Back. While annotating, edge strokes along the full page height.
   - **Esc:** it closes dialogues and menus, clears the search, and leaves annotating.
-  - **TalkBack:** the page number, the toolbar labels, the setlist's Move up/down, the corner buttons once hidden, and the lists' Check Google Drive now action.
+  - **TalkBack:** the page number, the toolbar labels, the setlist's Move up/down, the corner buttons, and the lists' Check Google Drive now action.
   - **Font scale 2.0, on a phone and in Dutch:** the setlist header, `PartRow`, the toolbar, and the change notice.
   - **Speed:** time from tapping a part to its first page (release build, crop margins on, a long score); a score left open for two hours.
 - **Changed on 2026-12-02, worth a look in use:**

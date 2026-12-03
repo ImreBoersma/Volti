@@ -204,6 +204,17 @@ Built:
 - From the review: an imported part never lands in a second ensemble; parts gone from Drive come back with their PDF; pieces waiting for a removed ensemble stay in their setlists.
 - Tested in `BackupsTest`: everything back on a fresh install, the backup winning where both have the same, the review's three cases, and four files refused. On the emulator: a backup, the app's data cleared, restored, an imported part opened.
 
+### After the second rehearsal (2026-12-03)
+
+Decisions: the corner buttons (Back, Annotate) stay, faint (40%), and act at the first tap; they no longer hide after 3 seconds. Zoom in and Whole page leave the annotation toolbar: two fingers zoom (android.md). The pen's colour is the way back to the pen from a symbol or the rubber; Symbols tapped again is the pen too. A composer, arranger or artist per part, read from the PDF, and a name format chosen in Settings: a later milestone.
+
+Built:
+
+- Scrolling while a sync downloads: the lists of parts (an ensemble's, its suggestions, all parts, a setlist's pieces to add) are built off the main thread. Suggestions for 1,560 parts took 21 to 44 ms on a Mac, at every download.
+- Faint corner buttons, one tap.
+- Back to the pen from a symbol, by its colour or Symbols again.
+- No zoom buttons in the toolbar.
+
 ## To verify
 
 - ~~On Android 15 and up, `PdfRenderer` is believed to be updated through Google Play system updates.~~ Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train. Hence `PdfRendererPreV` on Android 14.
@@ -250,6 +261,7 @@ Done when: a setlist made on one device opens on another with that player's own 
 
 ## Later milestones (not planned yet)
 
+- Composer, arranger or artist (2026-12-03): on each part, recognised from the PDF (its text, where it has one; a scan has none), and a name format for Rename chosen in Settings, e.g. Composer - Title - Part.
 - System-by-system view.
 - MusicXML as a second document type.
 - Sync across my own devices (2026-12-01): marks, parts, names and setlists the same on tablet and phone. Open: how, with no server of Volti's own, no background work and no new Drive scope (Drive's app folder would be one); what happens when the same page is marked on both. Milestone 13's backup file is the hand-carried version of this, and comes first.

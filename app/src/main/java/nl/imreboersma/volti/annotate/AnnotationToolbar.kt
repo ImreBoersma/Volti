@@ -110,10 +110,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 /**
  * The reader's annotation controls: a corner button to start, then a toolbar with the pen's colours, the rubber,
- * zoom, undo and done. While the toolbar is out, a finger draws. [zoom]: the one two fingers change too.
+ * undo and done. While the toolbar is out, a finger draws; two fingers zoom.
  */
 @Composable
-fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, onOpenPrevious: (uri: String) -> Unit) {
+fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, onOpenPrevious: (uri: String) -> Unit) {
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val change by viewModel.change.collectAsStateWithLifecycle()
     val notSaved by MarkWrites.problem.collectAsStateWithLifecycle()
@@ -162,7 +162,7 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
             }, modifier = panel)
         }
         if (choosingColor) {
-            // A colour goes for the symbols too; picked while stamping, it stays with the symbol.
+            // A colour goes for the symbols too: the next one stamped takes it.
             ColourChooser(color, onPick = { pen ->
                 viewModel.pickColor(pen)
                 open = Choosing.Nothing
@@ -170,7 +170,6 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
         }
         Toolbar(
             viewModel,
-            zoom,
             tool,
             color,
             canUndo,
@@ -188,7 +187,6 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, zoom: PageZoom, 
 private fun AnnotateButton(onClick: () -> Unit, modifier: Modifier) {
     CornerButton(
         stringResource(R.string.annotate),
-        stringResource(R.string.show_annotate_button),
         onClick,
         modifier,
         glyph = iconGlyph(VoltiIcons.Annotate),
@@ -412,8 +410,6 @@ internal fun ToolbarPreview() = PreviewSurface {
                 selected = true,
             ) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
             ToolButton("Eraser", false, {}, selected = false, glyph = iconGlyph(VoltiIcons.Eraser))
-            ToolButton("Zoom in", false, {}, glyph = iconGlyph(VoltiIcons.ZoomIn))
-            ToolButton("Whole page", false, {}, enabled = false, glyph = iconGlyph(VoltiIcons.WholePage))
             ToolButton("Undo", false, {}, glyph = iconGlyph(VoltiIcons.Undo))
             ToolButton("Move up", false, {}, glyph = iconGlyph(VoltiIcons.MoveUp))
             ToolButton("Done", false, {}, glyph = iconGlyph(VoltiIcons.Done))

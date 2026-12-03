@@ -60,25 +60,4 @@ class PageZoomTest {
         zoom.transform(Offset(500f, 800f), Offset.Zero, 2f, 1000f, 1600f)
         assertEquals("zooming again on a whole page", 2f, zoom.scale)
     }
-
-    @Test
-    fun withoutFingersItZoomsTwiceThenFourTimesAroundTheMiddle() {
-        val zoom = PageZoom()
-        zoom.measured(1000f, 1600f)
-        val middle = Offset(500f, 800f)
-        zoom.zoomIn()
-        assertEquals("twice first", 2f, zoom.scale)
-        assertEquals(
-            "the middle stays at twice",
-            middle,
-            shown(zoom, middle),
-        ) // The middle of the page stays in the middle.
-        zoom.zoomIn()
-        assertEquals("then four times", MAX_ZOOM, zoom.scale)
-        assertEquals("the middle stays at four times", middle, shown(zoom, middle))
-        zoom.zoomIn()
-        assertEquals("no further than four times", MAX_ZOOM, zoom.scale) // No further.
-        zoom.reset()
-        assertEquals("the whole page after a reset", 1f, zoom.scale)
-    }
 }

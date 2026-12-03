@@ -267,7 +267,6 @@
     <string name="pdf_password_protected">This PDF is password-protected.</string>
     <string name="pdf_too_slow">This part takes too long to open. If other parts stay blank too, close and reopen Volti.</string>
     <string name="pdf_unreadable">Can\'t open this part.</string>
-    <string name="show_back_button">Show the back button</string>
     <!-- Which page shows, for TalkBack. -->
     <string name="page_of">Page %1$s of %2$s</string>
     <!-- A half-page turn: the bottom of one page with the top of the next. -->
@@ -277,7 +276,6 @@
     <!-- Marks. -->
     <string name="zoomed_in">Zoomed in</string>
     <string name="annotate">Annotate</string>
-    <string name="show_annotate_button">Show the annotate button</string>
     <string name="choose_pen_colour">Choose the pen\'s colour</string>
     <!-- %1$s: the colour's name. -->
     <string name="pen_colour">Pen colour, %1$s</string>
@@ -286,8 +284,6 @@
     <string name="symbols">Symbols</string>
     <string name="eraser">Eraser</string>
     <string name="undo">Undo</string>
-    <string name="zoom_in">Zoom in</string>
-    <string name="whole_page">Whole page</string>
     <string name="done">Done</string>
     <string name="part_changed">This part changed since you made your marks. Check that they still fit.</string>
     <string name="previous_version">Show the previous version</string>

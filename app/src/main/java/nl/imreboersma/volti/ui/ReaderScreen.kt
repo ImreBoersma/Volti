@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -83,7 +84,6 @@ import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where a page is on screen, for whatever is drawn over it (annotations): page [index], showing [area] of it as a
@@ -191,14 +191,12 @@ private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
 }
 
 /**
- * Back to the library, for when the back gesture is awkward on a stand. It shows for [SHOWN] when the score
- * opens and then gets out of the way: on a cropped score the clef and key signature sit right in that corner. A tap
- * in the corner brings it back. Either way the corner takes its own taps, so it doesn't turn the page back.
+ * Back to the library, for when the back gesture is awkward on a stand. Faint: on a cropped score the clef and key
+ * signature sit right in that corner. The corner takes its own taps, so it doesn't turn the page back.
  */
 @Composable
 private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = CornerButton(
     stringResource(R.string.back_to_library),
-    stringResource(R.string.show_back_button),
     onBack,
     modifier,
     glyph = iconGlyph(VoltiIcons.ReaderBack),
@@ -218,27 +216,18 @@ internal fun Opening() {
 private const val OPENING_SHOWN_AFTER_MS = 400L
 
 /**
- * A round button in a corner of the reader, over the music: it shows for [SHOWN] and then gets out of the way; a tap
- * in its corner brings it back. [glyph] (a Material Symbol, [iconGlyph]) is drawn in the reader's ink (or cream,
- * whichever reads on this paper), on a disc of the paper itself with a ring, so it has the full contrast of the
- * reader's text.
+ * A round button in a corner of the reader, over the music, always there but [FAINT]: I see where it is and still read
+ * the notes under it. [glyph] (a Material Symbol, [iconGlyph]) is drawn in the reader's ink (or cream, whichever reads
+ * on this paper), on a disc of the paper itself with a ring.
  */
 @Composable
 fun CornerButton(
     label: String,
-    showLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     glyph: DrawScope.(ink: Color) -> Unit,
 ) {
     val colors = LocalReaderColors.current
-    var shown by remember { mutableStateOf(true) }
-    LaunchedEffect(shown) {
-        if (shown) {
-            delay(SHOWN)
-            shown = false
-        }
-    }
     Box(
         modifier = modifier
             // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
@@ -246,26 +235,20 @@ fun CornerButton(
             .padding(Space.s3)
             .size(TouchTarget)
             .clip(CircleShape)
-            .clickable(
-                onClickLabel = if (shown) label else showLabel,
-                role = Role.Button,
-                onClick = { if (shown) onClick() else shown = true },
-            )
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        if (shown) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(colors.surround)
-                drawCircle(colors.message, style = Stroke(1.5.dp.toPx()), radius = size.minDimension / 2 - 1.dp.toPx())
-                glyph(colors.message)
-            }
+        Canvas(modifier = Modifier.fillMaxSize().alpha(FAINT)) {
+            drawCircle(colors.surround)
+            drawCircle(colors.message, style = Stroke(1.5.dp.toPx()), radius = size.minDimension / 2 - 1.dp.toPx())
+            glyph(colors.message)
         }
     }
 }
 
-/** How long the back button shows after opening a score, or after a tap in its corner. */
-private val SHOWN = 3.seconds
+/** How much of a corner button shows: enough to find it at a glance, not enough to hide a clef. */
+private const val FAINT = 0.4f
 
 /**
  * The page on screen. In a half turn, the top half already shows the next page's top half, over this page,

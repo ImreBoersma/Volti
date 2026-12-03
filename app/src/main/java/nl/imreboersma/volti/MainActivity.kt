@@ -420,7 +420,6 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         controls = {
             AnnotationControls(
                 annotations,
-                zoom,
                 onOpenPrevious = { uri ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         // To look at only: not as a piece of a setlist, and from its start.

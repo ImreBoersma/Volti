@@ -129,20 +129,17 @@ class ReaderBackButtonTest {
         waitForPage("Page 1 of 2")
     }
 
+    /** The button stays (faint) while I read: one tap goes back, also long after the score opened. */
     @Test
-    fun theButtonHidesAndATapInItsCornerBringsItBackWithoutTurning() {
+    fun theButtonStaysAndGoesBackAtOnceLater() {
         openReader()
         waitForPage("Page 1 of 2")
         compose.onRoot().performTouchInput { click(Offset(width * 0.75f, height * 0.5f)) }
         waitForPage("Page 2 of 2")
-        compose.mainClock.advanceTimeBy(3_500) // The button has hidden itself (on Compose's clock, not the wall's).
+        compose.mainClock.advanceTimeBy(3_500) // It used to hide itself by now (on Compose's clock, not the wall's).
+        settle()
 
-        compose.onNodeWithContentDescription("Back to the library").performClick() // Shows it again,
-        compose.waitForIdle()
-        assertTrue("still reading", !inLibrary())
-        assertTrue("and the page didn't turn back", showing("Page 2 of 2"))
-
-        compose.onNodeWithContentDescription("Back to the library").performClick() // and now goes back.
+        compose.onNodeWithContentDescription("Back to the library").performClick()
         compose.waitForIdle()
         assertTrue("back in the library", inLibrary())
     }

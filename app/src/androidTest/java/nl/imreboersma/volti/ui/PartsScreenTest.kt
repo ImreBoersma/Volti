@@ -122,9 +122,8 @@ class PartsScreenTest {
         compose.waitUntil(
             10_000,
         ) { runBlocking { db.files().everywhere().first().none { it.name == hoorn && it.mine } } }
-        compose.waitForIdle()
+        compose.waitUntil(10_000) { runCatching { row[index].assertIsNotSelected() }.isSuccess }
         assertTrue("Still listed", shows(hoorn))
-        row[index].assertIsNotSelected()
     }
 
     @Test

@@ -225,8 +225,13 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         if (_tool.value == Tool.Eraser) _tool.value = Tool.Pen
     }
 
+    /** The symbol I stamped last: Symbols starts from it again. */
+    var lastSymbol = Symbol.Breath
+        private set
+
     fun pick(tool: Tool) {
         _tool.value = tool
+        if (tool is Tool.Stamp) lastSymbol = tool.symbol
     }
 
     /** The brush for a stroke by the pen ([stylus]) or by a finger. */

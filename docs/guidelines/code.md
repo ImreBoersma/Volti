@@ -59,7 +59,7 @@ Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetp
 
 - **`StateFlow` out of a ViewModel, built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`**: work stops when the screen has been gone five seconds, and survives a rotation.
 - **Room and DataStore through `Flow`s and `suspend` functions**; never blocking on the main thread (data.md). `runBlocking` only in tests.
-- **Dispatchers named where work happens:** `Dispatchers.IO` for files and providers, `Dispatchers.Default` for computing (training the part learner), a single-threaded dispatcher for the renderer.
+- **Dispatchers named where work happens:** `Dispatchers.IO` for files and providers, `Dispatchers.Default` for computing (training the part learner, a list built from every part: a sync changes the parts at each download), a single-threaded dispatcher for the renderer.
 - **Cancellation is passed on:** catch `CancellationException` first and rethrow it before a broad `catch (e: Exception)`.
 - **A broad catch only at a boundary** (another app's provider, Google Drive, a PDF), turned into a typed problem that the screen words (messages.md): `DriveProblem`, `Rejection`, `Problem`, `MarkProblem`. Expected failures are values (sealed types or null with a reason), exceptions are for the unexpected; never exceptions for control flow.
 - **Never swallow silently:** log with `Log.w("Volti", …)` and the operation it was, without the user's names or file names; log where a problem is turned into its type, not at every step on the way.

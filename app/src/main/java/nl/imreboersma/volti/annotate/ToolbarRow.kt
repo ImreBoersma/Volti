@@ -53,11 +53,10 @@ internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier
     }
 }
 
-/** The toolbar's own row: the pen's colour, symbols, rubber, zoom, whole page, undo, move and done. */
+/** The toolbar's own row: the pen and its colour, symbols, rubber, undo, move and done. */
 @Composable
 internal fun Toolbar(
     viewModel: AnnotationViewModel,
-    zoom: PageZoom,
     tool: Tool,
     color: PenColor,
     canUndo: Boolean,
@@ -75,12 +74,14 @@ internal fun Toolbar(
         horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
         modifier = modifier.padding(horizontal = Space.s3, vertical = Space.s1),
     ) {
-        // The pen's colour; its six choices open above, as the symbols do: few things at a time on the music.
-        PenColourButton(color, choosingColor, picked = tool !is Tool.Eraser) {
+        // The pen, and its colour; its six choices open above, as the symbols do: few things at a time on the music.
+        // From a symbol or the rubber, back to the pen.
+        PenColourButton(color, choosingColor, picked = tool == Tool.Pen) {
+            viewModel.pick(Tool.Pen)
             onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
         }
         val hints = atTop // Hints below a toolbar at the top, above one at the bottom.
-        SymbolsButton(stamp, choosing = open == Choosing.Symbol, hints, viewModel::pick, onOpen)
+        SymbolsButton(stamp, viewModel.lastSymbol, hints, viewModel::pick, onOpen)
         ToolButton(
             stringResource(R.string.eraser),
             hints,
@@ -91,21 +92,6 @@ internal fun Toolbar(
                 onOpen(Choosing.Nothing)
             },
             glyph = iconGlyph(VoltiIcons.Eraser),
-        )
-        // What two fingers do, for who can't use them: TalkBack, a keyboard, a switch (android.md).
-        ToolButton(
-            stringResource(R.string.zoom_in),
-            hints,
-            zoom::zoomIn,
-            enabled = zoom.allowed && zoom.scale < MAX_ZOOM,
-            glyph = iconGlyph(VoltiIcons.ZoomIn),
-        )
-        ToolButton(
-            stringResource(R.string.whole_page),
-            hints,
-            zoom::reset,
-            enabled = zoom.zoomed,
-            glyph = iconGlyph(VoltiIcons.WholePage),
         )
         ToolButton(
             stringResource(R.string.undo),
@@ -145,11 +131,13 @@ private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boo
     ) { Swatch(color, picked = picked) }
 }
 
-/** The symbols button: the first tap picks a symbol and opens the choice, a tap while choosing goes back to the pen. */
+/**
+ * The symbols button: the first tap picks the [last] symbol again and opens the choice, the next goes back to the pen.
+ */
 @Composable
 private fun SymbolsButton(
     stamp: Tool.Stamp?,
-    choosing: Boolean,
+    last: Symbol,
     hints: Boolean,
     onPick: (Tool) -> Unit,
     onOpen: (Choosing) -> Unit,
@@ -163,16 +151,15 @@ private fun SymbolsButton(
         onClick = {
             when {
                 stamp == null -> {
-                    onPick(Tool.Stamp(Symbol.Breath))
+                    onPick(Tool.Stamp(last))
                     onOpen(Choosing.Symbol)
                 }
 
-                choosing -> {
+                // Again: back to the pen, as the rubber does. Another symbol: tap once more, it opens at this one.
+                else -> {
                     onPick(Tool.Pen)
                     onOpen(Choosing.Nothing)
                 }
-
-                else -> onOpen(Choosing.Symbol) // Change the symbol.
             }
         },
     ) { ink -> drawSymbol(stamp?.symbol ?: Symbol.Fermata, center, size.minDimension * 0.5f, ink) }

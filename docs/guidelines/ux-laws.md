@@ -8,7 +8,7 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 **Flow.** Once a score is open, nothing interrupts it: no dialogues, no prompts, no sync messages, no screen timeout. Anything that can wait, waits until the musician leaves the reader.
 
-**Selective attention.** The eye is on the notes; everything else on screen competes with them. Controls over the score hide when not in use (the corner buttons go after 3 seconds) and use the reader's ink colour, not an accent.
+**Selective attention.** The eye is on the notes; everything else on screen competes with them. Controls over the score hide when not in use, or are faint (the corner buttons, at 40%) and use the reader's ink colour, not an accent.
 
 **Peak-end rule.** The peak is the concert, the end is the last page. A glitch there outweighs any polish elsewhere. Test the last page turn, the half-page turn into the last page, and a score left open for two hours.
 

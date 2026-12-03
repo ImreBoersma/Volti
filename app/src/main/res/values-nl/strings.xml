@@ -245,7 +245,6 @@
     <string name="pdf_password_protected">Deze pdf is beveiligd met een wachtwoord.</string>
     <string name="pdf_too_slow">Deze partij opent te traag. Blijven andere partijen ook leeg, sluit Volti dan en open het opnieuw.</string>
     <string name="pdf_unreadable">Kan deze partij niet openen.</string>
-    <string name="show_back_button">Terugknop tonen</string>
     <string name="page_of">Pagina %1$s van %2$s</string>
     <string name="page_and_top_of">Pagina %1$s en de bovenkant van pagina %2$s (van %3$s)</string>
     <string name="cant_show_page">Kan pagina %1$s niet tonen.</string>
@@ -253,7 +252,6 @@
     <!-- Marks. -->
     <string name="zoomed_in">Ingezoomd</string>
     <string name="annotate">Aantekenen</string>
-    <string name="show_annotate_button">Aantekenknop tonen</string>
     <string name="choose_pen_colour">Kleur van de pen kiezen</string>
     <string name="pen_colour">Penkleur, %1$s</string>
     <string name="colours_shown">Kleuren zichtbaar</string>
@@ -261,8 +259,6 @@
     <string name="symbols">Symbolen</string>
     <string name="eraser">Gum</string>
     <string name="undo">Ongedaan maken</string>
-    <string name="zoom_in">Inzoomen</string>
-    <string name="whole_page">Hele pagina</string>
     <string name="done">Klaar</string>
     <string name="part_changed">Deze partij is veranderd sinds je je aantekeningen maakte. Kijk of ze nog kloppen.</string>
     <string name="previous_version">Vorige versie tonen</string>

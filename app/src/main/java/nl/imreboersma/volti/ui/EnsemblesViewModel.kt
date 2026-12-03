@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -162,15 +163,23 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     val rows: StateFlow<EnsembleView?> = combine(files, path, query, showAll) { files, path, query, all ->
         files?.let {
             val existing = existingPath(it, path)
-            if (existing != path) handle[PATH] = ArrayList(existing) // The folder is gone: up to what's left.
             val mine = it.filter { file -> file.mine }
-            when {
+            val view = when {
                 query.isNotBlank() -> EnsembleView.Found(searchEnsemble(it, query))
                 mine.isNotEmpty() && !all -> EnsembleView.Mine(sortedByPlace(mine))
                 else -> EnsembleView.Folder(ensembleRows(it, existing))
             }
+            Triple(view, existing, path)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default) // Not on the main thread: a sync changes the files at every download, mid-scroll.
+        .map { listed ->
+            listed?.let { (view, existing, builtFor) ->
+                // The folder is gone: up to what's left. Not if I went elsewhere while this list was built.
+                if (existing != builtFor && path.value == builtFor) handle[PATH] = ArrayList(existing)
+                view
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Files that look like my part and that I haven't decided on: matched against what I play in the ensemble, by
@@ -194,7 +203,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
                 )
             },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Marked mine: downloaded now. Unmarked and never opened: gone from the device at the next sync. */
     fun setMine(file: EnsembleFile, mine: Boolean) {

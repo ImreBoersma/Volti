@@ -11,10 +11,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -348,20 +349,42 @@ class AnnotationInputTest {
         assertEquals("one stroke, the pen's", 1, strokes())
     }
 
-    /** For who can't pinch (TalkBack, a keyboard, a switch): the toolbar zooms in and back to the whole page. */
+    /** From a symbol, the pen's colour is the way back to the pen: it opens the colours, a second tap closes them. */
     @Test
-    fun theToolbarZoomsInAndBackToTheWholePage() {
+    fun theColourAfterASymbolIsThePen() {
+        pickFermata()
+        compose.onNodeWithContentDescription("Pen colour", substring = true).performClick()
+        compose.onNodeWithContentDescription("Pen colour", substring = true).performClick()
+        assertThePenDraws()
+    }
+
+    /** The symbols button toggles, as the rubber does: a second tap is the pen again. */
+    @Test
+    fun theSymbolsTappedAgainIsThePen() {
+        pickFermata()
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        assertThePenDraws()
+        compose.onNodeWithContentDescription("Symbols").performClick() // Symbols again: the last one, not the first.
+        compose.onNode(hasContentDescription("Symbols") and hasStateDescription("Fermata")).assertIsSelected()
+    }
+
+    private fun pickFermata() {
         startAnnotating()
-        compose.onNodeWithContentDescription("Zoom in").performClick()
-        compose.waitUntil(5_000) { zoomedIn() }
-        compose.onNodeWithContentDescription("Zoom in").performClick() // Four times: then no further.
-        compose.waitUntil(
-            5_000,
-        ) { runCatching { compose.onNodeWithContentDescription("Zoom in").assertIsNotEnabled() }.isSuccess }
-        compose.onNodeWithContentDescription("Whole page").performClick()
-        compose.waitUntil(5_000) { !zoomedIn() }
-        compose.onNodeWithContentDescription("Whole page").assertIsNotEnabled()
-        assertEquals("nothing drawn", 0, strokes())
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        compose.onNodeWithContentDescription("Fermata").performClick()
+        compose.onNodeWithContentDescription("Symbols").assertIsSelected()
+    }
+
+    private fun assertThePenDraws() {
+        compose.onNodeWithContentDescription("Symbols").assertIsNotSelected()
+        val pen = pen()
+        send(MotionEvent.ACTION_DOWN, pen)
+        pen.x += 40f
+        send(MotionEvent.ACTION_MOVE, pen)
+        send(MotionEvent.ACTION_UP, pen)
+        finished()
+        assertEquals("the pen drew", 1, strokes())
+        assertEquals("no symbol", 0, symbols())
     }
 
     /** The eraser chip toggles: a second tap is the pen again, and the pen draws. */
