@@ -177,7 +177,7 @@ Decision: every icon is a Material Symbol (Outlined), its path copied into `Volt
 
 ### CI without an emulator (2026-12-01)
 
-Decision: GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did ([triage](docs/bugs/triage.md)). detekt's findings go to code scanning beside lint's.
+Decision: GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did (a clue for [triage](docs/bugs/triage.md) 1). detekt's findings go to code scanning beside lint's.
 
 ### After the comparison (2026-12-01)
 
@@ -239,7 +239,22 @@ From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/compa
 
 ### Milestone 14: jumps for D.S., D.C. and repeats
 
-Decisions: stored alongside the part, like its marks. Open: how I set a jump, and how a turn takes it.
+Decisions: stored alongside the part, like its marks, and in the backup. Decided 2026-12-03:
+
+- A jump is set in annotate, with a Jump stamp among the symbols: placed at the D.S. (or D.C., repeat, To Coda), then the target tapped, on the same page or another. Both ends are drawn on the page as a numbered arrow (→1 at the jump, 1 at the target), and the rubber removes the pair.
+- Once per play-through: the first turn from the page with the jump goes to its target; then the jump is spent and turns go on as usual. Spent jumps come back when the part is opened again, or at its first page.
+- With half-page turns, a jump turn is a half turn too: the target's top half over the end of this page, then the target whole.
+- A back turn right after a jump undoes it: the page with the jump again, and the jump can be taken again.
+- While setting where a jump goes, the panel's Previous page and Next page turn past every jump: a finger draws while annotating. (Decided while building.)
+- A jump to its own page (a repeat within it) is drawn but turns nothing; a score come back to from the next one in a setlist starts with its jumps taken, so a turn from its end goes on. (From the review.)
+- The toolbar's Move up / Move down button is gone (the musician, 2026-12-03): the toolbar stays at the bottom; two fingers zoom to reach the last staff.
+
+Built:
+
+- Jump among the symbols; its two ends drawn as an arrow with a number and the number in a ring, in the pen's colour; the rubber takes the pair, undo brings it back.
+- `annotation_jump`, database version 13; in the backup, format 2 (an older Volti refuses it instead of leaving the jumps out).
+- The reader's turns in `PageTurns`: jumps once per play-through, a back turn undoing one, back to the first page bringing them back; with half turns, the target's top half over the end of the page with the jump.
+- Tested in `PageTurnsTest` (the D.S., two jumps on one page, a D.C. that doesn't loop, undo, half turns) and `JumpTest` (set with the pen and taken by turns, whole and half; on the Fairphone 6 and the API 34 tablet emulator).
 
 Done when: at a D.S. three pages back, one turn goes to the segno, and the next turns go on from there.
 

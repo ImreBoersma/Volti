@@ -344,7 +344,7 @@ private fun shownPageText(page: ReaderState.Page): String {
         stringResource(
             R.string.page_and_top_of,
             count(res, page.index + 1),
-            count(res, page.index + 2),
+            count(res, page.topIndex + 1),
             count(res, page.pageCount),
         )
     } else {
@@ -377,8 +377,8 @@ private fun NextPageTop(
                 )
             },
     ) {
-        PageImage(page.top, page.index + 1, Region.TopHalf, pageModifier)
-        page.top?.let { overlay(PageOverlay(page.index + 1, page.area, it.width, it.height, Region.TopHalf)) }
+        PageImage(page.top, page.topIndex, Region.TopHalf, pageModifier)
+        page.top?.let { overlay(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.TopHalf)) }
     }
 }
 

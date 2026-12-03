@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.MarkWrites
@@ -179,6 +180,9 @@ class Backups(
                         it.color,
                     )
                 },
+                jumps = dao.jumps().map {
+                    BackupJump(it.id, it.scoreKey, it.fromPage, it.fromX, it.fromY, it.toPage, it.toX, it.toY, it.color)
+                },
                 setlists = dao.setlists().map { setlist ->
                     BackupSetlist(
                         setlist.name,
@@ -218,6 +222,11 @@ class Backups(
         dao.upsertStrokes(strokes)
         dao.upsertSymbols(
             content.symbols.map { AnnotationSymbol(it.id, it.scoreKey, it.page, it.symbol, it.x, it.y, it.color) },
+        )
+        dao.upsertJumps(
+            content.jumps.map {
+                AnnotationJump(it.id, it.scoreKey, it.fromPage, it.fromX, it.fromY, it.toPage, it.toX, it.toY, it.color)
+            },
         )
         mergeSetlists(content.setlists, ids)
     }
@@ -345,7 +354,7 @@ class Backups(
 }
 
 private fun summary(content: BackupContent, strokes: Int) =
-    BackupSummary(content.ensembles.size, strokes + content.symbols.size, content.setlists.size)
+    BackupSummary(content.ensembles.size, strokes + content.symbols.size + content.jumps.size, content.setlists.size)
 
 /** The PDFs Drive can't give again, so they go into the backup: imported parts', and those of parts gone from Drive. */
 private fun notInDrive(content: BackupContent): Set<String> =

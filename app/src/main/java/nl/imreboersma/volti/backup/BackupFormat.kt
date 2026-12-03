@@ -5,9 +5,10 @@ import kotlinx.serialization.json.Json
 
 /**
  * The format of a backup's [BACKUP_JSON]: one higher with every change an older Volti can't read. An older file is
- * read as it is; a newer one is refused whole, never half read.
+ * read as it is; a newer one is refused whole, never half read. 2: jumps (2026-12-03), which a Volti of format 1
+ * would leave out without a word.
  */
-const val BACKUP_FORMAT = 1
+const val BACKUP_FORMAT = 2
 
 /** In the .volti zip: everything I made, as JSON. */
 const val BACKUP_JSON = "backup.json"
@@ -33,6 +34,7 @@ data class BackupContent(
     val files: List<BackupFile> = emptyList(),
     val names: List<BackupName> = emptyList(),
     val symbols: List<BackupSymbol> = emptyList(),
+    val jumps: List<BackupJump> = emptyList(),
     val setlists: List<BackupSetlist> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
 )
@@ -83,6 +85,20 @@ data class BackupSymbol(
     val symbol: String,
     val x: Float,
     val y: Float,
+    val color: Int,
+)
+
+/** A jump I set: from a page to a page, both ends where I placed them. */
+@Serializable
+data class BackupJump(
+    val id: String,
+    val scoreKey: String,
+    val fromPage: Int,
+    val fromX: Float,
+    val fromY: Float,
+    val toPage: Int,
+    val toX: Float,
+    val toY: Float,
     val color: Int,
 )
 
@@ -154,11 +170,14 @@ internal fun BackupContent.check() {
         ensembles.mapNotNull { it.folderId }.let { it.size == it.toSet().size } &&
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
         names.all { text(it.fileKey, it.name) } &&
-        symbols.all { text(it.id, it.scoreKey, it.symbol) } &&
+        marksFit() &&
         setlists.all { s -> text(s.name) && s.pieces.all { text(it.fileId) } } &&
         settings.forgotten.all { text(it) }
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "A field out of bounds")
 }
+
+private fun BackupContent.marksFit() = symbols.all { text(it.id, it.scoreKey, it.symbol) } &&
+    jumps.all { text(it.id, it.scoreKey) && it.fromPage >= 0 && it.toPage >= 0 }
 
 private fun BackupFile.fits() = listOfNotNull(md5, seenMd5, localMd5).all(MD5::matches) &&
     text(fileId, resourceKey, name, displayName) &&

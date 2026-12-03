@@ -3,8 +3,8 @@
 # instrumented tests against the minified build on an API 34 tablet emulator, which CI doesn't run. Run by the pre-push
 # hook (scripts/install-hooks.sh); keep the first part in step when ci.yml changes.
 #
-# The emulator is the host's architecture (arm64 on Apple silicon), CI's is x86_64: the same Android, not the same
-# binary. It is started without a window and stopped again, unless one called volti-ci was running already.
+# The emulator is the host's architecture (arm64 on Apple silicon). It is started without a window and stopped again,
+# unless one called volti-ci was running already.
 set -e
 cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"

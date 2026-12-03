@@ -89,3 +89,40 @@ fun DrawScope.drawSymbol(symbol: Symbol, center: Offset, size: Float, color: Col
         else -> text(symbol.name.lowercase(), dynamicsPaint, size * 0.9f)
     }
 }
+
+private val jumpPaint by lazy {
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+}
+
+/**
+ * One end of a jump, [size] tall, centred on [center]: at the jump ([start]) an arrow and its [number], at its target
+ * the [number] in a ring, so the two are found as a pair at a glance. Null [number]: not numbered yet (being placed).
+ */
+fun DrawScope.drawJumpEnd(start: Boolean, number: Int?, center: Offset, size: Float, color: Color) {
+    val (cx, cy) = center
+    val line = Stroke(width = size * 0.1f, cap = StrokeCap.Round)
+    fun digits(x: Float) = drawIntoCanvas { canvas ->
+        jumpPaint.color = color.toArgb()
+        jumpPaint.textSize = size * 0.6f
+        canvas.nativeCanvas.drawText(number?.toString() ?: "", x, cy + size * 0.21f, jumpPaint)
+    }
+    if (start) {
+        // An arrow pointing on, the number after it.
+        val left = cx - size * 0.55f
+        val tip = cx + size * 0.05f
+        drawLine(color, Offset(left, cy), Offset(tip, cy), strokeWidth = line.width, cap = StrokeCap.Round)
+        val head = Path().apply {
+            moveTo(tip - size * 0.2f, cy - size * 0.2f)
+            lineTo(tip, cy)
+            lineTo(tip - size * 0.2f, cy + size * 0.2f)
+        }
+        drawPath(head, color, style = line)
+        digits(cx + size * 0.35f)
+    } else {
+        drawCircle(color, radius = size * 0.42f, center = center, style = line)
+        digits(cx)
+    }
+}

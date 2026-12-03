@@ -51,8 +51,8 @@ sealed interface ReaderState {
 
     /**
      * Page [index] is on screen; [bitmap] is null when that one page could not be rendered. In a [half] turn the
-     * top half of the screen already shows the next page, [top] (null if that page could not be rendered), and
-     * the bottom half still shows the end of this one.
+     * top half of the screen already shows page [topIndex] (the next one, or where a jump goes), [top] (null if that
+     * page could not be rendered), and the bottom half still shows the end of this one.
      */
     data class Page(
         val bitmap: Bitmap?,
@@ -62,6 +62,7 @@ sealed interface ReaderState {
         val top: Bitmap? = null,
         /** The part of each page the bitmaps show: the score's margin crop. */
         val area: PageArea = PageArea.WHOLE,
+        val topIndex: Int = index + 1,
     ) : ReaderState {
         /** Everything this state puts on screen. */
         val bitmaps get() = listOfNotNull(bitmap, top)
@@ -76,6 +77,8 @@ internal const val REUSE_DELAY_MS = 50L
 
 private const val SAVED_PAGE = "readerPage"
 private const val SAVED_HALF = "readerHalf"
+private const val SAVED_TOP = "readerTop"
+private const val SAVED_SPENT = "readerSpentJumps"
 
 class ReaderViewModel @JvmOverloads constructor(
     app: Application,
@@ -109,20 +112,50 @@ class ReaderViewModel @JvmOverloads constructor(
     private var scoreArea: PageArea? = null
 
     /**
-     * Back where I was when Android stopped Volti to free memory; a score I left myself, or a Volti I swiped away,
-     * opens at its start again (the saved state is gone then).
+     * Back where I was (and which jumps I took) when Android stopped Volti to free memory; a score I left myself, or
+     * a Volti I swiped away, opens at its start again with every jump to take (the saved state is gone then).
      */
-    private var current = handle.get<Int>(SAVED_PAGE) ?: 0
-
-    /** Half-page turns: the top half of the screen already shows the next page. */
-    private var half = handle.get<Boolean>(SAVED_HALF) ?: false
+    private val turns = PageTurns(
+        handle.get<Int>(SAVED_PAGE) ?: 0,
+        handle.get<Boolean>(SAVED_HALF) ?: false,
+        handle.get<Int>(SAVED_TOP),
+        handle.get<ArrayList<String>>(SAVED_SPENT)?.toSet().orEmpty(),
+    )
+    private val current get() = turns.current
+    private val half get() = turns.half
 
     /**
-     * Rendered pages around [current], at [size]: previous, current and next; with half-page turns also the one
-     * after next, which a half turn shows next.
+     * Rendered pages around [current], at [size]: previous, current and where a turn goes next (the next page or a
+     * jump's target; with half-page turns also the one after), and back where a jump was just taken.
      */
     private val window = mutableMapOf<Int, Bitmap>()
-    private val windowRange get() = current - 1..current + if (settings?.halfPageTurns == true) 2 else 1
+    private fun windowPages(pageCount: Int) =
+        setOf(current - 1, current) + turns.ahead(pageCount, settings?.halfPageTurns == true)
+
+    /**
+     * Come back to from the score after this one (in a setlist): its jumps count as taken, so a turn on from its end
+     * goes on to that score again, not round this one. Only for the jumps there when it opened.
+     */
+    private var spendJumps = route.fromEnd && SAVED_PAGE !in handle
+
+    /** Setting where a jump goes: every turn (the pedal's too) passes jumps and stays in this score. */
+    @Volatile
+    var findingTarget = false
+
+    /** The jumps I set on this score, in reading order: a turn from their page goes where they go. */
+    fun setJumps(jumps: List<PageJump>) {
+        viewModelScope.launch(pdfThread) {
+            turns.jumps = jumps
+            // Once they are loaded: the first list, before that, is empty.
+            if (spendJumps && jumps.isNotEmpty()) {
+                turns.spendAll()
+                spendJumps = false
+            }
+            // Their targets are ready before the turn that needs them.
+            val doc = document ?: return@launch
+            if (size != null && _state.value is ReaderState.Page) fillWindow(doc)
+        }
+    }
 
     /** Pages that threw while rendering. Not retried: a broken page stays broken. */
     private val brokenPages = mutableSetOf<Int>()
@@ -330,60 +363,44 @@ class ReaderViewModel @JvmOverloads constructor(
     fun previous() = turn(-1)
 
     private fun turn(delta: Int) {
+        if (findingTarget) return turnPlain(delta)
         if (_state.value !is ReaderState.Page) return
         sharpJob?.cancel() // A turn doesn't wait behind a sharp part of the page it leaves.
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
+            // Half a page on: first the next page's top half over this one, then the next page whole. Back the same way.
             val halfTurns = settings?.halfPageTurns == true
-            val moved = if (halfTurns) halfStep(delta, doc.pageCount) else step(delta, doc.pageCount)
+            val moved = if (delta > 0) turns.forward(doc.pageCount, halfTurns) else turns.back(doc.pageCount, halfTurns)
             if (moved) showCurrent(doc, since = tapped) else _edge.tryEmit(delta)
         }
     }
 
-    /** A whole page on, or back; false at the score's end, or its start. */
-    private fun step(delta: Int, pageCount: Int): Boolean =
-        (current + delta in 0 until pageCount).also { if (it) current += delta }
-
-    /**
-     * Half a page on: first the next page's top half over this one, then the next page whole. Back the same way.
-     * False at the score's end, or its start.
-     */
-    private fun halfStep(delta: Int, pageCount: Int): Boolean = when {
-        delta > 0 && half -> {
-            current += 1
-            half = false
-            true
+    /** A whole page on or back past every jump, and never on to another score: to find where a jump I set goes. */
+    fun turnPlain(delta: Int) {
+        if (_state.value !is ReaderState.Page) return
+        sharpJob?.cancel()
+        val tapped = SystemClock.uptimeMillis()
+        onPdfThread {
+            val doc = document ?: return@onPdfThread
+            if (size != null && turns.plain(delta, doc.pageCount)) showCurrent(doc, since = tapped)
         }
-
-        delta > 0 && current + 1 < pageCount -> {
-            half = true
-            true
-        }
-
-        delta < 0 && half -> {
-            half = false
-            true
-        }
-
-        delta < 0 && current > 0 -> {
-            current -= 1
-            half = true
-            true
-        }
-
-        else -> false
     }
 
     /** The page a newly opened score starts on. */
     private fun startAt(pageCount: Int) {
         val last = (pageCount - 1).coerceAtLeast(0)
-        // Come back to from the score after it: its end, where I left off.
-        if (route.fromEnd && SAVED_PAGE !in handle) current = last
-        // A saved page past the end: the file changed meanwhile.
-        if (current > last) current = last
-        if (current == last) half = false
+        when {
+            // Come back to from the score after it: its end, where I left off.
+            route.fromEnd && SAVED_PAGE !in handle -> turns.startAt(last)
+
+            // A saved page past the end: the file changed meanwhile.
+            current > last -> turns.startAt(last)
+
+            // Half a turn into a page that isn't there any more: the page whole.
+            half && turns.top > last -> turns.startAt(current)
+        }
     }
 
     /**
@@ -391,16 +408,21 @@ class ReaderViewModel @JvmOverloads constructor(
      * Stops before each neighbour if a newer size has arrived.
      */
     private suspend fun showCurrent(doc: ScoreDocument, since: Long) {
-        val shown = if (half) listOf(current, current + 1) else listOf(current)
+        val topIndex = turns.top
+        val shown = if (half) listOf(current, topIndex) else listOf(current)
         val ready = shown.all { it in window || it in brokenPages }
         val bitmap = window[current] ?: renderInto(doc, current)
-        val top = if (half) window[current + 1] ?: renderInto(doc, current + 1) else null
-        publish(ReaderState.Page(bitmap, current, doc.pageCount, half, top, scoreArea ?: PageArea.WHOLE))
-        val (page, isHalf) = current to half
+        val top = if (half) window[topIndex] ?: renderInto(doc, topIndex) else null
+        publish(ReaderState.Page(bitmap, current, doc.pageCount, half, top, scoreArea ?: PageArea.WHOLE, topIndex))
+        val page = current
+        val isHalf = half
+        val spent = ArrayList(turns.spentJumps)
         // The handle isn't thread-safe; Android reads it on the main thread when it stops Volti.
         viewModelScope.launch(Dispatchers.Main) {
             handle[SAVED_PAGE] = page
             handle[SAVED_HALF] = isHalf
+            handle[SAVED_TOP] = topIndex
+            handle[SAVED_SPENT] = spent
         }
         // Per page: debug builds only, where the time to the turn is measured.
         if (BuildConfig.DEBUG) {
@@ -410,8 +432,12 @@ class ReaderViewModel @JvmOverloads constructor(
                     "${SystemClock.uptimeMillis() - since} ms after the tap",
             )
         }
-        // Forward first: reading forward is the common case.
-        for (i in (current + 1..windowRange.last) + (current - 1)) {
+        fillWindow(doc)
+    }
+
+    /** Renders what a turn from here can show next. Forward first: reading forward is the common case. */
+    private suspend fun fillWindow(doc: ScoreDocument) {
+        for (i in turns.ahead(doc.pageCount, settings?.halfPageTurns == true) + (current - 1)) {
             currentCoroutineContext().ensureActive()
             if (i in 0 until doc.pageCount && i !in window) renderInto(doc, i)
         }
@@ -433,7 +459,8 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun renderInto(doc: ScoreDocument, index: Int): Bitmap? {
         val size = size
         if (index in brokenPages || size == null) return null
-        val dropped = window.keys.filter { it !in windowRange }.mapNotNull { window.remove(it) }
+        val keep = windowPages(document?.pageCount ?: 0)
+        val dropped = window.keys.filter { it !in keep }.mapNotNull { window.remove(it) }
         val reuse = if (dropped.isEmpty()) null else safeToDrawInto(dropped)
         return try {
             doc.renderPage(index, size, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }

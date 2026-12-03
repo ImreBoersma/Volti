@@ -69,7 +69,13 @@ sealed interface Tool {
 
     /** Each tap places [symbol]. */
     data class Stamp(val symbol: Symbol) : Tool
+
+    /** A tap places where a jump is, the next one where it goes: on this page, or another I turn to. */
+    data object Jump : Tool
 }
+
+/** Where a jump I'm setting is, until I tap where it goes. */
+data class JumpStart(val page: Int, val at: Point)
 
 /** A stroke on a page: what is stored, the ink stroke drawn from it, and its points for the rubber. */
 class Drawn(val row: AnnotationStroke, val stroke: Stroke, val points: List<Point>)
@@ -93,6 +99,16 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     /** Per page index. */
     val symbols: StateFlow<Map<Int, List<AnnotationSymbol>>> = _symbols.asStateFlow()
+
+    private val _jumps = MutableStateFlow<List<AnnotationJump>>(emptyList())
+
+    /** In reading order: their numbers on the page, and the order a turn takes them. */
+    val jumps: StateFlow<List<AnnotationJump>> = _jumps.asStateFlow()
+
+    private val _jumpStart = MutableStateFlow<JumpStart?>(null)
+
+    /** A jump placed, waiting for where it goes. */
+    val jumpStart: StateFlow<JumpStart?> = _jumpStart.asStateFlow()
 
     private val _change = MutableStateFlow<ScoreChange?>(null)
     val change: StateFlow<ScoreChange?> = _change.asStateFlow()
@@ -119,14 +135,25 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     val color: StateFlow<PenColor> = _color.asStateFlow()
 
     /** What undo takes back: marks added, or marks erased in one go. */
-    private class Change(val added: Boolean, val strokes: List<AnnotationStroke>, val symbols: List<AnnotationSymbol>)
+    private class Change(
+        val added: Boolean,
+        val strokes: List<AnnotationStroke>,
+        val symbols: List<AnnotationSymbol>,
+        val jumps: List<AnnotationJump> = emptyList(),
+    )
 
     private val changes = ArrayDeque<Change>()
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
     /** Erased by the rubber now down; one undo brings them all back. */
-    private var erasing: Pair<MutableList<AnnotationStroke>, MutableList<AnnotationSymbol>>? = null
+    private var erasing: Erased? = null
+
+    private class Erased {
+        val strokes = mutableListOf<AnnotationStroke>()
+        val symbols = mutableListOf<AnnotationSymbol>()
+        val jumps = mutableListOf<AnnotationJump>()
+    }
 
     init {
         val route = handle.toRoute<Reader>(ReaderTypes)
@@ -142,6 +169,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             val drawn = withContext(Dispatchers.Default) { rows.mapNotNull(::draw) }
             _strokes.value = drawn.groupBy { it.row.page }
             _symbols.value = dao.symbolsForScore(key).filter { Symbol.named(it.symbol) != null }.groupBy { it.page }
+            _jumps.value = inReadingOrder(dao.jumpsForScore(key))
             // The previous version is to look at only: the marks are the new version's, and one written on the old
             // layout would land on the new one in the wrong place.
             _ready.value = !route.previous
@@ -178,7 +206,9 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private suspend fun changeOf(key: String): ScoreChange? {
         val fileId = fileIdOf(key) ?: return null
         val previous = files.previousOf(fileId) ?: return null
-        if (_strokes.value.values.all { it.isEmpty() } && _symbols.value.values.all { it.isEmpty() }) {
+        if (_strokes.value.values.all { it.isEmpty() } && _symbols.value.values.all { it.isEmpty() } &&
+            _jumps.value.isEmpty()
+        ) {
             files.checked(fileId)
             return null
         }
@@ -215,6 +245,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     fun done() {
         _annotating.value = false
         _tool.value = Tool.Pen
+        _jumpStart.value = null
     }
 
     /** The colour of what comes next: the pen, or the symbol being stamped. From the rubber, back to the pen. Kept for the next score. */
@@ -225,13 +256,43 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         if (_tool.value == Tool.Eraser) _tool.value = Tool.Pen
     }
 
-    /** The symbol I stamped last: Symbols starts from it again. */
-    var lastSymbol = Symbol.Breath
+    /** The symbol (or jump) I stamped last: Symbols starts from it again. */
+    var lastStamp: Tool = Tool.Stamp(Symbol.Breath)
         private set
 
     fun pick(tool: Tool) {
         _tool.value = tool
-        if (tool is Tool.Stamp) lastSymbol = tool.symbol
+        if (tool is Tool.Stamp || tool == Tool.Jump) lastStamp = tool
+        if (tool != Tool.Jump) _jumpStart.value = null // A jump half set isn't kept.
+    }
+
+    /** The jump I was setting, let go. */
+    fun cancelJump() {
+        _jumpStart.value = null
+    }
+
+    /** A tap with the jump on [page] at [at]: first where the jump is, then where it goes, in the pen's colour. */
+    fun placeJump(page: Int, at: Point) {
+        val key = scoreKey ?: return
+        val start = _jumpStart.value
+        if (start == null) {
+            _jumpStart.value = JumpStart(page, at)
+            return
+        }
+        _jumpStart.value = null
+        val row = AnnotationJump(
+            UUID.randomUUID().toString(),
+            key,
+            start.page,
+            start.at.x,
+            start.at.y,
+            page,
+            at.x,
+            at.y,
+            _color.value.argb,
+        )
+        add(emptyList(), emptyList(), listOf(row))
+        record(Change(added = true, emptyList(), emptyList(), listOf(row)))
     }
 
     /** The brush for a stroke by the pen ([stylus]) or by a finger. */
@@ -270,25 +331,32 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     inner class Eraser {
         /** The rubber touches the page: what it takes away until it lifts is one undo. */
         fun start() {
-            erasing = mutableListOf<AnnotationStroke>() to mutableListOf()
+            erasing = Erased()
         }
 
-        /** The rubber at [at] on [page], in page units: every stroke and symbol it touches goes. */
+        /** The rubber at [at] on [page], in page units: every stroke, symbol and jump (by either end) it touches goes. */
         fun at(page: Int, at: Point) {
             val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
             val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
-            if (strokes.isEmpty() && symbols.isEmpty()) return
-            remove(strokes, symbols)
-            erasing?.let { (s, y) ->
-                s += strokes
-                y += symbols
+            val jumps = _jumps.value.filter {
+                (it.fromPage == page && touchesSymbol(Point(it.fromX, it.fromY), at, ERASER_RADIUS)) ||
+                    (it.toPage == page && touchesSymbol(Point(it.toX, it.toY), at, ERASER_RADIUS))
+            }
+            if (strokes.isEmpty() && symbols.isEmpty() && jumps.isEmpty()) return
+            remove(strokes, symbols, jumps)
+            erasing?.let {
+                it.strokes += strokes
+                it.symbols += symbols
+                it.jumps += jumps
             }
         }
 
         /** The rubber lifts. */
         fun end() {
-            erasing?.let { (strokes, symbols) ->
-                if (strokes.isNotEmpty() || symbols.isNotEmpty()) record(Change(added = false, strokes, symbols))
+            erasing?.let {
+                if (it.strokes.isNotEmpty() || it.symbols.isNotEmpty() || it.jumps.isNotEmpty()) {
+                    record(Change(added = false, it.strokes, it.symbols, it.jumps))
+                }
             }
             erasing = null
         }
@@ -299,17 +367,14 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         _canUndo.value = changes.isNotEmpty()
         // Erased strokes come back from their stored form; one that can't be read stays out, also of the database.
         if (change.added) {
-            remove(
-                change.strokes,
-                change.symbols,
-            )
+            remove(change.strokes, change.symbols, change.jumps)
         } else {
-            add(change.strokes.mapNotNull(::draw), change.symbols)
+            add(change.strokes.mapNotNull(::draw), change.symbols, change.jumps)
         }
     }
 
     /** Onto the pages at once, into the database behind (in order, also when I leave the reader at once). */
-    private fun add(drawn: List<Drawn>, symbols: List<AnnotationSymbol>) {
+    private fun add(drawn: List<Drawn>, symbols: List<AnnotationSymbol>, jumps: List<AnnotationJump> = emptyList()) {
         val strokes = drawn.map { it.row }
         _strokes.update { pages ->
             drawn.groupBy { it.row.page }.entries.fold(
@@ -321,20 +386,29 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
                 pages,
             ) { acc, (page, list) -> acc + (page to acc[page].orEmpty() + list) }
         }
+        if (jumps.isNotEmpty()) _jumps.update { inReadingOrder(it + jumps) }
         MarkWrites.write {
             if (strokes.isNotEmpty()) dao.add(strokes)
             if (symbols.isNotEmpty()) dao.addSymbols(symbols)
+            if (jumps.isNotEmpty()) dao.addJumps(jumps)
         }
     }
 
-    private fun remove(strokes: List<AnnotationStroke>, symbols: List<AnnotationSymbol>) {
+    private fun remove(
+        strokes: List<AnnotationStroke>,
+        symbols: List<AnnotationSymbol>,
+        jumps: List<AnnotationJump> = emptyList(),
+    ) {
         val strokeIds = strokes.map { it.id }.toSet()
         val symbolIds = symbols.map { it.id }.toSet()
+        val jumpIds = jumps.map { it.id }.toSet()
         _strokes.update { pages -> pages.mapValues { (_, list) -> list.filter { it.row.id !in strokeIds } } }
         _symbols.update { pages -> pages.mapValues { (_, list) -> list.filter { it.id !in symbolIds } } }
+        if (jumpIds.isNotEmpty()) _jumps.update { list -> list.filter { it.id !in jumpIds } }
         MarkWrites.write {
             if (strokeIds.isNotEmpty()) dao.remove(strokeIds.toList())
             if (symbolIds.isNotEmpty()) dao.removeSymbols(symbolIds.toList())
+            if (jumpIds.isNotEmpty()) dao.removeJumps(jumpIds.toList())
         }
     }
 

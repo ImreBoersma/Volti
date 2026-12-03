@@ -118,6 +118,9 @@ private fun PageGeometry.pageToScreen() = Matrix().apply { setValues(pageToScree
 fun PageAnnotations(page: PageOverlay, viewModel: AnnotationViewModel, zoom: PageZoom) {
     val strokes by viewModel.strokes.collectAsStateWithLifecycle()
     val symbols by viewModel.symbols.collectAsStateWithLifecycle()
+    val jumps by viewModel.jumps.collectAsStateWithLifecycle()
+    val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
+    val color by viewModel.color.collectAsStateWithLifecycle()
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     // The whole page again when I stop annotating, and on a turn (also a half one): a new page starts whole.
     LaunchedEffect(annotating) { if (!annotating) zoom.reset() }
@@ -165,11 +168,34 @@ fun PageAnnotations(page: PageOverlay, viewModel: AnnotationViewModel, zoom: Pag
                 val at = geometry.toScreen(Point(mark.x, mark.y))
                 drawSymbol(symbol, Offset(at.x, at.y), SYMBOL_SIZE * geometry.scale, Color(mark.color))
             }
+            drawJumps(jumps, jumpStart?.takeIf { it.page == page.index }, page.index, geometry, color)
         }
         // Input only once the score's identity and its stored strokes are here: a stroke before then would be lost.
         val ready by viewModel.ready.collectAsStateWithLifecycle()
         if (page.region == Region.Whole && geometry != null && ready) InkInput(page.index, geometry, viewModel)
     }
+}
+
+/**
+ * The ends of [jumps] on page [index], numbered in reading order: the jump and where it goes carry the same number.
+ * [start]: one being set on this page, in the pen's [color].
+ */
+private fun DrawScope.drawJumps(
+    jumps: List<AnnotationJump>,
+    start: JumpStart?,
+    index: Int,
+    geometry: PageGeometry,
+    color: PenColor,
+) {
+    fun end(isStart: Boolean, number: Int?, x: Float, y: Float, argb: Int) {
+        val at = geometry.toScreen(Point(x, y))
+        drawJumpEnd(isStart, number, Offset(at.x, at.y), SYMBOL_SIZE * geometry.scale, Color(argb))
+    }
+    jumps.forEachIndexed { i, jump ->
+        if (jump.fromPage == index) end(true, i + 1, jump.fromX, jump.fromY, jump.color)
+        if (jump.toPage == index) end(false, i + 1, jump.toX, jump.toY, jump.color)
+    }
+    start?.let { end(true, null, it.at.x, it.at.y, color.argb) }
 }
 
 /** The pen can write: the score's stored marks are in. For tests to wait on; TalkBack doesn't read it. */
@@ -188,8 +214,8 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
     var view by remember { mutableStateOf<InProgressStrokesView?>(null) }
     // The page each stroke was started on: ink reports a stroke finished a frame or more later, maybe after a turn.
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
-    // The symbol being placed, where it will land: it follows the finger or pen until it lifts.
-    val stamping = remember { mutableStateOf<Pair<Point, Symbol>?>(null) }
+    // The symbol (or end of a jump) being placed, where it will land: it follows the finger or pen until it lifts.
+    val stamping = remember { mutableStateOf<Pair<Point, Tool>?>(null) }
 
     AndroidView(
         factory = { context ->
@@ -208,11 +234,17 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
         },
         modifier = Modifier.fillMaxSize().semantics { inkReady = Unit },
     )
-    stamping.value?.let { (at, symbol) ->
+    stamping.value?.let { (at, tool) ->
         val color by viewModel.color.collectAsStateWithLifecycle()
+        val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val on = geometry.toScreen(at)
-            drawSymbol(symbol, Offset(on.x, on.y), SYMBOL_SIZE * geometry.scale, Color(color.argb))
+            val on = Offset(geometry.toScreen(at).x, geometry.toScreen(at).y)
+            val size = SYMBOL_SIZE * geometry.scale
+            if (tool is Tool.Stamp) {
+                drawSymbol(tool.symbol, on, size, Color(color.argb))
+            } else {
+                drawJumpEnd(start = jumpStart == null, null, on, size, Color(color.argb))
+            }
         }
     }
     Box(
@@ -241,7 +273,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
 private class PenGesture(
     private val viewModel: AnnotationViewModel,
     private val startedOn: MutableMap<InProgressStrokeId, Int>,
-    private val stamping: MutableState<Pair<Point, Symbol>?>,
+    private val stamping: MutableState<Pair<Point, Tool>?>,
     private val density: Density,
 ) {
     private val batch = MutableStrokeInputBatch()
@@ -323,12 +355,12 @@ private class PenGesture(
         // The pen's rubber end, its button held, or the rubber picked in the toolbar.
         erasing = down.type == PointerType.Eraser || event.buttons.isSecondaryPressed ||
             viewModel.tool.value == Tool.Eraser
-        val stamp = viewModel.tool.value as? Tool.Stamp
+        val stamp = viewModel.tool.value.takeIf { it is Tool.Stamp || it == Tool.Jump }
         if (erasing) {
             viewModel.eraser.start()
             viewModel.eraser.at(index, pagePoint(g, down.position))
         } else if (stamp != null) {
-            stamping.value = stampPoint(g, down.position) to stamp.symbol // Placed as it lifts.
+            stamping.value = stampPoint(g, down.position) to stamp // Placed as it lifts.
         } else {
             stroke = ink.startStroke(
                 input(g, down.position, down.uptimeMillis, down),
@@ -352,12 +384,9 @@ private class PenGesture(
         // Lifted (or gone): the stroke ends here, whatever other pointers still touch.
         // Where it lifts: a device's resampled moves can lag behind the finger.
         if (change != null) {
-            stamping.value?.let { (_, symbol) ->
-                viewModel.place(
-                    index,
-                    stampPoint(g, change.position),
-                    symbol,
-                )
+            stamping.value?.let { (_, tool) ->
+                val at = stampPoint(g, change.position)
+                if (tool is Tool.Stamp) viewModel.place(index, at, tool.symbol) else viewModel.placeJump(index, at)
             }
         }
         if (erasing) {
@@ -380,7 +409,7 @@ private class PenGesture(
 
     /** The drawing pointer moved: the stroke, the rubber or the symbol follows it. */
     private fun move(change: PointerInputChange, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
-        stamping.value?.let { (_, symbol) -> stamping.value = stampPoint(g, change.position) to symbol }
+        stamping.value?.let { (_, tool) -> stamping.value = stampPoint(g, change.position) to tool }
         if (erasing) {
             (change.historical.map { it.position } + change.position).forEach {
                 viewModel.eraser.at(

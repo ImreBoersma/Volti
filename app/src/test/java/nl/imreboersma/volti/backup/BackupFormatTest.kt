@@ -12,6 +12,7 @@ class BackupFormatTest {
             made = 1,
             ensembles = listOf(BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", colour = "Ochre")),
             files = listOf(BackupFile(1, "f", name = "Bolero.pdf", md5 = "a".repeat(32), size = 9, mine = true)),
+            jumps = listOf(BackupJump("j", "file:f", 4, 1f, 2f, 1, 3f, 4f, 0)),
             settings = BackupSettings(cropMargins = false, forgotten = setOf("horn\u0000concert")),
         )
         assertEquals(content, decodeBackup(encodeBackup(content)))

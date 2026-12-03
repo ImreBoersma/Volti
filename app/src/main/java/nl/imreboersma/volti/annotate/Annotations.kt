@@ -40,6 +40,28 @@ data class AnnotationSymbol(
     val color: Int,
 )
 
+/**
+ * A jump I set: a turn from [fromPage], where the D.S. (or D.C., repeat, To Coda) is, goes to [toPage], where it goes
+ * to. Both ends are drawn where I placed them, in page units, in [color]. One row with both ends: a half-set jump
+ * isn't kept.
+ */
+@Entity(tableName = "annotation_jump", indices = [Index(value = ["scoreKey"])])
+data class AnnotationJump(
+    @PrimaryKey val id: String,
+    val scoreKey: String,
+    val fromPage: Int,
+    val fromX: Float,
+    val fromY: Float,
+    val toPage: Int,
+    val toX: Float,
+    val toY: Float,
+    val color: Int,
+)
+
+/** The jumps in the order I read them, by where they start: their numbers on the page, and the order a turn takes them. */
+fun inReadingOrder(jumps: Collection<AnnotationJump>): List<AnnotationJump> =
+    jumps.sortedWith(compareBy({ it.fromPage }, { it.fromY }, { it.fromX }, { it.id }))
+
 @Dao
 interface AnnotationDao {
     @Query("SELECT * FROM annotation_stroke WHERE scoreKey = :scoreKey")
@@ -60,6 +82,21 @@ interface AnnotationDao {
     @Query("DELETE FROM annotation_symbol WHERE id IN (:ids)")
     suspend fun removeSymbols(ids: List<String>)
 
+    @Query("SELECT * FROM annotation_jump WHERE scoreKey = :scoreKey")
+    suspend fun jumpsForScore(scoreKey: String): List<AnnotationJump>
+
+    @Insert
+    suspend fun addJumps(jumps: List<AnnotationJump>)
+
+    @Query("DELETE FROM annotation_jump WHERE id IN (:ids)")
+    suspend fun removeJumps(ids: List<String>)
+
+    @Query("DELETE FROM annotation_jump WHERE scoreKey = :scoreKey")
+    suspend fun removeJumpsOf(scoreKey: String)
+
+    @Query("UPDATE annotation_jump SET scoreKey = :to WHERE scoreKey = :from")
+    suspend fun moveJumps(from: String, to: String)
+
     @Query("DELETE FROM annotation_stroke WHERE scoreKey = :scoreKey")
     suspend fun removeStrokesOf(scoreKey: String)
 
@@ -77,6 +114,7 @@ interface AnnotationDao {
     suspend fun moveScore(from: String, to: String) {
         moveStrokes(from, to)
         moveSymbols(from, to)
+        moveJumps(from, to)
     }
 
     /** Every mark on a score. */
@@ -84,6 +122,7 @@ interface AnnotationDao {
     suspend fun removeScore(scoreKey: String) {
         removeStrokesOf(scoreKey)
         removeSymbolsOf(scoreKey)
+        removeJumpsOf(scoreKey)
     }
 }
 

@@ -113,7 +113,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke as Outline
  * undo and done. While the toolbar is out, a finger draws; two fingers zoom.
  */
 @Composable
-fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, onOpenPrevious: (uri: String) -> Unit) {
+fun BoxScope.AnnotationControls(
+    viewModel: AnnotationViewModel,
+    onTurn: (Int) -> Unit,
+    onOpenPrevious: (uri: String) -> Unit,
+) {
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val change by viewModel.change.collectAsStateWithLifecycle()
     val notSaved by MarkWrites.problem.collectAsStateWithLifecycle()
@@ -127,9 +131,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, onOpenPrevious: 
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
-    // At the bottom: the top has the back and annotate buttons, and on phones the camera. Moved to the top (below
-    // those) to reach the last staff.
-    var atTop by rememberSaveable { mutableStateOf(false) }
+    // At the bottom: the top has the back and annotate buttons, and on phones the camera. The last staff is reached by
+    // zooming in with two fingers.
     // A row of choices is out only while choosing, and one at a time: it would cover more music than it needs to.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
@@ -146,21 +149,15 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, onOpenPrevious: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s2),
         modifier = Modifier
-            .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
+            .align(Alignment.BottomCenter)
             // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
             .windowInsetsPadding(WindowInsets.safeContent)
             .padding(horizontal = Space.s3)
-            .padding(top = if (atTop) BELOW_CORNER_BUTTONS else 0.dp, bottom = if (atTop) 0.dp else Space.s3),
+            .padding(bottom = Space.s3),
     ) {
         // Marks that aren't kept, said where they are made: it moves with the toolbar, up or down.
         notSaved?.let { MarksNotSaved(it, panel.padding(horizontal = Space.s4, vertical = Space.s2)) }
-        val stamp = tool as? Tool.Stamp
-        if (stamp != null && choosing) {
-            StampChooser(stamp.symbol, Color(color.argb), onPick = {
-                viewModel.pick(Tool.Stamp(it))
-                open = Choosing.Nothing
-            }, modifier = panel)
-        }
+        StampChoices(viewModel, tool, color, choosing, onTurn, onClose = { open = Choosing.Nothing }, panel)
         if (choosingColor) {
             // A colour goes for the symbols too: the next one stamped takes it.
             ColourChooser(color, onPick = { pen ->
@@ -173,10 +170,8 @@ fun BoxScope.AnnotationControls(viewModel: AnnotationViewModel, onOpenPrevious: 
             tool,
             color,
             canUndo,
-            atTop,
             open,
             onOpen = { open = it },
-            onMove = { atTop = !atTop },
             modifier = panel,
         )
     }
@@ -276,17 +271,67 @@ private fun BoxScope.ChangeNotice(
     }
 }
 
-/** The symbols to stamp, on paper, so a black one shows on a dark surround too. One row, scrolling: low. */
+/** The symbols (and the jump) to pick from while [choosing]; else, with a jump half set, how to set where it goes. */
 @Composable
-private fun StampChooser(picked: Symbol, ink: Color, onPick: (Symbol) -> Unit, modifier: Modifier = Modifier) {
+private fun StampChoices(
+    viewModel: AnnotationViewModel,
+    tool: Tool,
+    color: PenColor,
+    choosing: Boolean,
+    onTurn: (Int) -> Unit,
+    onClose: () -> Unit,
+    panel: Modifier,
+) {
+    val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
+    when {
+        choosing && (tool is Tool.Stamp || tool == Tool.Jump) -> StampChooser(tool, Color(color.argb), onPick = {
+            viewModel.pick(it)
+            onClose()
+        }, modifier = panel)
+
+        jumpStart != null ->
+            JumpTarget(onTurn, viewModel::cancelJump, panel.padding(horizontal = Space.s4, vertical = Space.s2))
+    }
+}
+
+/**
+ * A jump placed, waiting for where it goes: said, with a turn either way past every jump, to the page it goes to.
+ * [onTurn]: +1 or -1.
+ */
+@Composable
+private fun JumpTarget(onTurn: (Int) -> Unit, onCancel: () -> Unit, modifier: Modifier) {
+    val colors = LocalReaderColors.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Text(stringResource(R.string.jump_where_to), color = colors.message)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally)) {
+            TextButton(
+                onClick = { onTurn(-1) },
+            ) { Text(stringResource(R.string.previous_page), color = colors.message) }
+            TextButton(onClick = { onTurn(+1) }) { Text(stringResource(R.string.next_page), color = colors.message) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = colors.message) }
+        }
+    }
+}
+
+/** What a stamp tool is called: its symbol, or Jump. */
+internal fun stampLabel(tool: Tool) = (tool as? Tool.Stamp)?.symbol?.label ?: R.string.jump
+
+/** A stamp tool's glyph: its symbol, or a jump's arrow. */
+internal fun DrawScope.drawStamp(tool: Tool, center: Offset, size: Float, ink: Color) {
+    if (tool is Tool.Stamp) drawSymbol(tool.symbol, center, size, ink) else drawJumpEnd(true, null, center, size, ink)
+}
+
+/** The symbols to stamp, and the jump, on paper, so a black one shows on a dark surround too. One row, scrolling: low. */
+@Composable
+private fun StampChooser(picked: Tool, ink: Color, onPick: (Tool) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s1),
         modifier = modifier.horizontalScroll(rememberScrollState()).padding(Space.s2),
     ) {
-        Symbol.entries.forEach { symbol ->
+        (Symbol.entries.map { Tool.Stamp(it) } + Tool.Jump).forEach { symbol ->
             val isPicked = picked == symbol
-            val label = stringResource(symbol.label)
+            val label = stringResource(stampLabel(symbol))
             Canvas(
                 modifier = Modifier
                     .size(TouchTarget)
@@ -298,7 +343,7 @@ private fun StampChooser(picked: Symbol, ink: Color, onPick: (Symbol) -> Unit, m
                         contentDescription = label
                         selected = isPicked
                     },
-            ) { drawSymbol(symbol, center, size.minDimension * 0.55f, ink) }
+            ) { drawStamp(symbol, center, size.minDimension * 0.55f, ink) }
         }
     }
 }
@@ -315,14 +360,13 @@ private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
 
 /**
  * A toolbar button as a drawn icon: found at a glance mid-rehearsal, where a word has to be read. The word is its
- * label for TalkBack and shows on a long press, below the toolbar if [hints] (it is at the top), else above. [selected]: a tool that stays on
+ * label for TalkBack and shows on a long press, above the toolbar. [selected]: a tool that stays on
  * (symbols, rubber) has a thick ring, as a picked colour does; null for a button that only acts. Drawn: no icon library.
  */
 @OptIn(ExperimentalMaterial3Api::class) // The long-press hint.
 @Composable
 internal fun ToolButton(
     label: String,
-    hints: Boolean,
     onClick: () -> Unit,
     enabled: Boolean = true,
     selected: Boolean? = null,
@@ -332,7 +376,7 @@ internal fun ToolButton(
     val message = LocalReaderColors.current.message
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-            if (hints) TooltipAnchorPosition.Below else TooltipAnchorPosition.Above,
+            TooltipAnchorPosition.Above,
         ),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
@@ -405,14 +449,12 @@ internal fun ToolbarPreview() = PreviewSurface {
             ) { Swatch(PenColor.Black, picked = true) }
             ToolButton(
                 "Symbols",
-                false,
                 {},
                 selected = true,
             ) { ink -> drawSymbol(Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
-            ToolButton("Eraser", false, {}, selected = false, glyph = iconGlyph(VoltiIcons.Eraser))
-            ToolButton("Undo", false, {}, glyph = iconGlyph(VoltiIcons.Undo))
-            ToolButton("Move up", false, {}, glyph = iconGlyph(VoltiIcons.MoveUp))
-            ToolButton("Done", false, {}, glyph = iconGlyph(VoltiIcons.Done))
+            ToolButton("Eraser", {}, selected = false, glyph = iconGlyph(VoltiIcons.Eraser))
+            ToolButton("Undo", {}, glyph = iconGlyph(VoltiIcons.Undo))
+            ToolButton("Done", {}, glyph = iconGlyph(VoltiIcons.Done))
         }
         Row {
             PenColor.entries.forEach { pen ->
@@ -441,6 +483,7 @@ internal fun ReaderMessagesPreview() = PreviewSurface {
         modifier = Modifier.background(colors.surround).padding(Space.s2),
     ) {
         MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = Space.s4, vertical = Space.s2))
-        StampChooser(Symbol.Fermata, Color(PenColor.Black.argb), onPick = {}, modifier = panel)
+        StampChooser(Tool.Stamp(Symbol.Fermata), Color(PenColor.Black.argb), onPick = {}, modifier = panel)
+        JumpTarget(onTurn = {}, onCancel = {}, panel.padding(horizontal = Space.s4, vertical = Space.s2))
     }
 }

@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
+import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.db.Ensemble
@@ -31,6 +32,9 @@ interface BackupDao {
     @Query("SELECT * FROM annotation_symbol")
     suspend fun symbols(): List<AnnotationSymbol>
 
+    @Query("SELECT * FROM annotation_jump")
+    suspend fun jumps(): List<AnnotationJump>
+
     @Query("SELECT * FROM setlist")
     suspend fun setlists(): List<Setlist>
 
@@ -54,6 +58,9 @@ interface BackupDao {
 
     @Upsert
     suspend fun upsertSymbols(symbols: List<AnnotationSymbol>)
+
+    @Upsert
+    suspend fun upsertJumps(jumps: List<AnnotationJump>)
 
     @Insert
     suspend fun insert(setlist: Setlist): Long

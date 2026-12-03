@@ -103,20 +103,6 @@ object VoltiIcons {
         autoMirror = true,
     )
 
-    /** "vertical align top": the toolbar to the top of the screen. */
-    val MoveUp: ImageVector = symbol(
-        "MoveUp",
-        "M140.78-753.22v-106h678.44v106H140.78ZM427-100.78V-474.3l-91 91-74.09-74.09L480-675.48l218.09 2" +
-            "18.09L624-383.3l-91-91v373.52H427Z",
-    )
-
-    /** "vertical align bottom": the toolbar to the bottom. */
-    val MoveDown: ImageVector = symbol(
-        "MoveDown",
-        "M140.78-100.78v-106h678.44v106H140.78ZM480-284.52 261.91-502.61 336-576.7l91 91v-373.52h106v373" +
-            ".52l91-91 74.09 74.09L480-284.52Z",
-    )
-
     /** "check": done annotating. */
     val Done: ImageVector = symbol(
         "Done",

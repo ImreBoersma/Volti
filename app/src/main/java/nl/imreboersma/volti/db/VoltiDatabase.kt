@@ -24,6 +24,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationDao
+import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.backup.BackupDao
@@ -315,9 +316,9 @@ interface EnsembleFileDao {
 @Database(
     entities = [
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
-        Setlist::class, SetlistEntry::class,
+        Setlist::class, SetlistEntry::class, AnnotationJump::class,
     ],
-    version = 12,
+    version = 13,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -330,6 +331,7 @@ interface EnsembleFileDao {
         AutoMigration(from = 9, to = 10),
         AutoMigration(from = 10, to = 11, spec = SetlistPiecesKnowTheirEnsemble::class),
         AutoMigration(from = 11, to = 12),
+        AutoMigration(from = 12, to = 13),
     ],
 )
 @TypeConverters(Converters::class)

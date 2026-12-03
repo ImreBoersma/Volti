@@ -277,6 +277,8 @@
     <string name="colour_ochre">Oker</string>
     <!-- Above the colours an ensemble can have, in Settings. -->
     <string name="ensemble_colour">Kleur</string>
+    <string name="jump">Sprong</string>
+    <string name="jump_where_to">Tik nu waar de sprong heen gaat. Op een andere pagina? Blader daar eerst heen.</string>
     <string name="symbol_breath">Ademteken</string>
     <string name="symbol_fermata">Fermate</string>
     <string name="symbol_glasses">Let op de dirigent</string>

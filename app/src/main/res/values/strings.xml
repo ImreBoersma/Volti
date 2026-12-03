@@ -302,6 +302,8 @@
     <string name="colour_ochre">Ochre</string>
     <!-- Above the colours an ensemble can have, in Settings. -->
     <string name="ensemble_colour">Colour</string>
+    <string name="jump">Jump</string>
+    <string name="jump_where_to">Now tap where the jump goes to. On another page? Turn to it first.</string>
     <string name="symbol_breath">Breath mark</string>
     <string name="symbol_fermata">Fermata</string>
     <string name="symbol_glasses">Watch the conductor</string>

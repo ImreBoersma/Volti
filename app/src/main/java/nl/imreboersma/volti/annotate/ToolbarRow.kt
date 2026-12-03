@@ -60,13 +60,11 @@ internal fun Toolbar(
     tool: Tool,
     color: PenColor,
     canUndo: Boolean,
-    atTop: Boolean,
     open: Choosing,
     onOpen: (Choosing) -> Unit,
-    onMove: () -> Unit,
     modifier: Modifier,
 ) {
-    val stamp = tool as? Tool.Stamp
+    val stamp = tool.takeIf { it is Tool.Stamp || it == Tool.Jump }
     val choosingColor = open == Choosing.Colour
     // Onto a second line where it doesn't fit, as on a phone.
     FlowRow(
@@ -80,11 +78,9 @@ internal fun Toolbar(
             viewModel.pick(Tool.Pen)
             onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
         }
-        val hints = atTop // Hints below a toolbar at the top, above one at the bottom.
-        SymbolsButton(stamp, viewModel.lastSymbol, hints, viewModel::pick, onOpen)
+        SymbolsButton(stamp, viewModel.lastStamp, viewModel::pick, onOpen)
         ToolButton(
             stringResource(R.string.eraser),
-            hints,
             selected = tool == Tool.Eraser,
             // Again: back to the pen, as the symbols button does.
             onClick = {
@@ -95,18 +91,11 @@ internal fun Toolbar(
         )
         ToolButton(
             stringResource(R.string.undo),
-            hints,
             viewModel::undo,
             enabled = canUndo,
             glyph = iconGlyph(VoltiIcons.Undo),
         )
-        ToolButton(
-            stringResource(if (atTop) R.string.move_down else R.string.move_up),
-            hints,
-            onMove,
-            glyph = iconGlyph(if (atTop) VoltiIcons.MoveDown else VoltiIcons.MoveUp),
-        )
-        ToolButton(stringResource(R.string.done), hints, {
+        ToolButton(stringResource(R.string.done), {
             viewModel.done()
             onOpen(Choosing.Nothing)
         }, glyph = iconGlyph(VoltiIcons.Done))
@@ -132,26 +121,20 @@ private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boo
 }
 
 /**
- * The symbols button: the first tap picks the [last] symbol again and opens the choice, the next goes back to the pen.
+ * The symbols button: the first tap picks the [last] symbol (or the jump) again and opens the choice, the next goes back
+ * to the pen. [stamp]: the symbol or the jump picked now.
  */
 @Composable
-private fun SymbolsButton(
-    stamp: Tool.Stamp?,
-    last: Symbol,
-    hints: Boolean,
-    onPick: (Tool) -> Unit,
-    onOpen: (Choosing) -> Unit,
-) {
+private fun SymbolsButton(stamp: Tool?, last: Tool, onPick: (Tool) -> Unit, onOpen: (Choosing) -> Unit) {
     ToolButton(
         stringResource(R.string.symbols),
-        hints,
         selected = stamp != null,
         // Once one is picked, it says which, and shows it.
-        state = stamp?.let { stringResource(it.symbol.label) },
+        state = stamp?.let { stringResource(stampLabel(it)) },
         onClick = {
             when {
                 stamp == null -> {
-                    onPick(Tool.Stamp(last))
+                    onPick(last)
                     onOpen(Choosing.Symbol)
                 }
 
@@ -162,5 +145,5 @@ private fun SymbolsButton(
                 }
             }
         },
-    ) { ink -> drawSymbol(stamp?.symbol ?: Symbol.Fermata, center, size.minDimension * 0.5f, ink) }
+    ) { ink -> drawStamp(stamp ?: Tool.Stamp(Symbol.Fermata), center, size.minDimension * 0.5f, ink) }
 }

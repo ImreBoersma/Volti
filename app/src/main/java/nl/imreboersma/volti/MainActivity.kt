@@ -67,6 +67,7 @@ import nl.imreboersma.volti.ui.Enlarged
 import nl.imreboersma.volti.ui.EnsembleScreen
 import nl.imreboersma.volti.ui.HomeScreen
 import nl.imreboersma.volti.ui.ImportIntoScreen
+import nl.imreboersma.volti.ui.PageJump
 import nl.imreboersma.volti.ui.PartsScreen
 import nl.imreboersma.volti.ui.ReaderScreen
 import nl.imreboersma.volti.ui.ReaderState
@@ -388,6 +389,24 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
     }
 }
 
+/**
+ * The jumps I set go to the reader's turns, as I set or erase them; not on the [previous] version, to look at only:
+ * they are the new version's. While I set where one goes, turns pass them.
+ */
+@Composable
+private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewModel, previous: Boolean) {
+    LaunchedEffect(reader, annotations) {
+        if (!previous) {
+            annotations.jumps.collect { jumps ->
+                reader.setJumps(
+                    jumps.map { PageJump(it.id, it.fromPage, it.toPage) },
+                )
+            }
+        }
+    }
+    LaunchedEffect(reader, annotations) { annotations.jumpStart.collect { reader.findingTarget = it != null } }
+}
+
 /** The reader with my annotations over it and, for a piece of a setlist, the way on to the next piece. */
 @Composable
 private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostController) {
@@ -407,6 +426,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
                 annotations.notice.turned()
             }
     }
+    FollowJumps(reader, annotations, previous = entry.toRoute<Reader>().previous)
     val annotating by annotations.annotating.collectAsStateWithLifecycle()
     // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
     val zoom = remember { PageZoom() }
@@ -420,6 +440,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         controls = {
             AnnotationControls(
                 annotations,
+                onTurn = reader::turnPlain,
                 onOpenPrevious = { uri ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         // To look at only: not as a piece of a setlist, and from its start.
