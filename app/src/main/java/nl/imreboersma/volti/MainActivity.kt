@@ -437,7 +437,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
         splits = splits,
         // Once a line can be kept: not on the previous version, to look at only, nor while the marks load.
-        onSplit = annotations::setSplit.takeIf { marksReady },
+        onSplit = remember(annotations, marksReady) { annotations::setSplit.takeIf { marksReady } },
         // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
         // library and leave nothing on screen.
         onBack = dropUnlessSettled { navController.popBackStack() },

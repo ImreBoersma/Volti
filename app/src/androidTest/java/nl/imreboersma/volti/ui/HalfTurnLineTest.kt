@@ -73,7 +73,7 @@ class HalfTurnLineTest {
 
     @After
     fun cleanUp() {
-        db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_half_turn WHERE scoreKey = ?", arrayOf(scoreKey))
+        runBlocking { db.annotations().removeScore(scoreKey) }
         runBlocking { settings.setHalfPageTurns(before.halfPageTurns) }
     }
 
@@ -82,10 +82,9 @@ class HalfTurnLineTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun line(): Float? = db.openHelper.readableDatabase.query(
-        "SELECT y FROM annotation_half_turn WHERE scoreKey = ? AND page = 0 AND top = 1",
-        arrayOf(scoreKey),
-    ).use { if (it.moveToNext()) it.getFloat(0) else null }
+    /** Where the line of the half turn from page 1, with page 2 above it, is kept. */
+    private fun line(): Float? = runBlocking { db.annotations().splitsForScore(scoreKey) }
+        .find { it.page == 0 && it.top == 1 }?.y
 
     /** Where the line is, as TalkBack says it. */
     private fun where() = compose.onNodeWithContentDescription(LINE).fetchSemanticsNode()

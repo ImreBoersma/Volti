@@ -223,7 +223,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     /** I dragged the line of a half turn from [page], [top] above it, to [y] down [page]: there from now on. */
     fun setSplit(page: Int, top: Int, y: Float) {
-        val key = scoreKey?.takeIf { _ready.value } ?: return // Only offered once ready (see MainActivity).
+        val key = scoreKey ?: return // Only offered once ready (see MainActivity).
         _splits.update { it + ((page to top) to y) }
         MarkWrites.write { dao.setSplit(AnnotationSplit(key, page, top, y)) }
     }

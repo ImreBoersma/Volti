@@ -3037,6 +3037,8 @@
     #noinspection ShrinkerUnresolvedReference
     int getPage();
     #noinspection ShrinkerUnresolvedReference
+    int getTop();
+    #noinspection ShrinkerUnresolvedReference
     float getY();
 }
 #noinspection ShrinkerUnresolvedReference

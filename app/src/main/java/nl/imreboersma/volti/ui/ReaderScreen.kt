@@ -174,7 +174,8 @@ fun ReaderScreen(
                     viewModel,
                     overlay,
                     enlarged,
-                    HalfTurnSplit(splits[s.index to s.topIndex], onSplit),
+                    splits[s.index to s.topIndex],
+                    onSplit,
                 )
             }
             controls()
@@ -270,13 +271,13 @@ private fun PageView(
     viewModel: ReaderViewModel,
     overlay: @Composable (PageOverlay) -> Unit,
     enlarged: () -> Enlarged,
-    halfTurn: HalfTurnSplit,
+    splitY: Float?,
+    onSplit: ((page: Int, top: Int, y: Float) -> Unit)?,
 ) {
     val pageModifier = enlargedPage(enlarged)
     var box by remember { mutableStateOf(IntSize.Zero) }
-    val halfTurnLine = rememberHalfTurnLine(page, box, halfTurn)
-    // Read while drawing: a drag doesn't compose the page again at every move.
-    val split = { halfTurnLine.split }
+    val halfTurnLine = if (page.half) rememberHalfTurnLine(page, box, splitY) else null
+    val split = { halfTurnLine?.split ?: MIDDLE }
     // The part rendered sharp, once the fingers rest; null while they move or at the whole page. Composition sees a
     // pinch twice: as it starts, and at rest.
     var resting by remember { mutableStateOf<SharpPart?>(null) }
@@ -306,8 +307,6 @@ private fun PageView(
             view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(emptyList()) }
         }
     }
-    val background = LocalReaderColors.current.surround
-    val line = LocalReaderColors.current.line
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -326,7 +325,7 @@ private fun PageView(
                 view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(shown) }
             },
     ) {
-        val region = if (page.half) Region.BottomHalf else Region.Whole
+        val region = if (page.half) Region.Bottom else Region.Whole
         PageImage(page.bitmap, page.index, region, pageModifier, split)
         shownSharp?.let { shown ->
             val image = remember(shown) { shown.bitmap.asImageBitmap() }
@@ -336,8 +335,10 @@ private fun PageView(
             }
         }
         page.bitmap?.let { overlay(PageOverlay(page.index, page.area, it.width, it.height, region)) }
-        if (page.half) NextPageTop(page, split, line.takeIf { halfTurnLine.placed }, background, pageModifier, overlay)
-        if (page.half) halfTurnLine.Drag()
+        if (halfTurnLine != null) {
+            NextPageTop(page, split, halfTurnLine.placed, pageModifier, overlay)
+            if (onSplit != null) halfTurnLine.Drag(onSplit)
+        }
     }
 }
 
@@ -368,18 +369,19 @@ private fun shownPageText(page: ReaderState.Page): String {
 }
 
 /**
- * In a half turn: the next page's top, down to [split] of the screen, over this page's, with a [line] below it (null:
- * not yet, while where it goes isn't known).
+ * In a half turn: the next page's top, down to [split] of the screen, over this page's, with a line below it once
+ * it is [placed] where it is kept.
  */
 @Composable
 private fun NextPageTop(
     page: ReaderState.Page,
     split: () -> Float,
-    line: Color?,
-    background: Color,
+    placed: Boolean,
     pageModifier: Modifier,
     overlay: @Composable (PageOverlay) -> Unit,
 ) {
+    val background = LocalReaderColors.current.surround
+    val line = LocalReaderColors.current.line
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -389,22 +391,21 @@ private fun NextPageTop(
                     drawRect(background) // Covers this page's top half, also beside a narrower next page.
                     this@drawWithContent.drawContent()
                 }
-                if (line != null) drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
+                if (placed) drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
             },
     ) {
-        PageImage(page.top, page.topIndex, Region.TopHalf, pageModifier, split)
-        page.top?.let { overlay(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.TopHalf)) }
+        PageImage(page.top, page.topIndex, Region.Top, pageModifier, split)
+        page.top?.let { overlay(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.Top)) }
     }
 }
 
 /** Where on screen a page is seen: in a half turn, each page only shows on its side of the line. */
-enum class Region { Whole, TopHalf, BottomHalf }
+enum class Region { Whole, Top, Bottom }
 
 /**
  * A rendered page, or a message if it couldn't be rendered, centred in the [region] where it is seen; in a half turn
- * the line is at [split] of the screen's height. The bitmap
- * is rendered to fit this box, so Fit draws it 1:1; during a rotation, Fit shrinks the old page until the new
- * render lands, instead of clipping it.
+ * the line is at [split] of the screen's height. The bitmap is rendered to fit this box, so Fit draws it 1:1; during a
+ * rotation, Fit shrinks the old page until the new render lands, instead of clipping it.
  */
 @Composable
 private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Modifier, split: () -> Float) {
@@ -416,11 +417,11 @@ private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Mod
                     .fillMaxHeight(
                         when (region) {
                             Region.Whole -> 1f
-                            Region.TopHalf -> split()
-                            Region.BottomHalf -> 1f - split()
+                            Region.Top -> split()
+                            Region.Bottom -> 1f - split()
                         },
                     )
-                    .align(if (region == Region.BottomHalf) Alignment.BottomCenter else Alignment.TopCenter),
+                    .align(if (region == Region.Bottom) Alignment.BottomCenter else Alignment.TopCenter),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
