@@ -16,7 +16,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **The logic of every step, and its "Done when"** as far as it can be automated. The review checks that the tests cover it.
 
-**Every bug fix, with a test that failed before the fix** (a new feature gets its tests in the same step, not necessarily first: decided 2026-12-03). Write the test first, see it fail for the reason in the bug, then fix. Only when it truly can't be automated (pen timing on the real screen, a Bluetooth pedal, how a page looks) is the check on the tablet enough, and the commit or the entry in [triage.md](../bugs/triage.md) says why.
+**Every bug fix, with a test that failed before the fix** (a new feature gets its tests in the same step, not necessarily first: decided 2026-12-03). Write the test first, see it fail for the reason in the bug, then fix. Only when it truly can't be automated (pen timing on the real screen, a Bluetooth pedal, how a page looks) is the check on the tablet enough, and the commit or the bug's issue says why.
 
 **Every database version**, with a migration test from the exported schema of the version before (see [data.md](data.md)).
 
