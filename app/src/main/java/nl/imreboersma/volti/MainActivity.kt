@@ -428,11 +428,16 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
     }
     FollowJumps(reader, annotations, previous = entry.toRoute<Reader>().previous)
     val annotating by annotations.annotating.collectAsStateWithLifecycle()
+    val splits by annotations.splits.collectAsStateWithLifecycle()
+    val marksReady by annotations.ready.collectAsStateWithLifecycle()
     // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
     val zoom = remember { PageZoom() }
     ReaderScreen(
         modifier = Modifier.zoomToAnnotate(zoom, enabled = annotating),
         enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
+        splits = splits,
+        // Once a line can be kept: not on the previous version, to look at only, nor while the marks load.
+        onSplit = annotations::setSplit.takeIf { marksReady },
         // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
         // library and leave nothing on screen.
         onBack = dropUnlessSettled { navController.popBackStack() },

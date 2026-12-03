@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The database version the app is at now: every migration test ends there. */
-private const val LATEST = 13
+private const val LATEST = 15
 
 @RunWith(AndroidJUnit4::class)
 class EnsembleFileDaoTest {
@@ -423,6 +423,7 @@ class EnsembleFileDaoTest {
             migrations.runMigrationsAndValidate(name, LATEST, true).use {
                 assertEquals("the symbol", listOf("s", "2"), it.row("SELECT id, page FROM annotation_symbol"))
                 assertEquals("no jumps yet", listOf("0"), it.row("SELECT COUNT(*) FROM annotation_jump"))
+                assertEquals("no lines dragged yet", listOf("0"), it.row("SELECT COUNT(*) FROM annotation_half_turn"))
             }
         } finally {
             context.deleteDatabase(name)

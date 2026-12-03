@@ -359,4 +359,8 @@
     <string name="backup_too_large">Je aantekeningen en geïmporteerde pdf\'s zijn te veel voor één back-up, dus hij is niet opgeslagen.</string>
     <string name="couldnt_back_up">Kon de back-up niet opslaan. Probeer het opnieuw, of sla hem ergens anders op.</string>
     <string name="couldnt_restore">Kon de back-up niet terugzetten. Probeer het opnieuw.</string>
+    <string name="half_turn_line">De lijn tussen de pagina\'s</string>
+    <string name="line_at">%1$d%% vanaf boven</string>
+    <string name="line_up">Lijn omhoog</string>
+    <string name="line_down">Lijn omlaag</string>
 </resources>

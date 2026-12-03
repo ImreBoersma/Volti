@@ -105,6 +105,11 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     /** In reading order: their numbers on the page, and the order a turn takes them. */
     val jumps: StateFlow<List<AnnotationJump>> = _jumps.asStateFlow()
 
+    private val _splits = MutableStateFlow<Map<Pair<Int, Int>, Float>>(emptyMap())
+
+    /** Per page and the page above it: where the line of that half turn falls, down the page (see [AnnotationSplit]). */
+    val splits: StateFlow<Map<Pair<Int, Int>, Float>> = _splits.asStateFlow()
+
     private val _jumpStart = MutableStateFlow<JumpStart?>(null)
 
     /** A jump placed, waiting for where it goes. */
@@ -170,6 +175,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             _strokes.value = drawn.groupBy { it.row.page }
             _symbols.value = dao.symbolsForScore(key).filter { Symbol.named(it.symbol) != null }.groupBy { it.page }
             _jumps.value = inReadingOrder(dao.jumpsForScore(key))
+            _splits.value = dao.splitsForScore(key).associate { (it.page to it.top) to it.y }
             // The previous version is to look at only: the marks are the new version's, and one written on the old
             // layout would land on the new one in the wrong place.
             _ready.value = !route.previous
@@ -213,6 +219,13 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             return null
         }
         return ScoreChange.Changed(Uri.fromFile(Syncer.get(getApplication()).fileFor(previous)).toString())
+    }
+
+    /** I dragged the line of a half turn from [page], [top] above it, to [y] down [page]: there from now on. */
+    fun setSplit(page: Int, top: Int, y: Float) {
+        val key = scoreKey?.takeIf { _ready.value } ?: return // Only offered once ready (see MainActivity).
+        _splits.update { it + ((page to top) to y) }
+        MarkWrites.write { dao.setSplit(AnnotationSplit(key, page, top, y)) }
     }
 
     /** The notice that the part changed since I made my marks: what I can do about it. */

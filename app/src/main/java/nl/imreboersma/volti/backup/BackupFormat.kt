@@ -6,9 +6,9 @@ import kotlinx.serialization.json.Json
 /**
  * The format of a backup's [BACKUP_JSON]: one higher with every change an older Volti can't read. An older file is
  * read as it is; a newer one is refused whole, never half read. 2: jumps (2026-12-03), which a Volti of format 1
- * would leave out without a word.
+ * would leave out without a word. 3: where the line of a half turn falls per page (2026-12-03), the same.
  */
-const val BACKUP_FORMAT = 2
+const val BACKUP_FORMAT = 3
 
 /** In the .volti zip: everything I made, as JSON. */
 const val BACKUP_JSON = "backup.json"
@@ -35,6 +35,7 @@ data class BackupContent(
     val names: List<BackupName> = emptyList(),
     val symbols: List<BackupSymbol> = emptyList(),
     val jumps: List<BackupJump> = emptyList(),
+    val splits: List<BackupSplit> = emptyList(),
     val setlists: List<BackupSetlist> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
 )
@@ -101,6 +102,10 @@ data class BackupJump(
     val toY: Float,
     val color: Int,
 )
+
+/** Where I dragged the line of a half turn from [page], [top] above it: [y] down [page], 0 to 1. */
+@Serializable
+data class BackupSplit(val scoreKey: String, val page: Int, val top: Int, val y: Float)
 
 /** A setlist and its pieces, in order. */
 @Serializable
@@ -177,7 +182,8 @@ internal fun BackupContent.check() {
 }
 
 private fun BackupContent.marksFit() = symbols.all { text(it.id, it.scoreKey, it.symbol) } &&
-    jumps.all { text(it.id, it.scoreKey) && it.fromPage >= 0 && it.toPage >= 0 }
+    jumps.all { text(it.id, it.scoreKey) && it.fromPage >= 0 && it.toPage >= 0 } &&
+    splits.all { text(it.scoreKey) && it.page >= 0 && it.top >= 0 && it.y in 0f..1f }
 
 private fun BackupFile.fits() = listOfNotNull(md5, seenMd5, localMd5).all(MD5::matches) &&
     text(fileId, resourceKey, name, displayName) &&

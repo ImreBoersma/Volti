@@ -7,6 +7,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlin.math.hypot
 
 /**
@@ -58,6 +59,14 @@ data class AnnotationJump(
     val color: Int,
 )
 
+/**
+ * Where the line falls in a half turn from page [page] with page [top] above it: [y] down [page], 0 to 1 of its whole
+ * height, where I dragged it to, between two systems. By both pages: from a page with a D.S. the page above is the
+ * segno's the first time, the next page's the second. Without one, the line is in the middle of the screen.
+ */
+@Entity(tableName = "annotation_half_turn", primaryKeys = ["scoreKey", "page", "top"])
+data class AnnotationSplit(val scoreKey: String, val page: Int, val top: Int, val y: Float)
+
 /** The jumps in the order I read them, by where they start: their numbers on the page, and the order a turn takes them. */
 fun inReadingOrder(jumps: Collection<AnnotationJump>): List<AnnotationJump> =
     jumps.sortedWith(compareBy({ it.fromPage }, { it.fromY }, { it.fromX }, { it.id }))
@@ -97,6 +106,19 @@ interface AnnotationDao {
     @Query("UPDATE annotation_jump SET scoreKey = :to WHERE scoreKey = :from")
     suspend fun moveJumps(from: String, to: String)
 
+    @Query("SELECT * FROM annotation_half_turn WHERE scoreKey = :scoreKey")
+    suspend fun splitsForScore(scoreKey: String): List<AnnotationSplit>
+
+    @Upsert
+    suspend fun setSplit(split: AnnotationSplit)
+
+    @Query("DELETE FROM annotation_half_turn WHERE scoreKey = :scoreKey")
+    suspend fun removeSplitsOf(scoreKey: String)
+
+    /** The score [to] already has its own lines: a page's stays where it is. */
+    @Query("UPDATE OR IGNORE annotation_half_turn SET scoreKey = :to WHERE scoreKey = :from")
+    suspend fun moveSplits(from: String, to: String)
+
     @Query("DELETE FROM annotation_stroke WHERE scoreKey = :scoreKey")
     suspend fun removeStrokesOf(scoreKey: String)
 
@@ -115,6 +137,8 @@ interface AnnotationDao {
         moveStrokes(from, to)
         moveSymbols(from, to)
         moveJumps(from, to)
+        moveSplits(from, to)
+        removeSplitsOf(from) // Those [to] had already.
     }
 
     /** Every mark on a score. */
@@ -123,6 +147,7 @@ interface AnnotationDao {
         removeStrokesOf(scoreKey)
         removeSymbolsOf(scoreKey)
         removeJumpsOf(scoreKey)
+        removeSplitsOf(scoreKey)
     }
 }
 

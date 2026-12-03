@@ -214,6 +214,7 @@ Built:
 - Faint corner buttons, one tap.
 - Back to the pen from a symbol, by its colour or Symbols again.
 - No zoom buttons in the toolbar.
+- The line of a half turn, dragged per page (the musician, 2026-12-03: per page, dragged): in a half turn, the line held, then dragged up or down, between two systems. Held first, so a tap that slides a little mid-music still turns (from the review). Kept by the page and the page above it (a page with a D.S. has two half turns from it) in `annotation_half_turn` (database version 15; 14 had it by the page only and only ran in tests), as how far down the page, so a rotation or a crop keeps it between the same systems. It goes with its score like the marks, and into the backup (format 3). On the page and between 15% and 85% of the screen; without one, the middle. TalkBack: the line, where it is, Line up / Line down. Not on the previous version. Tested in `PageFitTest`, `AnnotationViewModelTest`, `BackupsTest` and `HalfTurnLineTest` (on the Fairphone 6 and the API 34 tablet emulator).
 
 ## To verify
 

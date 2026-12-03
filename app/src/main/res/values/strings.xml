@@ -396,4 +396,8 @@
     <string name="backup_too_large">Your marks and imported PDFs are too much for one backup, so it isn\'t saved.</string>
     <string name="couldnt_back_up">Couldn\'t save the backup. Try again, or save it somewhere else.</string>
     <string name="couldnt_restore">Couldn\'t restore the backup. Try again.</string>
+    <string name="half_turn_line">The line between the pages</string>
+    <string name="line_at">%1$d%% from the top</string>
+    <string name="line_up">Line up</string>
+    <string name="line_down">Line down</string>
 </resources>

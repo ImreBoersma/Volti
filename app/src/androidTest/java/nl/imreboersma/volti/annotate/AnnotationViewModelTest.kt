@@ -206,6 +206,37 @@ class AnnotationViewModelTest {
         }
     }
 
+    /** Dragged per page, kept for the next time; an imported file keeps those it had, not the ones on its way in. */
+    @Test
+    fun theLineOfAHalfTurnIsKeptPerPage() = runBlocking {
+        val imported = "local:" + UUID.randomUUID()
+        main {
+            vm.setSplit(2, 3, 0.3f)
+            vm.setSplit(5, 6, 0.4f)
+        }
+        MarkWrites.flush()
+        try {
+            val again = withContext(Dispatchers.Main) {
+                AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key)))
+            }
+            again.ready.first { it }
+            assertEquals("kept for its pages", mapOf((2 to 3) to 0.3f, (5 to 6) to 0.4f), again.splits.value)
+            withContext(Dispatchers.Main) { again.viewModelScope.cancel() }
+            db.annotations().setSplit(AnnotationSplit(imported, 2, 3, 0.7f))
+            db.annotations().setSplit(AnnotationSplit(imported, 3, 4, 0.6f))
+            db.annotations().moveScore(key, imported)
+            assertEquals(
+                "its own line where both had one, and the one it didn't have",
+                listOf(2 to 0.7f, 3 to 0.6f, 5 to 0.4f),
+                db.annotations().splitsForScore(imported).map { it.page to it.y }.sortedBy { it.first },
+            )
+            assertTrue("none left behind", db.annotations().splitsForScore(key).isEmpty())
+        } finally {
+            db.annotations().removeScore(key)
+            db.annotations().removeScore(imported)
+        }
+    }
+
     @Test
     fun aMarkThatCantBeSavedIsSaidUntilOneIsAgain() = runBlocking {
         MarkWrites.write { throw SQLiteFullException("the tablet is full") }

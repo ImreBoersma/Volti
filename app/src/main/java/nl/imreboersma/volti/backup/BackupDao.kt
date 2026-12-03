@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
 import nl.imreboersma.volti.annotate.AnnotationJump
+import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.db.Ensemble
@@ -35,6 +36,9 @@ interface BackupDao {
     @Query("SELECT * FROM annotation_jump")
     suspend fun jumps(): List<AnnotationJump>
 
+    @Query("SELECT * FROM annotation_half_turn")
+    suspend fun splits(): List<AnnotationSplit>
+
     @Query("SELECT * FROM setlist")
     suspend fun setlists(): List<Setlist>
 
@@ -61,6 +65,9 @@ interface BackupDao {
 
     @Upsert
     suspend fun upsertJumps(jumps: List<AnnotationJump>)
+
+    @Upsert
+    suspend fun upsertSplits(splits: List<AnnotationSplit>)
 
     @Insert
     suspend fun insert(setlist: Setlist): Long

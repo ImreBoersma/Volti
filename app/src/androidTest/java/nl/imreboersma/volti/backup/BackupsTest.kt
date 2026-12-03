@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import nl.imreboersma.volti.annotate.AnnotationJump
+import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.PEN_COLOR
@@ -97,6 +98,7 @@ class BackupsTest {
         db.annotations().addJumps(
             listOf(AnnotationJump("j1", drive.scoreKey, 4, 0.8f, 0.9f, 1, 0.1f, 0.2f, PenColor.Blue.argb)),
         )
+        db.annotations().setSplit(AnnotationSplit(drive.scoreKey, 3, 4, 0.4f))
         val setlist = db.setlists().add(Setlist(ensembleId = harmonie, name = "Concert", createdAt = 42))
         db.setlists().addPieces(setlist, listOf(PieceKey(imports, imported.fileId), PieceKey(harmonie, drive.fileId)))
         prefs.edit {
@@ -147,6 +149,11 @@ class BackupsTest {
             "the jump on the Drive part, both ends",
             AnnotationJump("j1", bolero.scoreKey, 4, 0.8f, 0.9f, 1, 0.1f, 0.2f, PenColor.Blue.argb),
             fresh.db.annotations().jumpsForScore(bolero.scoreKey).single(),
+        )
+        assertEquals(
+            "where I put the line of a half turn",
+            AnnotationSplit(bolero.scoreKey, 3, 4, 0.4f),
+            fresh.db.annotations().splitsForScore(bolero.scoreKey).single(),
         )
         val setlist = fresh.db.backups().setlists().single()
         assertEquals("the setlist, with its ensemble", "Concert" to harmonie.id, setlist.name to setlist.ensembleId)

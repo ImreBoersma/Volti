@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.annotate.AnnotationJump
+import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.MarkWrites
@@ -183,6 +184,7 @@ class Backups(
                 jumps = dao.jumps().map {
                     BackupJump(it.id, it.scoreKey, it.fromPage, it.fromX, it.fromY, it.toPage, it.toX, it.toY, it.color)
                 },
+                splits = dao.splits().map { BackupSplit(it.scoreKey, it.page, it.top, it.y) },
                 setlists = dao.setlists().map { setlist ->
                     BackupSetlist(
                         setlist.name,
@@ -228,6 +230,7 @@ class Backups(
                 AnnotationJump(it.id, it.scoreKey, it.fromPage, it.fromX, it.fromY, it.toPage, it.toX, it.toY, it.color)
             },
         )
+        dao.upsertSplits(content.splits.map { AnnotationSplit(it.scoreKey, it.page, it.top, it.y) })
         mergeSetlists(content.setlists, ids)
     }
 

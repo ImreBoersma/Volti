@@ -85,4 +85,4 @@ Check new screens with TalkBack and the Accessibility Scanner on the tablet.
 - The reader's corner buttons (Back, Annotate) are drawn at 40%, ring and icon too: under 3:1 on paper, and over the notes. The musician asked for them faint and always there rather than hiding after 3 seconds (2026-12-03).
 - Zooming to annotate is a gesture only (two fingers): with TalkBack, a keyboard or a switch the page can't be enlarged. The Zoom in and Whole page buttons went on 2026-12-03, at the musician's request: they took toolbar room over the music for something done with two fingers.
 
-The instrumented tests (keys, Back, Esc, pen input) pass on the tablet too (2026-11-29). Still to check by hand there: a pedal, TalkBack, and the edge stroke (the tablet uses three-button navigation, so that test skips).
+The instrumented tests (keys, Back, Esc, pen input) pass on the tablet too (2026-11-29). Still to check by hand there: a pedal, TalkBack (also the line of a half turn: Line up / Line down, and where it says it is), and the edge stroke (the tablet uses three-button navigation, so that test skips).

@@ -6,6 +6,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
+import androidx.room.DeleteTable
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationDao
 import nl.imreboersma.volti.annotate.AnnotationJump
+import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.backup.BackupDao
@@ -139,6 +141,13 @@ fun localKey(md5: String) = "local:$md5"
 
 /** The ensemble file an annotation key [key] belongs to; null for a local score's. */
 fun fileIdOf(key: String): String? = key.removePrefix("file:").takeIf { key.startsWith("file:") }
+
+/**
+ * The line of a half turn is kept by both pages, not only the bottom one. Version 14 only ran in tests (2026-12-03), so
+ * what it kept goes.
+ */
+@DeleteTable(tableName = "annotation_split")
+class HalfTurnLinesByBothPages : AutoMigrationSpec
 
 /**
  * Annotation keys said `drive:` while every ensemble file came from Drive; now that imports are ensemble files too,
@@ -316,9 +325,9 @@ interface EnsembleFileDao {
 @Database(
     entities = [
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
-        Setlist::class, SetlistEntry::class, AnnotationJump::class,
+        Setlist::class, SetlistEntry::class, AnnotationJump::class, AnnotationSplit::class,
     ],
-    version = 13,
+    version = 15,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -332,6 +341,8 @@ interface EnsembleFileDao {
         AutoMigration(from = 10, to = 11, spec = SetlistPiecesKnowTheirEnsemble::class),
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
+        AutoMigration(from = 13, to = 14),
+        AutoMigration(from = 14, to = 15, spec = HalfTurnLinesByBothPages::class),
     ],
 )
 @TypeConverters(Converters::class)
