@@ -19,7 +19,7 @@ Follow these for every change:
 
 Each guideline ends with "Not yet following this". When a change fixes one of those, remove it from the list. When a change knowingly adds one, add it.
 
-[docs/bugs/triage.md](docs/bugs/triage.md) lists known bugs and gaps, worst first, with how to reproduce each. Update it when one is found or fixed.
+Known bugs and gaps, and feedback from rehearsals, are GitHub issues: label `bug` with a severity (`data loss`, `wrong`, `gap`), `feedback`, `tablet check` for what only the tablet can show. A bug's issue says how to reproduce it; its fix ends the commit line with `(closes #n)`. Each milestone in `plan.md` is a GitHub milestone with an issue per step; `plan.md` stays the source of truth for priorities, decisions and "Done when". The repository is public, so are its issues: no orchestra, people, concert or part names in them; describe a score generically ("a part with a D.S. three pages back").
 
 ## Code
 

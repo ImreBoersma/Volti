@@ -163,7 +163,7 @@ Built:
 - Icons for symbols (the picked one), rubber, zoom in, whole page, undo, move up or down, and done.
 - Pressure for the pen; a finger's line as before.
 - Symbols dragged into place.
-- Marks showing only after Done on the tablet: in [triage](docs/bugs/triage.md), 1; waits for the tablet.
+- Marks showing only after Done on the tablet: issue #5; waits for the tablet.
 
 ### Static analysis (2026-12-01)
 
@@ -236,7 +236,7 @@ Built:
 
 ## Next milestones
 
-From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/comparison.md)), in this order (2026-11-30). Each starts with questions on what is still open.
+From the comparison with MobileSheets and IMSLP ([docs/comparison.md](docs/comparison.md)), in this order (2026-11-30). Each starts with questions on what is still open. Each is a [GitHub milestone](https://github.com/ImreBoersma/Volti/milestones) with an issue per step (2026-12-03); the decisions stay here.
 
 ### Milestone 14: jumps for D.S., D.C. and repeats
 
