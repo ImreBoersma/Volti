@@ -1,6 +1,6 @@
 # Decisions
 
-What was decided for Volti, and why, oldest first. What was built for each milestone, and what is still to do, is on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones?state=all) and [issues](https://github.com/ImreBoersma/Volti/issues). Priorities and the way of working are in [plan.md](../plan.md). The full write-ups up to milestone 12 (measurements, review fixes, what was checked where) are in the plan as of commit `953ac46`: `git show 953ac46:plan.md`.
+What was decided for Volti, and why, oldest first. What was built for each milestone, and what is still to do is on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones?state=all) and [issues](https://github.com/ImreBoersma/Volti/issues). Priorities and the way of working are in [plan.md](../plan.md). The full write-ups up to milestone 12 (measurements, review fixes, what was checked where) are in the plan as of commit `953ac46`: `git show 953ac46:plan.md`.
 
 A new decision goes at the end, under the milestone or the date it was made, with its reason. A decision that replaces an earlier one says so, and the earlier one gets a line pointing to it; neither is deleted.
 
@@ -10,12 +10,12 @@ A new decision goes at the end, under the milestone or the date it was made, wit
 - The platform renderer, not a bundled PDF parser: `PdfRendererPreV` on Android 14, `PdfRenderer` on 15 and up. Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train.
 - The Jetpack `androidx.pdf` library is not used: a viewer on top of the same module, so no security gain, and its UI doesn't fit three-bitmap page turns.
 - Three bitmaps (previous, current, next); a dropped bitmap is reused only 50 ms after the screen stopped showing it.
-- The release build minified and resource-shrunk, `-dontobfuscate`, debug logs stripped, no backup or device transfer.
+- The release build is minified and resource-shrunk, `-dontobfuscate`, debug logs stripped, no backup or device transfer.
 
 ## Milestone 2: a better library and reader (2026-11-25)
 
 - PDFium runs in an isolated service (`isolatedProcess`, no permissions); the app checks every answer it gets. A crashing PDF leaves the app and other scores working.
-- A watchdog stops the renderer after 10 s in one call, and when one call grows its memory by more than 300 MB: `form-bomb.pdf` grows PDFium by about 500 MB a second and took CI's emulator down. Measured on the tablet: a normal score about 120 MB, a 20000 x 20000 image 137 MB; `form-bomb.pdf` is stopped after 324 MB, without a native crash.
+- A watchdog stops the renderer after 10 s in one call, and when one call grows its memory by more than 300 MB: `form-bomb.pdf` grows PDFium by about 500 MB a second and took CI's emulator down. Measured on the tablet: a normal score about 120 MB, a 20,000 x 20,000 image 137 MB; `form-bomb.pdf` is stopped after 324 MB, without a native crash.
 - Instrumented tests run against a `minified` build type, so R8 problems show in tests.
 - Remembering the page per score: out of scope (was step 2).
 
@@ -23,19 +23,19 @@ A new decision goes at the end, under the milestone or the date it was made, wit
 
 - Network, changed 2026-11-25 from "no network permission": only Google's Drive API over HTTPS, only to download, only while the app is open. The reader never needs the network.
 - Volti pulls Drive folders itself, read-only (`drive.readonly` through Play services' Authorization API; Volti stores no token). It never writes to a folder.
-- The library's top level is ensembles: a shared folder plus what I play in it. My parts are marked by me; matching only suggests.
+- The library's top level is ensembles: a shared folder plus what I play in it. I mark my parts; matching only suggests.
 - Everything Volti adds (my parts, names, marks, setlists) hangs off the Drive file id.
 - Downloaded PDFs are as untrusted as local ones; sync only while the library or an ensemble shows; scores live in the app's storage, so everything works offline.
 - Published "In production" without verification, so sign-ins don't run out after 7 days.
 
 ## Milestone 4: annotations (2026-11-26)
 
-- No backup for now (replaced by milestone 13). A pen writes and a finger turns pages; on a device without a pen, an Annotate button makes a finger draw. Jetpack `androidx.ink`.
-- Structure: everything in `annotate/`, with its own ViewModel and tables; the reader only says where the page is (one overlay per page). Page to screen is one pure function; marks are stored in whole-page coordinates, so a crop, a half turn or a zoom never moves them. A score's identity is decided once when it opens. A review counts annotation logic outside `annotate/` as a finding.
+- No backup for now (replaced by milestone 13). A pen writes, and a finger turns pages; on a device without a pen, an Annotate button makes a finger draw. Jetpack `androidx.ink`.
+- Structure: everything in `annotate/`, with its own ViewModel and tables; the reader only says where the page is (one overlay per page). Page to screen is one pure function; marks are stored in whole-page coordinates, so a crop, a half turn, or a zoom-in or out never moves them. A score's identity is decided once when it opens. A review counts annotation logic outside `annotate/` as a finding.
 
 ## Milestone 5: setlists (2026-11-27)
 
-Per ensemble (replaced after the first concert), made by hand, dragged into order; past the last page straight into the next piece; no extras (breaks, notes, repeats). Setlists live in `setlist/`; the reader only hears that a turn hit an end.
+Per ensemble (replaced after the first concert), made by hand, dragged into order; past the last page straight into the next piece; no extras (breaks, notes, repeats). Setlists live in `setlist/`; the reader only hears that a turn hits an end.
 
 ## Milestone 6: one library (2026-11-27)
 
@@ -47,7 +47,7 @@ One text field in my own convention, pre-filled with the cleaned file name; rena
 
 ## Milestone 8: annotating, closer (2026-11-27)
 
-Zoom only while annotating; six named colours, shown only while choosing; the last colour is the default, no setting. The zoom is the annotation layer's; the reader knows "shown enlarged" as a plain value, because rendering is its job.
+Zoom only while annotating; six named colours, shown only while choosing; the last colour is the default, no setting. The zoom is the annotation layer's; the reader knows "shown enlarged" as a plain value because rendering is its job.
 
 ## Milestone 9: downloads in the background (2026-11-27)
 
@@ -55,7 +55,7 @@ The spinner means "checking Google Drive" only; sheets show their download; down
 
 ## Milestone 10: Volti in Dutch (2026-11-28)
 
-One word per thing, the musician's word ([words.md](guidelines/words.md)); Android's per-app language, also set from Volti's Settings; Dutch terms partij, stuk, setlist, aantekeningen, with "je". Tests always run in English.
+One word per thing, the musician's word ([words.md](guidelines/words.md)); Android's per-app language, also set from Volti's Settings; Dutch terms partij, stuk, setlist, aantekeningen, with "je". Tests are always run in English.
 
 ## Milestone 11: search across ensembles (2026-11-28)
 
@@ -63,9 +63,9 @@ A search button on the library opens its own screen; it finds every part in ever
 
 ## Milestone 12: learning my parts (2026-11-28)
 
-Machine learning on the device, from my own decisions only: a small logistic regression in plain Kotlin, no new library, no network. It learns per instrument family across all ensembles, starts out as the rules and moves away from them only with evidence (a word counts once it is in two of my decisions); words in parts I turn down stop suggestions. What it learned shows in Settings, each word with Forget.
+Machine learning on the device, from my own decisions only: a small logistic regression in plain Kotlin, no new library, no network. It learns per instrument family across all ensembles, starts out as the rules, and moves away from them only with evidence (a word counts once it is in two of my decisions); words in parts I turn down stop suggestions. What it learned shows in Settings, each word with Forget.
 
-Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, keeping the tablet's data), six runs after the first: first frame 210-238 ms, library fully drawn 225-253 ms.
+Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, keeping the tablet's data), six runs after the first: first frame 210–238 ms, library fully drawn 225–253 ms.
 
 ## After the first concert (2026-11-30)
 
@@ -82,7 +82,7 @@ Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (upd
 
 ## Static analysis (2026-12-01)
 
-detekt with ktlint inside, a build-time dependency only: `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`. Enforced in CI's `check` job and before every push; rules in [code.md](guidelines/code.md).
+`detekt` with `ktlint` inside, a build-time dependency only: `dev.detekt` 2.0.0-alpha.6 and its ktlint wrapper, the line built on Kotlin 2.4 (1.23 is built on 2.0). An alpha, so pinned exactly and updated through Renovate with CI as the check. Formatting follows `.editorconfig`. Enforced in CI's `check` job and before every push; rules in [code.md](guidelines/code.md).
 
 2026-12-02: no baseline any more, every finding fails the build. Findings where the code is right are suppressed where they are, with why. Three rules set to match the guidelines: a Room DAO's queries don't count as too many functions, a class is counted by its public functions, early returns at the top of a function don't count as extra returns.
 
@@ -121,9 +121,9 @@ A file I save and open myself through the system picker; no new permission or sc
 
 Stored alongside the part, like its marks, and in the backup.
 
-- A jump is set in annotate, with a Jump stamp among the symbols: placed at the D.S. (or D.C., repeat, To Coda), then the target tapped, on the same page or another. Both ends are drawn on the page as a numbered arrow (→1 at the jump, 1 at the target), and the rubber removes the pair.
-- Once per play-through: the first turn from the page with the jump goes to its target; then the jump is spent and turns go on as usual. Spent jumps come back when the part is opened again, or at its first page.
-- With half-page turns, a jump turn is a half turn too: the target's top half over the end of this page, then the target whole.
+- A jump is set in annotating, with a Jump stamp among the symbols: placed at the D.S. (or D.C., repeat, To Coda), then the target tapped, on the same page or another. Both ends are drawn on the page as a numbered arrow (→1 at the jump, 1 at the target), and the rubber removes the pair.
+- Once per playthrough: the first turn from the page with the jump goes to its target; then the jump is spent and turns go on as usual. Spent jumps come back when the part is opened again, or at its first page.
+- With half-page turns, a jump turn is a half-turn too: the target's top half over the end of this page, then the target whole.
 - A back turn right after a jump undoes it: the page with the jump again, and the jump can be taken again.
 - While setting where a jump goes, the panel's Previous page and Next page turn past every jump: a finger draws while annotating.
 - A jump to its own page (a repeat within it) is drawn but turns nothing; a score come back to from the next one in a setlist starts with its jumps taken, so a turn from its end goes on.
@@ -131,11 +131,11 @@ Stored alongside the part, like its marks, and in the backup.
 
 ## Working with GitHub (2026-12-03)
 
-- Bugs, feedback from rehearsals and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this file the decisions.
-- The repository stays public, so are its issues: no orchestra, people, concert or part names in them.
+- Bugs, feedback from rehearsals, and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this file the decisions.
+- The repository stays public, so are its issues: no orchestra, people, concert, or part names in them.
 - No Linear, Jira or ADO: another service holding project data, for nothing Issues don't do at this size. New issues go onto the shared Projects board on their own (`board.yml`).
-- The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md and Claude Code's memory cover them), and Analyze (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
-- No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator beside the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
+- The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md, and Claude Code's memory cover them), and Analyze (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
+- No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator besides the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
 
 ## Milestone 15: text and a highlighter
 
