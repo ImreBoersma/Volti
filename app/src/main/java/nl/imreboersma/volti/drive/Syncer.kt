@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -480,6 +481,7 @@ class Syncer private constructor(context: Context) {
     /** Deletes the ensemble, and the PDFs only it needed. */
     suspend fun remove(ensemble: Ensemble) {
         job?.cancel()
+        settle() // The other ensembles' sync stops with it: none of them still says it is checking or downloading.
         MarkWrites.flush() // A mark on one of its imports still on its way would land after its marks are gone.
         storeLock.withLock {
             db.removeEnsemble(ensemble)
@@ -487,7 +489,9 @@ class Syncer private constructor(context: Context) {
         }
     }
 
-    private fun set(id: Long, state: SyncState) = _states.update { it + (id to state) }
+    /** Ensemble [id]'s sync state; for a test also an ensemble the sync is only said to check. */
+    @VisibleForTesting
+    internal fun set(id: Long, state: SyncState) = _states.update { it + (id to state) }
 
     private suspend fun cleanUp() = withContext(Dispatchers.IO) { store.keepOnly(db.files().versionsInUse().toSet()) }
 

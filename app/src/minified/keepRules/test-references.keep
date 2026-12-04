@@ -3746,6 +3746,11 @@
     nl.imreboersma.volti.drive.SyncState$Idle INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.SyncState$Listing {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.SyncState$Listing INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.Syncer$Companion {
@@ -3784,7 +3789,11 @@
     #noinspection ShrinkerUnresolvedReference
     long getStallMs$app();
     #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getStates();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    void set$app(long, nl.imreboersma.volti.drive.SyncState);
     #noinspection ShrinkerUnresolvedReference
     void setFreeBytes$app(kotlin.jvm.functions.Function0);
     #noinspection ShrinkerUnresolvedReference
