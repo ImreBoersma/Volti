@@ -94,7 +94,7 @@ All confirmed unless marked plausible.
 ### Backup and restore
 
 - `backup/Backups.kt:69`, `:86`: a PDF removed during a backup throws mid-zip. Written over an earlier backup ("wt"), that backup is destroyed. Regression from `7e99da1`.
-- `backup/BackupStrokes.kt:42-43`: `readUTF` strings aren't bounded, so a crafted 531 kB strokes.bin asks for 524 MB and crashes the restore.
+- Fixed (#51): a stroke's id and score key are bounded, and count toward the total a restore reads, so a small packed file can't fill the memory.
 - `backup/BackupFormat.kt:174`, `:189`: restored Drive ids are only length-checked. They reach the Drive query unescaped (`drive/DriveApi.kt:37`), and a newline in a resource key leaves the ensemble unreachable for good.
 - `ui/BackupSection.kt:73`: `openInputStream` runs on the main thread (an ANR with a cloud provider), and `discard()` too.
 - `backup/Backups.kt:142-147`: the format version is checked only after every entry is read.

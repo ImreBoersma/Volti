@@ -1,9 +1,13 @@
 package nl.imreboersma.volti.backup
 
 import nl.imreboersma.volti.annotate.AnnotationStroke
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 
 class BackupStrokesTest {
     /** One stroke's bytes shared by all of them: the total counts, not the memory. */
@@ -16,9 +20,30 @@ class BackupStrokesTest {
     fun strokesUpToTheLimitFit() = assertTrue(strokesFit(strokes((MAX_TOTAL_BYTES / MAX_STROKE_BYTES).toInt())))
 
     @Test
+    fun aStrokeWithALongIdDoesNotFit() =
+        assertFalse(strokesFit(strokes(1, ByteArray(1)).map { it.copy(scoreKey = "x".repeat(1_000)) }))
+
+    @Test
     fun oneStrokeOverTheTotalDoesNotFit() =
         assertFalse(strokesFit(strokes((MAX_TOTAL_BYTES / MAX_STROKE_BYTES).toInt() + 1)))
 
     @Test
     fun aStrokeTooLargeForARowDoesNotFit() = assertFalse(strokesFit(strokes(1, ByteArray(MAX_STROKE_BYTES + 1))))
+
+    /** Each id as long as a record allows: packed, a small file that would fill the memory as it is read. */
+    @Test
+    fun aStrokeWithALongIdIsNoBackup() {
+        val bytes = ByteArrayOutputStream().also {
+            writeStrokes(
+                it,
+                strokes(1, ByteArray(1)).map { s -> s.copy(id = "x".repeat(60_000)) },
+            )
+        }
+        try {
+            readStrokes(ByteArrayInputStream(bytes.toByteArray()))
+            fail("read a stroke with a 60 000 character id")
+        } catch (e: BackupRejected) {
+            assertEquals(BackupProblem.NotABackup, e.problem)
+        }
+    }
 }

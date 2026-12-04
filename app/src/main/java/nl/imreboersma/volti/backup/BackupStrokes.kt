@@ -38,6 +38,7 @@ internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
         within(count in 0..MAX_STROKES)
         val strokes = ArrayList<AnnotationStroke>(minOf(count, INITIAL_CAPACITY))
         var total = 0L
+        var around = 0L
         repeat(count) {
             val id = data.readUTF()
             val scoreKey = data.readUTF()
@@ -46,7 +47,11 @@ internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
             val size = data.readFloat()
             val length = data.readInt()
             total += length
-            within(length in 0..MAX_STROKE_BYTES && total <= MAX_TOTAL_BYTES && page >= 0)
+            around += around(id, scoreKey)
+            within(
+                id.length <= MAX_KEY_LENGTH && scoreKey.length <= MAX_KEY_LENGTH && around <= MAX_AROUND_BYTES &&
+                    length in 0..MAX_STROKE_BYTES && total <= MAX_TOTAL_BYTES && page >= 0,
+            )
             strokes += AnnotationStroke(id, scoreKey, page, color, size, ByteArray(length).also(data::readFully))
         }
         return strokes
@@ -57,8 +62,17 @@ internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
 
 /** Whether [readStrokes] takes [strokes] back: if not, they aren't written. */
 internal fun strokesFit(strokes: List<AnnotationStroke>): Boolean = strokes.size <= MAX_STROKES &&
+    strokes.all { it.id.length <= MAX_KEY_LENGTH && it.scoreKey.length <= MAX_KEY_LENGTH } &&
     strokes.all { it.inputs.size <= MAX_STROKE_BYTES } &&
-    strokes.sumOf { it.inputs.size.toLong() } <= MAX_TOTAL_BYTES
+    strokes.sumOf { it.inputs.size.toLong() } <= MAX_TOTAL_BYTES &&
+    strokes.sumOf { around(it.id, it.scoreKey) } <= MAX_AROUND_BYTES
+
+/**
+ * What a stroke takes in the memory around its bytes, about: its texts and objects. Counted apart from the bytes, so
+ * a backup an older Volti wrote within [MAX_TOTAL_BYTES] still reads; bounded, so a small packed file of long ids
+ * can't fill the memory.
+ */
+private fun around(id: String, scoreKey: String) = id.length + scoreKey.length + RECORD_OVERHEAD.toLong()
 
 private fun within(ok: Boolean) {
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "Strokes out of bounds")
@@ -69,3 +83,12 @@ internal const val MAX_STROKE_BYTES = 512 * 1024
 internal const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 private const val MAX_STROKES = 2_000_000
 private const val INITIAL_CAPACITY = 10_000
+
+/** A stroke's id and score key are short (a UUID, a Drive id or an md5): longer, and it isn't one of mine. */
+private const val MAX_KEY_LENGTH = 256
+
+/** The objects around a stroke's bytes, so a backup of only tiny strokes is bounded too. */
+private const val RECORD_OVERHEAD = 64
+
+/** All that is around the strokes' bytes: room for hundreds of thousands of strokes with real ids. */
+private const val MAX_AROUND_BYTES = 64L * 1024 * 1024
