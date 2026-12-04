@@ -59,8 +59,15 @@ internal class PageFit(area: PageArea, bitmapWidth: Int, bitmapHeight: Int, priv
     fun toPage(screen: Float) =
         (geometry.toPage(Point(0f, screen * box.height)).y / geometry.pageHeight).coerceIn(0f, 1f)
 
-    /** Where the line can be: on the page (centred, so around the middle), and within [ANYWHERE]. */
-    val range = max(MIN_SPLIT, toScreen(area.top))..min(MAX_SPLIT, toScreen(area.bottom))
+    /**
+     * Where the line can be: on the page (centred, so around the middle), and within [ANYWHERE]. The middle only, when
+     * that is nowhere: a box with no height for a moment, as a window resizes.
+     */
+    val range = run {
+        val low = max(MIN_SPLIT, toScreen(area.top))
+        val high = min(MAX_SPLIT, toScreen(area.bottom))
+        if (low <= high) low..high else MIDDLE..MIDDLE
+    }
 }
 
 /**
@@ -80,7 +87,10 @@ internal class HalfTurnLine(
     val placed get() = y == null || fit != null
 
     /** Where it is kept, of the screen's height. */
-    private val kept = (y?.let { fit?.toScreen(it) } ?: MIDDLE).coerceIn(fit?.range ?: ANYWHERE)
+    private val kept = run {
+        val there = y?.let { fit?.toScreen(it) }?.takeIf { it.isFinite() } // Not in a box with no height.
+        (there ?: MIDDLE).coerceIn(fit?.range ?: ANYWHERE)
+    }
 
     /** Where it is now, of the screen's height: read while drawing, so a drag only draws again. */
     val split get() = dragged ?: kept

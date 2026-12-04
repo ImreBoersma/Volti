@@ -36,4 +36,11 @@ class PageFitTest {
         assertEquals("from the page's top", 0.375f, wide.range.start, 1e-4f)
         assertEquals("to its bottom", 0.625f, wide.range.endInclusive, 1e-4f)
     }
+
+    @Test
+    fun aBoxWithNoHeightStillHasAPlaceForTheLine() {
+        // Laid out with no height for a moment, as a window resizes: the line in the middle, not a crash.
+        val flat = PageFit(PageArea.WHOLE, 1000, 1400, IntSize(1000, 0))
+        assertEquals("the middle", MIDDLE, HalfTurnLine(1, 0, flat, y = 0.3f).split, 0f)
+    }
 }
