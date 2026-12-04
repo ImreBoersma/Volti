@@ -56,10 +56,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.EnsembleRow
 import nl.imreboersma.volti.data.WALK_LIMIT
+import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.SyncState
@@ -298,25 +296,12 @@ private fun EnsembleHeader(
                 else -> stringResource(R.string.back_to_library)
             },
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                ensemble?.name.orEmpty(),
-                style = MaterialTheme.typography.headlineLarge,
-                maxLines = NAME_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                (
-                    listOfNotNull(
-                        ensemble?.instrument,
-                    ) + if (view is EnsembleView.Folder) path else emptyList()
-                    ).joinToString(" / "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Cut from the front: the folder I'm in is the end of the path.
-                maxLines = 1,
-                overflow = TextOverflow.StartEllipsis,
-            )
-        }
+        EnsembleTitle(
+            ensemble,
+            where = listOfNotNull(ensemble?.instrument) + if (view is EnsembleView.Folder) path else emptyList(),
+            onCheck = { viewModel.sync(force = true) },
+            modifier = Modifier.weight(1f),
+        )
         Box {
             SecondaryButton(
                 onClick = { onChoosingImport(true) },
@@ -439,6 +424,27 @@ private fun Scores(
     ImportStatus(viewModel)
     MineAndSuggestions(viewModel, files, query, onReviewing)
     ScoresList(viewModel, top, onRenaming, onDeleting)
+}
+
+/** The ensemble's name, with what I play and the folder I'm in below it ([where]). */
+@Composable
+private fun EnsembleTitle(ensemble: Ensemble?, where: List<String>, onCheck: () -> Unit, modifier: Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            ensemble?.name.orEmpty(),
+            style = MaterialTheme.typography.headlineLarge,
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.checkDriveNow(inDrive = ensemble?.folderId != null, onCheck = onCheck),
+        )
+        Text(
+            where.joinToString(" / "),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Cut from the front: the folder I'm in is the end of the path.
+            maxLines = 1,
+            overflow = TextOverflow.StartEllipsis,
+        )
+    }
 }
 
 /** PDFs shared from another app, waiting for me to say they go in the folder I'm in. */
@@ -667,24 +673,12 @@ private fun ScoresList(
             onDelete = { onDelete(file.fileId) },
         )
     }
-    // Pulled: sync now, also if it just did.
-    val checkNow = stringResource(R.string.check_drive_now)
+    // Pulled: sync now, also if it just did. The title offers the same.
     PullToRefreshBox(
         // Only while Google Drive is asked what changed: the downloads after that show on the sheets.
         isRefreshing = sync is SyncState.Listing,
         onRefresh = { viewModel.sync(force = true) },
-        // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action. Only with a
-        // folder in Drive to check.
-        modifier = Modifier.fillMaxSize().semantics {
-            if (ensemble?.folderId != null) {
-                customActions = listOf(
-                    CustomAccessibilityAction(checkNow) {
-                        viewModel.sync(force = true)
-                        true
-                    },
-                )
-            }
-        },
+        modifier = Modifier.fillMaxSize(),
     ) {
         when (val v = view) {
             null -> Unit

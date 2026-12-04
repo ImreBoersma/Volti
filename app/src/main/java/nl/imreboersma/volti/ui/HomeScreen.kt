@@ -38,9 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -278,7 +275,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(Space.s4)) {
-                item { HomeHeader(onOpenParts, onOpenSettings) }
+                item { HomeHeader(onOpenParts, onOpenSettings, onCheck = { viewModel.syncAll(force = true) }) }
                 // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
                 // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
                 item(
@@ -311,30 +308,14 @@ fun HomeScreen(
     }
 }
 
-/** Pulled down, or asked by an action, the library checks Google Drive now; [syncing] while Drive is asked. */
+/** Pulled down, the library checks Google Drive now; [syncing] while Drive is asked. The title offers the same. */
 @Composable
 private fun PullToCheckDrive(
     syncing: Boolean,
     onCheck: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
-) {
-    val checkNow = stringResource(R.string.check_drive_now)
-    PullToRefreshBox(
-        isRefreshing = syncing,
-        onRefresh = onCheck,
-        // Pulling is a gesture: for TalkBack, a switch or a keyboard, the same as an action.
-        modifier = modifier.semantics {
-            customActions = listOf(
-                CustomAccessibilityAction(checkNow) {
-                    onCheck()
-                    true
-                },
-            )
-        },
-        content = content,
-    )
-}
+) = PullToRefreshBox(isRefreshing = syncing, onRefresh = onCheck, modifier = modifier, content = content)
 
 /** Google Drive wants me to sign in again before it syncs; one tap to do so. */
 @Composable
@@ -408,12 +389,12 @@ private fun LazyListScope.oldFolderItems(
 
 /** The library's title, with the search through every part and the way to settings beside it. */
 @Composable
-private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: () -> Unit) {
+private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: () -> Unit, onCheck: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.library),
             style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).checkDriveNow(onCheck = onCheck),
         )
         // Through every part in every ensemble: the search an ensemble has, for all of them.
         // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
