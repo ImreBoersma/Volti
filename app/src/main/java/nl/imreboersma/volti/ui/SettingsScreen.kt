@@ -116,9 +116,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * What was learned about my parts, per instrument, named by what I typed for it ("Hoorn 1, F Horn 2"), with the
-     * words I told it to forget.
+     * words I told it to forget. Null while loading.
      */
-    val learned: StateFlow<List<LearnedFor>> = combine(
+    val learned: StateFlow<List<LearnedFor>?> = combine(
         dao.all(),
         learning.models,
         learning.forgotten.words,
@@ -135,7 +135,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             if (instruments.isEmpty()) return@mapNotNull null // No ensemble plays it any more.
             LearnedFor(group, instruments.joinToString(", "), words, gone)
         }.sortedBy { it.instruments }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** A wrong lesson undone: [word] no longer counts for [group]. */
     fun forget(group: String, word: String) {
@@ -273,12 +273,14 @@ private fun LazyListScope.readingItems(
 
 /** What was learned about my parts, per instrument, each word to forget or bring back. */
 private fun LazyListScope.learnedItems(
-    learned: List<LearnedFor>,
+    learned: List<LearnedFor>?,
     onForget: (group: String, word: String) -> Unit,
     onRemember: (group: String, word: String) -> Unit,
 ) {
     // Where suggestions come from, so a wrong lesson can be seen and undone.
     item { SectionHeading(stringResource(R.string.learned_heading)) }
+    // Null while the words load: "nothing learned yet" only once that is so.
+    if (learned == null) return
     if (learned.isEmpty()) {
         item {
             Text(

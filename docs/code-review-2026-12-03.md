@@ -123,7 +123,7 @@ All confirmed unless marked plausible.
 - Fixed (#71): a part I tick shows in Your parts straight away; one I untick still keeps its place until I leave.
 - Fixed (#72): a name or instrument typed and not saved is saved when I leave Settings.
 - `setlist/SetlistScreens.kt:262`: the dragged row flickers (cosmetic).
-- `ui/SettingsScreen.kt:135`, `:279`: "Nothing learned yet" flashes before the words load (cosmetic).
+- Fixed (#74): Settings shows nothing under the learned words until they have loaded.
 
 ### Tests
 
