@@ -242,7 +242,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     /** Why the last file I tapped didn't open, or what is wrong with the folder I picked to import. */
     val message: StateFlow<EnsembleMessage?> = _message.asStateFlow()
 
-    private val opener = PartOpener(
+    val opener = PartOpener(
         viewModelScope,
         db,
         syncer,
@@ -254,7 +254,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     val openProblem: StateFlow<OpenProblem?> = _openProblem.asStateFlow()
 
     /** See [PartOpener.open]. */
-    fun open(file: EnsembleFile, onOpen: (uri: String, scoreKey: String) -> Unit) = opener.open(file, onOpen)
+    fun open(file: EnsembleFile) = opener.open(file)
 
     /**
      * PDFs another app shared, copied in already: the batch, to import into the folder I choose here. Kept until the

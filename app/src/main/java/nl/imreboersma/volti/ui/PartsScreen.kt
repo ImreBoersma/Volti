@@ -134,13 +134,13 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     /** Why the last part I tapped didn't open. */
     val problem: StateFlow<OpenProblem?> = _problem.asStateFlow()
 
-    private val opener = PartOpener(viewModelScope, db, syncer) { _problem.value = it }
+    val opener = PartOpener(viewModelScope, db, syncer) { _problem.value = it }
 
     fun setQuery(query: String) {
         handle[QUERY] = query
     }
 
-    fun open(file: EnsembleFile, onOpen: (uri: String, scoreKey: String) -> Unit) = opener.open(file, onOpen)
+    fun open(file: EnsembleFile) = opener.open(file)
 
     /** Marked mine: downloaded now. Unmarked: off my parts, and off the device at the next sync if I never opened it. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
@@ -194,6 +194,7 @@ fun PartsScreen(
         viewModel.consented(it.data)
     }
     LeftEffect { viewModel.left() }
+    OpenWhenReady(viewModel.opener, onOpenScore)
 
     // The keyboard only the first time: back from a part, the results are what I want to see.
     val focus = remember { FocusRequester() }
@@ -238,7 +239,6 @@ fun PartsScreen(
                 rows,
                 query,
                 showAll,
-                onOpenScore,
                 onRename = { renaming = it },
                 onDelete = { deleting = it },
             )
@@ -325,7 +325,6 @@ private fun PartsList(
     rows: List<PartIn>?,
     query: String,
     showAll: Boolean,
-    onOpenScore: (uri: String, scoreKey: String) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -357,7 +356,7 @@ private fun PartsList(
                     folders = (listOf(part.ensemble) + file.folders).joinToString(" / "),
                     download = downloadOf(file.fileId, syncStates[file.ensembleId] ?: SyncState.Idle, downloading),
                     problem = problem?.takeIf { it.isFor(file) }?.let { fileProblemText(res, it.problem) },
-                    onOpen = { viewModel.open(it, onOpenScore) },
+                    onOpen = viewModel::open,
                     onMine = { viewModel.setMine(file, it) },
                     onRename = { onRename("${file.ensembleId}:${file.fileId}") },
                     onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },

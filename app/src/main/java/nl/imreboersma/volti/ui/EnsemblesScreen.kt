@@ -196,6 +196,7 @@ fun EnsembleScreen(
     // Syncs while this screen shows, and only then. The consent screen also stops it; coming back syncs again.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.sync() }
     LeftEffect { viewModel.left() }
+    OpenWhenReady(viewModel.opener, onOpenScore)
 
     val (active, inFolder) = ensembleBack(viewModel, path, query, view)
 
@@ -230,7 +231,6 @@ fun EnsembleScreen(
                     onRenaming = { renaming = it },
                     onDeleting = { deleting = it },
                     onReviewing = { reviewing = it },
-                    onOpenScore = onOpenScore,
                 )
             }
             ScoresBesideSetlists(query, searching, setlists, scores)
@@ -424,7 +424,6 @@ private fun Scores(
     onRenaming: (String?) -> Unit,
     onDeleting: (String?) -> Unit,
     onReviewing: (List<String>?) -> Unit,
-    onOpenScore: (uri: String, scoreKey: String) -> Unit,
 ) {
     val files by viewModel.files.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -439,7 +438,7 @@ private fun Scores(
     SharedToImport(viewModel, into)
     ImportStatus(viewModel)
     MineAndSuggestions(viewModel, files, query, onReviewing)
-    ScoresList(viewModel, top, onRenaming, onDeleting, onOpenScore)
+    ScoresList(viewModel, top, onRenaming, onDeleting)
 }
 
 /** PDFs shared from another app, waiting for me to say they go in the folder I'm in. */
@@ -643,7 +642,6 @@ private fun ScoresList(
     top: (@Composable ColumnScope.() -> Unit)?,
     onRename: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onOpenScore: (uri: String, scoreKey: String) -> Unit,
 ) {
     val ensemble by viewModel.ensemble.collectAsStateWithLifecycle()
     val view by viewModel.rows.collectAsStateWithLifecycle()
@@ -653,7 +651,7 @@ private fun ScoresList(
     val downloading by viewModel.downloading.collectAsStateWithLifecycle()
     val openProblem by viewModel.openProblem.collectAsStateWithLifecycle()
     val res = LocalResources.current
-    val open = { file: EnsembleFile -> viewModel.open(file, onOpenScore) }
+    val open = viewModel::open
     val isNew = { file: EnsembleFile -> file.addedAt != null && file.addedAt > since }
     val foldersOf = { file: EnsembleFile -> file.folders.takeIf { it.isNotEmpty() }?.joinToString(" / ") }
     val rowFor = @Composable { file: EnsembleFile, folders: String? ->
