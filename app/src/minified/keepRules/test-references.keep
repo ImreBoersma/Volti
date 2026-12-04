@@ -2520,6 +2520,8 @@
     #noinspection ShrinkerUnresolvedReference
     void cancel$default(kotlinx.coroutines.CoroutineScope, java.util.concurrent.CancellationException, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object coroutineScope(kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
     boolean isActive(kotlinx.coroutines.CoroutineScope);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -2709,6 +2711,8 @@
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow flowOf(java.lang.Object);
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class kotlinx.coroutines.flow.SharedFlow
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlinx.coroutines.flow.StateFlow {
     #noinspection ShrinkerUnresolvedReference
@@ -3325,6 +3329,11 @@
     nl.imreboersma.volti.data.PageArea$Companion Companion;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.PageNotThereException {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.Throwable, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.PageScan {
     #noinspection ShrinkerUnresolvedReference
     <init>(nl.imreboersma.volti.data.PageArea, int);
@@ -3889,6 +3898,8 @@
     #noinspection ShrinkerUnresolvedReference
     int getIndex();
     #noinspection ShrinkerUnresolvedReference
+    int getPageCount();
+    #noinspection ShrinkerUnresolvedReference
     android.graphics.Bitmap getTop();
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3919,6 +3930,8 @@
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1);
     #noinspection ShrinkerUnresolvedReference
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.SharedFlow getEdge();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getPaper();
     #noinspection ShrinkerUnresolvedReference

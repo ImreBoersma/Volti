@@ -258,8 +258,7 @@ class ReaderViewModel @JvmOverloads constructor(
             try {
                 doc.scanPage(index)
             } catch (e: PageNotThereException) {
-                Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
-                pageCount = minOf(pageCount, index)
+                notThere(doc, index, e)
                 null
             } catch (e: Exception) {
                 // Not marked broken: a heavy page may only be too slow to look at in the short time a look gets.
@@ -435,6 +434,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val top = if (half) window[topIndex] ?: renderInto(doc, topIndex) else null
         // A page that turned out not to be there: the last one that is, whole.
         if (pastTheEnd()) {
+            findEnd(doc)
             if (pageCount == 0) return run { _state.value = ReaderState.Failed() } // Not even a first page.
             turns.startAt(minOf(current, pageCount - 1))
             return showCurrent(doc, since)
@@ -461,15 +461,75 @@ class ReaderViewModel @JvmOverloads constructor(
         fillWindow(doc)
     }
 
+    /** Whether the last page the file counts can be loaded; null until a page couldn't be. */
+    private var lastLoads: Boolean? = null
+
+    /**
+     * Page [index] can't be loaded. When the last page the file counts can't be either, the file counts pages it
+     * hasn't got, and the score ends before this one. Else this one is a hole: broken, with the pages after it.
+     */
+    private fun notThere(doc: ScoreDocument, index: Int, e: Exception) {
+        val last = doc.pageCount - 1
+        val hole = index < last && (lastLoads ?: loads(doc, last).also { lastLoads = it })
+        if (hole) {
+            Log.w("Volti", "Can't load page ${index + 1} of $uri", e)
+            brokenPages += index
+        } else {
+            Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
+            pageCount = minOf(pageCount, index)
+        }
+    }
+
+    /** A small look at page [index]: there, also when it is broken, unless it can't be loaded. */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // A broken page is still there.
+    private fun loads(doc: ScoreDocument, index: Int) = try {
+        doc.scanPage(index)
+        true
+    } catch (e: PageNotThereException) {
+        false
+    } catch (e: Exception) {
+        true
+    }
+
     /** On a page, or with a top half, that turned out not to be there. */
     private fun pastTheEnd() = current >= pageCount || (half && turns.top >= pageCount)
 
+    /** Whether page [index] is there: rendered (into the window), or broken, but not missing. */
+    private fun isThere(doc: ScoreDocument, index: Int): Boolean {
+        if (index !in window) renderInto(doc, index)
+        return index < pageCount
+    }
+
+    /**
+     * After a page turned out not to be there: the last one that is, as [pageCount]. In few renders, also when the
+     * file says thousands of pages more than it has: back in growing steps, then halving the gap.
+     */
+    private fun findEnd(doc: ScoreDocument) {
+        var step = 1
+        var there = -1 // The last page known to be there.
+        while (there < 0 && _state.value !is ReaderState.Failed) {
+            val index = (pageCount - step).coerceAtLeast(0)
+            when {
+                isThere(doc, index) -> there = index
+                index == 0 -> return // Not even the first page.
+            }
+            step *= 2
+        }
+        while (there + 1 < pageCount && _state.value !is ReaderState.Failed) {
+            val middle = (there + pageCount) / 2
+            if (isThere(doc, middle)) there = middle
+        }
+    }
+
     /** Renders what a turn from here can show next. Forward first: reading forward is the common case. */
     private suspend fun fillWindow(doc: ScoreDocument) {
+        val before = pageCount
         for (i in turns.ahead(pageCount, settings?.halfPageTurns == true) + (current - 1)) {
             currentCoroutineContext().ensureActive()
             if (i in 0 until pageCount && i !in window) renderInto(doc, i)
         }
+        // A page ahead turned out not to be there: the count shown is the pages that are.
+        if (pageCount != before) _state.update { (it as? ReaderState.Page)?.copy(pageCount = pageCount) ?: it }
     }
 
     private fun publish(page: ReaderState.Page) {
@@ -494,8 +554,7 @@ class ReaderViewModel @JvmOverloads constructor(
         return try {
             doc.renderPage(index, size, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }
         } catch (e: PageNotThereException) {
-            Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
-            pageCount = minOf(pageCount, index)
+            notThere(doc, index, e)
             null
         } catch (e: Exception) {
             Log.w("Volti", "Can't render page ${index + 1} of $uri", e)

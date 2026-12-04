@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import nl.imreboersma.volti.data.PageArea
+import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
@@ -68,14 +69,20 @@ class ReaderViewModelTest {
         private val renderMillis: Long = 0,
         private val broken: Set<Int> = emptySet(),
         private val scanMillis: Long = 0,
+        /** Fewer pages than [pageCount] says: a page tree that lies. */
+        private val realPages: Int = pageCount,
+        /** Pages in the middle that can't be loaded. */
+        private val holes: Set<Int> = emptySet(),
     ) : ScoreDocument {
         override fun scanPage(index: Int): PageScan {
+            if (index >= realPages || index in holes) throw PageNotThereException()
             Thread.sleep(scanMillis)
             return PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt())
         }
 
         override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap {
             if (area != PageArea.WHOLE) cropped.incrementAndGet()
+            if (index >= realPages || index in holes) throw PageNotThereException()
             Thread.sleep(renderMillis)
             if (index in broken) {
                 events += "broken $index"
@@ -220,6 +227,43 @@ class ReaderViewModelTest {
     private fun cameBackTo() = SavedStateHandle(
         mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf", "fromEnd" to true),
     )
+
+    @Test
+    fun aScoreWithFewerPagesThanItSaysOpensFromItsRealEnd() {
+        // Back from the next piece into a part that says 100,000 pages and has 3: its last real page, in a few
+        // renders, not one for each page it lacks.
+        viewModel(handle = cameBackTo()) { FakeDocument(pageCount = 100_000, realPages = 3) }
+        vm.render(size)
+        val page = awaitPage(2)
+        assertEquals("the pages that are there", 3, page.pageCount)
+        assertTrue("few renders: ${renders().size}", renders().size < 60)
+    }
+
+    @Test
+    fun aPageThatCantBeLoadedInTheMiddleIsNoEnd() {
+        viewModel { FakeDocument(pageCount = 4, holes = setOf(1)) }
+        vm.render(size)
+        awaitPage(0)
+        onMain { vm.next() }
+        assertNull("the page that can't be loaded shows as broken", awaitPage(1).bitmap)
+        onMain { vm.next() }
+        assertEquals("the pages after it are still there", 4, awaitPage(2).pageCount)
+    }
+
+    @Test
+    fun aMissingPageFoundAheadCorrectsTheCountShown() {
+        viewModel { FakeDocument(pageCount = 5, realPages = 2) } // Crop off: no sample finds it first.
+        vm.render(size)
+        awaitPage(0)
+        onMain { vm.next() }
+        assertEquals(
+            "page 2 of 2, not of 5",
+            2,
+            awaitState { it is ReaderState.Page && it.pageCount == 2 }.let {
+                (it as ReaderState.Page).pageCount
+            },
+        )
+    }
 
     /** Back from the next piece into one without jumps: a D.C. I set there now is there to take. */
     @Test

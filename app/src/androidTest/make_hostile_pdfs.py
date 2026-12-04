@@ -119,6 +119,13 @@ def count_too_high():
     return pdf(objects)
 
 
+def hole_in_the_middle():
+    """Three pages; the middle one in the page tree is no page (a font), so it can't be loaded. Not the end."""
+    objects = pages([b"0 0 595 842"] * 3)
+    objects[1] = objects[1].replace(b"6 0 R", b"3 0 R")
+    return pdf(objects)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     good = pdf(pages([b"0 0 595 842"] * 3))
@@ -133,6 +140,7 @@ def main():
         "bomb-on-page-2.pdf": bomb_on_page_two(),
         "broken-page.pdf": pdf(pages([b"0 0 595 842"] * 3, [CONTENT, b"BT /F9 Tf ( q Q ] >> 1 0 obj", CONTENT])),
         "count-too-high.pdf": count_too_high(),
+        "hole-in-the-middle.pdf": hole_in_the_middle(),
     }
     for name, data in files.items():
         with open(os.path.join(OUT, name), "wb") as f:

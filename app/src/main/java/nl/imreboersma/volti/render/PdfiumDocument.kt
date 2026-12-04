@@ -78,6 +78,16 @@ private interface OpenPage {
     fun render(bitmap: Bitmap, transform: Matrix?)
 }
 
+/**
+ * [open]'s page. One PDFium can't load is not there: some builds say so this way, others open it with no size. Only
+ * where a page is opened: a page that fails to draw is a broken page, not a missing one.
+ */
+private inline fun <P> opened(open: () -> P): P = try {
+    open()
+} catch (e: IllegalStateException) {
+    throw PageNotThereException(e)
+}
+
 /** The rendering both renderers share; they differ only in how a page is opened and drawn. */
 private abstract class PdfiumDocument : ScoreDocument {
     protected abstract fun <T> withPage(index: Int, block: (OpenPage) -> T): T
@@ -129,7 +139,7 @@ private abstract class PdfiumDocument : ScoreDocument {
 private class PlatformDocument(private val renderer: PdfRenderer) : PdfiumDocument() {
     override val pageCount get() = renderer.pageCount
 
-    override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = renderer.openPage(index).use { page ->
+    override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = opened { renderer.openPage(index) }.use { page ->
         // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
         if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {
@@ -147,7 +157,7 @@ private class PlatformDocument(private val renderer: PdfRenderer) : PdfiumDocume
 private class PreVDocument(private val renderer: PdfRendererPreV) : PdfiumDocument() {
     override val pageCount get() = renderer.pageCount
 
-    override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = renderer.openPage(index).use { page ->
+    override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = opened { renderer.openPage(index) }.use { page ->
         // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
         if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {

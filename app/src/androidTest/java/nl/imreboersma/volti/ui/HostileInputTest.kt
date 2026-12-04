@@ -140,6 +140,20 @@ class HostileInputTest {
     }
 
     @Test
+    fun aPageThatCantBeLoadedLeavesThePagesAfterIt() {
+        val vm = open("hole-in-the-middle.pdf")
+        vm.settled()
+        vm.next()
+        runBlocking { withTimeout(10.seconds) { vm.state.first { it is ReaderState.Page && it.index == 1 } } }
+        vm.next()
+        val third = runBlocking {
+            withTimeout(10.seconds) { vm.state.first { it is ReaderState.Page && it.index == 2 } }
+        } as ReaderState.Page
+        assertNotNull("the page after it reads", third.bitmap)
+        assertEquals("all three pages", 3, third.pageCount)
+    }
+
+    @Test
     fun brokenContentOnOnePageLeavesTheOthersReadable() {
         val vm = open("broken-page.pdf")
         assertNotNull("the first page reads", (vm.settled() as ReaderState.Page).bitmap)
