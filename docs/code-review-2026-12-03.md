@@ -119,7 +119,7 @@ All confirmed unless marked plausible.
 
 - Fixed (#68): turning the tablet no longer stops the sync or a part being opened; only leaving the screen does.
 - Fixed (#69): the folder to import into is saved as the picker opens, so an answer after Android ended Volti lands where I was.
-- `ui/EnsemblesScreen.kt:617-620`: the review is closed after process death.
+- Fixed (#70): the review stays open after process death; it waits for the list to load (fixed with #34).
 - Fixed (#71): a part I tick shows in Your parts straight away; one I untick still keeps its place until I leave.
 - `ui/SettingsScreen.kt:354-355`: name and instrument drafts are lost on Back (quality.md: "Back never discards work").
 - `setlist/SetlistScreens.kt:262`: the dragged row flickers (cosmetic).
