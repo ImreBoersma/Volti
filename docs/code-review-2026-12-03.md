@@ -32,13 +32,7 @@ Fix: decide `spendJumps` once on the first list loaded from the database (null u
 
 ### 4. Back to the top through a half view keeps the repeats already taken
 
-`ui/PageTurns.kt:114-121` (backToHalf). Regression from `dbf908d`.
-
-`back()` clears `spent` when it reaches page 0. `backToHalf` can land on page 0 too and never clears it, so the next play-through skips every repeat, D.S. and D.C. already taken.
-
-Scenario: half-page turns on. After the D.C. I'm on page 1 again when the conductor says "from the top". Two taps back take me through the half view to page 0, but the D.C. is still spent: at the end the turn goes on instead of jumping back.
-
-Fix: clear `spent` in `backToHalf` when it lands on page 0, as `back()` does.
+Fixed (#26): every turn back that ends on the first page, the half view's too, brings the jumps back.
 
 ### 5. A year or date after a dash makes a part everyone's, or runs out of memory
 

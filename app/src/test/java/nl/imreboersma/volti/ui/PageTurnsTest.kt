@@ -132,6 +132,37 @@ class PageTurnsTest {
         assertEquals(listOf(3), turns.ahead(pages, halfTurns = false))
     }
 
+    /** "From the top" after the D.C.: back through the half view to the first page, and the D.C. is there again. */
+    @Test
+    fun withHalfTurnsBackToTheFirstPageBringsTheJumpsBack() {
+        val turns = turns(PageJump("dc", from = 2, to = 0))
+        turns.on(4, half = true)
+        turns.on(half = true)
+        assertEquals("the D.C. taken: its target's top over page 3", 0, turns.top)
+        turns.on(3, half = true)
+        assertEquals("page 2 whole again", 1, turns.current)
+        turns.back(pages, halfTurns = true)
+        turns.back(pages, halfTurns = true)
+        assertEquals("the first page", 0, turns.current)
+        turns.on(5, half = true)
+        assertEquals("the D.C. once more", 0, turns.top)
+        assertTrue(turns.half)
+    }
+
+    /** Undoing the second of two jumps from the first page puts back that one only: the first stays taken. */
+    @Test
+    fun undoingAJumpFromTheFirstPageKeepsTheOthersTaken() {
+        val turns = turns(PageJump("first", from = 0, to = 2), PageJump("second", from = 0, to = 3))
+        turns.on()
+        assertEquals("the first jump", 2, turns.current)
+        turns.plain(-2, pages)
+        turns.on()
+        assertEquals("the second jump", 3, turns.current)
+        turns.back(pages, halfTurns = false)
+        assertEquals("undone: the first page again", 0, turns.current)
+        assertEquals("the first jump still taken", setOf("first"), turns.spentJumps)
+    }
+
     /** Back from the segno whole: the half view the jump showed, and back again undoes the jump. */
     @Test
     fun withHalfTurnsBackFromTheTargetWholeIsTheHalfViewThenTheJumpPage() {

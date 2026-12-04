@@ -91,7 +91,14 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
 
     /** A turn back: false at the score's start. Right after a jump, back to where it was taken. */
     fun back(pageCount: Int, halfTurns: Boolean): Boolean {
-        if (undoJump() || backToHalf(halfTurns)) return true
+        if (undoJump()) return true // That jump to take again, the others as they were.
+        val moved = backToHalf(halfTurns) || stepBack(pageCount, halfTurns)
+        // Back at the first page, whole or in a half view: every jump is there to take again.
+        if (moved && current == 0) spent.clear()
+        return moved
+    }
+
+    private fun stepBack(pageCount: Int, halfTurns: Boolean): Boolean {
         when {
             halfTurns && half -> {
                 half = false
@@ -102,7 +109,6 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
                 current -= 1
                 half = halfTurns
                 top = current + 1
-                if (current == 0) spent.clear()
             }
 
             else -> return false
