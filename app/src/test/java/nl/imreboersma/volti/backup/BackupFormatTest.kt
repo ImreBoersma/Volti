@@ -36,6 +36,18 @@ class BackupFormatTest {
     @Test
     fun theWrongShapeIsNoBackup() = refused(BackupProblem.NotABackup, """{"format": 1, "made": 5, "ensembles": "x"}""")
 
+    /** Drive ids go into Drive's query and headers: anything but Drive's own characters isn't one of mine. */
+    @Test
+    fun aDriveIdWithOtherCharactersIsNoBackup() {
+        val ensemble = BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", resourceKey = "key\nX")
+        try {
+            BackupContent(BACKUP_FORMAT, 0, ensembles = listOf(ensemble)).check()
+            fail("took a resource key with a new line")
+        } catch (e: BackupRejected) {
+            assertEquals(BackupProblem.NotABackup, e.problem)
+        }
+    }
+
     private fun refused(problem: BackupProblem, text: String) {
         try {
             decodeBackup(text)

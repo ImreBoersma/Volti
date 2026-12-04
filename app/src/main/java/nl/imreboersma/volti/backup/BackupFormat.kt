@@ -2,6 +2,7 @@ package nl.imreboersma.volti.backup
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nl.imreboersma.volti.drive.isDriveId
 
 /**
  * The format of a backup's [BACKUP_JSON]: one higher with every change an older Volti can't read. An older file is
@@ -171,7 +172,7 @@ private const val MAX_FOLDERS = 64
  */
 internal fun BackupContent.check() {
     val ok = files.all { it.fits() } &&
-        ensembles.all { text(it.name, it.instrument, it.folderId, it.resourceKey, it.colour) } &&
+        ensembles.all { text(it.name, it.instrument, it.colour) && driveIds(it.folderId, it.resourceKey) } &&
         ensembles.mapNotNull { it.folderId }.let { it.size == it.toSet().size } &&
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
         names.all { text(it.fileKey, it.name) } &&
@@ -186,8 +187,12 @@ private fun BackupContent.marksFit() = symbols.all { text(it.id, it.scoreKey, it
     splits.all { text(it.scoreKey) && it.page >= 0 && it.top >= 0 && it.y in 0f..1f }
 
 private fun BackupFile.fits() = listOfNotNull(md5, seenMd5, localMd5).all(MD5::matches) &&
-    text(fileId, resourceKey, name, displayName) &&
+    text(fileId, name, displayName) &&
+    (imported || driveIds(fileId, resourceKey)) &&
     folders.size <= MAX_FOLDERS &&
     folders.all { text(it) }
+
+/** Ids that go to Drive, in its query and headers: only Drive's own characters. */
+private fun driveIds(vararg values: String?) = values.all { it == null || isDriveId(it) }
 
 private fun text(vararg values: String?) = values.all { it == null || it.length <= MAX_TEXT }
