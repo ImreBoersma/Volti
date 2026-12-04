@@ -2079,11 +2079,21 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.coroutines.jvm.internal.SuspendLambda { *; }
 #noinspection ShrinkerUnresolvedReference
+-keep class kotlin.coroutines.jvm.internal.TailCallAsyncStackTraceEntryKt {
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.coroutines.Continuation wrapContinuation(java.lang.String, java.lang.String, java.lang.String, int, java.lang.Object[], kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class kotlin.enums.EnumEntries
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.enums.EnumEntriesKt {
     #noinspection ShrinkerUnresolvedReference
     kotlin.enums.EnumEntries enumEntries(java.lang.Enum[]);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class kotlin.internal.ThrowNoWhenBranchMatchedExceptionKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Void throwNoWhenBranchMatchedException(java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.io.ByteStreamsKt {
