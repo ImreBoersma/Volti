@@ -81,7 +81,7 @@ All confirmed unless marked plausible.
 
 ### Annotation
 
-- `annotate/AnnotationOverlay.kt:298-303`, `:343-349`: with a hand down first, `claimed` is never reset, so the pen's second stroke does nothing until the hand lifts. On the S7 FE the stylus usually cancels the touch stream first, so this order may be rare there.
+- Fixed (#44): the pen's next stroke starts also while a hand stays on the glass, though the overlay keeps that gesture from the reader.
 - `annotate/AnnotationOverlay.kt:216-226` (plausible): a stroke whose handoff hasn't arrived when InkInput leaves composition (a pedal turn into a half view, rotation, leaving the reader) is never stored. GitHub issue #5 (marks appear only after Done) hints the window is wider on the tablet.
 - `annotate/AnnotationToolbar.kt:127`, `:143`: on the previous version the toolbar shows and its BackHandler traps Back and Esc.
 - `annotate/AnnotationViewModel.kt:221` with `backup/Backups.kt:397`: after a restore, Compare opens a file that isn't there ("Can't open this part").

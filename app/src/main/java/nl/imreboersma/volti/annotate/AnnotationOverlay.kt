@@ -349,12 +349,17 @@ private class PenGesture(
         g: PageGeometry,
         fingerDraws: Boolean,
     ) {
+        // Also when consumed: while a hand stays on the glass the gesture is still the pen's, and this layer took the
+        // pen's next touch-down from the reader itself.
         val down = event.changes.firstOrNull { change ->
-            change.changedToDown() &&
-                (
-                    change.type == PointerType.Stylus || change.type == PointerType.Eraser ||
-                        fingerDraws
-                    )
+            if (change.type == PointerType.Stylus || change.type == PointerType.Eraser) {
+                // Also when consumed: while a hand stays on the glass the gesture is still the pen's, and this layer
+                // took the pen's next touch-down from the reader itself. Only a real touch-down, a Press.
+                change.changedToDownIgnoreConsumed() && event.type == PointerEventType.Press
+            } else {
+                // Not a hand the system gave back after the pen, which this layer kept from the reader: no mark.
+                fingerDraws && change.changedToDown()
+            }
         } ?: return // Not ours: the reader turns the page.
         active = down.id
         byFinger = down.type == PointerType.Touch

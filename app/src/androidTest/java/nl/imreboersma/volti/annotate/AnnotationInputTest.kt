@@ -265,6 +265,46 @@ class AnnotationInputTest {
     }
 
     @Test
+    fun twoStrokesWhileTheHandStaysDown() {
+        val palm = palm(0)
+        send(MotionEvent.ACTION_DOWN, palm) // The hand rests,
+        repeat(2) { stroke ->
+            val pen = pen().let { Touch(1 + stroke, it.tool, it.x, it.y + 80f * stroke) } // and the pen writes twice.
+            send(pointer(MotionEvent.ACTION_POINTER_DOWN, 1), palm, pen)
+            pen.x += 40f
+            send(MotionEvent.ACTION_MOVE, palm, pen)
+            pen.x += 40f
+            send(MotionEvent.ACTION_MOVE, palm, pen)
+            send(pointer(MotionEvent.ACTION_POINTER_UP, 1), palm, pen)
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { strokes() >= 2 }
+        send(MotionEvent.ACTION_UP, palm)
+        assertEquals("both strokes, before the hand lifts", 2, strokes())
+    }
+
+    /** While annotating a finger draws, but not the hand that rested while the pen wrote and stays as it lifts. */
+    @Test
+    fun aHandLeftOnTheGlassAfterThePenDrawsNothing() {
+        startAnnotating()
+        val pen = pen()
+        send(MotionEvent.ACTION_DOWN, pen)
+        val palm = palm(1)
+        send(pointer(MotionEvent.ACTION_POINTER_DOWN, 1), pen, palm)
+        pen.x += 40f
+        send(MotionEvent.ACTION_MOVE, pen, palm)
+        send(pointer(MotionEvent.ACTION_POINTER_UP, 0), pen, palm) // The pen lifts,
+        repeat(3) {
+            palm.y += 30f
+            send(MotionEvent.ACTION_MOVE, palm) // the hand moves on the glass,
+        }
+        send(MotionEvent.ACTION_UP, palm) // and lifts.
+        finished()
+        val more = runCatching { compose.waitUntil(2_000) { strokes() > 1 } }.isSuccess
+        assertFalse("the pen's stroke only", more)
+    }
+
+    @Test
     fun aHandThatIsAlreadyDownWhenThePenStarts() {
         val palm = palm(0)
         send(MotionEvent.ACTION_DOWN, palm) // The hand rests first,
