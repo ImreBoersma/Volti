@@ -59,13 +59,13 @@ Text for work in progress ends with one `…` character, not with three dots: `C
 
 A message appears in the place of the problem. It stays until the problem is gone.
 
-There is one exception, on stage. A setlist shows a line about a piece that it skipped. This line clears at the next page turn, because I continue to play. If the line stays, it covers the music for the remaining part of the piece.
+There is one exception, on stage. A setlist shows a line about a piece that it skipped. This line clears at the next page turn, because I continue to play. If the line stays, it covers the music for the rest of the piece.
 
 - A page that cannot render shows its message in the place of the page.
 - A folder that Volti cannot read shows its message instead of the list.
 - A sync problem goes in the status line of that ensemble, with `Try again` or `Sign in to Google Drive` next to it.
 
-Do not use toasts or snackbars. They disappear while the hands of the player are busy. Also, on stage a moving element attracts the eye.
+Do not use toasts or snackbars. They disappear while the hands of the player are busy. Also, on stage an element that moves attracts the eye.
 
 Show a confirmation dialogue only before an action that deletes. The dialogue says what Volti deletes and what it keeps: `Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is.`
 

@@ -37,7 +37,7 @@ All that can wait, waits until the musician leaves the reader.
 
 ## Targets and reach
 
-**Fitts's law.** The page turn is the largest target: half of the screen. Put the controls that the musician uses during the music where a hand can reach them without a look (the annotation toolbar at the bottom edge). Put the controls that the musician seldom uses in the corners. There, they are easy to reach on purpose and difficult to hit by accident. A control is never smaller than 48 dp.
+**Fitts's law.** The page turn is the largest target: half of the screen. Put the controls that the musician uses during the music where a hand can reach them without a look. An example is the annotation toolbar at the bottom edge. Put the controls that the musician seldom uses in the corners. There, they are easy to reach on purpose and difficult to hit by accident. A control is never smaller than 48 dp.
 
 ## Choices and memory
 
@@ -102,7 +102,7 @@ If everything has emphasis, nothing has emphasis.
 
 ## Not used
 
-These laws describe people or reasoning in general. They do not change a decision in Volti:
+These laws describe people or how people think in general. They do not change a decision in Volti:
 
 - Cognitive bias
 - Occam's razor

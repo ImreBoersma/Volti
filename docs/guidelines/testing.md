@@ -13,7 +13,7 @@ This document tells what gets a test, where the test goes, and what you check by
 - sorting
 - colour contrast.
 
-Do not use anything from Android in a unit test. Code that needs a `Context`, a, or a `ContentResolver` gets an instrumented test. Move pure logic out of a ViewModel or a screen, so that you can test it here (`syncProblemText`, `copyChecked`, `reconcile`).
+Do not use anything from Android in a unit test. Code that needs a `Context`, a `Bitmap` or a `ContentResolver` gets an instrumented test. Move pure logic out of a ViewModel or a screen, so that you can test it here (`syncProblemText`, `copyChecked`, `reconcile`).
 
 **Instrumented tests (`app/src/androidTest`) for anything that touches Android.** Use them for these subjects:
 

@@ -15,7 +15,7 @@ The base is the output of Agent Rules Builder for this stack (agentrulegen.com, 
 
 The decision about the other options is in [decisions.md](../decisions.md), Working with GitHub.
 
-We keep a generated rule where it fits a small offline app with one module, and we make it concrete for Volti. We remove a generated rule where Volti made a different decision ("Left out of the generated rules" below). If a generic rule and this file do not agree, this file wins. If this file and the code do not agree, fix one of them.
+We keep a generated rule where it fits a small offline app with one module, and we make it concrete for Volti. We remove a generated rule where Volti made a different decision. If a generic rule and this file do not agree, this file wins. If this file and the code do not agree, fix one of them.
 
 The other guidelines say what the app does (messages, words, data, quality, testing, Android). This guideline says what shape the code has. The code follows each rule in this file. If the code does not follow a rule, the rule is also in "Not yet following this" at the end.
 
@@ -133,7 +133,7 @@ Volti does not use:
 - **Room and DataStore through `Flow`s and `suspend` functions.** Never block the main thread (data.md). Use `runBlocking` only in tests.
 - **Dispatchers named where work happens:**
   - `Dispatchers.IO` for files and providers.
-  - `Dispatchers.Default` for computation. Examples are the training of the part-learner, and a list that Volti builds from every part (a sync changes the parts at each download).
+  - `Dispatchers.Default` for computation. Examples are the part-learner when it learns, and a list that Volti builds from every part (a sync changes the parts at each download).
   - A single-threaded dispatcher for the renderer.
 - **Cancellation is passed on.** Catch `CancellationException` first and rethrow it, before a broad `catch (e: Exception)`.
 - **A broad catch only at a boundary** (the provider of another app, Google Drive, a PDF). Turn what it catches into a typed problem, and the screen gives the problem its words (messages.md). The typed problems are `DriveProblem`, `Rejection`, `Problem` and `MarkProblem`. Expected failures are values (sealed types, or null with a reason). Exceptions are for the unexpected. Never use exceptions for control flow.

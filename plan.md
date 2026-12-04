@@ -45,7 +45,7 @@ A milestone is a GitHub milestone with the title `Mn: what it gives the musician
 - **A bug** is an issue labelled `bug` and a severity:
    - `data loss`: something that I made is gone.
    - `wrong`: the app does or says the wrong thing.
-   - `gap`: a test or a check is missing, but nothing is broken yet.
+   - `gap`: a test or a check is not there, but nothing is broken yet.
 
   The issue says these things:
    - where the bug occurred (device, Android version, build)

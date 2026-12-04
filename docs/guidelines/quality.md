@@ -7,7 +7,7 @@ These subjects are not in the document, because Volti has none of them:
 - notifications
 - audio
 - video
-- sharing from Volti to other apps
+- share from Volti to other apps
 - WebViews
 - sign-in with passwords
 - payments
@@ -25,7 +25,7 @@ These subjects are not in the document, because Volti has none of them:
 
 Annotation mode also stays on or off. Volti reloads only what it must reload. (`App_Switcher`, `Sleep_Resume`, `Lock_Resume`)
 
-**Nothing the musician made is lost by leaving.** Volti saves each thing that the musician makes at the time that the musician makes it, not when the screen closes. Examples are a stroke, a stamp, an ensemble and a setting. Back never discards work, so it never needs to ask. (`State_Preservation`)
+**Nothing the musician made is lost when the musician leaves.** Volti saves each thing at the time that the musician makes it. It does not wait until the screen closes. Examples are a stroke, a stamp, an ensemble and a setting. Back never discards work, so it never needs to ask. (`State_Preservation`)
 
 ## Performance
 
@@ -78,7 +78,7 @@ The name and the MIME type that the sender claims have no effect. A new way to b
 
 **Limits on how much, not only how big.** One share takes a maximum of `MAX_SHARED` (50) files. A Drive walk stops at `DRIVE_WALK_LIMIT` (5000) and says that it stopped. A new list from outside gets a limit too.
 
-**A name is text to show, never a path.** Display names and the names of Drive files and folders stay in the database. Files on the tablet have an md5 or a UUID as their name. Do not join anything from outside into a `File` path, a Drive query or a URL before you check it (ids: `parseFolderLink`, `walkDriveFolder`) or encode it (`URLEncoder`).
+**A name is text to show, never a path.** Display names and the names of Drive files and folders stay in the database. Files on the tablet have an md5 or a UUID as their name. Do not join anything from outside into a `File` path, a Drive query or a URL before you make it safe. Check it (ids: `parseFolderLink`, `walkDriveFolder`) or encode it (`URLEncoder`).
 
 **A name can be anything.** It can be long or empty, and it can have line breaks or right-to-left characters. In a list row, a name gets one or two lines and an ellipsis. A name does not go into a log (see [messages.md](messages.md)).
 

@@ -14,7 +14,13 @@ It does not apply to the text in the app (`strings.xml`). [words.md](words.md) a
 
 **One word has one meaning.** Use a word only with one meaning and as one part of speech. "Part" is a PDF that I play from (see [words.md](words.md)). Do not also use "part" for "some of".
 
-**Technical names and technical verbs are permitted.** These are the terms in [words.md](words.md) (ensemble, part, piece, setlist, mark), the names in the code (`ViewModel`, `PdfRenderService`, Room), and the names of Android parts and tools (Gradle, R8, detekt). Write a code name in backticks.
+**Technical names and technical verbs are permitted.** These are:
+
+- the terms in [words.md](words.md): ensemble, part, piece, setlist, mark
+- the names in the code: `ViewModel`, `PdfRenderService`, Room
+- the names of Android parts and tools: Gradle, R8, detekt.
+
+An established term that ends in -ing is a technical name too, for example "supporting text", "error handling" or "part learning". Write a code name in backticks.
 
 **Use a simple word.** Write "use", not "utilise" or "make use of". Write "start", not "initiate". Write "because", not "due to the fact that".
 

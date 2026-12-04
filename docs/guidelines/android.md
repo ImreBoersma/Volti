@@ -17,11 +17,11 @@ There is no reference device. Volti works on every Android device from API 34 (`
 
 **Any size, any orientation.** Do not use `android:screenOrientation` or `resizeableActivity="false"`. The app fills its window in portrait mode, landscape mode, split screen and freeform mode. The system never letterboxes the app. (Adaptive Tier 3, `Config_Changes`.)
 
-**One pane, with one exception.** Volti has no list-and-detail layout. The reader needs the whole window, and the other screens show one list. The maximum width below controls wide windows. The exception is an ensemble. At the expanded window width class (840 dp and wider, the tablet in landscape), the setlists of the ensemble get a narrow pane beside its scores. In a narrower window, the setlists are at the top of the list of scores.
+**One pane, with one exception.** Volti has no list-and-detail layout. The reader needs the whole window, and the other screens show one list. The maximum width below controls wide windows. The exception is an ensemble. The expanded window width class is 840 dp and wider, for example the tablet in landscape. In that class, the setlists of the ensemble get a narrow pane beside its scores. In a narrower window, the setlists are at the top of the list of scores.
 
 The width class of the window decides if there is a second pane. The device never decides it. To get the width class, compare the size from `LocalWindowInfo` against 840 dp, the expanded breakpoint. If the project adds that library, use `currentWindowAdaptiveInfo().windowSizeClass`. Use `device()` only for wording. A tablet in split screen has a compact window.
 
-**Nothing stretches to full width on a wide window.** Text fields, buttons, dialogues and settings rows are in a column with a maximum width of 600 dp. Use `Modifier.widthIn(max = MaxContentWidth)` before `fillMaxSize()`. At body size, this also keeps a line of text below approximately 75 characters, which is Google's limit for reading (`Line_Length`, 45 to 75). There are two exceptions. The score uses all the space that there is, and a search field is as wide as the full-width list that it filters. (Tier 2, `UI_Secondary_Elements`.)
+**Nothing stretches to full width on a wide window.** Text fields, buttons, dialogues and settings rows are in a column with a maximum width of 600 dp. Use `Modifier.widthIn(max = MaxContentWidth)` before `fillMaxSize()`. At body size, this also keeps a line of text below approximately 75 characters, which is Google's limit for a line that you read (`Line_Length`, 45 to 75). There are two exceptions. The score uses all the space that there is, and a search field is as wide as the full-width list that it filters. (Tier 2, `UI_Secondary_Elements`.)
 
 **State survives every configuration change.** A configuration change is a rotation, a fold, a resize, split screen, or a combination of these. In the reader, keep this state:
 
@@ -51,7 +51,7 @@ Use `rememberSaveable` or the ViewModel for anything that the musician did. Neve
 
 **No tap or drag targets inside the system gesture insets** (`WindowInsets.systemGestures`). The system has priority there. A control at the very edge of the screen becomes a Back gesture. In the reader, the first edge swipe only shows the bars. A second edge swipe goes Back.
 
-The one exception is annotation mode. In annotation mode, a stroke that starts at the edge must draw, and must not leave the score. In annotation mode, `Modifier.systemGestureExclusion()` removes the drawing area from the system gestures. Done and Back leave annotation mode instead.
+The one exception is annotation mode. In annotation mode, a stroke that starts at the edge must draw, and must not leave the score. In annotation mode, `Modifier.systemGestureExclusion()` removes the area where I draw from the system gestures. Done and Back leave annotation mode instead.
 
 ## Back
 
