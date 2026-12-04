@@ -103,7 +103,7 @@ All confirmed unless marked plausible.
 ### Sync, downloads and import
 
 - `drive/LocalCopy.kt:183`: a part over 200 MB is downloaded in full and thrown away at every sync.
-- `drive/Syncer.kt:421-428`: a cancel after the transfer leaks the temp copy (up to 200 MB) for at least 24 hours. data.md:63 ("and every unfinished download") is stale.
+- Fixed (#57): a download stopped while its connection closes still removes its whole copy, and data.md says where unfinished downloads go.
 - `drive/LocalCopy.kt:227-229` (plausible): no directory fsync after the rename. After a power loss a row can point at a missing file, and nothing fetches it again.
 - Fixed (#59): Try again during a sync of the same ensembles syncs them again once that sync ends.
 - `setlist/SetlistPlayer.kt:87-89` with `drive/DriveApi.kt:68-72`: the 20 s reach timeout isn't kept, and the skip blames the connection.

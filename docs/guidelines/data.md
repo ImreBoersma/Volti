@@ -114,7 +114,7 @@ Volti writes the file to a temporary file, and then renames it into place. So a 
 
 Then `keep` renames the copy into the store under `storeLock`. It does this in the same step as the row that needs the copy (`downloaded`, and `opened` when Volti opens the file at that time). So no clean-up can come between them. At start, Volti deletes leftovers that are older than `INCOMING_KEPT_MS`.
 
-**Clean-up keeps what a row needs.** `keepOnly(versionsInUse())` deletes every version that no row points to (`localMd5`, `seenMd5` or `previousMd5`). It also deletes every unfinished download. It runs under `storeLock`, after a sync or a removal. Downloads that are in progress are outside its reach. When a new column points to a version, add the column to `versionsInUse`. If you do not, the next sync deletes its PDF.
+**Clean-up keeps what a row needs.** `keepOnly(versionsInUse())` deletes every version that no row points to (`localMd5`, `seenMd5` or `previousMd5`). It runs under `storeLock`, after a sync or a removal. Downloads are outside its reach, in `files/drive-incoming`. A download that stops removes its own copy. A copy that is left after the process ended goes after a day (`clearIncoming`). When a new column points to a version, add the column to `versionsInUse`. If you do not, the next sync deletes its PDF.
 
 **Space.** A download needs its size plus `KEEP_FREE_BYTES` of free space, so Volti never fills the tablet. When there is not enough space, Volti gives a `Rejection.NoSpace` and shows it to the musician. It is not a crash.
 
