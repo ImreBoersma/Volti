@@ -2990,6 +2990,8 @@
 -keep class nl.imreboersma.volti.ImportInto {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getBatch();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.MainActivity

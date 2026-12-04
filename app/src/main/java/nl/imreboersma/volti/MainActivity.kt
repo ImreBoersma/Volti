@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
@@ -374,16 +375,18 @@ private fun NavGraphBuilder.importInto(navController: NavHostController, context
                 navController.navigate(next) { popUpTo<ImportInto> { inclusive = true } }
             }
         }
+        val cancel = dropUnlessResumed {
+            Syncer.get(context).imports.discard(batch)
+            navController.popBackStack()
+        }
+        BackHandler(onBack = cancel) // Back is no to all of it, as Cancel is: the copies go too.
         ImportIntoScreen(
             count = batch.incoming.size,
             notReceived = batch.problems,
             dropped = route.dropped,
             onChoose = { id -> go(EnsembleFiles(id, route.batch)) },
             onNewEnsemble = { go(AddEnsemble(route.batch)) },
-            onCancel = dropUnlessResumed {
-                Syncer.get(context).imports.discard(batch)
-                navController.popBackStack()
-            },
+            onCancel = cancel,
         )
     }
 }

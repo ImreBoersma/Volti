@@ -14,12 +14,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.EnsembleFiles
+import nl.imreboersma.volti.ImportInto
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.db.Ensemble
@@ -141,6 +143,25 @@ class ImportTest {
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the library, not to the question.
         // Its title: always in view, where Add an ensemble can be below the setlists on a low window.
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Library").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Back on the question is no to all of it: the copies go, not only the screen. */
+    @Test
+    fun backOnTheQuestionLetsTheCopiesGo() {
+        ensemble()
+        val shared = Uri.parse("content://nl.imreboersma.volti.test.sharing/Shared part.pdf")
+        lateinit var nav: NavHostController
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav, shared = flowOf(listOf(shared))) } // As MainActivity shows it.
+        }
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodesWithText("Into which ensemble?").fetchSemanticsNodes().isNotEmpty() }
+        val batch = nav.currentBackStackEntry!!.toRoute<ImportInto>().batch
+        assertTrue("copied in", runBlocking { Syncer.get(context).imports.received(batch) } != null)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { runBlocking { Syncer.get(context).imports.received(batch) } == null }
     }
 
     @Test
