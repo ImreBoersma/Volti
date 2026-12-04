@@ -4,7 +4,7 @@ What gets a test, where it goes, and what is checked by hand instead. The comman
 
 ## Where a test goes
 
-**Unit tests (`app/src/test`) for pure Kotlin**: wording, geometry, parsing, the copy check, sorting, colour contrast. Nothing from Android in them; what needs a `Context`, a `Cursor` or a `ContentResolver` is instrumented. Pure logic is pulled out of a ViewModel or a screen so it can be tested here (`syncProblemText`, `copyChecked`, `reconcile`).
+**Unit tests (`app/src/test`) for pure Kotlin**: wording, geometry, parsing, the copy check, sorting, colour contrast. Nothing from Android in them; what needs a `Context`, a, or a `ContentResolver` is instrumented. Pure logic is pulled out of a ViewModel or a screen so it can be tested here (`syncProblemText`, `copyChecked`, `reconcile`).
 
 **Instrumented tests (`app/src/androidTest`) for anything that touches Android**: Room, DataStore, `ContentResolver`, `PdfRenderer` in the `:pdf` process, Compose input, Back, keys, stage mode.
 
@@ -26,9 +26,9 @@ What gets a test, where it goes, and what is checked by hand instead. The comman
 
 ## UI tests: behaviour, not looks
 
-**A UI test does what a musician does** and checks what they'd notice: a page turn by tap, swipe, key and pedal; Back at every level; a dialogue confirmed and cancelled; a mark drawn and still there after leaving. Find nodes the way TalkBack does, by text or content description, never by test tag alone: a test that finds a button by its label also checks the label.
+**A UI test does what a musician does** and checks what they'd notice: a page turn by tap, swipe, key, and pedal; Back at every level; a dialogue confirmed and cancelled; a mark drawn and still there after leaving. Find nodes the way TalkBack does, by text or content description, never by test tag alone: a test that finds a button by its label also checks the label.
 
-**No screenshot tests.** Layout, colours and text that wraps are checked on the emulator, at phone and tablet sizes, in light and dark and at font scale 2.0 (see [android.md](android.md)). Golden images would need updating with every wording change, and milestone 10 changes most of them.
+**No screenshot tests.** Layout, colours, and text that wraps are checked on the emulator, at phone and tablet sizes, in light and dark and at font scale 2.0 (see [android.md](android.md)). Golden images would need updating with every wording change, and milestone 10 changes most of them.
 
 ## Writing a test
 
@@ -38,7 +38,7 @@ What gets a test, where it goes, and what is checked by hand instead. The comman
 
 **Each test makes what it needs and leaves nothing behind**: its own database in memory or a temporary file, its own folder in the cache. Tests run in any order, on any emulator or device from API 34 up.
 
-**Fixtures are made by a script in the repository**, next to the files it made, or by a test that says how it made them (the ink strokes: `InkFixtureTest`), so a fixture can be remade and its intent read. No PDF, ink or schema file from nowhere.
+**Fixtures are made by a script in the repository**, next to the files it made, or by a test that says how it made them (the ink strokes: `InkFixtureTest`), so a fixture can be remade and its intent read. No PDF, ink, or schema file from nowhere.
 
 ## Speed, by hand
 

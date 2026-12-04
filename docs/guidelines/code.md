@@ -6,11 +6,11 @@ The other guidelines say what the app does (messages, words, data, quality, test
 
 ## Stack
 
-Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetpack Compose (BOM) with Material 3, Navigation Compose with type-safe routes, Room 2.8 (KSP), DataStore Preferences, kotlinx.serialization, kotlinx.coroutines, `androidx.ink`, the platform `PdfRenderer` in an isolated process. Tests: JUnit 4, Compose UI tests, AndroidX Test. No dependency injection framework, no mocking library, no RxJava, no XML layouts.
+Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetpack Compose (BOM) with Material 3, Navigation Compose with type-safe routes, Room 2.8 (KSP), DataStore Preferences, `kotlinx.serialization`, `kotlinx.coroutines`, `androidx.ink`, the platform `PdfRenderer` in an isolated process. Tests: JUnit 4, Compose UI tests, AndroidX Test. No dependency injection framework, no mocking library, no RxJava, no XML layouts.
 
 ## Architecture
 
-- **One module, packages by feature:** `ui/` screens and ViewModels, `ui/components/` the pieces every screen is built from, `render/` PDF rendering and the only code that parses a PDF, `drive/` Google Drive and the PDF store, `db/` Room, `data/` pure logic, DataStore and folder access, `annotate/` marks, `setlist/` setlists. A feature's screens, ViewModels and tables stay in its package; the reader only offers slots (`overlay`, `controls`, `onEdge`).
+- **One module, packages by feature:** `ui/` screens and ViewModels, `ui/components/` the pieces every screen is built from, `render/` PDF rendering and the only code that parses a PDF, `drive/` Google Drive and the PDF store, `db/` Room, `data/` pure logic, DataStore and folder access, `annotate/` marks, `setlist/` setlists. A feature's screens, ViewModels, and tables stay in its package; the reader only offers slots (`overlay`, `controls`, `onEdge`).
 - **Pure logic in `data/`, as plain functions:** matching parts, natural order, search, browsing a folder, learning parts. That logic takes no Android types, so a unit test covers it on the Mac; the stores beside it (DataStore, the folder I picked) and the score document's shape (`ScoreDocument`, a `Bitmap` per page) do. A screen's decisions belong there, not in a composable.
 - **ViewModels own state, screens draw it.** A ViewModel exposes `StateFlow`s and plain functions (`open`, `setQuery`, `rename`); a screen collects them with `collectAsStateWithLifecycle()` and calls the functions. No business logic in a composable beyond what to show.
 - **Process-wide work in a singleton with its own scope**, reached by `get(context)` (`Syncer`, `PartLearning`, `VoltiDatabase`, `MarkWrites`): work that must outlive a screen (a download, a mark being saved) never runs in `viewModelScope`.
@@ -29,7 +29,7 @@ Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetp
 - **`object` for a stateless singleton** (`VoltiIcons`, `Space`, `MarkWrites`), a companion `get(context)` for one that needs a `Context`.
 - **`require()` for arguments, `check()` for state**, where a wrong value is a programming error, not input.
 - **Scope functions (`let`, `apply`, `also`, `run`) at most two deep**; past that, name the value.
-- **Sealed interfaces for what can be one of several things** (`EnsembleView`, `DriveProblem`, `ReaderState`, `Line`), with an exhaustive `when` and no `else` branch, so a new case is a compile error where it matters.
+- **Sealed interfaces for what can be one of several things** (`EnsembleView`, `DriveProblem`, `ReaderState`, `Line`), with an exhaustive `when` and no `else` branch, so a new case is a compile-error where it matters.
 - **Null means "not there", said in the comment** ("null until the first download"). No `!!` outside tests; `?.let`, `?:` and early returns instead.
 - **Small, named functions over clever expressions.** A name says what it is for the musician (`suggested`, `stampPoint`, `commonWords`), not how it works.
 - **`internal` for what only this module's tests need**; `private` by default.
@@ -45,11 +45,11 @@ Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetp
 ## Compose
 
 - **Screens are built from `ui/components/`**: `PartRow`, `ListItemRow`, `SectionHeading`, `StatusLabel`, `SearchField`, `MineOrAllChips`, `StatusLine`, `AppBackButton`, `MoreMenu`. A pattern used twice becomes a component there, with `@ComponentPreviews`; the design system shows those (`scripts/component-shots.sh`). Reader, `annotate/` and `setlist/` pieces stay in their packages, previewed too.
-- **Every component has `@ComponentPreviews`**: light, dark and font scale 2.0, with the states that matter (downloaded or not, mine, new, a long name). A preview is the check that nothing is cut off at large text.
+- **Every component has `@ComponentPreviews`**: light, dark, and font scale 2.0, with the states that matter (downloaded or not, mine, new, a long name). A preview is the check that nothing is cut off at large text.
 - **Colours, type and shapes from `MaterialTheme`** (and `LocalReaderColors` in the reader), spacing from `Space`, icons from `VoltiIcons`. No colour literal in a screen; a new colour goes in `ui/theme/Color.kt` with its contrast in both themes.
 - **Text from `stringResource`**, never a literal (words.md).
 - **State hoisted:** a component takes values and callbacks (`checked`, `onChange`); only UI-only state lives in it (`remember` for an open menu, `rememberSaveable` for what survives rotation, a dialogue's typed text).
-- **`Modifier` as the first optional parameter**, passed to the root, so a caller can pad, focus or test-tag it.
+- **`Modifier` as the first optional parameter**, passed to the root, so a caller can pad, focus, or test-tag it.
 - **Semantics as drawn:** a drawn icon has a `contentDescription`; a toggle has a role and state; a heading is `heading()`; touch targets at least 48 dp (`TouchTarget`).
 - **Side effects in effects:** `LaunchedEffect` (and `DisposableEffect` for something to release), keyed by what should restart them; `LifecycleEventEffect` for start and stop.
 - **Lists:** `LazyColumn` with stable `key`s (a part's key is its ensemble and file id: one Drive file can be in two ensembles).
@@ -57,9 +57,9 @@ Kotlin 2.4, Android Gradle Plugin 9.5, `minSdk` 34, detekt 2.0 with ktlint. Jetp
 
 ## Coroutines and state
 
-- **`StateFlow` out of a ViewModel, built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`**: work stops when the screen has been gone five seconds, and survives a rotation.
+- **`StateFlow` out of a ViewModel, built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`**: work stops when the screen has been gone five seconds and survives a rotation.
 - **Room and DataStore through `Flow`s and `suspend` functions**; never blocking on the main thread (data.md). `runBlocking` only in tests.
-- **Dispatchers named where work happens:** `Dispatchers.IO` for files and providers, `Dispatchers.Default` for computing (training the part learner, a list built from every part: a sync changes the parts at each download), a single-threaded dispatcher for the renderer.
+- **Dispatchers named where work happens:** `Dispatchers.IO` for files and providers, `Dispatchers.Default` for computing (training the part-learner, a list built from every part: a sync changes the parts at each download), a single-threaded dispatcher for the renderer.
 - **Cancellation is passed on:** catch `CancellationException` first and rethrow it before a broad `catch (e: Exception)`.
 - **A broad catch only at a boundary** (another app's provider, Google Drive, a PDF), turned into a typed problem that the screen words (messages.md): `DriveProblem`, `Rejection`, `Problem`, `MarkProblem`. Expected failures are values (sealed types or null with a reason), exceptions are for the unexpected; never exceptions for control flow.
 - **Never swallow silently:** log with `Log.w("Volti", …)` and the operation it was, without the user's names or file names; log where a problem is turned into its type, not at every step on the way.
@@ -77,12 +77,12 @@ What gets a test is in testing.md. For the code:
 
 - **JUnit 4** (`org.junit.Test`), `assertEquals`/`assertTrue` with a message saying what was expected; Kotlin's `assert()` is a no-op on Android.
 - **No mocks:** real objects on test data (an in-memory Room, a temporary folder, a PDF made with `PdfDocument`). A seam that needs a fake is a sign the logic belongs in `data/`.
-- **One behaviour per test, Arrange-Act-Assert**, fast and deterministic; edge cases (empty, null, a boundary, a hostile name or PDF) next to the ordinary case.
-- **Test names say the behaviour for the musician** (`aPartIUntickStaysWhereItIsUntilILeave`).
+- **One behaviour per test, Arrange-Act-Assert**, fast and deterministic; edge cases (empty, null, a boundary, a hostile name, or PDF) next to the ordinary case.
+- **Test names say the behaviour of the musician** (`aPartIUntickStaysWhereItIsUntilILeave`).
 - **A bug fix starts with a test that fails for that bug**, then the fix (testing.md).
-- **Tests are independent:** none relies on another's data or order; a test cleans up only what it made, and finds what it checks by searching or scrolling, not by assuming an empty library.
+- **Tests are independent:** none relies on another's data or order; a test cleans up only what it made and finds what it checks by searching or scrolling, not by assuming an empty library.
 - **Real dependencies for integration tests:** Room with its migrations (`MigrationTestHelper`), the PDF store on files, PDFs made in the test; migrations are tested from the version before.
-- **UI tests find by text, content description or role** (`onNodeWithText`, `hasContentDescription`), as TalkBack would, never by position; they wait for a state (`waitUntil`) rather than sleeping. A flaky test is investigated, not retried.
+- **UI tests find by text, content description, or role** (`onNodeWithText`, `hasContentDescription`), as TalkBack would, never by position; they wait for a state (`waitUntil`) rather than sleeping. A flaky test is investigated, not retried.
 - **On a failure, the instrumented run keeps what the screen showed:** focus, a screenshot and the log (`ci-local.sh`).
 - **`runBlocking<Unit>` for a test or `@After` that returns a value otherwise**: JUnit wants `void`.
 - **Instrumented tests run against the minified build**; after a test uses new app code, `scripts/trace-test-references.sh`.
@@ -97,7 +97,7 @@ What gets a test is in testing.md. For the code:
 ## Build and dependencies
 
 - **Versions in `gradle/libs.versions.toml`**, never in a build file; Renovate proposes updates, CI checks them.
-- **A new dependency, permission or background work needs a decision in `docs/decisions.md` first** (CLAUDE.md, quality.md).
+- **A new dependency, permission, or background work needs a decision in `docs/decisions.md` first** (CLAUDE.md, quality.md).
 - **Warnings are read:** lint runs on every build in CI (`lintDebug`), and its findings go to code scanning.
 - **GitHub Actions:** every action pinned by its full commit SHA, the token read-only (`permissions: { contents: read }`), one run per branch at a time (`concurrency`), no secrets in workflow files, never `pull_request_target` with a pull request's code; Renovate proposes action updates.
 
@@ -106,7 +106,7 @@ What gets a test is in testing.md. For the code:
 How changes are made (with `plan.md`'s Way of working and CLAUDE.md):
 
 - **Small steps, each working:** one feature at a time, each commit leaves the app building and its tests passing. Something broke: back to the last working state rather than fixes on top.
-- **When debugging, one change at a time**, and a bug reproduced before it is fixed.
+- **When debugging, one change at a time**, and a bug is reproduced before it is fixed.
 - **Refactoring apart from features:** first the refactor with its tests passing, then the feature; a refactor whose effect isn't certain gets a test that pins today's behaviour first.
 - **Done is proven:** tests run, the result looked at, and GitHub CI green on the commit (CLAUDE.md).
 - **Careful with what isn't yours:** read a file before changing it; other sessions work in this repository, so stage only your own files; nothing destructive (deleting data, force-pushing, wiping a device) without asking; after three failed tries, stop and ask.

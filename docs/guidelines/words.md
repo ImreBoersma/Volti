@@ -1,6 +1,6 @@
 # Words
 
-Which word means what, and how buttons, empty lists and other text that isn't a message are written. Messages are in [messages.md](messages.md); settings labels in [android.md](android.md). Both follow the terms here.
+Which word means what, and how buttons, empty lists and other text that isn't a message are written. Messages are in [messages.md](messages.md); settings-labels in [android.md](android.md). Both follow the terms here.
 
 Text speaks to the musician as "you" (see [android.md](android.md), Settings).
 
@@ -28,7 +28,7 @@ One thing, one word, on every screen. The musician's word, not the system's: a m
 
 **Remove** (Dutch: Weghalen): out of a list, or out of Volti, but it still exists somewhere. A piece from a setlist (the part stays in the ensemble), an ensemble (its folder stays in Google Drive, my marks stay on the device), the old folder after the move to ensembles.
 
-**Clear** empties a field (the search), and is no third verb for things: Dutch Wissen, never for Delete.
+**Clear** empties a field (the search), and there is no third verb for things: Dutch Wissen, never for Delete.
 
 The confirmation dialogue says what goes and what stays (see [messages.md](messages.md), Where it appears). No third verb.
 
@@ -36,7 +36,7 @@ The confirmation dialogue says what goes and what stays (see [messages.md](messa
 
 **A verb that says what happens**, in sentence case: `Delete`, `Add pieces`, `Import here`, `Try again`. Never `OK`, `Yes`, `Submit` or `Confirm`.
 
-**A dialogue's confirm button repeats the verb of its title**: `Delete Concert 14 December?` → `Delete`. The way out is `Cancel` when it undoes the step, and `Not now` when the question can come back later.
+**A dialogue's confirm-button repeats the verb of its title**: `Delete Concert 14 December?` → `Delete`. The way out is `Cancel` when it undoes the step, and `Not now` when the question can come back later.
 
 **A button named in a sentence is passed in from its own string, in quotes**: `In an ensemble, tap “Your part” next to the parts you play.`, `via “Importeren” en dan “Een map”`. Renaming the button renames it in the sentence too, and the quotes make its capital read as a label, not a mistake (2026-12-02).
 

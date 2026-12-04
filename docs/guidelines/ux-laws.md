@@ -6,11 +6,11 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 ## The reader is sacred
 
-**Flow.** Once a score is open, nothing interrupts it: no dialogues, no prompts, no sync messages, no screen timeout. Anything that can wait, waits until the musician leaves the reader.
+**Flow.** Once a score is open, nothing interrupts it: no dialogues, no prompts, no sync messages, no screen timeout. Anything that can wait waits until the musician leaves the reader.
 
-**Selective attention.** The eye is on the notes; everything else on screen competes with them. Controls over the score hide when not in use, or are faint (the corner buttons, at 40%) and use the reader's ink colour, not an accent.
+**Selective attention.** The eye is on the notes; everything else on screen competes with them. Controls over the score hide when not in use or are faint (the corner buttons, at 40%) and use the reader's ink colour, not an accent.
 
-**Peak-end rule.** The peak is the concert, the end is the last page. A glitch there outweighs any polish elsewhere. Test the last page turn, the half-page turn into the last page, and a score left open for two hours.
+**Peak-end rule.** The peak is the concert, the end is the last page. A glitch there outweighs any polish elsewhere. Test the last page-turn, the half-page-turn into the last page, and a score, left open for two hours.
 
 **Pareto principle.** Most of the use is two actions: open a score, turn a page. They get the speed budget and the testing first.
 
@@ -32,7 +32,7 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 **Tesler's law.** The complexity that can't be removed goes into the app, not to the musician. Volti works out the margins to crop, which parts are probably mine, which files changed; the musician confirms rather than configures.
 
-**Serial position effect.** In a row of controls, the first and last are remembered best. The most used one goes first, the way out (`Done`, `Not now`) last. Dialogues are the exception: they keep Material's order, `Cancel` before the confirm button, as every other app on the tablet does (Jakob's law).
+**Serial position effect.** In a row of controls, the first and last are remembered best. The most used one goes first, the way out (`Done`, `Not now`) last. Dialogues are the exception: they keep Material's order, `Cancel` before the confirm-button, as every other app on the tablet does (Jakob's law).
 
 ## Familiarity
 
@@ -42,11 +42,11 @@ The setting decides most of them: a musician at a stand, reading music, hands on
 
 **Paradox of the active user.** Nobody reads a manual or an introduction. No onboarding screens; every control says what it does in its label, and a setting that needs more says so in one line of supporting text.
 
-**Postel's law.** Accept what people give, in any reasonable form. The Drive field takes a full link or a bare folder id; search ignores case and accents. Output is always the same form.
+**Postel's law.** Accept what people give, in any reasonable form. The Drive field takes a full link or a bare folder id; search ignores casing and accents. Output is always the same form.
 
 ## Grouping and emphasis
 
-**Proximity, common region, similarity, uniform connectedness.** Things that belong together are together: the pen colours, rubber and undo in one panel with one border, the stamps in another. Elements that do the same have the same shape: all pen colours are the same circle.
+**Proximity, common region, similarity, uniform connectedness.** Things that belong together are: the pen colours, rubber and undo in one panel with one border, the stamps in another. Elements that do the same have the same shape: all pen colours are the same circle.
 
 **Law of Prägnanz.** Drawn glyphs are the simplest shape that reads: an arrow is three lines, a pencil two.
 

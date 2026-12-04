@@ -20,7 +20,7 @@ The reader is a musician at a stand, often mid-rehearsal, with an instrument in 
 
 **Can't vs couldn't.** `Can't` for a state that holds now (`Can't open this part.`, `Can't read this folder.`). `Couldn't` for one attempt that failed and may work next time (`Couldn't reach Google Drive.`).
 
-**Point at the thing on screen.** `This part`, `this folder`, `that folder` (the one just typed in). Not its name: it is already visible.
+**Point at the thing on the screen.** `This part`, `this folder`, `that folder` (the one just typed in). Not its name: it is already visible.
 
 **Say the device with `device()`**, never a literal "tablet" or "phone" in the code: one string per device, picked with `device().pick(…)`: `Not on this tablet`, `Not on this phone`, `Not on this device`.
 
@@ -38,7 +38,7 @@ A sentence ends with a full stop. A label does not: chips, buttons, row status, 
 
 ## Where it appears
 
-In the place the problem is, and it stays until the problem is gone. One exception, on stage: a setlist's line about a piece it skipped clears at the next page turn, since I'm playing on and it would cover the music for the rest of the piece. A page that can't render shows its message where the page would be; a folder that can't be read shows it instead of the list; a sync problem goes in that ensemble's status line, with `Try again` or `Sign in to Google Drive` beside it.
+In the place the problem is, and it stays until the problem is gone. One exception, on stage: a setlist's line about a piece it skipped clears at the next page turn, since I'm playing on, and it would cover the music for the rest of the piece. A page that can't render shows its message where the page would be; a folder that can't be read shows it instead of the list; a sync problem goes in that ensemble's status line, with `Try again` or `Sign in to Google Drive` beside it.
 
 No toasts or snackbars. They disappear while the player's hands are busy, and on stage a moving element draws the eye. A confirmation dialogue only before something that deletes, and it says what is deleted and what is kept: `Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is.`
 
@@ -54,10 +54,10 @@ The words themselves are in `strings.xml`: the `when` picks the string, `stringR
 
 These are for the developer, not the musician.
 
-- `Log.w("Volti", "Can't <verb> <what>", e)` for any expected failure: untrusted PDFs, a folder that went away, no network. Pass the exception when there is one; a timeout or a renderer that went away has none, and says what happened instead.
+- `Log.w("Volti", "Can't <verb> <what>", e)` for any expected failure: untrusted PDFs, a folder that went away, no network. Pass the exception when there is one; a timeout or a renderer that went away has none and says what happened instead.
 - `Log.e` is for a bug: a state the code believed couldn't happen.
 - `Log.i` / `Log.d` for timing and counts; behind `BuildConfig.DEBUG` when it runs per page or per frame in a release build.
-- URIs, file ids and page numbers (1-based, as the musician counts) are fine. Account names, email addresses and OAuth tokens never go in a log.
+- URIs, file ids, and page numbers (1-based, as the musician counts) are fine. Account names, email addresses, and OAuth tokens never go in a log.
 - A thrown exception's message has no full stop and is never shown to the user as is: `IOException("Can't start the PDF renderer")`.
 
 ## Not yet following this

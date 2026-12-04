@@ -7,7 +7,7 @@ A new decision goes at the end, under the milestone or the date it was made, wit
 ## Milestone 1: a reader for one folder (2026-11-25)
 
 - One folder granted through the system picker, read-only and persisted; no storage permission.
-- The platform renderer, not a bundled PDF parser: `PdfRendererPreV` on Android 14, `PdfRenderer` on 15 and up. Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026 Play train.
+- The platform renderer, not a bundled PDF parser: `PdfRendererPreV` on Android 14, `PdfRenderer` on 15 and up. Confirmed 2026-11-25: the tablet's firmware patch is 2025-06-01 (no longer patched), but the MediaProvider module with `PdfRendererPreV` and its own PDFium is on the 2026-Play train.
 - The Jetpack `androidx.pdf` library is not used: a viewer on top of the same module, so no security gain, and its UI doesn't fit three-bitmap page turns.
 - Three bitmaps (previous, current, next); a dropped bitmap is reused only 50 ms after the screen stopped showing it.
 - The release build is minified and resource-shrunk, `-dontobfuscate`, debug logs stripped, no backup or device transfer.
@@ -22,7 +22,7 @@ A new decision goes at the end, under the milestone or the date it was made, wit
 ## Milestone 3: ensembles from Google Drive (2026-11-26)
 
 - Network, changed 2026-11-25 from "no network permission": only Google's Drive API over HTTPS, only to download, only while the app is open. The reader never needs the network.
-- Volti pulls Drive folders itself, read-only (`drive.readonly` through Play services' Authorization API; Volti stores no token). It never writes to a folder.
+- Volti pulls Drive folders itself, read-only (`drive.readonly` through Play services' Authorisation API; Volti stores no token). It never writes to a folder.
 - The library's top level is ensembles: a shared folder plus what I play in it. I mark my parts; matching only suggests.
 - Everything Volti adds (my parts, names, marks, setlists) hangs off the Drive file id.
 - Downloaded PDFs are as untrusted as local ones; sync only while the library or an ensemble shows; scores live in the app's storage, so everything works offline.
@@ -39,7 +39,7 @@ Per ensemble (replaced after the first concert), made by hand, dragged into orde
 
 ## Milestone 6: one library (2026-11-27)
 
-An imported PDF is a copy in the app's storage and an ensemble file like any other; an ensemble may have no Drive folder; three ways in (picker, Share and Open with, a whole folder); the old folder library goes.
+An imported PDF is a copy in the app's storage and an ensemble file like any other; an ensemble may have no Drive folder; three ways in (picker, Share, and Open with, a whole folder); the old folder library goes.
 
 ## Milestone 7: display names (2026-11-27)
 
@@ -47,7 +47,7 @@ One text field in my own convention, pre-filled with the cleaned file name; rena
 
 ## Milestone 8: annotating, closer (2026-11-27)
 
-Zoom only while annotating; six named colours, shown only while choosing; the last colour is the default, no setting. The zoom is the annotation layer's; the reader knows "shown enlarged" as a plain value because rendering is its job.
+Zoom only while annotating; six named colours, shown only while choosing; the last colour is the default, no setting. The annotation layer has the zoom-in and zoom-out; the reader knows "shown enlarged" as a plain value because rendering is its job.
 
 ## Milestone 9: downloads in the background (2026-11-27)
 
@@ -65,7 +65,7 @@ A search button on the library opens its own screen; it finds every part in ever
 
 Machine learning on the device, from my own decisions only: a small logistic regression in plain Kotlin, no new library, no network. It learns per instrument family across all ensembles, starts out as the rules, and moves away from them only with evidence (a word counts once it is in two of my decisions); words in parts I turn down stop suggestions. What it learned shows in Settings, each word with Forget.
 
-Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, keeping the tablet's data), six runs after the first: first frame 210–238 ms, library fully drawn 225–253 ms.
+Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (updated in place, keeping the tablet's data), six runs after the first: first frame 210–238 ms, 'library' fully drawn 225–253 ms.
 
 ## After the first concert (2026-11-30)
 
@@ -77,7 +77,7 @@ Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (upd
 ## After the rehearsal (2026-12-01)
 
 - The annotation toolbar is icons, its words for TalkBack and on a long press; the "part changed" notice keeps its words.
-- The pen's pressure sets the weight of its line, a finger draws evenly: ink 1.0.0's stock pen only reacts above 80% pressure, so the pen's whole range is mapped into that band (light to hard about 1 to 1.5 times), no custom brush on an alpha ink.
+- The pen's pressure sets the weight of its line, a finger draws evenly: ink 1.0.0's stock pen only reacts above 80% pressure, so the pen's whole range is mapped into that band (light to hard about 1 to 1.5 times), no custom brush on an alpha build of ink.
 - A symbol follows the finger or pen and lands where it lifts: above a finger (56 dp), at the pen's tip.
 
 ## Static analysis (2026-12-01)
@@ -92,7 +92,7 @@ GitHub Actions runs unit tests, lint and detekt; the instrumented tests run befo
 
 ## After the comparison (2026-12-01)
 
-100 MB kept free on top of a PDF's size, not 500 MB: on top of Android's own low-storage reserve, which the free space Volti measures already leaves out. 500 MB refused 53 PDFs of 17 kB with 453 MB free, where MobileSheets and IMSLP took them. A share of the device instead would be stricter on a big tablet (2% of 64 GB is 1.3 GB). Rule in [quality.md](guidelines/quality.md).
+100 MB kept free on top of a PDF's size, not 500 MB: on top of Android's own low-storage reserve, which the free space Volti measures already leaves out. 500 MB refused 53 PDFs of 17 kB with 453 MB free, where MobileSheets and IMSLP took them. A 'share of the device' instead would be stricter on a big tablet (2% of 64 GB is 1.3 GB). Rule in [quality.md](guidelines/quality.md).
 
 ## Material Symbols (2026-12-02)
 
@@ -112,7 +112,7 @@ A file I save and open myself through the system picker; no new permission or sc
 ## After the second rehearsal (2026-12-03)
 
 - The corner buttons (Back, Annotate) stay, faint (40%), and act at the first tap; they no longer hide after 3 seconds.
-- Zoom in and Whole page leave the annotation toolbar: two fingers zoom (android.md).
+- Zoom in and 'Whole page' leave the annotation toolbar: two fingers zoom (android.md).
 - The pen's colour is the way back to the pen from a symbol or the rubber; Symbols tapped again is the pen too.
 - The line of a half turn is dragged per page: held, then dragged up or down between two systems (held first, so a tap that slides a little mid-music still turns). Kept by the page and the page above it, as how far down the page, so a rotation or a crop keeps it between the same systems; with the marks, and in the backup (format 3). On the page and between 15% and 85% of the screen; without one, the middle. Not on the previous version.
 - Composer, arranger or artist per part, read from the PDF, and a name format chosen in Settings: a later milestone.
@@ -131,10 +131,10 @@ Stored alongside the part, like its marks, and in the backup.
 
 ## Working with GitHub (2026-12-03)
 
-- Bugs, feedback from rehearsals, and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this file the decisions.
+- Bugs, feedback from rehearsals, and tablet checks are GitHub issues; milestones are GitHub milestones with an issue per step. `docs/bugs/triage.md` is gone; [plan.md](../plan.md) keeps the priorities and the way of working, this files the decisions.
 - The repository stays public, so are its issues: no orchestra, people, concert, or part names in them.
 - No Linear, Jira or ADO: another service holding project data, for nothing Issues don't do at this size. New issues go onto the shared Projects board on their own (`board.yml`).
-- The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md, and Claude Code's memory cover them), and Analyze (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
+- The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md, and Claude Code's memory cover them), and Analyse (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
 - No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator besides the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
 
 ## No tablet check (2026-12-04)
