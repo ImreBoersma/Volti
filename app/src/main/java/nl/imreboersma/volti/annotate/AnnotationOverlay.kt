@@ -406,7 +406,7 @@ private class PenGesture(
     /** A second finger next to the one drawing. */
     private fun noMark(ink: InProgressStrokesView) {
         // A second finger (the reader zooms) or a cancelled touch: this stroke or symbol was no mark.
-        if (erasing) viewModel.eraser.end() else stroke?.let(ink::cancelStroke)
+        if (erasing) viewModel.eraser.end() else stroke?.let { cancel(ink, it) }
         end()
     }
 
@@ -431,12 +431,18 @@ private class PenGesture(
                     // Only kept: made into a stroke only if ink never hands it on, not in the frame that must not flicker.
                     brush?.let { lifted[s] = it to drawn }
                 } else {
-                    ink.cancelStroke(s)
+                    cancel(ink, s)
                 }
             }
         }
         change?.consume()
         end()
+    }
+
+    /** A stroke that is no mark: ink never hands it on, so nothing else takes it out of [startedOn]. */
+    private fun cancel(ink: InProgressStrokesView, stroke: InProgressStrokeId) {
+        ink.cancelStroke(stroke)
+        startedOn -= stroke
     }
 
     /** The drawing pointer moved: the stroke, the rubber or the symbol follows it. */
