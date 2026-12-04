@@ -167,6 +167,9 @@ class Syncer private constructor(context: Context) {
     private var asked: List<Long> = emptyList()
     private var owner: Any? = null
 
+    /** Try again, tapped while a sync of the same ensembles ran: synced again once that one ends. */
+    private var again: List<Long> = emptyList()
+
     private val _states = MutableStateFlow<Map<Long, SyncState>>(emptyMap())
 
     /** Per ensemble id; an ensemble that isn't there is [SyncState.Idle]. */
@@ -196,39 +199,51 @@ class Syncer private constructor(context: Context) {
         // Starting again would throw away the file halfway through its download.
         if (job?.isActive == true && asked.containsAll(ids)) {
             this.owner = owner
+            if (force) again = (again + ids).distinct()
             return
         }
         job?.cancel()
         settle()
         asked = ids
+        again = emptyList()
         this.owner = owner
-        job = scope.launch {
-            // First ask Drive about every ensemble, then download: the checking is one short stretch, and from then on
-            // every ensemble shows what it will download.
-            val listed = mutableListOf<Pair<Ensemble, Listed>>()
-            for (id in ids) {
-                val ensemble = due(id, force) ?: continue
-                set(id, SyncState.Listing)
-                when (val result = withAccess { token -> list(ensemble, token) }) {
-                    null -> return@launch signedOut(id)
+        job = scope.launch { syncAll(ids, force) }
+            .also { it.invokeOnCompletion { stopped -> if (stopped == null) scope.launch { syncAgain() } } }
+    }
 
-                    // Waiting for consent: the rest waits too.
-                    is Outcome.Failed -> set(id, result.state)
+    private suspend fun syncAll(ids: List<Long>, force: Boolean) {
+        // First ask Drive about every ensemble, then download: the checking is one short stretch, and from then on
+        // every ensemble shows what it will download.
+        val listed = mutableListOf<Pair<Ensemble, Listed>>()
+        for (id in ids) {
+            val ensemble = due(id, force) ?: continue
+            set(id, SyncState.Listing)
+            when (val result = withAccess { token -> list(ensemble, token) }) {
+                null -> return signedOut(id)
 
-                    is Outcome.Ok -> {
-                        listed += ensemble to result.value
-                        set(id, planned(result.value))
-                    }
-                }
-            }
-            for ((ensemble, plan) in listed) {
-                when (val result = withAccess { token -> downloadAll(ensemble, plan, token) }) {
-                    null -> return@launch signedOut(ensemble.id)
-                    is Outcome.Failed -> set(ensemble.id, result.state)
-                    is Outcome.Ok -> set(ensemble.id, result.value)
+                // Waiting for consent: the rest waits too.
+                is Outcome.Failed -> set(id, result.state)
+
+                is Outcome.Ok -> {
+                    listed += ensemble to result.value
+                    set(id, planned(result.value))
                 }
             }
         }
+        for ((ensemble, plan) in listed) {
+            when (val result = withAccess { token -> downloadAll(ensemble, plan, token) }) {
+                null -> return signedOut(ensemble.id)
+                is Outcome.Failed -> set(ensemble.id, result.state)
+                is Outcome.Ok -> set(ensemble.id, result.value)
+            }
+        }
+    }
+
+    /** The ensembles I tapped Try again for while the last sync ran, now it is done. */
+    private fun syncAgain() {
+        val ids = again.takeIf { it.isNotEmpty() } ?: return
+        again = emptyList()
+        owner?.let { sync(ids, it, force = true) }
     }
 
     /** Asking for consent stopped the sync: that ensemble says so, the others have nothing going on any more. */
@@ -262,6 +277,7 @@ class Syncer private constructor(context: Context) {
     fun stop(owner: Any) {
         if (owner !== this.owner) return
         this.owner = null
+        again = emptyList()
         job?.cancel()
         settle()
     }
