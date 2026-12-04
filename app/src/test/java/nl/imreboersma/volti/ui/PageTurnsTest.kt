@@ -431,4 +431,37 @@ class PageTurnsTest {
         assertTrue(turns.back(pages, true))
         assertEquals("the half view before page 3", 1 to 2, turns.current to turns.top)
     }
+
+    /** #95: a jump from the left page also puts its target on the left. A back turn right after it undoes it. */
+    @Test
+    fun aJumpFromTheLeftPagePutsItsTargetOnTheLeft() {
+        val turns = turns(PageJump("ds", from = 4, to = 1))
+        turns.onPairs(pages, 2)
+        turns.onPairs(pages)
+        assertEquals("the segno on the left, with the page after it", 1 to 2, turns.shown())
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertEquals("undone", 4 to 5, turns.shown())
+        turns.onPairs(pages)
+        assertEquals("the jump is there to take again", 1 to 2, turns.shown())
+        turns.onPairs(pages)
+        assertEquals("the pairs go on from there", 3 to 4, turns.shown())
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertEquals("back by pairs, not undone after another turn", 0 to 1, turns.shown())
+    }
+
+    /** #95: with half turns, back right after a jump from the left page undoes it from the half view and when whole. */
+    @Test
+    fun withHalfTurnsBackRightAfterAJumpFromTheLeftPageUndoesIt() {
+        val turns = turns(PageJump("ds", from = 4, to = 1))
+        turns.startAt(4)
+        turns.halfOnPairs()
+        assertEquals(4 to 1, turns.shown())
+        assertTrue(turns.back(pages, true, pairs = true))
+        assertEquals("undone from the half view", 4 to 5, turns.shown())
+        repeat(2) { turns.halfOnPairs() }
+        assertEquals(1 to 2, turns.shown())
+        assertTrue(turns.back(pages, true, pairs = true))
+        assertEquals("undone when whole", 4 to 5, turns.shown())
+    }
 }
