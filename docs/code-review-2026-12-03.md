@@ -72,7 +72,7 @@ All confirmed unless marked plausible.
 
 ### Reading and page turns
 
-- `ui/PageTurns.kt:77`: `completed` is cleared before a forward turn fails, so the next back from the last page skips the half view.
+- Fixed (#38): a turn past the end no longer forgets the half view, so back from the last page shows it again.
 - `render/IsolatedRenderer.kt:87-88`: the page count from `/Count` isn't checked. Turns past the real end show "Can't show page N", and a setlist never moves on.
 - `ui/ReaderViewModel.kt:200`, `:225`, `:451`: with crop on (the default), one sampled page that hangs past the 10 s watchdog fails the whole score as too slow.
 - `ui/ReaderViewModel.kt:240`, `:466`: the crop comes from 6 sampled pages and cuts content on the other pages without a sign. One crop per score is deliberate; this risk isn't written down.

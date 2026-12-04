@@ -74,10 +74,10 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
             undo = null
             return true
         }
-        completed = null
         val jump = jumpFrom(current, pageCount)
         val next = jump?.to ?: (current + 1)
-        if (next !in 0 until pageCount) return false
+        if (next !in 0 until pageCount) return false // At the end: back still finds the half view I came from.
+        completed = null
         if (jump != null) take(jump) else undo = null
         if (halfTurns) {
             half = true

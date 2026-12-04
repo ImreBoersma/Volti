@@ -182,6 +182,18 @@ class PageTurnsTest {
         assertEquals("and the jump to take again", 2, turns.top)
     }
 
+    @Test
+    fun aTurnPastTheEndKeepsTheHalfViewToGoBackTo() {
+        val turns = turns(PageJump("coda", from = 5, to = pages - 1)) // To the Coda on the last page.
+        repeat(5) { turns.on(2, half = true) } // Through the half views to page 5.
+        turns.on(2, half = true) // The half view with the Coda on top, then the Coda whole.
+        assertEquals(pages - 1, turns.current)
+        assertFalse("the end", turns.forward(pages, halfTurns = true))
+        turns.back(pages, halfTurns = true)
+        assertTrue("back to the half view I came from", turns.half)
+        assertEquals("page 5, with the Coda on top", 5 to pages - 1, turns.current to turns.top)
+    }
+
     /** Come back to from the next score in a setlist: a turn on from the end goes there, not round again. */
     @Test
     fun allSpentATurnFromTheEndIsTheEnd() {
