@@ -8,6 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PartLearnerTest {
+    private fun PartModel.chanceFor(name: String) = chance(
+        features(parseInstrument(harmonie.instrument), name, emptyList(), emptySet()),
+    )
+
     private val harmonie = Ensemble(id = 1, name = "Harmonie", instrument = "Hoorn 1")
     private val kwartet = Ensemble(id = 2, name = "Kwartet", instrument = "F Horn 2")
 
@@ -83,6 +87,23 @@ class PartLearnerTest {
     fun oneTurnedDownSuggestionDoesntOutweighTheRules() {
         val model = learned(turnedDown("Mars - Hoorn.pdf"))
         assertTrue("Hoorn 1 still mine", suggests(model, "Danse - Hoorn 1.pdf"))
+    }
+
+    /** One part marked mine: the rules still suggest what they match, and only that. */
+    @Test
+    fun onePartMarkedMineKeepsTheRules() {
+        val model = learned(mine("Bolero - Hoorn 1.pdf"))
+        assertTrue("Hoorn 1 still mine", suggests(model, "Danse - Hoorn 1.pdf"))
+        assertFalse("Trompet 1 still not", suggests(model, "Danse - Trompet 1.pdf"))
+    }
+
+    /** Two parts turned down that the rules matched: they lean away from the rules, they don't turn them round. */
+    @Test
+    fun twoTurnedDownLeanAwayFromTheRules() {
+        val model = learned(turnedDown("Mars - Hoorn 1.pdf"), turnedDown("Polka - Hoorn 1.pdf"))
+        val danse = "Danse - Hoorn 1.pdf"
+        assertTrue("less sure", model!!.chanceFor(danse) < PartModel.RULES.chanceFor(danse))
+        assertFalse("Trompet 1 not suggested", suggests(model, "Danse - Trompet 1.pdf"))
     }
 
     /** My first decisions were parts the rules missed: what the rules match is still suggested. */

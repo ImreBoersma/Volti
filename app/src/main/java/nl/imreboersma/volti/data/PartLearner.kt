@@ -117,7 +117,9 @@ internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet())
             val error = sigmoid(bias + row.sumOf { w[it] }) - label
             row.forEach { grad[it] += error }
         }
-        for (i in w.indices) w[i] -= RATE * (grad[i] / n + pull[i] * (w[i] - prior[i]))
+        // The pull back to the rules taken exactly, not as a step: with one decision it is three times the rest, and a
+        // step that large would overshoot and grow without end.
+        for (i in w.indices) w[i] = (w[i] - RATE * grad[i] / n + RATE * pull[i] * prior[i]) / (1 + RATE * pull[i])
     }
     return PartModel(bias, kept.withIndex().associate { (i, f) -> f to w[i] })
 }
