@@ -75,6 +75,8 @@ class PartMatchTest {
         assertEquals("a year after the dash", setOf(1), parseInstrument("Hoorn 1 - 1812 Ouverture").parts)
         assertEquals("a date after the dash", setOf(1), parseInstrument("Hoorn 1 - 20240312").parts)
         assertEquals("a lower number after the dash", setOf(2), parseInstrument("Hoorn 2 - 1 Allegro").parts)
+        assertEquals("a movement in Roman numerals", setOf(1), parseInstrument("Hoorn 1 - II Andante").parts)
+        assertEquals("I to III", setOf(1, 2, 3), parseInstrument("Corno I - III").parts)
         assertFalse(
             "a part 1 with a year isn't everyone's",
             mine("Hoorn 1 - 1812 Ouverture.pdf", parseInstrument("Horn 3")),

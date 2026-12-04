@@ -24,7 +24,7 @@ Fixed (#26): every turn back that ends on the first page, the half view's too, b
 
 ### 5. A year or date after a dash makes a part everyone's, or runs out of memory
 
-Fixed (#27): after a dash only a part number from the one before up to 8 ends a range; a year, date or lower number there ends the parts instead.
+Fixed (#27): after a dash only a part number in the same numerals, above the one before and up to 8, ends a range; a year, date, lower number or Roman movement ends the parts ("Hoorn 1 - 2 Allegro" still reads as parts 1 and 2: it can't be told from a combined part).
 
 ### 6. In a setlist, turning back while the next piece loads opens the previous piece
 

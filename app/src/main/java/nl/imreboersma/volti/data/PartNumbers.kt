@@ -17,12 +17,14 @@ internal fun partsOf(words: List<String>, at: Int): Set<Int> {
     while (i < words.size && words[i] in FILLER) i++
     var previous: Int? = null
     var range = false
+    var inDigits = false
     while (i < words.size) {
         val word = words[i++]
         if (word == "-") {
             range = previous != null
         } else {
-            val numbers = numbersAfter(word, previous.takeIf { range }) ?: break
+            val numbers = numbersAfter(word, previous.takeIf { range }, inDigits) ?: break
+            inDigits = word.all(Char::isDigit)
             parts += numbers
             previous = numbers.last()
             range = false
@@ -53,12 +55,17 @@ private fun numbersIn(word: String): List<Int>? = when {
     else -> null
 }
 
-/** The parts [word] names, after a dash from part [from] (null: no dash) the range up to it; null where parts end. */
-private fun numbersAfter(word: String, from: Int?): List<Int>? {
+/**
+ * The parts [word] names, after a dash from part [from] (null: no dash; [fromDigits]: written in digits) the range up
+ * to it; null where the parts end.
+ */
+private fun numbersAfter(word: String, from: Int?, fromDigits: Boolean): List<Int>? {
     val numbers = numbersIn(word) ?: return null
     if (from == null) return numbers
-    // Not a part number after the dash ("Hoorn 1 - 1812 Ouverture"): the title, and the parts end here.
-    return if (numbers.first() in from + 1..MAX_RANGE_END) (from..numbers.first()) + numbers else null
+    // Not a part number after the dash: the title ("Hoorn 1 - 1812 Ouverture"), or a movement in other numerals
+    // ("Hoorn 1 - II Andante"). The parts end here.
+    val end = numbers.first().takeIf { word.all(Char::isDigit) == fromDigits } ?: return null
+    return if (end in from + 1..MAX_RANGE_END) (from..end) + numbers else null
 }
 
 /** "3rd horn": the part named before the instrument, when nothing came after it. */
