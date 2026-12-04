@@ -600,6 +600,7 @@ class Syncer private constructor(context: Context) {
                 }
             } catch (e: DriveException) {
                 if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start over with a new token.
+                Log.w("Volti", "Can't download a file: Google Drive answered ${e.status}", e)
                 failed++
             } catch (e: IOException) {
                 Log.w("Volti", "Can't download a file", e) // Not the name: it may be private.

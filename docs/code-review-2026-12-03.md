@@ -109,7 +109,7 @@ All confirmed unless marked plausible.
 - `setlist/SetlistPlayer.kt:87-89` with `drive/DriveApi.kt:68-72`: the 20 s reach timeout isn't kept, and the skip blames the connection.
 - `drive/Syncer.kt:255-257` (plausible, minor): the consent line is cleared when a sync is cancelled.
 - `data/ScoreLister.kt:141`, `:165` with `drive/Syncer.kt:721`: a subfolder that fails to list is skipped silently, and the old-folder offer is withdrawn.
-- `drive/Syncer.kt:562-564`: DriveException isn't logged (messages.md).
+- Fixed (#63): a file Drive refuses during a sync is logged with Drive's answer.
 - `drive/Syncer.kt:678`, `:690-691`: a Replace import writes a stale copy of the row over changes made meanwhile (unlikely).
 - `ui/EnsemblesViewModel.kt:287-290` and `MainActivity.kt:160`, `:233-234`: an import or share whose copy is still running is dropped silently when I leave the screen or rotate.
 - `MainActivity.kt:359-362`: Back on "Import into" keeps the copied batch.
