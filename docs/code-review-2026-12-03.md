@@ -40,13 +40,7 @@ Fixed (#30): a change that can't be saved is logged instead of crashing (Writes,
 
 ### 9. A touch the system cancels is kept as a mark
 
-`annotate/AnnotationOverlay.kt:330`.
-
-Compose delivers ACTION_CANCEL as a release at the last position. `follow()` treats any unpressed change as a lift, so `lift()` finishes the ink stroke or places the dragged symbol or jump end.
-
-Scenario: annotating, my hand touches the glass first and is taken as the drawing finger. When the S Pen lands, Android cancels the touch stream (palm rejection does the same) and the smudge is saved as a stroke. In the other order the pen's own stroke is cut short there.
-
-Fix: recognise the cancel (it arrives already consumed, so check before `keepFromReader` consumes the changes) and cancel the stroke and the drag instead of lifting.
+Fixed (#31): a touch the system cancels ends its stroke, symbol or jump end as no mark.
 
 ### 10. One turned-down suggestion stops all suggestions for that instrument
 

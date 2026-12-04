@@ -40,6 +40,7 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -454,5 +455,24 @@ class AnnotationInputTest {
         } finally {
             runBlocking { settings.setHalfPageTurns(before.halfPageTurns) }
         }
+    }
+
+    /** A stroke the system cancels (palm rejection) was no mark: only the next one is kept. */
+    @Test
+    fun aCancelledStrokeIsNoMark() {
+        val pen = pen()
+        send(MotionEvent.ACTION_DOWN, pen)
+        pen.y += 60f
+        send(MotionEvent.ACTION_MOVE, pen)
+        send(MotionEvent.ACTION_CANCEL, pen)
+        val next = Touch(0, MotionEvent.TOOL_TYPE_STYLUS, pen.x + 120f, pen.y)
+        send(MotionEvent.ACTION_DOWN, next)
+        next.y += 60f
+        send(MotionEvent.ACTION_MOVE, next)
+        send(MotionEvent.ACTION_UP, next)
+        finished()
+        // Ink hands strokes over a moment after they end: one more would come within this.
+        val more = runCatching { compose.waitUntil(2_000) { strokes() > 1 } }.isSuccess
+        assertFalse("the next stroke only", more)
     }
 }

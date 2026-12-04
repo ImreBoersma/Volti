@@ -257,9 +257,13 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
+                        // The system took the touch back (a palm on the glass, the pen landing): Compose hands that
+                        // on as a release of its own, already taken. Seen before this takes the changes itself.
+                        val cancelled = event.motionEvent == null &&
+                            event.changes.isNotEmpty() && event.changes.all { !it.pressed && it.isConsumed }
                         pen.keepFromReader(event)
                         val ink = view ?: continue
-                        pen.follow(event, ink, current)
+                        pen.follow(event, ink, current, cancelled)
                     }
                 }
             },
@@ -316,8 +320,13 @@ private class PenGesture(
         }
     }
 
-    /** Draws, erases or places a symbol with [event] into [ink], on the page, as [current] has it now. */
-    fun follow(event: PointerEvent, ink: InProgressStrokesView, current: Triple<Int, PageGeometry, Boolean>) {
+    /** Draws, erases or places a symbol with [event] into [ink], on the page, as [current] has it now; [cancelled]: none. */
+    fun follow(
+        event: PointerEvent,
+        ink: InProgressStrokesView,
+        current: Triple<Int, PageGeometry, Boolean>,
+        cancelled: Boolean,
+    ) {
         val (index, g, fingerDraws) = current
         val id = active
         if (id == null) {
@@ -326,7 +335,8 @@ private class PenGesture(
         }
         val change = event.changes.firstOrNull { it.id == id }
         when {
-            byFinger && event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2 -> zoomInstead(ink)
+            cancelled -> noMark(ink)
+            byFinger && event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2 -> noMark(ink)
             change == null || !change.pressed -> lift(change, ink, index, g)
             else -> move(change, ink, index, g)
         }
@@ -373,8 +383,8 @@ private class PenGesture(
     }
 
     /** A second finger next to the one drawing. */
-    private fun zoomInstead(ink: InProgressStrokesView) {
-        // A second finger: the reader zooms, and this finger's stroke or symbol was no mark.
+    private fun noMark(ink: InProgressStrokesView) {
+        // A second finger (the reader zooms) or a cancelled touch: this stroke or symbol was no mark.
         if (erasing) viewModel.eraser.end() else stroke?.let(ink::cancelStroke)
         end()
     }
