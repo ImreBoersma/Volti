@@ -12,13 +12,7 @@ Fixed (#23): a number too long for a part (a date or time in the file name) is r
 
 ### 2. Writing with the pen in a half view turns the page
 
-`ui/ReaderScreen.kt:142`, with `annotate/AnnotationOverlay.kt:175`.
-
-A half view composes no InkInput, so a pen stroke reaches the reader's `detectTapGestures`. Without `onLongPress` it has no touch slop and no time limit, so every stroke ends in `onTap` at the lift: right half forward, left half back. This goes against "a pen writes and a finger turns pages" (decisions.md, milestone 4).
-
-Scenario: half-page turns on, mid-piece in a half view, I write a fingering with the S Pen on the right half. No ink appears and the page turns forward, hiding the end of the page I'm playing.
-
-Fix: only a finger tap turns the page. Skip Stylus and Eraser pointers, and moves past touch slop, in the reader's tap detector.
+Fixed (#24): only a finger's tap turns the page; a pen or its rubber never does, also in a half view.
 
 ### 3. A jump set on a score I came back to is spent the moment I set it
 

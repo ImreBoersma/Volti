@@ -6,7 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,6 +55,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -137,10 +140,7 @@ fun ReaderScreen(
                 // Around the page: the score's paper colour, or until it's known the theme's surround.
                 .background(LocalReaderColors.current.surround)
                 .onSizeChanged { viewModel.render(PixelSize(it.width, it.height)) }
-                // Left half turns back, right half turns forward.
-                .pointerInput(viewModel) {
-                    detectTapGestures { tap -> if (tap.x < size.width / 2) viewModel.previous() else viewModel.next() }
-                }
+                .tapToTurn(viewModel)
                 // Before any focused control: Space on a pedal turns the page, it doesn't press a toolbar button.
                 .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
                 // On the node TalkBack focuses (the focusable one): the tap halves aren't reachable with TalkBack.
@@ -339,6 +339,20 @@ private fun PageView(
             NextPageTop(page, split, halfTurnLine.placed, enlarged, overlay)
             if (onSplit != null) halfTurnLine.Drag(onSplit)
         }
+    }
+}
+
+/**
+ * Left half turns back, right half turns forward: a finger's tap. The pen writes and never turns, also where no ink
+ * can go (a half view).
+ */
+private fun Modifier.tapToTurn(viewModel: ReaderViewModel) = pointerInput(viewModel) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        if (down.type == PointerType.Stylus || down.type == PointerType.Eraser) return@awaitEachGesture
+        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+        up.consume()
+        if (up.position.x < size.width / 2) viewModel.previous() else viewModel.next()
     }
 }
 

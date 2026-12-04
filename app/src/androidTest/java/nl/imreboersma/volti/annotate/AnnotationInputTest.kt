@@ -26,13 +26,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
+import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
@@ -57,6 +60,7 @@ class AnnotationInputTest {
 
     private lateinit var nav: NavHostController
     private lateinit var scoreKey: String
+    private lateinit var score: Reader
     private val db = VoltiDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext)
 
     @Before
@@ -77,7 +81,8 @@ class AnnotationInputTest {
             nav = rememberNavController()
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
-        compose.runOnUiThread { nav.navigate(Reader(Uri.fromFile(file).toString())) }
+        score = Reader(Uri.fromFile(file).toString())
+        compose.runOnUiThread { nav.navigate(score) }
         compose.waitUntil(10_000) { showing("Page 1 of 2") }
         // The score's key and stored strokes load before the pen can write.
         compose.waitUntil(
@@ -418,6 +423,36 @@ class AnnotationInputTest {
             }
         } finally {
             MarkWrites.forgetProblem()
+        }
+    }
+
+    /** In a half view nothing takes the pen's ink: still, the pen writes, a finger turns. */
+    @Test
+    fun thePenNeverTurnsThePageInAHalfView() {
+        val settings = ReaderSettingsStore(compose.activity)
+        val before = runBlocking { settings.settings.first() }
+        runBlocking { settings.setHalfPageTurns(true) }
+        try {
+            compose.runOnUiThread { nav.navigate(score) } // Read as the score opens.
+            compose.waitUntil(
+                10_000,
+            ) { nav.currentBackStack.value.count { it.destination.hasRoute(Reader::class) } == 2 }
+            compose.waitUntil(10_000) { showing("Page 1 of 2") }
+            val (x, y) = spot(0.75f, 0.5f)
+            val finger = Touch(0, MotionEvent.TOOL_TYPE_FINGER, x, y)
+            send(MotionEvent.ACTION_DOWN, finger)
+            send(MotionEvent.ACTION_UP, finger)
+            compose.waitUntil(10_000) { showing("Page 1 and the top of 2 of 2") }
+            val pen = Touch(0, MotionEvent.TOOL_TYPE_STYLUS, x, y)
+            send(MotionEvent.ACTION_DOWN, pen)
+            pen.y += 40f
+            send(MotionEvent.ACTION_MOVE, pen)
+            send(MotionEvent.ACTION_UP, pen)
+            // A turn goes through the render thread: one would show within this.
+            val turned = runCatching { compose.waitUntil(2_000) { showing("Page 2 of 2") } }.isSuccess
+            assertFalse("still the half view", turned)
+        } finally {
+            runBlocking { settings.setHalfPageTurns(before.halfPageTurns) }
         }
     }
 }
