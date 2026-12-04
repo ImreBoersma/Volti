@@ -109,3 +109,4 @@ When a milestone changes startup or the reader, measure again. A number that goe
 ## Not yet following this
 
 - 17 instrumented tests (`RotationTest`, `SetlistTest`, `AnnotationInputTest`, `CheckDriveActionTest` and others) use the app's own database, `VoltiDatabase.get`, and remove only what they added.
+- `TwoPagesTest`, `SetlistPlayTest`, `AnnotationInputTest` and other reader tests change the app's own reader settings (DataStore), and put them back in `@After`. A run that stops halfway leaves them changed on the device.

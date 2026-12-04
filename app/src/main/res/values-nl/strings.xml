@@ -246,6 +246,8 @@
     <string name="crop_margins_detail">Laat het wit rond de muziek weg, gelijk voor elke pagina van een partij, zodat de noten groter worden.</string>
     <string name="half_page_turns">Halve pagina\'s omslaan</string>
     <string name="half_page_turns_detail">Sla eerst de bovenste helft van de pagina om, zodat het eind van de ene pagina en het begin van de volgende samen te zien zijn.</string>
+    <string name="two_pages">Twee pagina\'s naast elkaar</string>
+    <string name="two_pages_detail">Op een breed scherm, zoals een tablet op zijn kant, twee pagina\'s tegelijk tonen en er twee per keer omslaan.</string>
     <string name="no_ensembles">Nog geen. Voeg er een toe vanuit de bibliotheek.</string>
     <string name="what_you_play">Wat je speelt</string>
     <string name="remove_title">%1$s weghalen?</string>
@@ -263,6 +265,7 @@
     <string name="pdf_too_slow">Deze partij opent te traag. Blijven andere partijen ook leeg, sluit Volti dan en open het opnieuw.</string>
     <string name="pdf_unreadable">Kan deze partij niet openen.</string>
     <string name="page_of">Pagina %1$s van %2$s</string>
+    <string name="pages_of">Pagina\'s %1$s en %2$s van %3$s</string>
     <string name="page_and_top_of">Pagina %1$s en de bovenkant van pagina %2$s (van %3$s)</string>
     <string name="cant_show_page">Kan pagina %1$s niet tonen.</string>
 

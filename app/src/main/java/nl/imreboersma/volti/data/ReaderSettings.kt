@@ -6,10 +6,16 @@ import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-data class ReaderSettings(val cropMargins: Boolean = true, val halfPageTurns: Boolean = false)
+data class ReaderSettings(
+    val cropMargins: Boolean = true,
+    val halfPageTurns: Boolean = false,
+    /** Two pages side by side when the tablet is on its side: fewer turns. */
+    val twoPages: Boolean = true,
+)
 
 internal val CROP_MARGINS = booleanPreferencesKey("crop_margins")
 internal val HALF_PAGE_TURNS = booleanPreferencesKey("half_page_turns")
+internal val TWO_PAGES = booleanPreferencesKey("two_pages")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
@@ -19,6 +25,7 @@ class ReaderSettingsStore(context: Context) {
         ReaderSettings(
             cropMargins = it[CROP_MARGINS] ?: ReaderSettings().cropMargins,
             halfPageTurns = it[HALF_PAGE_TURNS] ?: ReaderSettings().halfPageTurns,
+            twoPages = it[TWO_PAGES] ?: ReaderSettings().twoPages,
         )
     }
 
@@ -28,5 +35,9 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setHalfPageTurns(on: Boolean) {
         store.edit { it[HALF_PAGE_TURNS] = on }
+    }
+
+    suspend fun setTwoPages(on: Boolean) {
+        store.edit { it[TWO_PAGES] = on }
     }
 }

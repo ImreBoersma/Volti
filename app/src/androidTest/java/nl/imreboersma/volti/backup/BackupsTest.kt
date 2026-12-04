@@ -22,6 +22,7 @@ import nl.imreboersma.volti.annotate.PEN_COLOR
 import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
+import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -103,6 +104,7 @@ class BackupsTest {
         db.setlists().addPieces(setlist, listOf(PieceKey(imports, imported.fileId), PieceKey(harmonie, drive.fileId)))
         prefs.edit {
             it[CROP_MARGINS] = false
+            it[TWO_PAGES] = false
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
         }
@@ -164,6 +166,7 @@ class BackupsTest {
         )
         val prefs = fresh.prefs.data.first()
         assertEquals("the switch", false, prefs[CROP_MARGINS])
+        assertEquals("two pages off", false, prefs[TWO_PAGES])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
     }

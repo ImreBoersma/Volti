@@ -227,4 +227,91 @@ class PageTurnsTest {
         turns.on()
         assertEquals(listOf(3, 5), turns.ahead(pages, halfTurns = false))
     }
+
+    private fun PageTurns.onPairs(count: Int, times: Int = 1) = repeat(times) { forward(count, false, pairs = true) }
+
+    /** Two pages show: a turn goes on two, as a book on the stand. */
+    @Test
+    fun twoPagesTurnTwoAtATime() {
+        val turns = turns()
+        turns.onPairs(pages, 3)
+        assertEquals("pages 7 and 8", 6, turns.current)
+        assertFalse("the end of the score", turns.forward(pages, false, pairs = true))
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertEquals("back a whole pair", 4, turns.current)
+    }
+
+    /** An odd number of pages: the last page shows alone, on the left. */
+    @Test
+    fun theLastOfAnOddNumberOfPagesShowsAlone() {
+        val turns = turns()
+        turns.onPairs(5, 2)
+        assertEquals(4, turns.current)
+        assertFalse(turns.forward(5, false, pairs = true))
+    }
+
+    /** A jump from the right page puts its target on the left. A back turn right after it undoes it. */
+    @Test
+    fun aJumpFromTheRightPagePutsItsTargetOnTheLeft() {
+        val turns = turns(PageJump("ds", from = 5, to = 2))
+        turns.onPairs(pages, 2)
+        assertEquals("pages 5 and 6", 4, turns.current)
+        turns.onPairs(pages)
+        assertEquals("the segno on the left", 2, turns.current)
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertEquals("undone", 4, turns.current)
+        turns.onPairs(pages, 2)
+        assertEquals("on from the segno, past the spent D.S.", 4, turns.current)
+    }
+
+    /** After a jump to an odd page the pairs go on from there; back from the second pair goes to the first page. */
+    @Test
+    fun backFromAShiftedPairStopsAtTheFirstPage() {
+        val turns = PageTurns(current = 1)
+        assertTrue(turns.back(pages, false, pairs = true))
+        assertEquals(0, turns.current)
+        assertFalse(turns.back(pages, false, pairs = true))
+    }
+
+    /** What a turn from two pages can show next: the next pair whole, rendered before I turn. */
+    @Test
+    fun theNextPairIsAhead() {
+        assertEquals(listOf(2, 3), turns().ahead(pages, false, pairs = true))
+        val jumping = turns(PageJump("ds", from = 1, to = 6))
+        assertEquals(listOf(6, 7), jumping.ahead(pages, false, pairs = true))
+    }
+
+    /** A repeat back to the left page while both show: I play it in view, and the next turn goes on to the next pair. */
+    @Test
+    fun aJumpToAPageOnScreenIsNoTurn() {
+        val turns = turns(PageJump("repeat", from = 1, to = 0))
+        turns.onPairs(pages)
+        assertEquals("pages 3 and 4 at the first press", 2, turns.current)
+    }
+
+    /**
+     * In the half view of a jump, the tablet turns on its side: two pages show the page I read, and the jump waits for
+     * the next turn.
+     */
+    @Test
+    fun aHalfViewOfAJumpBecomesWholeWithTheJumpStillToTake() {
+        val turns = turns(PageJump("ds", from = 5, to = 2))
+        turns.on(5)
+        turns.on(half = true)
+        assertTrue("the top of the segno shows", turns.half && turns.top == 2)
+        turns.whole()
+        assertEquals("the page I read, whole", 5 to false, turns.current to turns.half)
+        turns.onPairs(pages)
+        assertEquals("the turn takes the jump", 2, turns.current)
+    }
+
+    /** A half view without a jump becomes whole at the page I read. */
+    @Test
+    fun aHalfViewBecomesWholeAtThePageIRead() {
+        val turns = turns()
+        turns.on(3)
+        turns.on(half = true)
+        turns.whole()
+        assertEquals(3 to false, turns.current to turns.half)
+    }
 }

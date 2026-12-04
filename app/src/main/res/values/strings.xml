@@ -268,6 +268,8 @@
     <string name="crop_margins_detail">Leave out the white around the music, the same for every page of a part, so the notes are bigger.</string>
     <string name="half_page_turns">Half-page turns</string>
     <string name="half_page_turns_detail">Turn the top half of the page first, so the end of one page and the start of the next show together.</string>
+    <string name="two_pages">Two pages side by side</string>
+    <string name="two_pages_detail">On a wide screen, such as a tablet on its side, show two pages at once and turn two at a time.</string>
     <string name="no_ensembles">None yet. Add one from the library.</string>
     <string name="what_you_play">What you play</string>
     <string name="remove_title">Remove %1$s?</string>
@@ -286,6 +288,7 @@
     <string name="pdf_unreadable">Can\'t open this part.</string>
     <!-- Which page shows, for TalkBack. -->
     <string name="page_of">Page %1$s of %2$s</string>
+    <string name="pages_of">Pages %1$s and %2$s of %3$s</string>
     <!-- A half-page turn: the bottom of one page with the top of the next. -->
     <string name="page_and_top_of">Page %1$s and the top of %2$s of %3$s</string>
     <string name="cant_show_page">Can\'t show page %1$s.</string>

@@ -160,6 +160,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { readerSettings.setHalfPageTurns(on) }
     }
 
+    fun setTwoPages(on: Boolean) {
+        Writes.launch { readerSettings.setTwoPages(on) }
+    }
+
     /** A new instrument changes which parts Volti suggests as mine. What I already decided stays. */
     fun rename(ensemble: Ensemble, name: String, instrument: String) {
         if (name.isBlank() || instrument.isBlank()) return
@@ -206,7 +210,7 @@ fun SettingsScreen(
             SettingsHeader(onBack)
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
-                readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns)
+                readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns, viewModel::setTwoPages)
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
                     item {
@@ -251,6 +255,7 @@ private fun LazyListScope.readingItems(
     settings: ReaderSettings,
     onCropMargins: (Boolean) -> Unit,
     onHalfPageTurns: (Boolean) -> Unit,
+    onTwoPages: (Boolean) -> Unit,
 ) {
     item { SectionHeading(stringResource(R.string.reading)) }
     item {
@@ -267,6 +272,13 @@ private fun LazyListScope.readingItems(
                 detail = stringResource(R.string.half_page_turns_detail),
                 checked = settings.halfPageTurns,
                 onChange = onHalfPageTurns,
+            )
+            HorizontalDivider()
+            SwitchRow(
+                title = stringResource(R.string.two_pages),
+                detail = stringResource(R.string.two_pages_detail),
+                checked = settings.twoPages,
+                onChange = onTwoPages,
             )
         }
     }

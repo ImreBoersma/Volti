@@ -673,4 +673,62 @@ class ReaderViewModelTest {
 
         assertEquals("never drawn into a page on screen", listOf<String>(), events.filter { it.startsWith("drew") })
     }
+
+    private val onItsSide = PixelSize(2560, 1600)
+    private val twoPages = ReaderSettings(cropMargins = false, twoPages = true)
+
+    /** Back from the next piece with two pages: its last pair. */
+    @Test
+    fun twoPagesFromTheEndShowTheLastPair() {
+        viewModel(settings = twoPages, handle = cameBackTo()) { FakeDocument(pageCount = 6) }
+        vm.render(onItsSide, wide = true)
+        assertEquals("pages 5 and 6", 5, awaitPage(4).rightIndex)
+    }
+
+    /** Back from the next piece with two pages, at an odd count: the last page alone, on the left. */
+    @Test
+    fun twoPagesFromTheEndOfAnOddCountShowTheLastPageOnTheLeft() {
+        viewModel(settings = twoPages, handle = cameBackTo()) { FakeDocument(pageCount = 5) }
+        vm.render(onItsSide, wide = true)
+        val last = awaitPage(4)
+        assertTrue("page 5 alone, on the left", last.pairs && last.rightIndex == null)
+    }
+
+    /** A part that says 10 pages and has 6, opened from its end with two pages: pages 5 and 6, not page 6 alone. */
+    @Test
+    fun twoPagesAtTheRealEndShowTheLastPair() {
+        viewModel(settings = twoPages, handle = cameBackTo()) { FakeDocument(pageCount = 10, realPages = 6) }
+        vm.render(onItsSide, wide = true)
+        val page = awaitState { it is ReaderState.Page && it.pageCount == 6 } as ReaderState.Page
+        assertEquals("pages 5 and 6", 4 to 5, page.index to page.rightIndex)
+    }
+
+    /** The page beside the left one is not there: the left page shows alone, and the count says the pages there are. */
+    @Test
+    fun aRightPageThatIsntThereLeavesTheLeftAlone() {
+        viewModel(settings = twoPages) { FakeDocument(pageCount = 5, realPages = 3) }
+        vm.render(onItsSide, wide = true)
+        awaitPage(0)
+        onMain(vm::next)
+        val page = awaitState { it is ReaderState.Page && it.index == 2 && it.pageCount == 3 } as ReaderState.Page
+        assertNull("nothing beside page 3", page.rightIndex)
+    }
+
+    /** In the half view of a jump, the tablet turns on its side: the page I read, whole, and the next turn jumps. */
+    @Test
+    fun aHalfViewOfAJumpKeepsItsJumpWhenTheTabletTurns() {
+        viewModel(settings = twoPages.copy(halfPageTurns = true)) { FakeDocument(pageCount = 8) }
+        vm.setJumps(listOf(PageJump("ds", from = 5, to = 2)))
+        vm.render(size)
+        awaitPage(0)
+        repeat(10) { onMain(vm::next) } // Half a page on each time, to page 6 whole.
+        awaitState { it is ReaderState.Page && it.index == 5 && !it.half }
+        onMain(vm::next)
+        awaitState { it is ReaderState.Page && it.index == 5 && it.half && it.topIndex == 2 }
+        vm.render(onItsSide, wide = true)
+        val turned = awaitState { it is ReaderState.Page && it.pairs } as ReaderState.Page
+        assertEquals("pages 6 and 7", 5 to 6, turned.index to turned.rightIndex)
+        onMain(vm::next)
+        awaitState { it is ReaderState.Page && it.pairs && it.index == 2 } // The segno on the left.
+    }
 }

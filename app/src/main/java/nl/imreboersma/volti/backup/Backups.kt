@@ -20,6 +20,7 @@ import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
 import nl.imreboersma.volti.data.HALF_PAGE_TURNS
+import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.FileName
@@ -205,6 +206,7 @@ class Backups(
                     settings[HALF_PAGE_TURNS],
                     settings[PEN_COLOR],
                     settings[FORGOTTEN].orEmpty(),
+                    settings[TWO_PAGES],
                 ),
             )
             content to dao.strokes()
@@ -317,6 +319,7 @@ class Backups(
         prefs.edit { p ->
             settings.cropMargins?.let { p[CROP_MARGINS] = it }
             settings.halfPageTurns?.let { p[HALF_PAGE_TURNS] = it }
+            settings.twoPages?.let { p[TWO_PAGES] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }
             if (settings.forgotten.isNotEmpty()) p[FORGOTTEN] = p[FORGOTTEN].orEmpty() + settings.forgotten
         }

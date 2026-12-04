@@ -11,6 +11,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +61,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -68,6 +71,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,7 +112,8 @@ data class PageOverlay(
  * enlarged (when I annotate). Then the reader draws its image enlarged and renders the visible area sharp. The overlays
  * draw themselves to match. It is a function that the reader reads when it draws, so a pinch does not compose the
  * reader again for every frame. [splits] gives, for each page and the page above it, where the line of that half turn
- * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag.
+ * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag. With [twoPages], a wide
+ * window shows two pages side by side.
  */
 @Composable
 fun ReaderScreen(
@@ -120,6 +125,7 @@ fun ReaderScreen(
     enlarged: () -> Enlarged = { Enlarged.NONE },
     splits: Map<Pair<Int, Int>, Float> = emptyMap(),
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)? = null,
+    twoPages: Boolean = true,
     viewModel: ReaderViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -142,7 +148,7 @@ fun ReaderScreen(
                 .fillMaxSize()
                 // Around the page, the paper colour of the score. Until Volti knows it, the surround of the theme.
                 .background(LocalReaderColors.current.surround)
-                .onSizeChanged { viewModel.render(PixelSize(it.width, it.height)) }
+                .rendersAtItsSize(viewModel, twoPages)
                 .tapToTurn(viewModel)
                 // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
                 .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
@@ -172,18 +178,46 @@ fun ReaderScreen(
                     modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
                 )
 
-                is ReaderState.Page -> PageView(
-                    s,
-                    viewModel,
-                    overlay,
-                    enlarged,
-                    splits[s.index to s.topIndex],
-                    onSplit,
-                )
+                is ReaderState.Page -> if (s.pairs) {
+                    TwoPagesView(s, viewModel, overlay)
+                } else {
+                    PageView(
+                        s,
+                        viewModel,
+                        overlay,
+                        enlarged,
+                        splits[s.index to s.topIndex],
+                        onSplit,
+                    )
+                }
             }
             controls()
             BackButton(onBack, Modifier.align(Alignment.TopStart))
         }
+    }
+}
+
+/** A window at least this high shows two pages side by side when it is wider than high: Android's medium height. */
+private val TWO_PAGES_MIN_HEIGHT = 480.dp
+
+/**
+ * The pages render at the size of the reader, again when it changes (a rotation). With [twoPages], two pages side by
+ * side when the reader is wider than high and high enough to read two: a tablet on its side, not a phone.
+ */
+@Composable
+private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel, twoPages: Boolean): Modifier {
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    val minHeight = with(LocalDensity.current) { TWO_PAGES_MIN_HEIGHT.roundToPx() }
+    val allowed by rememberUpdatedState(twoPages)
+    fun renderAt(size: IntSize) {
+        val wide = allowed && size.width > size.height && size.height >= minHeight
+        viewModel.render(PixelSize(size.width, size.height), wide)
+    }
+    // When I start or stop annotating: the same size, one page or two.
+    LaunchedEffect(twoPages) { if (box != IntSize.Zero) renderAt(box) }
+    return onSizeChanged {
+        box = it
+        renderAt(it) // In this frame: the first page does not wait for the next one.
     }
 }
 
@@ -302,33 +336,11 @@ private fun PageView(
     }
     val sharp by viewModel.sharp.collectAsStateWithLifecycle()
     val shownSharp = sharp?.takeIf { it.index == page.index && it.part == resting && resting != null }
-    val view = LocalView.current
-    val shownPage = shownPageText(page)
-    // When the reader draws no page any more (an error message, or I leave the reader), say so when that frame is on
-    // screen. Then Volti can use the last bitmaps again.
-    DisposableEffect(view) {
-        onDispose {
-            viewModel.onDrawn(emptyList())
-            view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(emptyList()) }
-        }
-    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { box = it }
-            // Which page shows, for accessibility services and for tests.
-            .semantics {
-                stateDescription = shownPage
-            }
-            // Tells the ViewModel what is really on screen, so that it never draws into those bitmaps. Compose draws
-            // them when it records this frame. The screen shows them after the render thread commits the frame. This
-            // runs when the page changes, not every frame.
-            .drawWithContent {
-                drawContent()
-                val shown = page.bitmaps + listOfNotNull(shownSharp?.bitmap)
-                viewModel.onDrawn(shown)
-                view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(shown) }
-            },
+            .showsPages(page, viewModel, page.bitmaps + listOfNotNull(shownSharp?.bitmap)),
     ) {
         val region = if (page.half) Region.Bottom else Region.Whole
         PageImage(page.bitmap, page.index, region, pageModifier, split)
@@ -347,6 +359,73 @@ private fun PageView(
         }
     }
 }
+
+/**
+ * Says which pages show, for accessibility services and for tests. Tells the ViewModel what is really on screen
+ * ([shown]), so that it never draws into those bitmaps. Compose draws them when it records this frame. The screen shows
+ * them after the render thread commits the frame. This runs when the page changes, not every frame. When the reader
+ * draws no page any more (an error message, or I leave the reader), it says so when that frame is on screen. Then Volti
+ * can use the last bitmaps again.
+ */
+@Composable
+private fun Modifier.showsPages(page: ReaderState.Page, viewModel: ReaderViewModel, shown: List<Bitmap>): Modifier {
+    val view = LocalView.current
+    val shownPage = shownPageText(page)
+    DisposableEffect(view) {
+        onDispose {
+            viewModel.onDrawn(emptyList())
+            view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(emptyList()) }
+        }
+    }
+    return semantics { stateDescription = shownPage }.drawWithContent {
+        drawContent()
+        viewModel.onDrawn(shown)
+        view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(shown) }
+    }
+}
+
+/**
+ * Two pages side by side, as a book on the stand: the same height, next to each other in the middle, as high as the
+ * screen when they fit. A wider page gets more of the width. The last page of an odd count stays on the left, with
+ * nothing beside it.
+ */
+@Composable
+private fun TwoPagesView(
+    page: ReaderState.Page,
+    viewModel: ReaderViewModel,
+    overlay: @Composable (PageOverlay) -> Unit,
+) {
+    val rightIndex = page.rightIndex
+    // A page that Volti could not render, or no page, takes the size of the other one.
+    val left = page.bitmap ?: page.right
+    val right = page.right ?: page.bitmap
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Width over height of each page. A page Volti could not render takes the shape of the other one.
+        val leftShape = left?.let { it.width.toFloat() / it.height } ?: A4_PORTRAIT
+        val rightShape = right?.let { it.width.toFloat() / it.height } ?: leftShape
+        val shownHeight = minOf(constraints.maxHeight.toFloat(), constraints.maxWidth / (leftShape + rightShape))
+        val density = LocalDensity.current
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            for ((bitmap, index, shape) in listOf(
+                Triple(page.bitmap, page.index, leftShape),
+                Triple(page.right, rightIndex, rightShape),
+            )) {
+                val slot = with(density) { DpSize((shownHeight * shape).toDp(), shownHeight.toDp()) }
+                Box(modifier = Modifier.size(slot)) {
+                    if (index == null) return@Box // Empty beside the last page.
+                    PageImage(bitmap, index, Region.Whole, Modifier) { MIDDLE }
+                    bitmap?.let { overlay(PageOverlay(index, page.area, it.width, it.height, Region.Whole)) }
+                }
+            }
+        }
+    }
+}
+
+/** The shape of a page in portrait, A4: for a page that Volti could not render, with nothing beside it to go by. */
+private const val A4_PORTRAIT = 210f / 297f
 
 /**
  * A tap of a finger on the left half turns back, and on the right half turns forward. The pen writes and never turns,
@@ -372,11 +451,17 @@ private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {
     translationY = now.y
 }
 
-/** Which page shows, in words: "Page 3 of 12". In a half turn, also the top of the next page. */
+/**
+ * Which page shows, in words: "Page 3 of 12". In a half turn, also the top of the next page. With two pages, "Pages 3
+ * and 4 of 12".
+ */
 @Composable
 private fun shownPageText(page: ReaderState.Page): String {
     val res = LocalResources.current
-    return if (page.half) {
+    val right = page.rightIndex
+    return if (right != null) {
+        stringResource(R.string.pages_of, count(res, page.index + 1), count(res, right + 1), count(res, page.pageCount))
+    } else if (page.half) {
         stringResource(
             R.string.page_and_top_of,
             count(res, page.index + 1),

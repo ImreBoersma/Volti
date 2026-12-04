@@ -131,6 +131,7 @@ data class BackupSettings(
     val halfPageTurns: Boolean? = null,
     val penColor: Int? = null,
     val forgotten: Set<String> = emptySet(),
+    val twoPages: Boolean? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

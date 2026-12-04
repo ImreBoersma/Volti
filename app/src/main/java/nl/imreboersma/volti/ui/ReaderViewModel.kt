@@ -54,7 +54,9 @@ sealed interface ReaderState {
     /**
      * Page [index] is on screen. [bitmap] is null when Volti could not render that one page. In a [half] turn, the
      * top half of the screen already shows page [topIndex] (the next page, or the target of a jump) and [top]. [top] is
-     * null when Volti could not render that page. The bottom half still shows the end of this page.
+     * null when Volti could not render that page. The bottom half still shows the end of this page. With two pages
+     * side by side ([pairs]), page [rightIndex] shows to the right of it, as [right]. At the last page of an odd count,
+     * the right side stays empty: the page keeps its place on the left.
      */
     data class Page(
         val bitmap: Bitmap?,
@@ -65,9 +67,12 @@ sealed interface ReaderState {
         /** The area of each page that the bitmaps show. This is the margin crop of the score. */
         val area: PageArea = PageArea.WHOLE,
         val topIndex: Int = index + 1,
+        val right: Bitmap? = null,
+        val rightIndex: Int? = null,
+        val pairs: Boolean = false,
     ) : ReaderState {
         /** Everything this state puts on screen. */
-        val bitmaps get() = listOfNotNull(bitmap, top)
+        val bitmaps get() = listOfNotNull(bitmap, top, right)
     }
 }
 
@@ -113,6 +118,21 @@ class ReaderViewModel @JvmOverloads constructor(
     private var size: PixelSize? = null
     private var settings: ReaderSettings? = null
 
+    /** The window has room for two pages side by side (wide, and high enough to read two). */
+    private var wide = false
+
+    /** Two pages side by side: room for them, and I did not turn it off. A turn then goes on two pages. */
+    private val pairs get() = wide && settings?.twoPages == true
+
+    /**
+     * The most room one page gets. With two pages, two thirds of the width: a page in landscape beside one in portrait
+     * gets that much. More would render pixels that never show.
+     */
+    private val pageSize get() = size?.let { if (pairs) PixelSize(it.width * 2 / 3, it.height) else it }
+
+    /** Half turns, as I set them. Not with two pages side by side, yet. */
+    private val halfTurns get() = settings?.halfPageTurns == true && !pairs
+
     /**
      * One crop for the whole score. Thus the music keeps its size and position on each page, and the pages keep one
      * size, so Volti can use their bitmaps again. The crop is the union of a sample of pages, each in its own renderer
@@ -138,8 +158,14 @@ class ReaderViewModel @JvmOverloads constructor(
      * (the next page or a jump target, with half-page turns also the page after it), and the start of my last jump.
      */
     private val window = mutableMapOf<Int, Bitmap>()
-    private fun windowPages(pageCount: Int) =
-        setOf(current - 1, current) + turns.ahead(pageCount, settings?.halfPageTurns == true)
+    private fun windowPages(pageCount: Int) = shownAndBefore() + turns.ahead(pageCount, halfTurns, pairs)
+
+    /** The pages on screen, and the pages a turn back shows. */
+    private fun shownAndBefore() = if (pairs) {
+        setOf(current - 2, current - 1, current, current + 1)
+    } else {
+        setOf(current - 1, current)
+    }
 
     /**
      * I returned to this score from the next score in a setlist. Its jumps count as taken, so a turn from its end goes
@@ -193,6 +219,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /** Main thread only. */
     private var lastSize: PixelSize? = null
+    private var lastWide = false
     private var resizeJob: Job? = null
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading)
@@ -203,44 +230,57 @@ class ReaderViewModel @JvmOverloads constructor(
     val paper: StateFlow<Int?> = _paper
 
     /**
-     * Renders the current page and its neighbours at [size]. Called again on rotation. The file stays open.
-     * Skips empty and unchanged sizes. After the file failed, it stops permanently.
+     * Renders the current page and its neighbours at [size], each page fitted in it. Called again on rotation. The file
+     * stays open. In a [wide] window, two pages show side by side. Skips empty and unchanged sizes. After the file
+     * failed, it stops permanently.
      */
-    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, Volti cannot show the file.
-    fun render(size: PixelSize) {
+    fun render(size: PixelSize, wide: Boolean = false) {
         val empty = size.width <= 0 || size.height <= 0
-        if (empty || size == lastSize || _state.value is ReaderState.Failed) return
+        val unchanged = size == lastSize && wide == lastWide
+        if (empty || unchanged || _state.value is ReaderState.Failed) return
         if (lastSize == null) watchFirstPage()
+        val resized = size != lastSize
         lastSize = size
+        lastWide = wide
         resizeJob?.cancel()
         sharpJob?.cancel()
-        resizeJob = onPdfThread {
-            val doc = document ?: try {
-                open(uri).also {
-                    Log.i("Volti", "Opened $uri, ${it.pageCount} pages")
-                    document = it
-                    pageCount = it.pageCount
-                    startAt(pageCount)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Untrusted input. Whatever the parser throws, Volti cannot show this file.
-                Log.w("Volti", "Can't open $uri", e)
-                val problem = if (e is PasswordProtectedException) {
-                    ReaderState.Problem.PasswordProtected
-                } else {
-                    ReaderState.Problem.Unreadable
-                }
-                _state.value = ReaderState.Failed(problem)
-                return@onPdfThread
-            }
-            if (settings == null) settings = loadSettings()
-            if (scoreArea == null) scanScore(doc)
-            this.size = size
-            window.clear()
-            showCurrent(doc, since = SystemClock.uptimeMillis())
+        resizeJob = onPdfThread { renderAt(size, wide, resized) }
+    }
+
+    /** On the PDF thread: [render], once the file is open. */
+    private suspend fun renderAt(size: PixelSize, wide: Boolean, resized: Boolean) {
+        val hadPairs = pairs
+        this.wide = wide
+        if (settings == null) settings = loadSettings() // Before the start page: with two pages, it is a pair.
+        val doc = document ?: openDocument() ?: return
+        if (pairs && half) turns.whole() // On its side in a half turn: this page, and the next beside it.
+        if (scoreArea == null) scanScore(doc)
+        this.size = size
+        if (resized || pairs != hadPairs) window.clear() // Each page renders at a new size.
+        showCurrent(doc, since = SystemClock.uptimeMillis())
+    }
+
+    /** Opens the file, at its start page. Null when it can't: then the reader says so, and that is final. */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, Volti cannot show the file.
+    private fun openDocument(): ScoreDocument? = try {
+        open(uri).also {
+            Log.i("Volti", "Opened $uri, ${it.pageCount} pages")
+            document = it
+            pageCount = it.pageCount
+            startAt(pageCount)
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Untrusted input. Whatever the parser throws, Volti cannot show this file.
+        Log.w("Volti", "Can't open $uri", e)
+        val problem = if (e is PasswordProtectedException) {
+            ReaderState.Problem.PasswordProtected
+        } else {
+            ReaderState.Problem.Unreadable
+        }
+        _state.value = ReaderState.Failed(problem)
+        null
     }
 
     /**
@@ -390,8 +430,11 @@ class ReaderViewModel @JvmOverloads constructor(
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
             // Half a page on: first the top half of the next page over this one, then the next page whole. Back too.
-            val halfTurns = settings?.halfPageTurns == true
-            val moved = if (delta > 0) turns.forward(pageCount, halfTurns) else turns.back(pageCount, halfTurns)
+            val moved = if (delta > 0) {
+                turns.forward(pageCount, halfTurns, pairs)
+            } else {
+                turns.back(pageCount, halfTurns, pairs)
+            }
             if (moved) showCurrent(doc, since = tapped) else _edge.tryEmit(delta)
         }
     }
@@ -411,8 +454,8 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun startAt(pageCount: Int) {
         val last = (pageCount - 1).coerceAtLeast(0)
         when {
-            // I returned from the score after it. Start at its end, where I stopped.
-            route.fromEnd && SAVED_PAGE !in handle -> turns.startAt(last)
+            // I returned from the score after it. Start at its end, where I stopped: with two pages, its last pair.
+            route.fromEnd && SAVED_PAGE !in handle -> turns.startAt(if (pairs) last - last % 2 else last)
 
             // A saved page past the end. The file changed meanwhile.
             current > last -> turns.startAt(last)
@@ -429,17 +472,24 @@ class ReaderViewModel @JvmOverloads constructor(
     private suspend fun showCurrent(doc: ScoreDocument, since: Long) {
         val topIndex = turns.top
         val shown = if (half) listOf(current, topIndex) else listOf(current)
-        val ready = shown.all { it in window || it in brokenPages }
+        val ready = (shown + listOfNotNull(rightIndex())).all { it in window || it in brokenPages }
         val bitmap = window[current] ?: renderInto(doc, current)
         val top = if (half) window[topIndex] ?: renderInto(doc, topIndex) else null
+        val (right, rightIndex) = rightPage(doc)
         // A page that is not there. Show the last page that is there, whole.
         if (pastTheEnd()) {
             findEnd(doc)
             if (pageCount == 0) return run { _state.value = ReaderState.Failed() } // Not even a first page.
-            turns.startAt(minOf(current, pageCount - 1))
+            val last = pageCount - 1
+            turns.startAt(minOf(current, if (pairs) last - last % 2 else last)) // With two pages, the last pair.
             return showCurrent(doc, since)
         }
-        publish(ReaderState.Page(bitmap, current, pageCount, half, top, scoreArea ?: PageArea.WHOLE, topIndex))
+        publish(
+            ReaderState.Page(
+                bitmap, current, pageCount, half, top, scoreArea ?: PageArea.WHOLE, topIndex,
+                right = right, rightIndex = rightIndex, pairs = pairs,
+            ),
+        )
         val page = current
         val isHalf = half
         val spent = ArrayList(turns.spentJumps)
@@ -460,6 +510,19 @@ class ReaderViewModel @JvmOverloads constructor(
         }
         fillWindow(doc)
     }
+
+    /**
+     * With two pages, the page to the right of [current], and its index. Null at the last page, also when the page
+     * after it is not there (the file counts more pages than it has): then this page shows alone.
+     */
+    private fun rightPage(doc: ScoreDocument): Pair<Bitmap?, Int?> {
+        val index = rightIndex() ?: return null to null
+        val bitmap = window[index] ?: renderInto(doc, index)
+        return if (index < pageCount) bitmap to index else null to null // Rendering it found the end before it.
+    }
+
+    /** With two pages, the page to the right of [current], when the score has it. */
+    private fun rightIndex() = (current + 1).takeIf { pairs && it < pageCount }
 
     /** Whether the last page that the file counts loads. Null until a page did not load. */
     private var lastLoads: Boolean? = null
@@ -524,7 +587,7 @@ class ReaderViewModel @JvmOverloads constructor(
     /** Renders what a turn from here can show next. Forward first, because I usually read forward. */
     private suspend fun fillWindow(doc: ScoreDocument) {
         val before = pageCount
-        for (i in turns.ahead(pageCount, settings?.halfPageTurns == true) + (current - 1)) {
+        for (i in turns.ahead(pageCount, halfTurns, pairs) + shownAndBefore()) {
             currentCoroutineContext().ensureActive()
             if (i in 0 until pageCount && i !in window) renderInto(doc, i)
         }
@@ -546,7 +609,7 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, Volti omits that page.
     private fun renderInto(doc: ScoreDocument, index: Int): Bitmap? {
-        val size = size
+        val size = pageSize
         if (index in brokenPages || size == null) return null
         val keep = windowPages(pageCount)
         val dropped = window.keys.filter { it !in keep }.mapNotNull { window.remove(it) }

@@ -1116,6 +1116,11 @@
     float unbox?impl();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.unit.DpKt {
+    #noinspection ShrinkerUnresolvedReference
+    long DpSize?YgX7TsA(float, float);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.unit.DpRect {
     #noinspection ShrinkerUnresolvedReference
     <init>(float, float, float, float, kotlin.jvm.internal.DefaultConstructorMarker);
@@ -3429,16 +3434,20 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean);
+    <init>(boolean, boolean, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getHalfPageTurns();
+    #noinspection ShrinkerUnresolvedReference
+    boolean getTwoPages();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettingsKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getCROP_MARGINS();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettingsStore {
@@ -3448,6 +3457,8 @@
     kotlinx.coroutines.flow.Flow getSettings();
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setHalfPageTurns(boolean, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setTwoPages(boolean, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreDocument { *; }
@@ -3985,7 +3996,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState$Page {
     #noinspection ShrinkerUnresolvedReference
-    <init>(android.graphics.Bitmap, int, int, boolean, android.graphics.Bitmap, nl.imreboersma.volti.data.PageArea, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(android.graphics.Bitmap, int, int, boolean, android.graphics.Bitmap, nl.imreboersma.volti.data.PageArea, int, android.graphics.Bitmap, java.lang.Integer, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
     android.graphics.Bitmap getBitmap();
     #noinspection ShrinkerUnresolvedReference
@@ -3997,7 +4008,13 @@
     #noinspection ShrinkerUnresolvedReference
     int getPageCount();
     #noinspection ShrinkerUnresolvedReference
+    boolean getPairs();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Integer getRightIndex();
+    #noinspection ShrinkerUnresolvedReference
     android.graphics.Bitmap getTop();
+    #noinspection ShrinkerUnresolvedReference
+    int getTopIndex();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState$Problem {
@@ -4042,7 +4059,9 @@
     #noinspection ShrinkerUnresolvedReference
     void previous();
     #noinspection ShrinkerUnresolvedReference
-    void render(nl.imreboersma.volti.data.PixelSize);
+    void render(nl.imreboersma.volti.data.PixelSize, boolean);
+    #noinspection ShrinkerUnresolvedReference
+    void render$default(nl.imreboersma.volti.ui.ReaderViewModel, nl.imreboersma.volti.data.PixelSize, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     void setJumps(java.util.List);
 }
