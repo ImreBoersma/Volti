@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.dataStore
+import nl.imreboersma.volti.data.notSaved
 
 /**
  * The pen's colours, from Volti's one list, each with a name for TalkBack (android.md: colour is never the only
@@ -52,6 +53,6 @@ class PenColorStore(context: Context) {
     }
 
     private companion object {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + notSaved)
     }
 }

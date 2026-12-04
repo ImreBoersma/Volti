@@ -36,6 +36,7 @@ import nl.imreboersma.volti.annotate.MarkWrites
 import nl.imreboersma.volti.backup.Backups
 import nl.imreboersma.volti.data.FolderStore
 import nl.imreboersma.volti.data.dataStore
+import nl.imreboersma.volti.data.notSaved
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -141,7 +142,7 @@ class Syncer private constructor(context: Context) {
 
     /** One sync, or clean-up, at a time: they share the store, and clean-up deletes what isn't in use. */
     private val storeLock = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + notSaved)
     private var job: Job? = null
     private var asked: List<Long> = emptyList()
     private var owner: Any? = null

@@ -154,6 +154,9 @@
     <string name="add_no_name">Give the ensemble a name.</string>
     <string name="add_no_instrument">Say what you play in it.</string>
     <string name="add_already">That folder is already an ensemble.</string>
+    <string name="add_full_tablet">Can\'t add the ensemble: this tablet is full. Free up space and try again.</string>
+    <string name="add_full_phone">Can\'t add the ensemble: this phone is full. Free up space and try again.</string>
+    <string name="add_full_device">Can\'t add the ensemble: this device is full. Free up space and try again.</string>
 
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Clear the search</string>

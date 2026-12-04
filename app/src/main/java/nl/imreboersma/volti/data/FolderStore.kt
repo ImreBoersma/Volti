@@ -3,9 +3,12 @@ package nl.imreboersma.volti.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +19,13 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-internal val Context.dataStore by preferencesDataStore(name = "settings")
+/** Settings that can't be read any more start over, rather than stopping Volti at every start. */
+internal val settingsCorrupted = ReplaceFileCorruptionHandler { e ->
+    Log.w("Volti", "Settings unreadable, starting over", e)
+    emptyPreferences()
+}
+
+internal val Context.dataStore by preferencesDataStore(name = "settings", corruptionHandler = settingsCorrupted)
 internal val FOLDER_URI = stringPreferencesKey("folder_uri")
 
 /** The one folder granted through the system picker, from when Volti read a folder in place (before milestone 6). */

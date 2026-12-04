@@ -146,6 +146,9 @@
     <string name="add_no_name">Geef het ensemble een naam.</string>
     <string name="add_no_instrument">Vul in wat je speelt.</string>
     <string name="add_already">Die map is al een ensemble.</string>
+    <string name="add_full_tablet">Kan het ensemble niet toevoegen: deze tablet is vol. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="add_full_phone">Kan het ensemble niet toevoegen: deze telefoon is vol. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="add_full_device">Kan het ensemble niet toevoegen: dit apparaat is vol. Maak ruimte vrij en probeer het opnieuw.</string>
 
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Zoekopdracht wissen</string>

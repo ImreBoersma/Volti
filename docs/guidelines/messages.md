@@ -62,4 +62,4 @@ These are for the developer, not the musician.
 
 ## Not yet following this
 
-Nothing known.
+- A setting, name, setlist or my parts that can't be saved on a full device is only logged: the screen shows it as it was, without saying why (`Writes`, since 2026-12-04). Marks and a new ensemble do say it.

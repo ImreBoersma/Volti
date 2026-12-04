@@ -22,6 +22,7 @@ import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.data.NaturalOrder
 import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.data.Writes
+import nl.imreboersma.volti.data.savedOrNull
 import nl.imreboersma.volti.data.sortedByPlace
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -52,7 +53,7 @@ class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) 
                 Setlist(ensembleId = ensembleId, name = name.trim(), createdAt = System.currentTimeMillis()),
             )
         }
-        viewModelScope.launch { onCreated(added.await()) } // Opened only while this screen is still there.
+        viewModelScope.launch { added.savedOrNull()?.let(onCreated) } // Opened only while this screen is still there.
     }
 }
 
@@ -172,8 +173,8 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
         deleted = true
         val removed = Writes.async { dao.remove(setlistId) }
         viewModelScope.launch {
-            removed.await()
-            onDeleted() // Back only while this screen is still there.
+            // Back only while this screen is still there; not deleted, it stays, and can be deleted again.
+            if (removed.savedOrNull() != null) onDeleted() else deleted = false
         }
     }
 }

@@ -60,13 +60,7 @@ Fixed (#29): a restore keeps the version of an imported part that is on the devi
 
 ### 8. On a full tablet, ordinary changes crash Volti
 
-`data/Writes.kt:19`. Same in `annotate/PenColors.kt:50`, `drive/Syncer.kt:268` (looked, run on every ON_STOP of an ensemble), `setlist/SetlistViewModels.kt:55` and `:174-176` (awaiting a failed `Writes.async`) and `ui/EnsemblesViewModel.kt:86` (catches only SQLiteConstraintException). A corrupt preferences file crashes every start the same way: `data/FolderStore.kt:19` has no corruptionHandler and `ui/HomeScreen.kt:157` no catch.
-
-None of these scopes has a CoroutineExceptionHandler, and the app installs no global one, so SQLiteFullException or a DataStore IOException kills the process. MarkWrites shows the same failure as a message.
-
-Scenario: storage is full of videos. I rename a part, add a setlist or flip a setting, and Volti crashes. If I leave an ensemble as the screen times out, it crashes in the background and I wake the tablet to a cold start.
-
-Fix: catch and report these as MarkWrites does: a handler on the Writes and Syncer scopes, try/catch around the awaits and `dao.add`, and a `ReplaceFileCorruptionHandler` on the DataStore.
+Fixed (#30): a change that can't be saved is logged instead of crashing (Writes, the sync, the pen's colour, setlists), adding an ensemble on a full device says so, and unreadable settings start over.
 
 ### 9. A touch the system cancels is kept as a mark
 

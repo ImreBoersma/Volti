@@ -1278,6 +1278,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.datastore.preferences.core.Preferences {
     #noinspection ShrinkerUnresolvedReference
+    java.util.Map asMap();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object get(androidx.datastore.preferences.core.Preferences$Key);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3139,6 +3141,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object flush(kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    void forgetProblem();
+    #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getProblem();
     #noinspection ShrinkerUnresolvedReference
     void write(kotlin.jvm.functions.Function1);
@@ -3278,6 +3282,8 @@
 -keep class nl.imreboersma.volti.data.FolderStoreKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getFOLDER_URI();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.core.handlers.ReplaceFileCorruptionHandler getSettingsCorrupted();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ForgottenWords {
@@ -3381,6 +3387,20 @@
 -keep class nl.imreboersma.volti.data.Subfolder {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getDocumentId();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.Writes {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.Writes INSTANCE;
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.Deferred async(kotlin.jvm.functions.Function1);
+    #noinspection ShrinkerUnresolvedReference
+    void launch(kotlin.jvm.functions.Function1);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.WritesKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object savedOrNull(kotlinx.coroutines.Deferred, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.Ensemble {
