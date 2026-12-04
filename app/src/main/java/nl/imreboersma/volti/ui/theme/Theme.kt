@@ -37,7 +37,8 @@ internal val LightColors = lightColorScheme(
     surfaceContainerLowest = CreamLight,
     surfaceContainerLow = CreamLight,
     surfaceContainer = CreamLight,
-    surfaceContainerHigh = CreamDim,
+    // A dialog's: its buttons' blue reads at 5:1 on light cream, 3.75:1 on the dim one.
+    surfaceContainerHigh = CreamLight,
     surfaceContainerHighest = CreamDim,
     outline = InkMuted,
     outlineVariant = CreamLine,

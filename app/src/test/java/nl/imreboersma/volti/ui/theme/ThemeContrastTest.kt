@@ -25,6 +25,10 @@ class ThemeContrastTest {
         "onSecondaryContainer on secondaryContainer (selected chips)" to (onSecondaryContainer to secondaryContainer),
         "onSecondary on secondary" to (onSecondary to secondary),
         "error on background (problem lines)" to (error to background),
+        "primary on surfaceContainerHigh (a dialog's buttons)" to (primary to surfaceContainerHigh),
+        "onSurface on surfaceContainerHigh (a dialog's text)" to (onSurface to surfaceContainerHigh),
+        "onSurfaceVariant on surfaceContainerHighest (a button that can't be used yet)" to
+            (onSurfaceVariant to surfaceContainerHighest),
     )
 
     private fun check(name: String, scheme: ColorScheme) {
