@@ -442,6 +442,63 @@ class EnsembleFileDaoTest {
         }
     }
 
+    /** A jump I drew before half-turn lines stays, with its symbol. */
+    @Test
+    fun aJumpStaysFromVersion13ToTheLatest() {
+        val name = "migration-from-13"
+        migrations.createDatabase(name, 13).use {
+            it.execSQL(
+                "INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('s', ?, 2, 'Fermata', 1, 1, 0)",
+                arrayOf(fileKey("fileA")),
+            )
+            it.execSQL(
+                "INSERT INTO annotation_jump (id, scoreKey, fromPage, fromX, fromY, toPage, toX, toY, color) " +
+                    "VALUES ('j', ?, 4, 0.5, 0.9, 1, 0.1, 0.2, 7)",
+                arrayOf(fileKey("fileA")),
+            )
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, LATEST, true).use {
+                assertEquals("the symbol", listOf("s", "2"), it.row("SELECT id, page FROM annotation_symbol"))
+                assertEquals(
+                    "the jump, from where to where",
+                    listOf("j", fileKey("fileA"), "4", "1", "7"),
+                    it.row("SELECT id, scoreKey, fromPage, toPage, color FROM annotation_jump"),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /**
+     * Version 14 kept a half-turn line by its bottom page only, and only ran in tests: its lines go, my other marks
+     * stay.
+     */
+    @Test
+    fun marksStayFromVersion14ToTheLatest() {
+        val name = "migration-from-14"
+        migrations.createDatabase(name, 14).use {
+            it.execSQL(
+                "INSERT INTO annotation_symbol (id, scoreKey, page, symbol, x, y, color) VALUES ('s', ?, 3, 'Breath', 1, 1, 0)",
+                arrayOf(fileKey("fileA")),
+            )
+            it.execSQL("INSERT INTO annotation_split (scoreKey, page, y) VALUES (?, 3, 0.4)", arrayOf(fileKey("fileA")))
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, LATEST, true).use {
+                assertEquals("the symbol", listOf("s", "3"), it.row("SELECT id, page FROM annotation_symbol"))
+                assertEquals(
+                    "the old lines went with their table",
+                    listOf("0"),
+                    it.row("SELECT COUNT(*) FROM sqlite_master WHERE name = 'annotation_split'"),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     /** A setlist from before setlists were their own: its pieces get its ensemble, and it keeps where it was made. */
     @Test
     fun aSetlistsPiecesKnowTheirEnsembleAfterTheMigration() {
