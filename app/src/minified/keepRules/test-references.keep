@@ -1055,6 +1055,10 @@
     java.util.List getLocaleList();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.style.TextAlign
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.style.TextDecoration
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.unit.AndroidDensity_androidKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.unit.Density Density(android.content.Context);

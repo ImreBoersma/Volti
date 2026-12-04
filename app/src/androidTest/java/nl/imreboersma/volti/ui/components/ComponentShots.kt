@@ -44,6 +44,7 @@ class ComponentShots {
     private val catalog: List<Pair<String, @Composable () -> Unit>> = listOf(
         "PartRow" to { PartRowPreview() },
         "ListRows" to { ListRowsPreview() },
+        "CardRows" to { CardRowsPreview() },
         "Controls" to { ControlsPreview() },
         "Buttons" to { ButtonsPreview() },
         "Toolbar" to { ToolbarPreview() },

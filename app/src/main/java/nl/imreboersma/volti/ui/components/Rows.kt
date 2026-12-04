@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -452,4 +454,19 @@ internal fun ListRowsPreview() = PreviewSurface {
     HorizontalDivider()
     CheckRow("Farandole - Hoorn 1", detail = null, checked = true, onChange = {})
     CheckRow("Stille Nacht - Hoorn 2", detail = "Harmonie / Kerstconcert", checked = false, onChange = {})
+}
+
+/** A long list as the screens draw it, one card of rows from [cardRow], and a short list on its [ListCard]. */
+@ComponentPreviews
+@Composable
+internal fun CardRowsPreview() = PreviewSurface {
+    val rows = listOf("Farandole", "Stille Nacht", "Hallelujah")
+    rows.forEachIndexed { i, name ->
+        Column(Modifier.cardRow(first = i == 0, last = i == rows.lastIndex)) {
+            ListItemRow(name, onClick = {}, subtitle = "Hoorn 1")
+            if (i < rows.lastIndex) HorizontalDivider()
+        }
+    }
+    Spacer(Modifier.height(Space.s4))
+    ListCard { ListItemRow("Language", onClick = {}, detail = "English") }
 }
