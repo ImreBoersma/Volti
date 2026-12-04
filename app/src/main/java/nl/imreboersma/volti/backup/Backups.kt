@@ -129,7 +129,7 @@ class Backups(
     }
 
     private fun readZip(input: InputStream, pdfs: MutableMap<String, File>): PendingRestore {
-        var text: String? = null
+        var content: BackupContent? = null
         var strokes: List<AnnotationStroke> = emptyList()
         ZipInputStream(input.buffered()).use { zip ->
             var entries = 0
@@ -138,15 +138,18 @@ class Backups(
                 if (++entries > MAX_ENTRIES) throw BackupRejected(BackupProblem.NotABackup, "Too many entries")
                 val md5 = BACKUP_PDF.matchEntire(entry.name)?.groupValues?.get(1)
                 when {
-                    entry.name == BACKUP_JSON -> text = readText(zip)
+                    // First in the file: one from a newer Volti is refused here, before its PDFs are copied in.
+                    entry.name == BACKUP_JSON -> content = decodeBackup(readText(zip))
+
                     entry.name == BACKUP_STROKES -> strokes = readStrokes(zip)
+
                     md5 != null && md5 !in pdfs -> pdfs[md5] = receive(zip, md5)
                 }
             }
         }
-        val content = decodeBackup(text ?: throw BackupRejected(BackupProblem.NotABackup, "No $BACKUP_JSON"))
-        content.check()
-        return PendingRestore(content, strokes, pdfs.toMap())
+        val backup = content ?: throw BackupRejected(BackupProblem.NotABackup, "No $BACKUP_JSON")
+        backup.check()
+        return PendingRestore(backup, strokes, pdfs.toMap())
     }
 
     private suspend fun snapshot(): Pair<BackupContent, List<AnnotationStroke>> {

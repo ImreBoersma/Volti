@@ -300,6 +300,15 @@ class BackupsTest {
     }
 
     @Test
+    fun aNewerBackupIsRefusedBeforeItsPdfsAreRead() = runBlocking {
+        val zip = zip(
+            BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray(),
+            "pdfs/${"b".repeat(32)}.pdf" to pdf, // Not what its name says: read, it would be no backup at all.
+        )
+        refused(BackupProblem.Newer, zip)
+    }
+
+    @Test
     fun anyOtherFileIsNotABackup() = runBlocking {
         refused(BackupProblem.NotABackup, pdf)
     }

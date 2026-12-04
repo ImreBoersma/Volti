@@ -97,7 +97,7 @@ All confirmed unless marked plausible.
 - Fixed (#51): a stroke's id and score key are bounded, and count toward the total a restore reads, so a small packed file can't fill the memory.
 - Fixed (#52): a restored Drive folder id, file id or resource key with any character Drive doesn't use refuses the backup.
 - Fixed (#53): the chosen backup is opened, and the copies of a backup I didn't restore are removed, off the main thread.
-- `backup/Backups.kt:142-147`: the format version is checked only after every entry is read.
+- Fixed (#54): the format is read as soon as the backup's JSON is, before its PDFs, and a newer one is refused there.
 - Fixed (#55): when a backup fails, the file the picker made is removed if it is still empty; a backup I chose to write over stays.
 
 ### Sync, downloads and import
