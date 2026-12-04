@@ -38,6 +38,7 @@ import nl.imreboersma.volti.data.blue
 import nl.imreboersma.volti.data.green
 import nl.imreboersma.volti.data.red
 import nl.imreboersma.volti.data.samplePages
+import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.render.openIsolated
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -88,6 +89,10 @@ class ReaderViewModel @JvmOverloads constructor(
     private val loadSettings: suspend () -> ReaderSettings = { ReaderSettingsStore(app).settings.first() },
 ) : AndroidViewModel(app) {
     private val route = handle.toRoute<Reader>(ReaderTypes)
+
+    init {
+        Syncer.get(app).mine.reading(true) // My parts' downloads wait while I read: until onCleared.
+    }
     private val uri = route.uri.toUri()
 
     private val _edge = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -500,6 +505,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     @Suppress("TooGenericExceptionCaught") // Closing a renderer that may be gone already: whatever it throws.
     override fun onCleared() {
+        Syncer.get(getApplication()).mine.reading(false)
         // viewModelScope is already cancelled. Close on pdfThread, so it waits for a render in flight.
         CoroutineScope(pdfThread).launch {
             try {

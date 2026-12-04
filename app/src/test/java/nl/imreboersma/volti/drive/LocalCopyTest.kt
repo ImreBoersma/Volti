@@ -85,6 +85,27 @@ class LocalCopyTest {
     }
 
     @Test
+    fun twoDownloadsAtOnceKeepTheSpaceFreeTogether() {
+        // 220 MB free: a 60 MB part and a 70 MB score each fit alone, but together they'd leave 90 MB.
+        val store = PdfStore(tmp.newFolder("both")) { 220 * BYTES_PER_MB }
+        val pdf = "%PDF-1.4 part".toByteArray()
+        var second: Rejection? = null
+        store.download(md5(pdf), 60 * BYTES_PER_MB, pdf.inputStream()) {
+            if (second == null) {
+                second = try {
+                    store.download(v1, 70 * BYTES_PER_MB, ByteArray(0).inputStream())
+                    Rejection.TooLarge // Not refused: anything but NoSpace fails the test.
+                } catch (e: DownloadRejected) {
+                    e.reason
+                }
+            }
+        }
+        assertEquals("the second download counts the first one's space", Rejection.NoSpace, second)
+        val score = "%PDF-1.4 score".toByteArray()
+        store.download(md5(score), 70 * BYTES_PER_MB, score.inputStream()) // The first one done: room again.
+    }
+
+    @Test
     fun onlyCopiesLeftOverFromBeforeAreCleared() {
         val store = PdfStore(tmp.newFolder("left")) { Long.MAX_VALUE }
         val old = store.incoming("old.tmp").apply {

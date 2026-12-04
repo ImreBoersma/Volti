@@ -142,7 +142,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
         asShown.update { it + ((file.ensembleId to file.fileId) to (it[file.ensembleId to file.fileId] ?: file.mine)) }
         Writes.launch {
             db.files().setMine(file.ensembleId, listOf(file.fileId), mine)
-            if (mine) syncer.fetchMine(file.ensembleId, file.fileId)
+            if (mine) syncer.mine.add(file.ensembleId, file.fileId)
         }
     }
 

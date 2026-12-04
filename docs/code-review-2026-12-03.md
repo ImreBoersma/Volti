@@ -64,13 +64,7 @@ Fixed (#36): a download refused on the device is its own problem, worded per rea
 
 ### 15. Parts I mark as mine all download at once and keep going while I read
 
-`drive/Syncer.kt:368-370` (fetchMine).
-
-Each `fetchMine` is its own coroutine in Syncer's scope, which is never cancelled, and it transfers outside `storeLock`. Each download checks free space for itself only, so together they can eat the 100 MB kept free. A sync that starts meanwhile downloads the same file again.
-
-Scenario: 300 MB free, I confirm four 60 MB parts. All four pass the space check and leave 60 MB. I open a part straight away and the downloads carry on beside the reader, against "downloads still pause while reading" (decisions.md, milestone 9) and "Sync runs only while the app is open" (quality.md).
-
-Fix: run them one at a time through the sync's queue, reserve space across downloads, and pause them while the reader is open.
+Fixed (#37): parts marked mine download one at a time, in turn with the sync, and wait while a score opens or a reader shows; every download now keeps room for the others on their way.
 
 ## Also found, cut from the top 15
 

@@ -156,6 +156,12 @@ class Syncer private constructor(context: Context) {
 
     /** One sync, or clean-up, at a time: they share the store, and clean-up deletes what isn't in use. */
     private val storeLock = Mutex()
+
+    /**
+     * The sync's downloads and my parts' downloads take turns: a part is not downloaded twice. Opening a file doesn't
+     * wait for them; they wait for it.
+     */
+    private val transfers = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + notSaved)
     private var job: Job? = null
     private var asked: List<Long> = emptyList()
@@ -303,7 +309,14 @@ class Syncer private constructor(context: Context) {
             file?.imported == true -> DriveProblem.ImportGone
 
             // An import only ever was here.
-            else -> fetchWithAccess(ensembleId, fileId, open, retry = true)
+            else -> {
+                if (open) mine.reading(true) // To open: my parts' downloads wait, and it isn't downloaded twice.
+                try {
+                    fetchWithAccess(ensembleId, fileId, open, retry = true)
+                } finally {
+                    if (open) mine.reading(false)
+                }
+            }
         }
     } catch (e: CancellationException) {
         throw e
@@ -366,9 +379,16 @@ class Syncer private constructor(context: Context) {
         }
     }
 
-    /** Marked mine: download it now, not at the next sync. Here, so leaving the screen doesn't stop it. */
-    fun fetchMine(ensembleId: Long, fileId: String) {
-        scope.launch { fetch(ensembleId, fileId, open = false) }
+    /**
+     * Marked mine: downloaded now, not at the next sync. Here, so leaving the screen doesn't stop it. Not when I
+     * unmarked it meanwhile. A full device or a sign-in stops the rest: the next sync tries them, and says why not.
+     */
+    internal val mine = MineDownloads(scope) { ensembleId, fileId ->
+        transfers.withLock {
+            val still = db.files().all(ensembleId).any { it.fileId == fileId && it.mine }
+            val problem = if (still) fetch(ensembleId, fileId, open = false) else null
+            problem != DriveProblem.SignedOut && problem != DriveProblem.Rejected(Rejection.NoSpace)
+        }
     }
 
     private suspend fun fetchWithAccess(
@@ -412,7 +432,8 @@ class Syncer private constructor(context: Context) {
                     if (taking == null && !here) return@withLock false
                     if (taking != null) withContext(Dispatchers.IO) { store.keep(taking, file.md5) }
                     copy = null
-                    db.files().downloaded(file.ensembleId, file.fileId, file.md5)
+                    // Its ensemble deleted, or a newer version in Drive, meanwhile: the copy isn't left behind.
+                    if (db.files().downloaded(file.ensembleId, file.fileId, file.md5) == 0) cleanUp()
                     alsoUnderLock()
                     true
                 }
@@ -562,11 +583,21 @@ class Syncer private constructor(context: Context) {
                 failed++
                 continue
             }
-            set(id, SyncState.Downloading(i, todo.size, file.fileId, todo.drop(i + 1).mapTo(HashSet()) { it.fileId }))
             try {
-                // The transfer without the lock: opening another file meanwhile doesn't wait for it.
-                val now = files.all(id).firstOrNull { it.fileId == file.fileId }
-                if (now != null && now.md5 == file.md5 && now.localMd5 != now.md5) download(api, now)
+                transfers.withLock {
+                    set(
+                        id,
+                        SyncState.Downloading(
+                            i,
+                            todo.size,
+                            file.fileId,
+                            todo.drop(i + 1).mapTo(HashSet()) { it.fileId },
+                        ),
+                    )
+                    // The transfer without the store's lock: opening another file meanwhile doesn't wait for it.
+                    val now = files.all(id).firstOrNull { it.fileId == file.fileId }
+                    if (now != null && now.md5 == file.md5 && now.localMd5 != now.md5) download(api, now)
+                }
             } catch (e: DriveException) {
                 if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start over with a new token.
                 failed++

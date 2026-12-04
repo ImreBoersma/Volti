@@ -3641,7 +3641,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState$Done {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, int);
+    <init>(boolean, int, boolean);
+    #noinspection ShrinkerUnresolvedReference
+    <init>(boolean, int, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState$Downloading {

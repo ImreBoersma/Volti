@@ -216,7 +216,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     fun setMine(file: EnsembleFile, mine: Boolean) {
         Writes.launch {
             db.files().setMine(id, listOf(file.fileId), mine)
-            if (mine) syncer.fetchMine(id, file.fileId)
+            if (mine) syncer.mine.add(id, file.fileId)
         }
     }
 
@@ -226,7 +226,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
             val (yes, no) = reviewed.map { it.fileId }.partition { it in chosen }
             if (yes.isNotEmpty()) db.files().setMine(id, yes, true)
             if (no.isNotEmpty()) db.files().setMine(id, no, false)
-            yes.forEach { syncer.fetchMine(id, it) }
+            yes.forEach { syncer.mine.add(id, it) }
         }
     }
 

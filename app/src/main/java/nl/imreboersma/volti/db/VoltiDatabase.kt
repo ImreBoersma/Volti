@@ -259,7 +259,7 @@ interface EnsembleFileDao {
     @Query(
         "UPDATE ensemble_file SET localMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId AND md5 = :md5",
     )
-    suspend fun downloaded(ensembleId: Long, fileId: String, md5: String)
+    suspend fun downloaded(ensembleId: Long, fileId: String, md5: String): Int
 
     /** From Drive, neither mine nor opened: not kept on the device. It is downloaded again when I open it. */
     @Query(
