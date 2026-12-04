@@ -23,7 +23,9 @@ internal fun partsOf(words: List<String>, at: Int): Set<Int> {
         if (word == "-") {
             range = previous != null
         } else {
-            val numbers = numbersAfter(word, previous.takeIf { range }, inDigits) ?: break
+            // "Hoorn 1 v2": after the part, a version of the file, not part 5.
+            val version = word == "v" && previous != null && words.getOrNull(i)?.all(Char::isDigit) == true
+            val numbers = numbersAfter(word, previous.takeIf { range }, inDigits).takeUnless { version } ?: break
             inDigits = word.all(Char::isDigit)
             parts += numbers
             previous = numbers.last()

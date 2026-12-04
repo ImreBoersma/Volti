@@ -115,6 +115,15 @@ class PartMatchTest {
     }
 
     @Test
+    fun aVersionAfterThePartNumberIsNoPart() {
+        assertEquals("Hoorn 1 v2: part 1 only", setOf(1), signals(horn1, "Bolero - Hoorn 1 v2.pdf", emptyList())?.parts)
+        assertEquals("Hoorn V is still part 5", setOf(5), signals(horn1, "Bolero - Hoorn V.pdf", emptyList())?.parts)
+        // A Roman part, then a number of the title: still that part.
+        assertTrue("corno I is mine", mine("Bolero - Corno I 2. Allegro.pdf"))
+        assertFalse("hoorn II isn't", mine("Bolero - Hoorn II 2024.pdf"))
+    }
+
+    @Test
     fun anotherKeyIsAnotherInstrument() {
         assertFalse("a horn in Eb is not mine", mine("Mars - Es hoorn 1.pdf")) // A fanfare's alto horn, not mine.
         assertTrue("a horn in F is mine", mine("Mars - Hoorn in F 1.pdf"))

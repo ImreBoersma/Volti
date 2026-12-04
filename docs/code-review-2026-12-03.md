@@ -88,7 +88,7 @@ All confirmed unless marked plausible.
 
 ### Part suggestions
 
-- `data/PartNumbers.kt:46`: roman "v" reads as 5, so `Hoorn 1 v2` is parts 1, 2 and 5.
+- Fixed (#48): a Roman numeral followed by a number ("v2") is a version of the file, not a part number.
 - `data/PartFeatures.kt:65`: only the word right after the instrument is read, so in `Wh in F 1` to `Wh in F 4` the part number is missed.
 
 ### Backup and restore
