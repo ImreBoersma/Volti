@@ -1,9 +1,12 @@
 package nl.imreboersma.volti.drive
 
+import android.util.Log
 import nl.imreboersma.volti.db.EnsembleFile
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -166,6 +169,14 @@ private fun requireMd5(md5: String, expected: String?) {
 }
 
 /**
+ * Whether a sync downloads this part: one from Drive I play or opened, whose version there isn't [here]. Also when
+ * the row says it is: after a power cut the row can be on the disk and its file not. Not one too large to keep: it
+ * would be refused at every sync, and opening it says why.
+ */
+internal fun EnsembleFile.toDownload(here: Boolean) = !removed && !imported && size <= MAX_PDF_BYTES &&
+    (localMd5 != md5 || !here) && (mine || seenMd5 != null)
+
+/**
  * A part Drive says is larger than [MAX_PDF_BYTES] is refused before its transfer: it would be thrown away at the
  * end, at every sync.
  */
@@ -252,6 +263,17 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         } else if (!copy.renameTo(fileFor(md5))) {
             copy.delete()
             throw IOException("Can't store an imported PDF")
+        } else {
+            syncDir()
+        }
+    }
+
+    /** The new name on the disk too, before a row points at it: after a power cut, the file is there under it. */
+    private fun syncDir() {
+        try {
+            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+        } catch (e: IOException) {
+            Log.w("Volti", "Can't write the store's folder to the disk", e) // Then the next sync fetches it again.
         }
     }
 

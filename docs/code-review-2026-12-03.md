@@ -104,7 +104,7 @@ All confirmed unless marked plausible.
 
 - Fixed (#56): a part Drive says is over 200 MB is refused before it is asked for, so nothing is downloaded to be thrown away.
 - Fixed (#57): a download stopped while its connection closes still removes its whole copy, and data.md says where unfinished downloads go.
-- `drive/LocalCopy.kt:227-229` (plausible): no directory fsync after the rename. After a power loss a row can point at a missing file, and nothing fetches it again.
+- Fixed (#58): the store's folder is written to the disk after a new PDF's rename, and a sync downloads again a part whose row says it is here while its file is not.
 - Fixed (#59): Try again during a sync of the same ensembles syncs them again once that sync ends.
 - `setlist/SetlistPlayer.kt:87-89` with `drive/DriveApi.kt:68-72`: the 20 s reach timeout isn't kept, and the skip blames the connection.
 - Fixed (#61): backing out of Google's consent screen keeps the line to sign in.

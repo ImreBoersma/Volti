@@ -26,6 +26,17 @@ class LocalCopyTest {
     private fun row(id: String, md5: String, local: String? = md5, seen: String? = null, removed: Boolean = false) =
         EnsembleFile(1, id, null, "$id.pdf", emptyList(), md5, 100, local, seen, removed)
 
+    /** After a power cut the row can say the file is here when it isn't: it is downloaded again. */
+    @Test
+    fun aPartWhoseFileIsGoneIsDownloadedAgain() {
+        val here = row("a", v2, seen = v2)
+        assertFalse("here: nothing to do", here.toDownload(here = true))
+        assertTrue("its file gone", here.toDownload(here = false))
+        assertFalse("not mine, never opened", row("b", v2, local = null).toDownload(here = false))
+        assertFalse("an import: Drive doesn't have it", here.copy(imported = true).toDownload(here = false))
+        assertFalse("too large: refused at every sync", here.copy(size = MAX_PDF_BYTES + 1).toDownload(here = false))
+    }
+
     @Test
     fun anImportedFileIsLeftExactlyAsItIs() {
         val imported = row("mine", v3).copy(imported = true, folders = listOf("Emailed"))

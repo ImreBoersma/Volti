@@ -320,8 +320,10 @@ class Syncer private constructor(context: Context) {
                 file.localMd5?.let { if (open) db.files().opened(ensembleId, fileId, it) }
             }
         }
+        // Its file there too: after a power cut the row can say so when it isn't. Then it is downloaded again.
+        val here = file?.localMd5?.let { withContext(Dispatchers.IO) { store.has(it) } } == true
         when {
-            file?.localMd5 != null && (open || file.imported) -> null
+            here && (open || file?.imported == true) -> null
 
             file?.imported == true -> DriveProblem.ImportGone
 
@@ -583,7 +585,7 @@ class Syncer private constructor(context: Context) {
             // Only what I play, and what I have opened, stays on the device; the rest comes when I open it. Until
             // I have marked parts in an ensemble, nothing that is here goes: it may be all I have offline.
             if (all.any { it.mine && !it.imported }) files.forgetUnused(id)
-            files.all(id).filter { !it.removed && it.localMd5 != it.md5 && (it.mine || it.seenMd5 != null) }
+            withContext(Dispatchers.IO) { files.all(id).filter { it.toDownload(here = store.has(it.md5)) } }
         }
         if (todo.isEmpty()) synced(id)
         return Listed(todo, listing.stopped)
@@ -617,7 +619,8 @@ class Syncer private constructor(context: Context) {
                     )
                     // The transfer without the store's lock: opening another file meanwhile doesn't wait for it.
                     val now = files.all(id).firstOrNull { it.fileId == file.fileId }
-                    if (now != null && now.md5 == file.md5 && now.localMd5 != now.md5) download(api, now)
+                    // Not "unless it's here": a row can say so after a power cut. download() skips what is here.
+                    if (now != null && now.md5 == file.md5) download(api, now)
                 }
             } catch (e: DriveException) {
                 if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start over with a new token.
