@@ -14,6 +14,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -115,6 +118,25 @@ class HostileInputTest {
         val bitmap = (open("huge-page.pdf").settled() as ReaderState.Page).bitmap
         assertNotNull("a huge page still shows", bitmap)
         assertTrue("the huge page fits the view", bitmap!!.width <= size.width && bitmap.height <= size.height)
+    }
+
+    @Test
+    fun aPdfThatClaimsMorePagesEndsAtItsLastRealPage() {
+        val vm = open("count-too-high.pdf")
+        vm.settled()
+        vm.next()
+        runBlocking { withTimeout(10.seconds) { vm.state.first { it is ReaderState.Page && it.index == 1 } } }
+        val edge = runBlocking {
+            withTimeout(10.seconds) {
+                coroutineScope {
+                    val end = async(start = CoroutineStart.UNDISPATCHED) { vm.edge.first() }
+                    vm.next()
+                    end.await()
+                }
+            }
+        }
+        assertEquals("past the last real page: the end, so a setlist moves on", 1, edge)
+        assertEquals("only the pages that are there", 2, (vm.state.value as ReaderState.Page).pageCount)
     }
 
     @Test

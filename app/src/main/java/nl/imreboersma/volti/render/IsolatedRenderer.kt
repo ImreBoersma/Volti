@@ -13,6 +13,7 @@ import android.os.SharedMemory
 import android.util.Log
 import androidx.core.graphics.createBitmap
 import nl.imreboersma.volti.data.PageArea
+import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
@@ -52,6 +53,8 @@ private fun <T> mapped(block: () -> T): T = try {
     block()
 } catch (e: SecurityException) {
     throw PasswordProtectedException(e)
+} catch (e: IllegalArgumentException) {
+    throw PageNotThereException(e)
 } catch (e: IllegalStateException) {
     throw IOException(e.message, e)
 }

@@ -112,6 +112,13 @@ def form_bomb(depth=40):
     return pdf(objects)
 
 
+def count_too_high():
+    """Two pages, but the page tree says five: PDFium believes /Count, and pages 3 to 5 can't be opened."""
+    objects = pages([b"0 0 595 842"] * 2)
+    objects[1] = objects[1].replace(b"/Count 2", b"/Count 5")
+    return pdf(objects)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     good = pdf(pages([b"0 0 595 842"] * 3))
@@ -125,6 +132,7 @@ def main():
         "form-bomb.pdf": form_bomb(),
         "bomb-on-page-2.pdf": bomb_on_page_two(),
         "broken-page.pdf": pdf(pages([b"0 0 595 842"] * 3, [CONTENT, b"BT /F9 Tf ( q Q ] >> 1 0 obj", CONTENT])),
+        "count-too-high.pdf": count_too_high(),
     }
     for name, data in files.items():
         with open(os.path.join(OUT, name), "wb") as f:

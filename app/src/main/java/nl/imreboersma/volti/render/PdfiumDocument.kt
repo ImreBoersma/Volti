@@ -14,6 +14,7 @@ import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import androidx.core.graphics.createBitmap
 import nl.imreboersma.volti.data.PageArea
+import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
@@ -129,6 +130,8 @@ private class PlatformDocument(private val renderer: PdfRenderer) : PdfiumDocume
     override val pageCount get() = renderer.pageCount
 
     override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = renderer.openPage(index).use { page ->
+        // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
+        if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {
             override val width = page.width
             override val height = page.height
@@ -145,6 +148,8 @@ private class PreVDocument(private val renderer: PdfRendererPreV) : PdfiumDocume
     override val pageCount get() = renderer.pageCount
 
     override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = renderer.openPage(index).use { page ->
+        // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
+        if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {
             override val width = page.width
             override val height = page.height

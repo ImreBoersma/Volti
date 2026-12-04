@@ -29,6 +29,7 @@ import nl.imreboersma.volti.BuildConfig
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.data.PageArea
+import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
@@ -166,6 +167,9 @@ class ReaderViewModel @JvmOverloads constructor(
     /** Pages that threw while rendering. Not retried: a broken page stays broken. */
     private val brokenPages = mutableSetOf<Int>()
 
+    /** The score's pages: fewer than the file says when a page it counts turns out not to be there. */
+    private var pageCount = 0
+
     /** The bitmaps last published, and bitmaps they replaced, with the time they were replaced. */
     private var onScreen: List<Bitmap> = emptyList()
     private val leftScreen = ArrayDeque<Pair<Bitmap, Long>>()
@@ -212,7 +216,8 @@ class ReaderViewModel @JvmOverloads constructor(
                 open(uri).also {
                     Log.i("Volti", "Opened $uri, ${it.pageCount} pages")
                     document = it
-                    startAt(it.pageCount)
+                    pageCount = it.pageCount
+                    startAt(pageCount)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -243,10 +248,14 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun scanScore(doc: ScoreDocument) {
         val started = SystemClock.uptimeMillis()
         // The crop needs the whole sample; the paper colour alone is fine from the first page (about 55 ms, not 330).
-        val sample = if (settings?.cropMargins == true) samplePages(doc.pageCount) else listOf(0)
+        val sample = if (settings?.cropMargins == true) samplePages(pageCount) else listOf(0)
         val scans = sample.mapNotNull { index ->
             try {
                 doc.scanPage(index)
+            } catch (e: PageNotThereException) {
+                Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
+                pageCount = minOf(pageCount, index)
+                null
             } catch (e: Exception) {
                 Log.w("Volti", "Can't look at page ${index + 1} of $uri", e)
                 brokenPages += index
@@ -378,7 +387,7 @@ class ReaderViewModel @JvmOverloads constructor(
             if (size == null) return@onPdfThread
             // Half a page on: first the next page's top half over this one, then the next page whole. Back the same way.
             val halfTurns = settings?.halfPageTurns == true
-            val moved = if (delta > 0) turns.forward(doc.pageCount, halfTurns) else turns.back(doc.pageCount, halfTurns)
+            val moved = if (delta > 0) turns.forward(pageCount, halfTurns) else turns.back(pageCount, halfTurns)
             if (moved) showCurrent(doc, since = tapped) else _edge.tryEmit(delta)
         }
     }
@@ -390,7 +399,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
-            if (size != null && turns.plain(delta, doc.pageCount)) showCurrent(doc, since = tapped)
+            if (size != null && turns.plain(delta, pageCount)) showCurrent(doc, since = tapped)
         }
     }
 
@@ -419,7 +428,13 @@ class ReaderViewModel @JvmOverloads constructor(
         val ready = shown.all { it in window || it in brokenPages }
         val bitmap = window[current] ?: renderInto(doc, current)
         val top = if (half) window[topIndex] ?: renderInto(doc, topIndex) else null
-        publish(ReaderState.Page(bitmap, current, doc.pageCount, half, top, scoreArea ?: PageArea.WHOLE, topIndex))
+        // A page that turned out not to be there: the last one that is, whole.
+        if (pastTheEnd()) {
+            if (pageCount == 0) return run { _state.value = ReaderState.Failed() } // Not even a first page.
+            turns.startAt(minOf(current, pageCount - 1))
+            return showCurrent(doc, since)
+        }
+        publish(ReaderState.Page(bitmap, current, pageCount, half, top, scoreArea ?: PageArea.WHOLE, topIndex))
         val page = current
         val isHalf = half
         val spent = ArrayList(turns.spentJumps)
@@ -441,11 +456,14 @@ class ReaderViewModel @JvmOverloads constructor(
         fillWindow(doc)
     }
 
+    /** On a page, or with a top half, that turned out not to be there. */
+    private fun pastTheEnd() = current >= pageCount || (half && turns.top >= pageCount)
+
     /** Renders what a turn from here can show next. Forward first: reading forward is the common case. */
     private suspend fun fillWindow(doc: ScoreDocument) {
-        for (i in turns.ahead(doc.pageCount, settings?.halfPageTurns == true) + (current - 1)) {
+        for (i in turns.ahead(pageCount, settings?.halfPageTurns == true) + (current - 1)) {
             currentCoroutineContext().ensureActive()
-            if (i in 0 until doc.pageCount && i !in window) renderInto(doc, i)
+            if (i in 0 until pageCount && i !in window) renderInto(doc, i)
         }
     }
 
@@ -465,11 +483,15 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun renderInto(doc: ScoreDocument, index: Int): Bitmap? {
         val size = size
         if (index in brokenPages || size == null) return null
-        val keep = windowPages(document?.pageCount ?: 0)
+        val keep = windowPages(pageCount)
         val dropped = window.keys.filter { it !in keep }.mapNotNull { window.remove(it) }
         val reuse = if (dropped.isEmpty()) null else safeToDrawInto(dropped)
         return try {
             doc.renderPage(index, size, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }
+        } catch (e: PageNotThereException) {
+            Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
+            pageCount = minOf(pageCount, index)
+            null
         } catch (e: Exception) {
             Log.w("Volti", "Can't render page ${index + 1} of $uri", e)
             brokenPages += index

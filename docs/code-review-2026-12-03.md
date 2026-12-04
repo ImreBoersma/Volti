@@ -73,7 +73,7 @@ All confirmed unless marked plausible.
 ### Reading and page turns
 
 - Fixed (#38): a turn past the end no longer forgets the half view, so back from the last page shows it again.
-- `render/IsolatedRenderer.kt:87-88`: the page count from `/Count` isn't checked. Turns past the real end show "Can't show page N", and a setlist never moves on.
+- Fixed (#39): a page the file counts but lacks is found when the reader renders it, and the score ends before it, so a setlist moves on.
 - `ui/ReaderViewModel.kt:200`, `:225`, `:451`: with crop on (the default), one sampled page that hangs past the 10 s watchdog fails the whole score as too slow.
 - `ui/ReaderViewModel.kt:240`, `:466`: the crop comes from 6 sampled pages and cuts content on the other pages without a sign. One crop per score is deliberate; this risk isn't written down.
 - `data/Margins.kt:86`, applied at `render/PdfRenderService.kt:98`: a sharp part under 0.1 of the page becomes WHOLE, so a whole-page miniature is drawn over zoomed music (cosmetic).

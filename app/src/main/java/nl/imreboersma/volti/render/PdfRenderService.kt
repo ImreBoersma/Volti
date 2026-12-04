@@ -10,6 +10,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import nl.imreboersma.volti.BuildConfig
+import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
@@ -48,6 +49,8 @@ class PdfRenderService : Service() {
         } catch (_: PasswordProtectedException) {
             // Binder only carries a few exception types back to the app: SecurityException means a password.
             throw SecurityException("Password-protected PDF")
+        } catch (e: PageNotThereException) {
+            throw IllegalArgumentException(e.message) // And IllegalArgumentException a page that isn't there.
         } catch (e: Exception) {
             // Untrusted input: whatever the parser throws means the file can't be shown.
             throw IllegalStateException(e.toString())

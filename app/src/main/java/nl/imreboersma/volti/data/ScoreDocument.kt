@@ -34,6 +34,9 @@ internal fun fitInside(pageWidth: Int, pageHeight: Int, max: PixelSize): PixelSi
 /** The PDF needs a password. The renderers throw SecurityException for that, as does a lost folder grant. */
 class PasswordProtectedException(cause: Throwable) : IOException("Password-protected PDF", cause)
 
+/** The page isn't in the file, though its page tree counts it: the score ends before it. */
+class PageNotThereException(cause: Throwable? = null) : IOException("Page not in the file", cause)
+
 /** An open PDF. Not thread-safe, and only one page may be open at a time: use from one thread. */
 interface ScoreDocument : Closeable {
     val pageCount: Int
