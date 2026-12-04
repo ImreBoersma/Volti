@@ -154,6 +154,7 @@ class AnnotationViewModelTest {
 
     @Test
     fun theNextScoreStartsWithTheColourUsedLast() = runBlocking<Unit> {
+        val was = PenColorStore(app).last()
         val first = openDrive("file" + UUID.randomUUID().toString().take(8))
         try {
             main { first.pickColor(PenColor.Green) }
@@ -161,7 +162,9 @@ class AnnotationViewModelTest {
             val next = openDrive("file" + UUID.randomUUID().toString().take(8))
             withTimeout(2_000) { next.color.first { it == PenColor.Green } }
         } finally {
-            PenColorStore(app).keep(PenColor.Black) // As it was, for the other tests.
+            PenColorStore(app).keep(was) // As it was: on a device I play from, my own pen.
+            // Stored before the next test: a slow write of green mustn't land after it.
+            withTimeout(2_000) { while (PenColorStore(app).last() != was) kotlinx.coroutines.delay(20) }
         }
     }
 

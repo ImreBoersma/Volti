@@ -75,14 +75,18 @@ class SetlistPlayTest {
         )
     }
 
+    /** The reading settings as they were: some tests switch half-page turns off, and these are my own on a tablet. */
+    private val before = runBlocking { nl.imreboersma.volti.data.ReaderSettingsStore(context).settings.first() }
+
     @After
     fun clean() = runBlocking {
+        nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(before.halfPageTurns)
         db.ensembles().all().first().filter { it.name == "Setlist play test" }.forEach { ensemble ->
             // Setlists outlive their ensemble now: this test's go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
             // So do the names I gave its parts: not left behind for the next run.
             db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) }
-            db.ensembles().remove(ensemble)
+            Syncer.get(context).remove(ensemble) // With the PDFs written for it.
         }
     }
 

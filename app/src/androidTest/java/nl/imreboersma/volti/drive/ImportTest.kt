@@ -56,6 +56,9 @@ class ImportTest {
     private val db = VoltiDatabase.get(context)
     private val syncer = Syncer.get(context)
 
+    /** The PDFs as another app would have them, written for this test: they go with it. */
+    private val sources = mutableListOf<java.io.File>()
+
     private fun pdf(pages: Int): ByteArray {
         val doc = PdfDocument()
         repeat(pages) { i ->
@@ -72,7 +75,7 @@ class ImportTest {
     private fun import(ensemble: Long, files: List<Pair<String, ByteArray>>, replace: Boolean = false) = runBlocking {
         val uris = files.map { (name, bytes) ->
             Uri.fromFile(
-                java.io.File(context.cacheDir, name).apply { writeBytes(bytes) },
+                java.io.File(context.cacheDir, name).apply { writeBytes(bytes) }.also { sources += it },
             )
         }
         val received = syncer.imports.receive(uris).await()
@@ -92,10 +95,12 @@ class ImportTest {
 
     @After
     fun clean() = runBlocking {
+        sources.forEach { it.delete() }
         db.ensembles().all().first().filter { it.name == "Import test" }.forEach { ensemble ->
             // Setlists outlive their ensemble now: this test's go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
-            db.ensembles().remove(ensemble)
+            // As I remove an ensemble: its imports' marks, names and PDFs go too, not left on my tablet.
+            syncer.remove(ensemble)
         }
     }
 
@@ -257,7 +262,7 @@ class ImportTest {
             )
         }
         val uris = listOf("Overture.pdf" to inFolder, "Suite.pdf" to pdf(pages = 2)).map { (name, bytes) ->
-            Uri.fromFile(java.io.File(context.cacheDir, name).apply { writeBytes(bytes) })
+            Uri.fromFile(java.io.File(context.cacheDir, name).apply { writeBytes(bytes) }.also { sources += it })
         }
         runBlocking {
             val received = syncer.imports.receive(uris, listOf(listOf("Concert"), listOf("Concert", "Encores"))).await()

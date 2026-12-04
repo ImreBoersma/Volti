@@ -128,7 +128,7 @@ All confirmed unless marked plausible.
 ### Tests
 
 - Fixed (#75): the annotation tests release the write queue also when they fail, and the pre-push hook stops a run that hangs and names its last test.
-- `app/src/androidTest/java/nl/imreboersma/volti/setlist/SetlistPlayTest.kt:115`, `:161`: half-page turns are switched off and never restored; five sibling tests restore it. `AnnotationViewModelTest.kt:164` resets the pen to black, not to what it was. `drive/ImportTest.kt:86-92` leaves marks and PDFs behind. On the tablet's kept debug install this changes my own settings.
+- Fixed (#76): the tests put back the half-page turns and the pen colour as they were, and remove what they imported with its marks and PDFs.
 - `app/src/androidTest/java/nl/imreboersma/volti/ui/ReaderViewModelTest.kt:246`: `Thread.sleep(50)`.
 
 ### Not verified
