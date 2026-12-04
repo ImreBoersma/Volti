@@ -75,7 +75,7 @@ All confirmed unless marked plausible.
 - Fixed (#38): a turn past the end no longer forgets the half view, so back from the last page shows it again.
 - Fixed (#39): a page the file counts but lacks is found when the reader renders it, and the score ends before it, so a setlist moves on.
 - Fixed (#40): a sampled page gets 2 s instead of 10, and the sample stops once a third of the open limit is spent, so one slow page no longer fails the score.
-- `ui/ReaderViewModel.kt:240`, `:466`: the crop comes from 6 sampled pages and cuts content on the other pages without a sign. One crop per score is deliberate; this risk isn't written down.
+- Written down (#41): one crop from 6 sampled pages, and the risk that it cuts music off another page, is a decision in decisions.md.
 - Fixed (#42): a part to render sharp may be as small as a hundredth of the page, so a sliver at the page's edge is no longer drawn as the whole page.
 - Fixed (#43): the half-turn line goes to the middle in a box with no height, instead of crashing the reader.
 

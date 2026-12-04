@@ -148,6 +148,11 @@ Stored alongside the part, like its marks, and in the backup.
 - We change a code comment to STE when we change the code near it. We do not change all comments at once, because that is a large diff for no change in the app.
 - The text in the app does not use STE. The terms in words.md, for example "ensemble" and "part", are not in the STE dictionary.
 
+## One crop for each score (2026-12-04)
+
+- The reader crops a score once, from a sample of 6 pages: the first page, the last page and 4 pages between them. The crop is the union of their content areas, with 2% added on each side. It cuts no more than 15% from a side. One crop keeps the size and the position of the music the same on every page, and lets each page reuse the bitmap of the page before it.
+- Risk: a page that is not in the sample can have music or text outside the crop, for example a wide last system, a footnote or a page number. The reader cuts it off and does not show a sign. We accept this risk, because a crop that changes from page to page moves the music while I play. When a part loses music, I set "Crop margins" to off in Settings. (Code review, issue #41.)
+
 ## Milestone 15: text and a highlighter
 
 Two more tools beside the pen, rubber and stamps; no layers.
