@@ -255,6 +255,18 @@ class EnsembleFileDaoTest {
         assertEquals("no change left in the second ensemble once checked", null, files.previousOf("x"))
     }
 
+    /** Seen and marked only in the first ensemble, the new version opened in the second first: still a change. */
+    @Test
+    fun aChangeOpenedFirstInTheOtherEnsembleIsStillAChange() = runBlocking {
+        val a = ensemble()
+        val b = db.ensembles().add(Ensemble(name = "Other", instrument = "Horn", folderId = "folderBBBBBB"))
+        files.save(listOf(file(a, "x", local = v1), file(b, "x", local = v1)))
+        files.opened(a, "x", v1)
+        files.opened(b, "x", v2)
+        files.opened(a, "x", v2)
+        assertEquals("the version I saw in the first ensemble, kept to compare", v1, files.previousOf("x"))
+    }
+
     @Test
     fun ensemblesSurviveTheMigrations() {
         val name = "migration-test"

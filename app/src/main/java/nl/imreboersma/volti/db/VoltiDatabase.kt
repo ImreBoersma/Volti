@@ -236,13 +236,15 @@ interface EnsembleFileDao {
     /**
      * I opened version [md5]: it is kept until I open a newer one. Opening a newer one keeps the one I saw as
      * [EnsembleFile.previousMd5]; opening it again, or after a change I haven't checked, keeps the one already there.
-     * A version I already saw through another ensemble (the same Drive file in two) is no change.
+     * The same Drive file in two ensembles shares its marks, so it shares what I saw: never opened here, the version I
+     * saw through the other is the one before; a version I already saw through the other is no change.
      */
     @Query(
-        "UPDATE ensemble_file SET previousMd5 = CASE WHEN previousMd5 IS NULL AND seenMd5 IS NOT " +
-            "NULL AND seenMd5 != :md5 " +
+        "UPDATE ensemble_file SET previousMd5 = CASE WHEN previousMd5 IS NULL " +
             "AND NOT EXISTS (SELECT 1 FROM ensemble_file o WHERE o.fileId = :fileId AND o.seenMd5 = :md5) " +
-            "THEN seenMd5 ELSE previousMd5 END, seenMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId",
+            "THEN NULLIF(COALESCE(seenMd5, (SELECT o.seenMd5 FROM ensemble_file o WHERE o.fileId = :fileId " +
+            "AND o.seenMd5 IS NOT NULL LIMIT 1)), :md5) " +
+            "ELSE previousMd5 END, seenMd5 = :md5 WHERE ensembleId = :ensembleId AND fileId = :fileId",
     )
     suspend fun opened(ensembleId: Long, fileId: String, md5: String)
 
