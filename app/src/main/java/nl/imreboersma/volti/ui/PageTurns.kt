@@ -200,7 +200,8 @@ class PageTurns(
 
     /** A whole page forward or back, past every jump. I use it to find the target of a jump while I set it. */
     fun plain(delta: Int, pageCount: Int): Boolean {
-        val next = current + delta
+        // When a jump started the pairs on page 2, 4…, back from pages 2 and 3 stops at page 1, as [back] does.
+        val next = if (delta < 0 && current > 0) (current + delta).coerceAtLeast(0) else current + delta
         if (next !in 0 until pageCount) return false
         current = next
         half = false

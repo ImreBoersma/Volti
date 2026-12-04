@@ -446,14 +446,18 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
-    /** A whole page on or back past all jumps, never to another score. With it, I find the target of a jump I set. */
+    /**
+     * A whole page on or back (with two pages, a pair) past all jumps, never to another score. With it, I find the
+     * target of a jump I set.
+     */
     fun turnPlain(delta: Int) {
         if (_state.value !is ReaderState.Page) return
         sharpJob?.cancel()
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
-            if (size != null && turns.plain(delta, pageCount)) showCurrent(doc, since = tapped)
+            val step = if (pairs) delta * 2 else delta
+            if (size != null && turns.plain(step, pageCount)) showCurrent(doc, since = tapped)
         }
     }
 

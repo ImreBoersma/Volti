@@ -9,10 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
@@ -25,7 +27,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
-import nl.imreboersma.volti.annotate.InkReady
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.ui.theme.VoltiTheme
@@ -107,14 +108,14 @@ class TwoPagesTest {
         shows("Pages 3 and 4 of 5")
         tap(forward = true)
         shows("Page 5 of 5") // The last of an odd number of pages, alone on the left.
-        // Its marks are there once they loaded: then its place is known.
-        compose.waitUntil(10_000) {
-            compose.onAllNodes(SemanticsMatcher.keyIsDefined(InkReady)).fetchSemanticsNodes().isNotEmpty()
+        // Its black block is all in the left half. Centred, the block would cross the middle.
+        val image = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+            .captureToImage().asAndroidBitmap()
+        val black = (0 until image.width step 2).filter { x ->
+            (0 until image.height step 8).any { y -> image.getPixel(x, y) == android.graphics.Color.BLACK }
         }
-        val page = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
-        val shown = compose.onAllNodes(SemanticsMatcher.keyIsDefined(InkReady)).fetchSemanticsNodes().single()
-        val middle = page.fetchSemanticsNode().boundsInRoot.center.x
-        assertTrue("on the left, where it was", shown.boundsInRoot.right <= middle + 1) // 1 px: centring rounds.
+        assertTrue("page 5 shows", black.isNotEmpty())
+        assertTrue("on the left, where it was", black.last() < image.width / 2)
         tap(forward = false)
         shows("Pages 3 and 4 of 5")
     }

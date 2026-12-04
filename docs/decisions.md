@@ -174,6 +174,7 @@ Two more tools beside the pen, rubber and stamps; no layers.
 - At an odd end with half turns, 5 | 4 is followed by 5 with an empty right page, as without half turns.
 - While I set a jump, the turns to find its target move a pair, as other turns do. I tap the target on either page.
 - In a half turn, the next page never covers the page I still read. When a jump goes from the left page, or from the last page alone, its target shows on the right first, then the pair from the target. (Review of #94.)
+- With two pages, a mark goes on the page under the pen. The surround beside the pages and a page that Volti could not render take no marks. (Review of #96.)
 
 ## Milestone 17: sharing a setlist
 

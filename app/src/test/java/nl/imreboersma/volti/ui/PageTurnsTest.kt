@@ -464,4 +464,13 @@ class PageTurnsTest {
         assertTrue(turns.back(pages, true, pairs = true))
         assertEquals("undone when whole", 4 to 5, turns.shown())
     }
+
+    /** While I set a jump with two pages, a turn back from a shifted pair (pages 2 and 3) still reaches page 1. */
+    @Test
+    fun aPlainTurnBackFromAShiftedPairReachesTheFirstPage() {
+        val turns = PageTurns(current = 1)
+        assertTrue(turns.plain(-2, pages))
+        assertEquals(0, turns.current)
+        assertFalse(turns.plain(-2, pages))
+    }
 }

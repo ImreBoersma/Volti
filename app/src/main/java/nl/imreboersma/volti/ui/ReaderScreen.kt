@@ -12,11 +12,11 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -60,6 +61,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -71,7 +73,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,12 +94,13 @@ import nl.imreboersma.volti.ui.components.iconGlyph
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Where a page is on screen, for what Volti draws over it (annotations). Page [index] shows [area] of it as a
  * [bitmapWidth] x [bitmapHeight] bitmap, fitted in the box and seen in [region]. Only a [Region.Whole] page takes
- * input.
+ * input. With two pages side by side, [slot] is the part of the box where this page is. Null: the whole box.
  */
 data class PageOverlay(
     val index: Int,
@@ -103,29 +108,28 @@ data class PageOverlay(
     val bitmapWidth: Int,
     val bitmapHeight: Int,
     val region: Region,
+    val slot: Rect? = null,
 )
 
 /**
- * The reader. It draws [overlay] over each page and [controls] over the reader, for what the reader itself does not
+ * The reader. It draws [overlay] over the pages and [controls] over the reader, for what the reader itself does not
  * know about (annotations). The reader only says where the page is. [onEdge] gets a turn past the last page (+1) or
  * before the first page (-1), for a score that has a next score (a setlist). [enlarged] tells if the page shows
  * enlarged (when I annotate). Then the reader draws its image enlarged and renders the visible area sharp. The overlays
  * draw themselves to match. It is a function that the reader reads when it draws, so a pinch does not compose the
  * reader again for every frame. [splits] gives, for each page and the page above it, where the line of that half turn
- * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag. With [twoPages], a wide
- * window shows two pages side by side.
+ * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag.
  */
 @Composable
 fun ReaderScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    overlay: @Composable (PageOverlay) -> Unit = {},
+    overlay: @Composable (List<PageOverlay>) -> Unit = {},
     controls: @Composable BoxScope.() -> Unit = {},
     onEdge: ((Int) -> Unit)? = null,
     enlarged: () -> Enlarged = { Enlarged.NONE },
     splits: Map<Pair<Int, Int>, Float> = emptyMap(),
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)? = null,
-    twoPages: Boolean = true,
     viewModel: ReaderViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -148,7 +152,7 @@ fun ReaderScreen(
                 .fillMaxSize()
                 // Around the page, the paper colour of the score. Until Volti knows it, the surround of the theme.
                 .background(LocalReaderColors.current.surround)
-                .rendersAtItsSize(viewModel, twoPages)
+                .rendersAtItsSize(viewModel)
                 .tapToTurn(viewModel)
                 // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
                 .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
@@ -179,7 +183,7 @@ fun ReaderScreen(
                 )
 
                 is ReaderState.Page -> if (s.pairs) {
-                    TwoPagesView(s, viewModel, overlay)
+                    TwoPagesView(s, viewModel, overlay, enlarged)
                 } else {
                     PageView(
                         s,
@@ -201,23 +205,15 @@ fun ReaderScreen(
 private val TWO_PAGES_MIN_HEIGHT = 480.dp
 
 /**
- * The pages render at the size of the reader, again when it changes (a rotation). With [twoPages], two pages side by
- * side when the reader is wider than high and high enough to read two: a tablet on its side, not a phone.
+ * The pages render at the size of the reader, again when it changes (a rotation). Two pages side by side when the
+ * reader is wider than high and high enough to read two: a tablet on its side, not a phone.
  */
 @Composable
-private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel, twoPages: Boolean): Modifier {
-    var box by remember { mutableStateOf(IntSize.Zero) }
+private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel): Modifier {
     val minHeight = with(LocalDensity.current) { TWO_PAGES_MIN_HEIGHT.roundToPx() }
-    val allowed by rememberUpdatedState(twoPages)
-    fun renderAt(size: IntSize) {
-        val wide = allowed && size.width > size.height && size.height >= minHeight
-        viewModel.render(PixelSize(size.width, size.height), wide)
-    }
-    // When I start or stop annotating: the same size, one page or two.
-    LaunchedEffect(twoPages) { if (box != IntSize.Zero) renderAt(box) }
     return onSizeChanged {
-        box = it
-        renderAt(it) // In this frame: the first page does not wait for the next one.
+        // In this frame: the first page does not wait for the next one.
+        viewModel.render(PixelSize(it.width, it.height), wide = it.width > it.height && it.height >= minHeight)
     }
 }
 
@@ -308,7 +304,7 @@ private const val FAINT = 0.4f
 private fun PageView(
     page: ReaderState.Page,
     viewModel: ReaderViewModel,
-    overlay: @Composable (PageOverlay) -> Unit,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
     enlarged: () -> Enlarged,
     splitY: Float?,
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)?,
@@ -352,7 +348,7 @@ private fun PageView(
                 drawImage(image, topLeft = Offset(shown.part.left, shown.part.top))
             }
         }
-        page.bitmap?.let { overlay(PageOverlay(page.index, page.area, it.width, it.height, region)) }
+        page.bitmap?.let { overlay(listOf(PageOverlay(page.index, page.area, it.width, it.height, region))) }
         if (halfTurnLine != null) {
             NextPageTop(page, split, halfTurnLine.placed, enlarged, overlay)
             if (onSplit != null) halfTurnLine.Drag(onSplit)
@@ -387,41 +383,63 @@ private fun Modifier.showsPages(page: ReaderState.Page, viewModel: ReaderViewMod
 /**
  * Two pages side by side, as a book on the stand: the same height, next to each other in the middle, as high as the
  * screen when they fit. A wider page gets more of the width. The last page of an odd count stays on the left, with
- * nothing beside it. In a half turn, the next page is on the left already, and I still read the right page.
+ * nothing beside it. In a half turn, the next page is on the left already, and I still read the right page. When I
+ * zoom in to annotate, the two pages enlarge as one sheet, and [overlay] gets both, each in its place on it.
  */
 @Composable
 private fun TwoPagesView(
     page: ReaderState.Page,
     viewModel: ReaderViewModel,
-    overlay: @Composable (PageOverlay) -> Unit,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
+    enlarged: () -> Enlarged,
 ) {
-    val rightIndex = page.rightIndex
     val (leftBitmap, leftIndex) = page.left
     // A page that Volti could not render, or no page, takes the size of the other one.
     val left = leftBitmap ?: page.right
     val right = page.right ?: leftBitmap
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps),
-        contentAlignment = Alignment.Center,
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps)) {
         // Width over height of each page. A page Volti could not render takes the shape of the other one.
         val leftShape = left?.let { it.width.toFloat() / it.height } ?: A4_PORTRAIT
         val rightShape = right?.let { it.width.toFloat() / it.height } ?: leftShape
-        val shownHeight = minOf(constraints.maxHeight.toFloat(), constraints.maxWidth / (leftShape + rightShape))
-        val density = LocalDensity.current
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            for ((bitmap, index, shape) in listOf(
-                Triple(leftBitmap, leftIndex, leftShape),
-                Triple(page.right, rightIndex, rightShape),
-            )) {
-                val slot = with(density) { DpSize((shownHeight * shape).toDp(), shownHeight.toDp()) }
-                Box(modifier = Modifier.size(slot)) {
-                    if (index == null) return@Box // Empty beside the last page.
-                    PageImage(bitmap, index, Region.Whole, Modifier) { MIDDLE }
-                    bitmap?.let { overlay(PageOverlay(index, page.area, it.width, it.height, Region.Whole)) }
-                }
+        val width = constraints.maxWidth.toFloat()
+        val height = constraints.maxHeight.toFloat()
+        val shownHeight = minOf(height, width / (leftShape + rightShape))
+        val x = (width - shownHeight * (leftShape + rightShape)) / 2
+        val y = (height - shownHeight) / 2
+        val middle = x + shownHeight * leftShape
+
+        // In whole pixels, so that the pages and their marks are in the same place.
+        fun slot(left: Float, right: Float) = Rect(
+            left.roundToInt().toFloat(),
+            y.roundToInt().toFloat(),
+            right.roundToInt().toFloat(),
+            (y + shownHeight).roundToInt().toFloat(),
+        )
+        val pages = listOf(
+            Triple(leftBitmap, leftIndex, slot(x, middle)),
+            Triple(page.right, page.rightIndex, slot(middle, middle + shownHeight * rightShape)),
+        )
+        Box(modifier = Modifier.fillMaxSize().enlargedPage(enlarged)) {
+            for ((bitmap, index, slot) in pages) {
+                if (index == null) continue // Empty beside the last page.
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(slot.left.toInt(), slot.top.toInt()) }
+                        .layout { measurable, _ ->
+                            val width = slot.width.toInt()
+                            val height = slot.height.toInt()
+                            val placeable = measurable.measure(Constraints.fixed(width, height))
+                            layout(width, height) { placeable.place(0, 0) }
+                        },
+                ) { PageImage(bitmap, index, Region.Whole, Modifier) { MIDDLE } }
             }
         }
+        overlay(
+            pages.mapNotNull { (bitmap, index, slot) ->
+                if (bitmap == null || index == null) return@mapNotNull null
+                PageOverlay(index, page.area, bitmap.width, bitmap.height, Region.Whole, slot)
+            },
+        )
     }
 }
 
@@ -488,7 +506,7 @@ private fun NextPageTop(
     split: () -> Float,
     placed: Boolean,
     enlarged: () -> Enlarged,
-    overlay: @Composable (PageOverlay) -> Unit,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
 ) {
     val background = LocalReaderColors.current.surround
     val line = LocalReaderColors.current.line
@@ -505,7 +523,7 @@ private fun NextPageTop(
             },
     ) {
         PageImage(page.top, page.topIndex, Region.Top, Modifier.enlargedPage(enlarged), split)
-        page.top?.let { overlay(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.Top)) }
+        page.top?.let { overlay(listOf(PageOverlay(page.topIndex, page.area, it.width, it.height, Region.Top))) }
     }
 }
 

@@ -1910,6 +1910,17 @@
     void throwOnFailure(java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class kotlin.Triple {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.Object, java.lang.Object, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object component1();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object component2();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object component3();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class kotlin.TuplesKt {
     #noinspection ShrinkerUnresolvedReference
     kotlin.Pair to(java.lang.Object, java.lang.Object);
@@ -2327,6 +2338,15 @@
     kotlin.random.Random Random(long);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class kotlin.ranges.IntProgression {
+    #noinspection ShrinkerUnresolvedReference
+    int getFirst();
+    #noinspection ShrinkerUnresolvedReference
+    int getLast();
+    #noinspection ShrinkerUnresolvedReference
+    int getStep();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class kotlin.ranges.IntRange {
     #noinspection ShrinkerUnresolvedReference
     <init>(int, int);
@@ -2348,6 +2368,8 @@
     int coerceAtMost(int, int);
     #noinspection ShrinkerUnresolvedReference
     float coerceIn(float, float, float);
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.ranges.IntProgression step(kotlin.ranges.IntProgression, int);
     #noinspection ShrinkerUnresolvedReference
     kotlin.ranges.IntRange until(int, int);
 }
@@ -3440,6 +3462,8 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    boolean getCropMargins();
+    #noinspection ShrinkerUnresolvedReference
     boolean getHalfPageTurns();
     #noinspection ShrinkerUnresolvedReference
     boolean getTwoPages();
@@ -3457,6 +3481,8 @@
     <init>(android.content.Context);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow getSettings();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setCropMargins(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setHalfPageTurns(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference

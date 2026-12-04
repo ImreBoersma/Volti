@@ -11,9 +11,10 @@ data class Point(val x: Float, val y: Float)
 
 /**
  * Where a page sits on screen: [area] of the page (its margin crop) is shown as a bitmap of [bitmapWidth] x
- * [bitmapHeight] pixels, fitted and centred in a box of [boxWidth] x [boxHeight], then enlarged [zoom] times and moved
- * by [panX], [panY] when I annotate. It is the one place that changes screen pixels into page units and back, so a crop
- * change, a half turn or a zoom never moves an annotation.
+ * [bitmapHeight] pixels, fitted and centred in a box of [boxWidth] x [boxHeight] at [boxLeft], [boxTop] (the place of
+ * one of two pages side by side), then enlarged [zoom] times and moved by [panX], [panY] when I annotate. It is the
+ * one place that changes screen pixels into page units and back, so a crop change, a half turn or a zoom never moves
+ * an annotation.
  */
 data class PageGeometry(
     val area: PageArea,
@@ -24,11 +25,13 @@ data class PageGeometry(
     val zoom: Float = 1f,
     val panX: Float = 0f,
     val panY: Float = 0f,
+    val boxLeft: Float = 0f,
+    val boxTop: Float = 0f,
 ) {
     /** On screen, the bitmap is fitted in the box as the reader draws it. */
     private val shown = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
-    private val left = shown.left
-    private val top = shown.top
+    private val left = boxLeft + shown.left
+    private val top = boxTop + shown.top
 
     /** Screen pixels per page unit at the whole page: the bitmap shows the area's width of the page across its own width. */
     private val fitScale: Float = shown.width / ((area.right - area.left) * PAGE_WIDTH)
@@ -43,6 +46,10 @@ data class PageGeometry(
     /** The page's height in page units, from the shape of the bitmap and of the area it shows. */
     val pageHeight: Float
         get() = PAGE_WIDTH * (bitmapHeight / (area.bottom - area.top)) / (bitmapWidth / (area.right - area.left))
+
+    /** Whether [screen] is on the page as it shows: the part that the crop leaves, not the surround beside it. */
+    fun shows(screen: Point) = screen.x in left * zoom + panX..(left + shown.width) * zoom + panX &&
+        screen.y in top * zoom + panY..(top + shown.height) * zoom + panY
 
     fun toPage(screen: Point) = Point((screen.x - originX) / scale, (screen.y - originY) / scale)
 

@@ -477,12 +477,10 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         splits = splits,
         // Only when Volti can keep a line. Not on the previous version, only to look at, nor while the marks load.
         onSplit = remember(annotations, marksReady) { annotations::setSplit.takeIf { marksReady } },
-        // While I annotate, one page: on two pages, annotating comes in a next step.
-        twoPages = !annotating,
         // Only while the reader is the resumed screen. A second tap during the crossfade would also pop the
         // library and leave nothing on screen.
         onBack = dropUnlessSettled { navController.popBackStack() },
-        overlay = { page -> PageAnnotations(page, annotations, zoom) },
+        overlay = { pages -> PageAnnotations(pages, annotations, zoom) },
         controls = {
             AnnotationControls(
                 annotations,
