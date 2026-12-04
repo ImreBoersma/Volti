@@ -337,6 +337,19 @@ class ImportTest {
         )
     }
 
+    /** I deleted the file while its new version was on its way in: the new version comes in, not nothing. */
+    @Test
+    fun aFileDeletedWhileItsNewVersionImportsComesBack() {
+        val ensemble = ensemble()
+        import(ensemble, "Part.pdf", pdf(pages = 1))
+        val old = files(ensemble).single()
+        runBlocking {
+            db.deleteImported(old)
+            db.saveImported(old.copy(md5 = "new", localMd5 = "new"), marksFrom = localKey("new"), replacing = true)
+        }
+        assertEquals("the new version is here", listOf("new"), files(ensemble).map { it.md5 })
+    }
+
     @Test
     fun whatIsNoPdfIsSaidAndTheRestComesIn() {
         val ensemble = ensemble()

@@ -793,7 +793,8 @@ class Syncer private constructor(context: Context) {
                             // The marks I made on exactly this PDF when Volti read it in place come along, also onto
                             // a replaced file (once any still on their way are in).
                             MarkWrites.flush()
-                            db.saveImported(row, marksFrom = localKey(file.md5))
+                            // A replaced file: only its version, so a change made to it while this ran stays.
+                            db.saveImported(row, marksFrom = localKey(file.md5), replacing = replaced != null)
                             rows.remove(replaced)
                             rows += row
                         }

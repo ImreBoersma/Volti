@@ -261,6 +261,12 @@ interface EnsembleFileDao {
     )
     suspend fun downloaded(ensembleId: Long, fileId: String, md5: String): Int
 
+    /** An imported file gets a new version: only that changes, not what I changed on it meanwhile. */
+    @Query(
+        "UPDATE ensemble_file SET md5 = :md5, localMd5 = :md5, size = :size WHERE ensembleId = :ensembleId AND fileId = :fileId",
+    )
+    suspend fun replaceVersion(ensembleId: Long, fileId: String, md5: String, size: Long): Int
+
     /** From Drive, neither mine nor opened: not kept on the device. It is downloaded again when I open it. */
     @Query(
         "UPDATE ensemble_file SET localMd5 = NULL WHERE ensembleId = :ensembleId AND mine = 0 AND seenMd5 IS NULL AND imported = 0",
@@ -363,8 +369,11 @@ abstract class VoltiDatabase : RoomDatabase() {
      * An imported file's row, with the marks I made on the same PDF before (on score [marksFrom]), in one go: the
      * part never shows without them, also when the process ends halfway.
      */
-    suspend fun saveImported(file: EnsembleFile, marksFrom: String) = withTransaction {
-        files().save(listOf(file))
+    suspend fun saveImported(file: EnsembleFile, marksFrom: String, replacing: Boolean = false) = withTransaction {
+        // I deleted the file it replaces while the import ran: it comes back, as it would imported again.
+        if (!replacing || files().replaceVersion(file.ensembleId, file.fileId, file.md5, file.size) == 0) {
+            files().save(listOf(file))
+        }
         annotations().moveScore(from = marksFrom, to = file.scoreKey)
     }
 

@@ -3569,6 +3569,8 @@
     #noinspection ShrinkerUnresolvedReference
     void close();
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object deleteImported(nl.imreboersma.volti.db.EnsembleFile, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.db.EnsembleDao ensembles();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.db.EnsembleFileDao files();
@@ -3576,6 +3578,8 @@
     androidx.sqlite.db.SupportSQLiteOpenHelper getOpenHelper();
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object removeEnsemble(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object saveImported(nl.imreboersma.volti.db.EnsembleFile, java.lang.String, boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SetlistDao setlists();
 }

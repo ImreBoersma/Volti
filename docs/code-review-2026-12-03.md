@@ -110,7 +110,7 @@ All confirmed unless marked plausible.
 - Fixed (#61): backing out of Google's consent screen keeps the line to sign in.
 - `data/ScoreLister.kt:141`, `:165` with `drive/Syncer.kt:721`: a subfolder that fails to list is skipped silently, and the old-folder offer is withdrawn.
 - Fixed (#63): a file Drive refuses during a sync is logged with Drive's answer.
-- `drive/Syncer.kt:678`, `:690-691`: a Replace import writes a stale copy of the row over changes made meanwhile (unlikely).
+- Fixed (#64): a Replace import changes only the file's version, so a change made to it while the import ran stays.
 - Fixed (#65): a share is copied and handed to the question in the app's scope, and an import from the ensemble's screen goes on when I leave it; a turn of the tablet loses neither.
 - Fixed (#66): Back on "Import into" lets the copies go, as Cancel does.
 - Fixed (#67): a share Android can't read no longer crashes Volti; the import screen says the shared file couldn't be read.
