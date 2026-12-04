@@ -106,16 +106,28 @@ fun syncProblemText(res: Resources, problem: DriveProblem): String = when (probl
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
 
     // Not from a sync, which handles folders; worded as for a file.
-    DriveProblem.FileGone, DriveProblem.ImportGone -> fileProblemText(res, problem)
+    DriveProblem.FileGone, DriveProblem.ImportGone, is DriveProblem.Rejected -> fileProblemText(res, problem)
 }
 
 /** Why a file I tapped (or a setlist reached) couldn't be opened. */
 fun fileProblemText(res: Resources, problem: DriveProblem): String = when (problem) {
     DriveProblem.Unreachable -> res.getString(R.string.file_unreachable)
+
     DriveProblem.SignedOut -> res.getString(R.string.drive_signed_out)
+
     DriveProblem.FileGone -> res.getString(R.string.file_gone)
+
     DriveProblem.ImportGone -> res.getString(R.string.file_import_gone)
+
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
+
+    is DriveProblem.Rejected -> when (problem.reason) {
+        Rejection.NoSpace -> res.getString(R.string.file_no_space)
+        Rejection.TooLarge -> res.getString(R.string.file_too_large, count(res, (MAX_PDF_BYTES / BYTES_PER_MB).toInt()))
+        Rejection.NotAPdf -> res.getString(R.string.file_not_a_pdf)
+        Rejection.WrongChecksum, Rejection.Unreadable -> res.getString(R.string.file_damaged)
+    }
+
     DriveProblem.NotShared, DriveProblem.NotAFolder -> syncProblemText(res, problem)
 }
 
@@ -138,6 +150,7 @@ fun skippedText(res: Resources, skip: Skip): String {
         SkipReason.ImportGone -> res.getString(R.string.skipped_import_gone)
         SkipReason.DriveError -> res.getString(R.string.skipped_drive_error, skip.status)
         SkipReason.NotDownloaded -> res.getString(R.string.skipped_not_downloaded)
+        SkipReason.NoSpace -> res.getString(R.string.skipped_no_space)
         SkipReason.TooSlow -> res.getString(R.string.skipped_too_long)
         SkipReason.NotOpened -> res.getString(R.string.skipped_not_opened)
     }

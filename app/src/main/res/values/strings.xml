@@ -87,6 +87,10 @@
     <!-- %1$d: an HTTP status, such as 503. -->
     <string name="drive_error">Google Drive answered with an error (%1$d). Try again later.</string>
     <string name="file_unreachable">Couldn\'t reach Google Drive to download this part.</string>
+    <string name="file_no_space">Not enough free space to download this part. Free up space and try again.</string>
+    <string name="file_too_large">This part is larger than %1$s MB, too large to download.</string>
+    <string name="file_not_a_pdf">This part isn\'t a PDF.</string>
+    <string name="file_damaged">This part arrived damaged. Try again.</string>
     <string name="file_gone">This part isn\'t in Google Drive any more.</string>
     <string name="file_import_gone">This imported part is gone. Import it again.</string>
 
@@ -97,6 +101,7 @@
     <string name="skipped_import_gone">Its imported part is gone.</string>
     <string name="skipped_drive_error">Google Drive answered with an error (%1$d).</string>
     <string name="skipped_not_downloaded">It couldn\'t be downloaded.</string>
+    <string name="skipped_no_space">It couldn\'t be downloaded: not enough free space.</string>
     <string name="skipped_too_long">Downloading it took too long.</string>
     <string name="skipped_not_opened">It couldn\'t be opened.</string>
     <!-- %1$s: the piece's name. Followed by the sentence that says why. -->

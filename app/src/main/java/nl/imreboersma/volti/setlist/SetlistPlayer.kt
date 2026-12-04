@@ -40,6 +40,7 @@ import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileKey
 import nl.imreboersma.volti.drive.DriveProblem
+import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
@@ -53,18 +54,29 @@ import kotlin.time.Duration.Companion.seconds
 private val REACH_TIMEOUT = 20.seconds
 
 /** Why a setlist piece was passed over: what went wrong reaching it. Worded in the reader, by [skippedText]. */
-enum class SkipReason { Unreachable, SignedOut, Gone, ImportGone, DriveError, NotDownloaded, TooSlow, NotOpened }
+enum class SkipReason {
+    Unreachable,
+    SignedOut,
+    Gone,
+    ImportGone,
+    DriveError,
+    NotDownloaded,
+    TooSlow,
+    NotOpened,
+    NoSpace,
+}
 
 /** A piece passed over: its name (null when its file is gone), why, and Google Drive's answer for a [SkipReason.DriveError]. */
 @Serializable
 data class Skip(val name: String?, val why: SkipReason, val status: Int = 0)
 
-private fun DriveProblem.skipReason(): Pair<SkipReason, Int> = when (this) {
+internal fun DriveProblem.skipReason(): Pair<SkipReason, Int> = when (this) {
     DriveProblem.Unreachable -> SkipReason.Unreachable to 0
     DriveProblem.SignedOut -> SkipReason.SignedOut to 0
     DriveProblem.FileGone -> SkipReason.Gone to 0
     DriveProblem.ImportGone -> SkipReason.ImportGone to 0
     is DriveProblem.DriveError -> SkipReason.DriveError to status
+    is DriveProblem.Rejected -> (if (reason == Rejection.NoSpace) SkipReason.NoSpace else SkipReason.NotDownloaded) to 0
     DriveProblem.NotShared, DriveProblem.NotAFolder -> SkipReason.NotDownloaded to 0
 }
 

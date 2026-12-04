@@ -5,16 +5,20 @@ import android.content.res.Resources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import nl.imreboersma.volti.annotate.MarkProblem
+import nl.imreboersma.volti.drive.DownloadRejected
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
 import nl.imreboersma.volti.drive.ImportStep
 import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.drive.SyncState
+import nl.imreboersma.volti.drive.downloadProblem
 import nl.imreboersma.volti.setlist.Skip
 import nl.imreboersma.volti.setlist.SkipReason
+import nl.imreboersma.volti.setlist.skipReason
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 import java.util.Locale
 
 /** The sync line, import progress and Drive problems as the musician reads them, from strings.xml. */
@@ -196,6 +200,31 @@ class SyncStatusTest {
         file.forEach { (problem, text) -> assertEquals("file: $problem", text, fileProblemText(res, problem)) }
     }
 
+    /** A download refused on the device is said as such, not as no connection. */
+    @Test
+    fun aRefusedDownloadIsSaidForWhatItIs() {
+        assertEquals(DriveProblem.Unreachable, downloadProblem(IOException("offline")))
+        val said = mapOf(
+            Rejection.NoSpace to "Not enough free space to download this part. Free up space and try again.",
+            Rejection.TooLarge to "This part is larger than 200 MB, too large to download.",
+            Rejection.NotAPdf to "This part isn't a PDF.",
+            Rejection.WrongChecksum to "This part arrived damaged. Try again.",
+            Rejection.Unreadable to "This part arrived damaged. Try again.",
+        )
+        said.forEach { (why, text) ->
+            val problem = downloadProblem(DownloadRejected(why, "refused"))
+            assertEquals("$why", text, fileProblemText(res, problem))
+        }
+        assertEquals(
+            "in a setlist",
+            "Farandole skipped. It couldn't be downloaded: not enough free space.",
+            skippedText(
+                res,
+                Skip("Farandole", downloadProblem(DownloadRejected(Rejection.NoSpace, "full")).skipReason().first),
+            ),
+        )
+    }
+
     @Test
     fun everyRejectionIsWorded() {
         Rejection.entries.forEach { why ->
@@ -221,6 +250,7 @@ class SyncStatusTest {
                 SkipReason.NotDownloaded -> "It couldn't be downloaded."
                 SkipReason.TooSlow -> "Downloading it took too long."
                 SkipReason.NotOpened -> "It couldn't be opened."
+                SkipReason.NoSpace -> "It couldn't be downloaded: not enough free space."
             }
             assertEquals("$why", "Farandole skipped. $expected", skippedText(res, Skip("Farandole", why, 503)))
         }

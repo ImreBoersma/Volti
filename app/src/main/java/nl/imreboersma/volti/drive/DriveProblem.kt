@@ -23,6 +23,9 @@ sealed interface DriveProblem {
     /** An imported file whose PDF isn't on the device any more. */
     data object ImportGone : DriveProblem
 
+    /** The download came, but the device didn't take it: no space, too large, not a PDF, damaged. */
+    data class Rejected(val reason: Rejection) : DriveProblem
+
     /** Google Drive answered with HTTP [status] and nothing else is known. */
     data class DriveError(val status: Int) : DriveProblem
 }

@@ -72,13 +72,7 @@ Fixed (#35): a part never opened in one ensemble takes the version I saw through
 
 ### 14. A full tablet is reported as no connection
 
-`drive/Syncer.kt:304`.
-
-DownloadRejected (NoSpace, TooLarge, NotAPdf, WrongChecksum) is an IOException, so `fetch` maps it to `DriveProblem.Unreachable`. data.md:65 says NoSpace is shown to the musician.
-
-Scenario: with less free space than the part plus 100 MB, I open a part and read "Couldn't reach Google Drive to download this part." A setlist says there's no connection. I check the Wi-Fi instead of freeing space.
-
-Fix: catch DownloadRejected before IOException and give each Rejection its own message.
+Fixed (#36): a download refused on the device is its own problem, worded per reason (no space, too large, not a PDF, damaged), in a part's row and in a setlist.
 
 ### 15. Parts I mark as mine all download at once and keep going while I read
 

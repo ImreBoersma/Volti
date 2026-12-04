@@ -83,6 +83,10 @@
     <string name="drive_not_a_folder">De link is naar een bestand, niet naar een map.</string>
     <string name="drive_error">Google Drive gaf een foutmelding (%1$d). Probeer het later opnieuw.</string>
     <string name="file_unreachable">Kon Google Drive niet bereiken om deze partij te downloaden.</string>
+    <string name="file_no_space">Niet genoeg vrije ruimte om deze partij te downloaden. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="file_too_large">Deze partij is groter dan %1$s MB, te groot om te downloaden.</string>
+    <string name="file_not_a_pdf">Deze partij is geen pdf.</string>
+    <string name="file_damaged">Deze partij kwam beschadigd binnen. Probeer het opnieuw.</string>
     <string name="file_gone">Deze partij staat niet meer in Google Drive.</string>
     <string name="file_import_gone">Deze geïmporteerde partij is weg. Importeer de partij opnieuw.</string>
 
@@ -93,6 +97,7 @@
     <string name="skipped_import_gone">De geïmporteerde partij is weg.</string>
     <string name="skipped_drive_error">Google Drive gaf een foutmelding (%1$d).</string>
     <string name="skipped_not_downloaded">Het kon niet worden gedownload.</string>
+    <string name="skipped_no_space">Het kon niet worden gedownload: niet genoeg vrije ruimte.</string>
     <string name="skipped_too_long">Het downloaden duurde te lang.</string>
     <string name="skipped_not_opened">Het kon niet worden geopend.</string>
     <string name="skipped_named">%1$s overgeslagen.</string>

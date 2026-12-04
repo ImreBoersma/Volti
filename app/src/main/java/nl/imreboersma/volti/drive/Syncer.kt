@@ -67,6 +67,17 @@ sealed interface SyncState {
 /** Drive turned the request down: the file or folder isn't there, or isn't shared with this account. */
 private val NO_ACCESS = setOf(HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_NOT_FOUND)
 
+/**
+ * Why a file couldn't be downloaded, from what [e] says: refused here (a full device) before any network error, since
+ * a refusal is an IOException too. Play services' own errors (offline with an expired token, among others): no
+ * connection.
+ */
+internal fun downloadProblem(e: Exception): DriveProblem = when (e) {
+    is DriveException -> if (e.status in NO_ACCESS) DriveProblem.FileGone else DriveProblem.DriveError(e.status)
+    is DownloadRejected -> DriveProblem.Rejected(e.reason)
+    else -> DriveProblem.Unreachable
+}
+
 /** How often a copy from another app is checked for coming in still. */
 private const val STALL_CHECK_MS = 1_000L
 
@@ -293,22 +304,9 @@ class Syncer private constructor(context: Context) {
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (e: DriveException) {
-        Log.w("Volti", "Can't download a file: Google Drive answered ${e.status}", e)
-        if (e.status in NO_ACCESS) {
-            DriveProblem.FileGone
-        } else {
-            DriveProblem.DriveError(
-                e.status,
-            )
-        }
-    } catch (e: IOException) {
-        Log.w("Volti", "Can't download a file", e)
-        DriveProblem.Unreachable
     } catch (e: Exception) {
-        // Play services' own errors (offline with an expired token, among others): a message, not a crash.
         Log.w("Volti", "Can't download a file", e)
-        DriveProblem.Unreachable
+        downloadProblem(e)
     }
 
     /**
