@@ -108,4 +108,4 @@ When a milestone changes startup or the reader, measure again. A number that goe
 
 ## Not yet following this
 
-Nothing known.
+- 16 instrumented tests (`RotationTest`, `SetlistTest`, `AnnotationInputTest` and others) use the app's own database, `VoltiDatabase.get`, and remove only what they added.

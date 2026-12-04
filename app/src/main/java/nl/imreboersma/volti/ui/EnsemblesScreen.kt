@@ -232,16 +232,18 @@ fun EnsembleScreen(
                     top,
                     into,
                     onSearching = { searching = it },
-                    renaming = renaming,
                     onRenaming = { renaming = it },
-                    deleting = deleting,
                     onDeleting = { deleting = it },
-                    reviewing = reviewing,
                     onReviewing = { reviewing = it },
                     onOpenScore = onOpenScore,
                 )
             }
             ScoresBesideSetlists(query, searching, setlists, scores)
+            // Here and not in the scores: those move when the tablet turns, and a dialogue there would forget what I
+            // ticked or typed.
+            val files by viewModel.files.collectAsStateWithLifecycle()
+            FileDialogs(viewModel, files, renaming, { renaming = it }, deleting, { deleting = it })
+            Review(viewModel, files, reviewing) { reviewing = it }
         }
     }
 }
@@ -395,30 +397,27 @@ private fun ScoresBesideSetlists(
 ) {
     val window = LocalWindowInfo.current.containerSize
     val expanded = with(LocalDensity.current) { window.width.toDp() } >= EXPANDED_WIDTH
-    if (expanded) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            // Not while searching: a search shows only what it found.
-            if (query.isBlank()) {
-                Column(
-                    modifier = Modifier.width(
-                        SETLISTS_WIDTH,
-                    ).padding(end = Space.s6).verticalScroll(rememberScrollState()),
-                ) {
-                    setlists()
-                }
+    // The scores in the same place in both: what they keep (where the list is, an open menu) stays as the tablet turns.
+    Row(modifier = Modifier.fillMaxSize()) {
+        // Not while searching: a search shows only what it found.
+        if (expanded && query.isBlank()) {
+            Column(
+                modifier = Modifier.width(
+                    SETLISTS_WIDTH,
+                ).padding(end = Space.s6).verticalScroll(rememberScrollState()),
+            ) {
+                setlists()
             }
-            Column(modifier = Modifier.weight(1f)) { scores(null) }
         }
-    } else {
-        // Not while searching, nor while the search field has the keyboard: room for what is being found.
-        Column(
-            modifier = Modifier.fillMaxSize(),
-        ) { scores(setlists.takeIf { query.isBlank() && !searching }) }
+        // Narrow: not while searching, nor while the search field has the keyboard: room for what is being found.
+        Column(modifier = Modifier.weight(1f)) {
+            scores(setlists.takeIf { !expanded && query.isBlank() && !searching })
+        }
     }
 }
 
 /**
- * The search, what an import says, the dialogues, the chips and suggestions, and the list. [top]: what goes first in
+ * The search, what an import says, the chips and suggestions, and the list. [top]: what goes first in
  * the list and scrolls away with it.
  */
 @Composable
@@ -427,11 +426,8 @@ private fun Scores(
     top: (@Composable ColumnScope.() -> Unit)?,
     into: List<String>,
     onSearching: (Boolean) -> Unit,
-    renaming: String?,
     onRenaming: (String?) -> Unit,
-    deleting: String?,
     onDeleting: (String?) -> Unit,
-    reviewing: List<String>?,
     onReviewing: (List<String>?) -> Unit,
     onOpenScore: (uri: String, scoreKey: String) -> Unit,
 ) {
@@ -447,8 +443,7 @@ private fun Scores(
     }
     SharedToImport(viewModel, into)
     ImportStatus(viewModel)
-    FileDialogs(viewModel, files, renaming, onRenaming, deleting, onDeleting)
-    MineAndSuggestions(viewModel, files, query, reviewing, onReviewing)
+    MineAndSuggestions(viewModel, files, query, onReviewing)
     ScoresList(viewModel, top, onRenaming, onDeleting, onOpenScore)
 }
 
@@ -578,13 +573,12 @@ private fun FileDialogs(
     }
 }
 
-/** My parts or all of them, the parts suggested as mine, and the review of those suggestions. */
+/** My parts or all of them, and the parts suggested as mine. */
 @Composable
 private fun MineAndSuggestions(
     viewModel: EnsembleViewModel,
     files: List<EnsembleFile>?,
     query: String,
-    reviewing: List<String>?,
     onReviewing: (List<String>?) -> Unit,
 ) {
     val ensemble by viewModel.ensemble.collectAsStateWithLifecycle()
@@ -615,11 +609,23 @@ private fun MineAndSuggestions(
             ) { Text(stringResource(R.string.review)) }
         }
     }
+}
+
+/** The review of the suggestions I tapped Review for. */
+@Composable
+private fun Review(
+    viewModel: EnsembleViewModel,
+    files: List<EnsembleFile>?,
+    reviewing: List<String>?,
+    onReviewing: (List<String>?) -> Unit,
+) {
+    // Only once the list is in: back after the process ended, it is still loading, and the review must wait for it.
+    val list = files ?: return
     reviewing?.let { ids ->
-        val byId = files.orEmpty().associateBy { it.fileId }
+        val byId = list.associateBy { it.fileId }
         val shown = ids.mapNotNull { byId[it] }
         if (shown.isEmpty()) {
-            onReviewing(null) // Gone meanwhile: nothing left to decide.
+            LaunchedEffect(ids) { onReviewing(null) } // Gone meanwhile: nothing left to decide.
         } else {
             ReviewSuggestions(
                 shown,

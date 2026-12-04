@@ -52,13 +52,7 @@ Fixed (#33): marks that can't be saved are said at the bottom of the reader also
 
 ### 12. Rotating the tablet ticks every suggestion in the review again
 
-`ui/EnsemblesScreen.kt:865`. Same cause in `setlist/SetlistScreens.kt:112` (the New setlist dialog) and `ui/FileMenu.kt:32` (the rename text).
-
-The `scores` and `setlists` slots are composed at different positions in the expanded and compact layouts (`ui/EnsemblesScreen.kt:395-414`, `:722`, `:771`, `:806`). The Tab S7 FE is about 1280 dp wide in landscape and 800 dp in portrait, so rotation switches layout and rememberSaveable state inside the slots isn't restored.
-
-Scenario: in landscape I untick three wrong suggestions, turn the tablet to portrait and confirm. All are ticked again, so the three parts become mine, download, and teach the learner the wrong lesson. A half-typed setlist name or rename is lost the same way.
-
-Fix: hoist that state above the layout switch, or keep it in a SaveableStateHolder keyed independently of the layout.
+Fixed (#34): the review, rename and delete dialogues and the New setlist name sit where the layout doesn't change, so turning the tablet keeps what I unticked or typed.
 
 ### 13. A part in two ensembles can change without a notice, and its old version is deleted
 

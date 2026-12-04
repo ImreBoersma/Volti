@@ -104,12 +104,12 @@ private const val SHOWN_SETLISTS = 3
 @Composable
 fun ColumnScope.SetlistsSection(
     onOpen: (Long) -> Unit,
+    onNew: () -> Unit,
     showEmpty: Boolean = true,
     viewModel: SetlistsViewModel = viewModel(),
 ) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val all by viewModel.showAll.collectAsStateWithLifecycle()
-    var naming by rememberSaveable { mutableStateOf(false) }
     val list = setlists ?: return
     if (list.isEmpty() && !showEmpty) return // An empty library: nothing to make a setlist from yet.
     val locale = LocalConfiguration.current.locales[0]
@@ -143,20 +143,26 @@ fun ColumnScope.SetlistsSection(
         size = list.size,
         all = all,
         onShowAll = { viewModel.showAll(!all) },
-        onNew = { naming = true },
+        onNew = onNew,
     )
-    if (naming) {
-        NameDialog(
-            title = stringResource(R.string.new_setlist),
-            initial = "",
-            confirm = stringResource(R.string.make_it),
-            onDone = { name ->
-                naming = false
-                viewModel.create(name, onOpen)
-            },
-            onCancel = { naming = false },
-        )
-    }
+}
+
+/**
+ * The name of a new setlist, asked after New setlist. Not in [SetlistsSection]: that moves when the tablet turns, and
+ * the dialogue would forget what I typed.
+ */
+@Composable
+fun NewSetlist(onOpen: (Long) -> Unit, onClose: () -> Unit, viewModel: SetlistsViewModel = viewModel()) {
+    NameDialog(
+        title = stringResource(R.string.new_setlist),
+        initial = "",
+        confirm = stringResource(R.string.make_it),
+        onDone = { name ->
+            onClose()
+            viewModel.create(name, onOpen)
+        },
+        onCancel = onClose,
+    )
 }
 
 /** Under the setlists: "All 7 setlists" (or "Fewer") when there are more than show, and New setlist. */

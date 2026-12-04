@@ -19,8 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -58,6 +61,7 @@ import nl.imreboersma.volti.annotate.PageZoom
 import nl.imreboersma.volti.annotate.zoomToAnnotate
 import nl.imreboersma.volti.drive.Received
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.setlist.NewSetlist
 import nl.imreboersma.volti.setlist.SetlistLine
 import nl.imreboersma.volti.setlist.SetlistPlayerViewModel
 import nl.imreboersma.volti.setlist.SetlistScreen
@@ -280,6 +284,7 @@ private fun NavGraphBuilder.home(navController: NavHostController) {
         fun go(route: Any) {
             if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(route)
         }
+        var naming by rememberSaveable { mutableStateOf(false) } // A new setlist's name: kept across a rotation.
         HomeScreen(
             onOpenEnsemble = { id -> go(EnsembleFiles(id)) },
             onAddEnsemble = { go(AddEnsemble()) },
@@ -292,10 +297,12 @@ private fun NavGraphBuilder.home(navController: NavHostController) {
             setlists = { anyEnsemble ->
                 SetlistsSection(
                     onOpen = { id -> go(SetlistPieces(id)) },
+                    onNew = { naming = true },
                     showEmpty = anyEnsemble,
                 )
             },
         )
+        if (naming) NewSetlist(onOpen = { id -> go(SetlistPieces(id)) }, onClose = { naming = false })
     }
 }
 
@@ -368,6 +375,12 @@ private fun NavGraphBuilder.importInto(navController: NavHostController, context
 /** One ensemble's scores, with its setlists. */
 private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
     composable<EnsembleFiles> { entry ->
+        fun open(id: Long) {
+            if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                navController.navigate(SetlistPieces(id))
+            }
+        }
+        var naming by rememberSaveable { mutableStateOf(false) } // A new setlist's name: kept across a rotation.
         EnsembleScreen(
             onOpenScore = { uri, scoreKey ->
                 if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -376,17 +389,11 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
             },
             // Its setlists above (or beside) its scores, from setlist/: the ensemble screen only gives them room.
             setlists = {
-                SetlistsSection(onOpen = { id ->
-                    if (entry.lifecycle.currentState.isAtLeast(
-                            Lifecycle.State.RESUMED,
-                        )
-                    ) {
-                        navController.navigate(SetlistPieces(id))
-                    }
-                })
+                SetlistsSection(onOpen = ::open, onNew = { naming = true })
             },
             onBack = dropUnlessSettled { navController.popBackStack() },
         )
+        if (naming) NewSetlist(onOpen = ::open, onClose = { naming = false })
     }
 }
 
