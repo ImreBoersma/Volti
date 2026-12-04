@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.res.Resources
 import android.database.SQLException
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,7 +67,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow<BackupState>(BackupState.Idle)
     val state: StateFlow<BackupState> = _state.asStateFlow()
 
-    fun backUp(uri: Uri) = work(restoring = false) {
+    fun backUp(uri: Uri) = work(restoring = false, onProblem = { removeIfEmpty(uri) }) {
         // "wt": a file chosen again is written over, not added to.
         val summary = backups.write { resolver.openOutputStream(uri, "wt") ?: throw IOException("No file to write to") }
         BackupState.Done(summary, restored = false)
@@ -76,6 +78,29 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         val input = withContext(Dispatchers.IO) { resolver.openInputStream(uri) }
             ?: throw IOException("No file to read")
         BackupState.Confirm(backups.read(input))
+    }
+
+    /**
+     * The backup failed before anything was written: the empty file the picker made goes, so I don't take it for a
+     * backup. A backup I chose to write over isn't empty, and stays.
+     */
+    private suspend fun removeIfEmpty(uri: Uri) = withContext(Dispatchers.IO) {
+        try {
+            val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+                if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+            }
+            if (size == 0L) DocumentsContract.deleteDocument(resolver, uri)
+        } catch (e: IOException) {
+            Log.w("Volti", "Can't remove the empty backup file", e)
+        } catch (e: SecurityException) {
+            Log.w("Volti", "Can't remove the empty backup file", e)
+        } catch (e: IllegalArgumentException) { // Not a document.
+            Log.w("Volti", "Can't remove the empty backup file", e)
+        } catch (e: UnsupportedOperationException) { // A provider that can't remove files.
+            Log.w("Volti", "Can't remove the empty backup file", e)
+        } catch (e: IllegalStateException) { // The provider's own failure, across processes.
+            Log.w("Volti", "Can't remove the empty backup file", e)
+        }
     }
 
     fun restore() {
@@ -101,7 +126,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         cancel()
     }
 
-    private fun work(restoring: Boolean, block: suspend () -> BackupState) {
+    private fun work(restoring: Boolean, onProblem: suspend () -> Unit = {}, block: suspend () -> BackupState) {
         _state.value = BackupState.Working(restoring)
         Writes.launch {
             val result = try {
@@ -118,8 +143,13 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: SecurityException) {
                 Log.w("Volti", "Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
+            } catch (e: IllegalArgumentException) { // A file the provider doesn't know (any more).
+                Log.w("Volti", "Can't reach the chosen file", e)
+                BackupState.Problem(null, restoring)
             }
             if (cleared && result is BackupState.Confirm) discard(result.pending) else _state.value = result
+            // After the problem shows: the clean-up may wait on a cloud provider.
+            if (result is BackupState.Problem) onProblem()
         }
     }
 }

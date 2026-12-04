@@ -98,7 +98,7 @@ All confirmed unless marked plausible.
 - Fixed (#52): a restored Drive folder id, file id or resource key with any character Drive doesn't use refuses the backup.
 - Fixed (#53): the chosen backup is opened, and the copies of a backup I didn't restore are removed, off the main thread.
 - `backup/Backups.kt:142-147`: the format version is checked only after every entry is read.
-- After TooLarge the empty .volti the picker created is left behind (cosmetic).
+- Fixed (#55): when a backup fails, the file the picker made is removed if it is still empty; a backup I chose to write over stays.
 
 ### Sync, downloads and import
 
