@@ -3579,6 +3579,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object removeEnsemble(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    void runInTransaction(java.lang.Runnable);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object saveImported(nl.imreboersma.volti.db.EnsembleFile, java.lang.String, boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SetlistDao setlists();

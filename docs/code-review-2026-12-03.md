@@ -122,7 +122,7 @@ All confirmed unless marked plausible.
 - Fixed (#70): the review stays open after process death; it waits for the list to load (fixed with #34).
 - Fixed (#71): a part I tick shows in Your parts straight away; one I untick still keeps its place until I leave.
 - Fixed (#72): a name or instrument typed and not saved is saved when I leave Settings.
-- `setlist/SetlistScreens.kt:262`: the dragged row flickers (cosmetic).
+- Fixed (#73): a dropped piece no longer jumps back for a moment before its new place is stored.
 - Fixed (#74): Settings shows nothing under the learned words until they have loaded.
 
 ### Tests

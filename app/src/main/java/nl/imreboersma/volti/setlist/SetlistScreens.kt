@@ -40,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -262,13 +263,22 @@ private fun SetlistBody(
     onRenameFile: (fileId: String) -> Unit,
 ) {
     // The order on screen: one state for the screen's life, so a drag always works on the current list. It follows
-    // the stored order, except during a drag: an update then (a sync) mustn't move the piece under the finger.
+    // the stored order, except during a drag: an update then (a sync) mustn't move the piece under the finger. Not
+    // on the drop either: the order before it is still the stored one, and the piece would jump back for a moment.
     var order by remember { mutableStateOf(emptyList<SetlistPiece>()) }
     var dragging by remember { mutableStateOf<PieceKey?>(null) }
-    LaunchedEffect(pieces, dragging) { if (dragging == null) order = pieces.orEmpty() }
+    // The order I gave last, until it is stored: an update before that (a sync) mustn't put the old order back.
+    var saving by remember { mutableStateOf<List<PieceKey>?>(null) }
+    LaunchedEffect(pieces) {
+        if (dragging == null) order = ordered(pieces.orEmpty(), saving).also { if (it === pieces) saving = null }
+    }
+    val stored by rememberUpdatedState(pieces.orEmpty()) // For the drop, which outlives this composition.
     var offset by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { ROW.toPx() }
-    fun save() = onOrder(order.map { it.key })
+    fun save() {
+        saving = order.map { it.key }
+        onOrder(order.map { it.key })
+    }
     // The ensemble on each piece only when they come from more than one: else it says the same on every row.
     val mixed = order.map { it.ensembleId }.distinct().size > 1
 
@@ -312,12 +322,28 @@ private fun SetlistBody(
                     onDragStop = {
                         dragging = null
                         offset = 0f
-                        save()
+                        // What changed while I dragged comes in now, as the order is stored: gone pieces go, new ones
+                        // at the end. Dropped where it was, with no order of mine on its way: nothing to store.
+                        val byKey = stored.associateBy { it.key }
+                        val kept = order.mapNotNull { byKey[it.key] }
+                        order = kept + stored.filter { piece -> kept.none { it.key == piece.key } }
+                        if (saving != null || order.map { it.key } != stored.map { it.key }) save()
                     },
                 )
             }
         }
     }
+}
+
+/**
+ * The [stored] pieces in the order to show: [saving], the order I gave last, while the stored one is still the
+ * old order of the same pieces (with the stored pieces' new names and the like); else [stored] itself.
+ */
+private fun ordered(stored: List<SetlistPiece>, saving: List<PieceKey>?): List<SetlistPiece> {
+    val keys = stored.map { it.key }
+    if (saving == null || keys == saving || keys.toSet() != saving.toSet()) return stored
+    val byKey = stored.associateBy { it.key }
+    return saving.map { byKey.getValue(it) }
 }
 
 /** The dialogues the setlist opens: renaming a piece's file, adding pieces, renaming or deleting the setlist. */

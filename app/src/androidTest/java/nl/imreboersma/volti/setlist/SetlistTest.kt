@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.setlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -27,6 +28,7 @@ import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -275,6 +277,92 @@ class SetlistTest {
         assertEquals("the first piece moved down two places", listOf("two", "three", "one", "four"), order)
     }
 
+    /** Dropped, the piece stays where I put it: it doesn't jump back for a moment before the new order is stored. */
+    @Test
+    fun aDroppedPieceDoesntJumpBack() {
+        val db = VoltiDatabase.get(context)
+        val setlist = runBlocking {
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(listOf("one", "two", "three").map { file(ensemble, it) })
+            db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
+                db.setlists().setPieces(it, listOf("one", "two", "three").map { PieceKey(ensemble, it) })
+            }
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
+        }
+        compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
+        fun top(name: String) = compose.onAllNodesWithText(name).fetchSemanticsNodes().single().boundsInRoot.top
+        // A slow storage: the new order is stored only after a while, as on a busy tablet.
+        val busy = Thread { db.runInTransaction { Thread.sleep(BUSY_MS) } }.apply { start() }
+        val handle = compose.onAllNodesWithContentDescription("Drag to move")[0]
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 80.dp.toPx()), delayMillis = 300)
+        }
+        compose.waitForIdle() // Frames while my finger is still down, as on the stand.
+        handle.performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("the storage is still busy", busy.isAlive)
+        assertTrue("one stays below two", top("one") > top("two"))
+        busy.join()
+    }
+
+    /** Moved down and back up before the first move was stored: it ends where I left it, on screen and stored. */
+    @Test
+    fun twoQuickDragsEndWhereILeftThePiece() {
+        val db = VoltiDatabase.get(context)
+        val setlist = runBlocking {
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(listOf("one", "two", "three").map { file(ensemble, it) })
+            db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
+                db.setlists().setPieces(it, listOf("one", "two", "three").map { PieceKey(ensemble, it) })
+            }
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
+        }
+        compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
+        fun top(name: String) = compose.onAllNodesWithText(name).fetchSemanticsNodes().single().boundsInRoot.top
+        fun drag(handle: Int, dp: Int) {
+            val node = compose.onAllNodesWithContentDescription("Drag to move")[handle]
+            node.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, dp.dp.toPx()), delayMillis = 300)
+            }
+            compose.waitForIdle() // Frames while my finger is still down.
+            node.performTouchInput { up() }
+            compose.waitForIdle()
+        }
+        val busy = Thread { db.runInTransaction { Thread.sleep(BUSY_MS) } }.apply { start() }
+        drag(0, 80) // One down: two, one, three.
+        drag(1, -80) // And back up: one, two, three.
+        busy.join()
+        val stored = runBlocking {
+            kotlinx.coroutines.delay(500) // Room for both writes to land.
+            db.setlists().fileIds(setlist)
+        }
+        assertEquals("stored where I left it", listOf("one", "two", "three"), stored)
+        compose.waitForIdle()
+        assertTrue("shown where I left it", top("one") < top("two"))
+    }
+
     /** Made in one ensemble, a setlist takes a part from another; the library shows it too. */
     @Test
     fun aPartFromAnotherEnsembleIsAddedAndTheLibraryShowsTheSetlist() {
@@ -313,5 +401,10 @@ class SetlistTest {
 
         compose.runOnUiThread { nav.popBackStack(nav.graph.startDestinationId, inclusive = false) } // The library.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Together").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private companion object {
+        /** Longer than the drag: the drop comes while the storage is still busy. */
+        const val BUSY_MS = 1_500L
     }
 }
