@@ -96,10 +96,11 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
         val piece = pieces[position]
         var problem: Pair<SkipReason, Int>? = SkipReason.Gone to 0
         if (piece.file != null) {
-            problem = SkipReason.TooSlow to 0
-            withTimeoutOrNull(REACH_TIMEOUT) {
-                problem = syncer.fetch(piece.ensembleId, piece.fileId, open = true)?.skipReason()
+            // In a list: none in it is reached, no list at all is too slow.
+            val reached = withTimeoutOrNull(REACH_TIMEOUT) {
+                listOfNotNull(syncer.fetch(piece.ensembleId, piece.fileId, open = true)?.skipReason())
             }
+            problem = if (reached == null) SkipReason.TooSlow to 0 else reached.firstOrNull()
         }
         val md5 = if (problem == null) {
             db.files().all(

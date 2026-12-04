@@ -1,7 +1,11 @@
 package nl.imreboersma.volti.drive
 
 import android.net.TrafficStats
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
@@ -60,6 +64,15 @@ class DriveApi(private val token: String) {
             // Tagged, so data use is counted as Volti's Drive traffic (and StrictMode sees no untagged socket).
             TrafficStats.setThreadStatsTag(DRIVE_TRAFFIC_TAG)
             val connection = URL("https://www.googleapis.com/drive/v3/$path").openConnection() as HttpsURLConnection
+            // A connect or read blocks, and doesn't notice that it is no longer wanted (a setlist's time limit, the
+            // sync stopped): the connection is closed under it, and it ends there.
+            val closer = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    connection.disconnect()
+                }
+            }
             try {
                 connection.connectTimeout = CONNECT_TIMEOUT_MS
                 connection.readTimeout = READ_TIMEOUT_MS
@@ -68,7 +81,12 @@ class DriveApi(private val token: String) {
                 val status = connection.responseCode
                 if (status != HttpURLConnection.HTTP_OK) throw DriveException(status, "Drive answered $status")
                 connection.inputStream.use(read)
+            } catch (e: IOException) {
+                // Closed under it because it is no longer wanted: that is no network problem, say it was stopped.
+                ensureActive()
+                throw e
             } finally {
+                closer.cancel()
                 connection.disconnect()
                 TrafficStats.clearThreadStatsTag()
             }

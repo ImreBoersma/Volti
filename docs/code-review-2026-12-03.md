@@ -106,7 +106,7 @@ All confirmed unless marked plausible.
 - Fixed (#57): a download stopped while its connection closes still removes its whole copy, and data.md says where unfinished downloads go.
 - Fixed (#58): the store's folder is written to the disk after a new PDF's rename, and a sync downloads again a part whose row says it is here while its file is not.
 - Fixed (#59): Try again during a sync of the same ensembles syncs them again once that sync ends.
-- `setlist/SetlistPlayer.kt:87-89` with `drive/DriveApi.kt:68-72`: the 20 s reach timeout isn't kept, and the skip blames the connection.
+- Fixed (#60): a Drive connection is closed when the setlist's 20 s run out, and the piece is skipped as too slow, not as offline.
 - Fixed (#61): backing out of Google's consent screen keeps the line to sign in.
 - `data/ScoreLister.kt:141`, `:165` with `drive/Syncer.kt:721`: a subfolder that fails to list is skipped silently, and the old-folder offer is withdrawn.
 - Fixed (#63): a file Drive refuses during a sync is logged with Drive's answer.
