@@ -58,6 +58,15 @@ class PartMatchTest {
         assertTrue("Hn. is a horn", mine("March - Hn. 1.pdf"))
     }
 
+    /** A date and time in a file name ("Hoorn_1_20231205143022") is too long to be a part number: it is none. */
+    @Test
+    fun aNumberTooLongForAPartIsNone() {
+        assertEquals("part 1, the date after it none", setOf(1), parseInstrument("Hoorn_1_20231205143022").parts)
+        assertTrue("so part 1 is mine", mine("Hoorn_1_20231205143022.pdf"))
+        assertEquals("not an ordinal either", emptySet<Int>(), parseInstrument("99999999999e hoorn").parts)
+        assertEquals("nor without an instrument", emptySet<Int>(), parseInstrument("Solo 99999999999").parts)
+    }
+
     @Test
     fun numbersInTheTitleDontCount() {
         assertTrue("1812 is the title, part 1 mine", mine("1812 Overture - Horn in F 1.pdf"))

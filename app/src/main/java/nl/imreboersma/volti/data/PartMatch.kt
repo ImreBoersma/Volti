@@ -87,11 +87,12 @@ fun parseInstrument(text: String): Instrument {
     val words = partWords(text)
     val at = words.indexOfFirst { familyOf(it) != null }
     val near = if (at >= 0) around(words, at) else words
+    val numbers = words.filter { it.all(Char::isDigit) }.mapNotNull(String::toIntOrNull).toSet()
     return Instrument(
         family = words.getOrNull(at)?.let(::familyOf),
         voice = near.firstNotNullOfOrNull(::voiceOf),
         key = if (at >= 0) near.firstNotNullOfOrNull { KEYS[it] } else null,
-        parts = if (at >= 0) partsOf(words, at) else words.filter { it.all(Char::isDigit) }.map(String::toInt).toSet(),
+        parts = if (at >= 0) partsOf(words, at) else numbers,
         words = words.filter { w -> !w.all(Char::isDigit) && w != "-" && w !in FILLER },
     )
 }

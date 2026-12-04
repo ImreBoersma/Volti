@@ -8,13 +8,7 @@ How it was done: six finders read the code from different angles (line by line, 
 
 ### 1. A long number in a file name crashes the ensemble, every time it opens
 
-`data/PartNumbers.kt:43` (numbersIn). The same `toInt()` is in `data/PartFeatures.kt:100` (partNumbers), `data/PartNumbers.kt:54` (ordinalBefore) and `data/PartMatch.kt:94` (parseInstrument).
-
-A digit run above 2147483647 next to the instrument in a Drive file name throws NumberFormatException. It is thrown inside `EnsemblesViewModel.suggestions` (stateIn) and `PartLearning.models` (shareIn), and nothing catches it.
-
-Scenario: the librarian adds `Hoorn_1_20231205143022.pdf` to the Drive folder. After the next sync Volti crashes whenever I open that ensemble, and Settings crashes once the file is decided, until someone renames it on Drive.
-
-Fix: `toIntOrNull()` in all four places; a number that doesn't fit is no part number.
+Fixed (#23): a number too long for a part (a date or time in the file name) is read as no part number, everywhere the rules and the learner read numbers.
 
 ### 2. Writing with the pen in a half view turns the page
 

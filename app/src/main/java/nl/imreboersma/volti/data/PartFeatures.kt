@@ -94,10 +94,10 @@ fun commonWords(files: List<EnsembleFile>): Set<String> {
 // Fewer files than this, and a word in most of them says nothing about the ensemble.
 private const val MIN_FILES_FOR_COMMON = 4
 
-/** "1" is part 1, "13" parts 1 and 3, as the rules read them. */
+/** "1" is part 1, "13" parts 1 and 3, as the rules read them; a number too long for a part is none. */
 private fun partNumbers(n: String): List<Int> {
     val digits = n.map { it.digitToInt() }
-    return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOf(n.toInt())
+    return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOfNotNull(n.toIntOrNull())
 }
 
 internal const val MATCH = "rule:match"

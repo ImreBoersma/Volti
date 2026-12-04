@@ -36,11 +36,14 @@ internal fun partsOf(words: List<String>, at: Int): Set<Int> {
 // Parts go up to 4 (1st to 4th horn): "13" is parts 1 and 3, "15" is part 15.
 internal const val MAX_PART_NUMBER = 4
 
-/** The parts a word names: "2", "13" (parts 1 and 3), "II"; null for a word that isn't a number. */
+/**
+ * The parts a word names: "2", "13" (parts 1 and 3), "II"; null for a word that isn't a number, or one too long for a
+ * part, as a date is.
+ */
 private fun numbersIn(word: String): List<Int>? = when {
     word.all(Char::isDigit) -> {
         val digits = word.map { it.digitToInt() }
-        if (word.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOf(word.toInt())
+        if (word.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else word.toIntOrNull()?.let(::listOf)
     }
 
     word in ROMAN -> listOf(ROMAN.getValue(word))
@@ -51,5 +54,5 @@ private fun numbersIn(word: String): List<Int>? = when {
 /** "3rd horn": the part named before the instrument, when nothing came after it. */
 private fun ordinalBefore(words: List<String>, at: Int): Int? {
     val number = words.getOrNull(at - 2)?.takeIf { it.all(Char::isDigit) } ?: return null
-    return number.takeIf { words.getOrNull(at - 1) in ORDINAL }?.toInt()
+    return number.takeIf { words.getOrNull(at - 1) in ORDINAL }?.toIntOrNull()
 }

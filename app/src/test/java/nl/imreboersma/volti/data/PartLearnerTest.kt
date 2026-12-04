@@ -74,6 +74,11 @@ class PartLearnerTest {
     }
 
     @Test
+    fun aNumberTooLongForAPartTeachesLikeNone() {
+        learned(mine("Bolero - Hoorn 99999999999.pdf"), turnedDown("Bolero - Trompet 99999999999.pdf"))
+    }
+
+    @Test
     fun oneOddFileTeachesNothing() {
         val model = learned(mine("Bolero - Waldhorn 1.pdf"), mine("Hymne - Hoorn 1.pdf"))
         assertFalse("one Waldhorn part teaches nothing", suggests(model, "Danse macabre - Waldhorn 1.pdf"))
