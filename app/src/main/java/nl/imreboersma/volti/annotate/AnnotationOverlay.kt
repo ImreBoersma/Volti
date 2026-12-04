@@ -258,9 +258,8 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                     while (true) {
                         val event = awaitPointerEvent()
                         // The system took the touch back (a palm on the glass, the pen landing): Compose hands that
-                        // on as a release of its own, already taken. Seen before this takes the changes itself.
-                        val cancelled = event.motionEvent == null &&
-                            event.changes.isNotEmpty() && event.changes.all { !it.pressed && it.isConsumed }
+                        // on as a release of its own, made up without a motion event. Every real release has one.
+                        val cancelled = event.motionEvent == null && event.changes.none { it.pressed }
                         pen.keepFromReader(event)
                         val ink = view ?: continue
                         pen.follow(event, ink, current, cancelled)
