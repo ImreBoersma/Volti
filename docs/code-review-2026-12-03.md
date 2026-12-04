@@ -89,7 +89,7 @@ All confirmed unless marked plausible.
 ### Part suggestions
 
 - Fixed (#48): a Roman numeral followed by a number ("v2") is a version of the file, not a part number.
-- `data/PartFeatures.kt:65`: only the word right after the instrument is read, so in `Wh in F 1` to `Wh in F 4` the part number is missed.
+- Fixed (#49): the learner reads the part number past a key ("Wh in F 2").
 
 ### Backup and restore
 

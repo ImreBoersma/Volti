@@ -62,10 +62,11 @@ private fun ruleFeatures(me: Instrument, seen: Signals): Set<String> = buildSet 
 private fun nameFeatures(me: Instrument, name: String, common: Set<String>): Set<String> = buildSet {
     val words = partWords(name.removeSuffix(".pdf").removeSuffix(".PDF"))
     words.forEachIndexed { i, word ->
-        val number = words.getOrNull(i + 1)?.takeIf { n -> n.all(Char::isDigit) }
+        // Read as the rules read them: past a key ("Wh in F 2"), a range ("1-4"), in Roman numerals ("Wh II").
+        val parts = if (isWord(word)) partsOf(words, i) else emptySet()
         // Common, but with a part number after it ("Waldhorn 2" in a horn ensemble): that still tells parts apart.
-        if (isWord(word) && (word !in common || number != null)) {
-            val notMine = number != null && me.parts.isNotEmpty() && partNumbers(number).none { it in me.parts }
+        if (isWord(word) && (word !in common || parts.isNotEmpty())) {
+            val notMine = parts.isNotEmpty() && me.parts.isNotEmpty() && parts.none { it in me.parts }
             add(if (notMine) OTHER + word else WORD + word)
         }
     }
@@ -93,12 +94,6 @@ fun commonWords(files: List<EnsembleFile>): Set<String> {
 
 // Fewer files than this, and a word in most of them says nothing about the ensemble.
 private const val MIN_FILES_FOR_COMMON = 4
-
-/** "1" is part 1, "13" parts 1 and 3, as the rules read them; a number too long for a part is none. */
-private fun partNumbers(n: String): List<Int> {
-    val digits = n.map { it.digitToInt() }
-    return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOfNotNull(n.toIntOrNull())
-}
 
 /** What the rules see, as features: they are pulled back to what the rules say. */
 internal const val RULE = "rule:"

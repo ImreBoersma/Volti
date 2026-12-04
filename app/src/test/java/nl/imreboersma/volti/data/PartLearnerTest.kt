@@ -78,6 +78,15 @@ class PartLearnerTest {
     }
 
     @Test
+    fun aPartNumberAfterTheKeyIsRead() {
+        val me = parseInstrument(harmonie.instrument)
+        assertTrue("Wh in F 2 is not my part", OTHER + "wh" in features(me, "Bolero - Wh in F 2.pdf", emptyList()))
+        assertTrue("Wh in F 1 is", WORD + "wh" in features(me, "Bolero - Wh in F 1.pdf", emptyList()))
+        assertTrue("Wh II is not", OTHER + "wh" in features(me, "Bolero - Wh II.pdf", emptyList()))
+        assertTrue("Wh 1-4 is", WORD + "wh" in features(me, "Bolero - Wh 1-4.pdf", emptyList()))
+    }
+
+    @Test
     fun aNumberTooLongForAPartTeachesLikeNone() {
         learned(mine("Bolero - Hoorn 99999999999.pdf"), turnedDown("Bolero - Trompet 99999999999.pdf"))
     }
