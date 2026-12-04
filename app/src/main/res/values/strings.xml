@@ -162,6 +162,7 @@
     <string name="add_full_tablet">Can\'t add the ensemble: this tablet is full. Free up space and try again.</string>
     <string name="add_full_phone">Can\'t add the ensemble: this phone is full. Free up space and try again.</string>
     <string name="add_full_device">Can\'t add the ensemble: this device is full. Free up space and try again.</string>
+    <string name="add_unwritable">Can\'t save the ensemble. Try again.</string>
 
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Clear the search</string>

@@ -154,6 +154,7 @@
     <string name="add_full_tablet">Kan het ensemble niet toevoegen: deze tablet is vol. Maak ruimte vrij en probeer het opnieuw.</string>
     <string name="add_full_phone">Kan het ensemble niet toevoegen: deze telefoon is vol. Maak ruimte vrij en probeer het opnieuw.</string>
     <string name="add_full_device">Kan het ensemble niet toevoegen: dit apparaat is vol. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="add_unwritable">Kan het ensemble niet bewaren. Probeer het opnieuw.</string>
 
     <!-- An ensemble's screen. -->
     <string name="clear_the_search">Zoekopdracht wissen</string>

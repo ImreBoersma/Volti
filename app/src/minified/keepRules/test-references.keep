@@ -1413,6 +1413,8 @@
 -keep class androidx.lifecycle.SavedStateHandle {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.util.Map);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object get(java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.lifecycle.ViewModel
@@ -1492,6 +1494,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.navigation.NavHostController {
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getCurrentBackStack();
     #noinspection ShrinkerUnresolvedReference
     androidx.navigation.NavBackStackEntry getCurrentBackStackEntry();
     #noinspection ShrinkerUnresolvedReference
@@ -3541,6 +3545,11 @@
     java.lang.String localKey(java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DownloadRejected {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(nl.imreboersma.volti.drive.Rejection, java.lang.String);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.DriveProblem$DriveError {
     #noinspection ShrinkerUnresolvedReference
     <init>(int);
@@ -3695,6 +3704,11 @@
     void setStallMs$app(long);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.SyncerKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem downloadProblem(java.lang.Exception);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.render.IsolatedRendererKt {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ScoreDocument openIsolated(android.content.Context, android.net.Uri);
@@ -3704,6 +3718,8 @@
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ScoreDocument openPdf(android.os.ParcelFileDescriptor);
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.Line$Opening
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.PieceKey {
     #noinspection ShrinkerUnresolvedReference
@@ -3769,6 +3785,17 @@
 -keep class nl.imreboersma.volti.setlist.SetlistPlayerKt {
     #noinspection ShrinkerUnresolvedReference
     void SetlistBannerPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.Pair skipReason(nl.imreboersma.volti.drive.DriveProblem);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.SetlistPlayerViewModel {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(android.app.Application, androidx.lifecycle.SavedStateHandle);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getLine();
+    #noinspection ShrinkerUnresolvedReference
+    void go(int, kotlin.jvm.functions.Function2);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistScreensKt {
@@ -3790,6 +3817,8 @@
     nl.imreboersma.volti.setlist.SkipReason Gone;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason ImportGone;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason NoSpace;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason NotDownloaded;
     #noinspection ShrinkerUnresolvedReference
@@ -3823,6 +3852,11 @@
     nl.imreboersma.volti.ui.Device Phone;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Tablet;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.PageJump {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.String, int, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderScreenKt {
@@ -3897,6 +3931,8 @@
     void previous();
     #noinspection ShrinkerUnresolvedReference
     void render(nl.imreboersma.volti.data.PixelSize);
+    #noinspection ShrinkerUnresolvedReference
+    void setJumps(java.util.List);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.RemoveTextsKt {

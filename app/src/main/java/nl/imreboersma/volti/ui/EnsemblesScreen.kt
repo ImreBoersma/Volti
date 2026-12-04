@@ -163,6 +163,7 @@ private fun AddError(problem: AddProblem) {
         AddProblem.NoInstrument -> R.string.add_no_instrument
         AddProblem.AlreadyAdded -> R.string.add_already
         AddProblem.Full -> device().pick(R.string.add_full_tablet, R.string.add_full_phone, R.string.add_full_device)
+        AddProblem.Unwritable -> R.string.add_unwritable
     }
     Text(stringResource(text), color = MaterialTheme.colorScheme.error)
 }

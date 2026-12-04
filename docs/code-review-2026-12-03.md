@@ -36,7 +36,7 @@ Fixed (#29): a restore keeps the version of an imported part that is on the devi
 
 ### 8. On a full tablet, ordinary changes crash Volti
 
-Fixed (#30): a change that can't be saved is logged instead of crashing (Writes, the sync, the pen's colour, setlists), adding an ensemble on a full device says so, and unreadable settings start over.
+Fixed (#30): a change that can't be saved is logged instead of crashing (Writes, the sync, the pen's colour, setlists, letting go of the old folder), adding an ensemble that can't be saved says why, and unreadable settings start over. A settings read that fails otherwise than corrupt still isn't caught.
 
 ### 9. A touch the system cancels is kept as a mark
 

@@ -64,6 +64,7 @@ import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.FolderStore
 import nl.imreboersma.volti.data.WALK_LIMIT
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.folderName
 import nl.imreboersma.volti.data.pdfsIn
 import nl.imreboersma.volti.db.Ensemble
@@ -217,9 +218,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         _copied.value = null
     }
 
-    /** I don't want the old folder in Volti. */
+    /** I don't want the old folder in Volti: let go also when I leave right after, and a full device is no crash. */
     fun letGoOldFolder() {
-        viewModelScope.launch { folders.forget() }
+        Writes.launch { folders.forget() }
     }
 }
 

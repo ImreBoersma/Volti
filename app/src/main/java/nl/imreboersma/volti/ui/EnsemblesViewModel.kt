@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import android.util.Log
@@ -51,7 +52,7 @@ import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.drive.parseFolderLink
 
 /** What is wrong with the form to add an ensemble: one at a time, worded by the screen. */
-enum class AddProblem { NotALink, NoName, NoInstrument, AlreadyAdded, Full }
+enum class AddProblem { NotALink, NoName, NoInstrument, AlreadyAdded, Full, Unwritable }
 
 class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = VoltiDatabase.get(app).ensembles()
@@ -88,6 +89,9 @@ class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
                 _error.value = AddProblem.AlreadyAdded
             } catch (_: SQLiteFullException) {
                 _error.value = AddProblem.Full
+            } catch (e: SQLiteException) {
+                Log.w("Volti", "Can't add an ensemble", e)
+                _error.value = AddProblem.Unwritable
             }
         }
     }
