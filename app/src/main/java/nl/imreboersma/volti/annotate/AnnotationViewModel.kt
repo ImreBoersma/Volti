@@ -55,8 +55,11 @@ private const val ERASER_RADIUS = 12f
 
 /** That the score changed under my marks, for the reader to say. */
 sealed interface ScoreChange {
-    /** A newer version than the one I made my marks on: [previousUri] is the one before, to compare. */
-    data class Changed(val previousUri: String) : ScoreChange
+    /**
+     * A newer version than the one I made my marks on: [previousUri] is the one before, to compare. Null when its
+     * PDF isn't on this device (restored from a backup, which keeps no previous versions).
+     */
+    data class Changed(val previousUri: String?) : ScoreChange
 
     /** This is that previous version, open to compare. */
     data object ShowingPrevious : ScoreChange
@@ -220,7 +223,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             files.checked(fileId)
             return null
         }
-        return ScoreChange.Changed(Uri.fromFile(Syncer.get(getApplication()).fileFor(previous)).toString())
+        val file = Syncer.get(getApplication()).fileFor(previous)
+        return ScoreChange.Changed(Uri.fromFile(file).toString().takeIf { withContext(Dispatchers.IO) { file.isFile } })
     }
 
     /** I dragged the line of a half turn from [page], [top] above it, to [y] down [page]: there from now on. */

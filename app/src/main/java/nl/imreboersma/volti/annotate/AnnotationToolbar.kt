@@ -283,9 +283,12 @@ private fun ChangeNotice(
                 Text(stringResource(R.string.part_changed), color = colors.message)
                 // Wraps at a large font size or on a phone: Not now, the way out, is never pushed off.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally)) {
-                    TextButton(
-                        onClick = { onOpenPrevious(change.previousUri) },
-                    ) { Text(stringResource(R.string.previous_version), color = colors.message) }
+                    // Not after a restore: the previous version's PDF isn't on this device.
+                    change.previousUri?.let { uri ->
+                        TextButton(
+                            onClick = { onOpenPrevious(uri) },
+                        ) { Text(stringResource(R.string.previous_version), color = colors.message) }
+                    }
                     TextButton(
                         onClick = onChecked,
                     ) { Text(stringResource(R.string.marks_checked), color = colors.message) }

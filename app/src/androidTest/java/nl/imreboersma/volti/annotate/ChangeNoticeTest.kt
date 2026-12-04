@@ -54,6 +54,9 @@ class ChangeNoticeTest {
     private lateinit var nav: NavHostController
     private val fileId = "changed-" + System.nanoTime()
 
+    /** This test's own: a previous version another test left on the device is not this one's. */
+    private val previousMd5 = "%032x".format(System.nanoTime())
+
     @Before
     fun openAChangedPart() {
         halfPageTurns = runBlocking { settings.settings.first() }.halfPageTurns
@@ -75,7 +78,7 @@ class ChangeNoticeTest {
                 listOf(
                     EnsembleFile(
                         ensemble, fileId, null, "Farandole.pdf", emptyList(), now, 1, localMd5 = now, seenMd5 = now,
-                        previousMd5 = "2".repeat(32),
+                        previousMd5 = previousMd5,
                     ),
                 ),
             )
@@ -115,7 +118,7 @@ class ChangeNoticeTest {
     }
 
     /** The previous version's PDF on the device, as before a restore: [file] stands in for it. */
-    private fun previousHere(): File = Syncer.get(instrumentation.targetContext).fileFor("2".repeat(32)).also {
+    private fun previousHere(): File = Syncer.get(instrumentation.targetContext).fileFor(previousMd5).also {
         it.parentFile?.mkdirs()
         File(tmp.root, "score.pdf").copyTo(it, overwrite = true)
     }
@@ -143,5 +146,12 @@ class ChangeNoticeTest {
         } finally {
             previous.delete()
         }
+    }
+
+    @Test
+    fun withoutThePreviousVersionThereIsNothingToCompare() {
+        // Restored from a backup: the change is known, the previous version's PDF isn't on this device.
+        compose.waitUntil(10_000) { shows("Keep my marks") }
+        assertTrue("no way to a file that isn't there", !shows("Show the previous version"))
     }
 }
