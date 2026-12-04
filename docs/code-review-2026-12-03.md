@@ -131,9 +131,20 @@ All confirmed unless marked plausible.
 - Fixed (#76): the tests put back the half-page turns and the pen colour as they were, and remove what they imported with its marks and PDFs.
 - Fixed (#77): the reader tests wait until a render has started, not a fixed time.
 
-### Not verified
+### Not verified at first (#78)
 
-These came up but weren't checked, mostly accessibility and project rules: dialog buttons at 3.75:1 contrast (`ui/theme/Theme.kt:40`), an unreachable custom action (`ui/HomeScreen.kt:321`), bidi in names (`ui/components/Names.kt:13`), Role.Checkbox on chips (`ui/SettingsScreen.kt:419`), the Back label (`ui/ReaderScreen.kt:210`), a surrogate pair split in the ensemble badge (`ui/components/EnsembleBadge.kt:30`), "Synced X ago" not updating (`ui/HomeScreen.kt:437`), no migration tests for versions 14 and 15 (`db/VoltiDatabase.kt:345`, data.md), components without previews (`ui/components/Rows.kt:275`, `:294`), and `.githooks/pre-push:8-9` letting a push through as "only Markdown" when `git diff` fails.
+All ten held when checked.
+
+- Fixed (#79): a dialog's buttons are readable in light mode, at 5:1.
+- Fixed (#80): TalkBack offers Check Google Drive now on the screen's title, where it can be reached.
+- Fixed (#81): a name with right-to-left marks no longer turns the sentence around it.
+- Fixed (#82): TalkBack says an ensemble's colour is a choice of one, not a checkbox.
+- Fixed (#83): the reader's Back button is called Back.
+- Fixed (#84): an ensemble's badge shows a whole emoji, and a long name is cut between characters.
+- Fixed (#85): "Synced 5 min ago" counts on while the screen stays open.
+- Fixed (#86): migration tests from versions 13 and 14 check that the marks stay.
+- Fixed (#87): the design system shows a list's card of rows.
+- Fixed (#88): the pre-push hook runs the checks when it can't tell what changed.
 
 ## Notes
 
