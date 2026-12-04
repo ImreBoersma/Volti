@@ -159,7 +159,7 @@ Two more tools beside the pen, rubber and stamps; no layers.
 
 ## Milestone 16: two pages in landscape (2026-12-04)
 
-- The reader shows two pages side by side when the window is wider than tall and each page still gets a readable height. A phone in landscape usually stays at one page. A switch in the reader settings turns it off. Two pages give fewer turns on a tablet on its side.
+- The reader shows two pages side by side when the window is wider than tall and at least 480 dp high (Android's medium height). A tablet on its side and a large split-screen window get two pages; a phone on its side stays at one page. A switch in the reader settings turns it off. Two pages give fewer turns on a tablet on its side.
 - A turn moves on two pages: 1-2, then 3-4, as a book on the stand. One page at a time would move the music sideways at each turn.
 - With half-page turns on, the left page turns first, then the right: while I read page 2 on the right, a turn puts page 3 on the left, and the next turn puts page 4 on the right. I always see what comes next. For a moment the pages are out of order (3 | 2).
 - Back always shows the whole pair before, with no half steps: back is for finding my place again.
