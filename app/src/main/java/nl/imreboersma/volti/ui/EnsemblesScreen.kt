@@ -195,7 +195,7 @@ fun EnsembleScreen(
     var reviewing by rememberSaveable { mutableStateOf<List<String>?>(null) }
     // Syncs while this screen shows, and only then. The consent screen also stops it; coming back syncs again.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.sync() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.left() }
+    LeftEffect { viewModel.left() }
 
     val (active, inFolder) = ensembleBack(viewModel, path, query, view)
 

@@ -3904,6 +3904,11 @@
     nl.imreboersma.volti.ui.Device Tablet;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.LeavingKt {
+    #noinspection ShrinkerUnresolvedReference
+    void LeftEffect(kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.PageJump {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, int, int);

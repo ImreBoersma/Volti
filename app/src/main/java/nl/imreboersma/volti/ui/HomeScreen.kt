@@ -267,7 +267,7 @@ fun HomeScreen(
     ReportDrawnWhen { ensembles != null && local != null }
     // Syncs every ensemble while the library shows, and only then.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.syncAll() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.left() }
+    LeftEffect { viewModel.left() }
     // Only while Google Drive is asked what changed: the downloads after that show on the ensembles, not here.
     val syncing = syncStates.values.any { it is SyncState.Listing }
 

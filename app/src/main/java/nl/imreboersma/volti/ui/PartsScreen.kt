@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -186,7 +185,7 @@ fun PartsScreen(
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         viewModel.consented(it.data)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.left() }
+    LeftEffect { viewModel.left() }
 
     // The keyboard only the first time: back from a part, the results are what I want to see.
     val focus = remember { FocusRequester() }
