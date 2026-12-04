@@ -2116,6 +2116,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.io.FilesKt {
     #noinspection ShrinkerUnresolvedReference
+    java.io.File copyTo$default(java.io.File, java.io.File, boolean, int, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
     byte[] readBytes(java.io.File);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String readText$default(java.io.File, java.nio.charset.Charset, int, java.lang.Object);

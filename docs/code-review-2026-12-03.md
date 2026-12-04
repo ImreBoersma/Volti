@@ -83,7 +83,7 @@ All confirmed unless marked plausible.
 
 - Fixed (#44): the pen's next stroke starts also while a hand stays on the glass, though the overlay keeps that gesture from the reader.
 - `annotate/AnnotationOverlay.kt:216-226` (plausible): a stroke whose handoff hasn't arrived when InkInput leaves composition (a pedal turn into a half view, rotation, leaving the reader) is never stored. GitHub issue #5 (marks appear only after Done) hints the window is wider on the tablet.
-- `annotate/AnnotationToolbar.kt:127`, `:143`: on the previous version the toolbar shows and its BackHandler traps Back and Esc.
+- Fixed (#46): on the previous version there is no toolbar and no Back handler of its own, so Back goes to the new version.
 - `annotate/AnnotationViewModel.kt:221` with `backup/Backups.kt:397`: after a restore, Compare opens a file that isn't there ("Can't open this part").
 
 ### Part suggestions

@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,8 +26,10 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileKey
+import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -107,5 +112,36 @@ class ChangeNoticeTest {
         compose.waitUntil(10_000) { showing("Page 2 of 2") }
         compose.waitUntil(5_000) { !shows("Keep my marks") }
         assertTrue("gone, not only hidden for a moment", !shows("Show the previous version"))
+    }
+
+    /** The previous version's PDF on the device, as before a restore: [file] stands in for it. */
+    private fun previousHere(): File = Syncer.get(instrumentation.targetContext).fileFor("2".repeat(32)).also {
+        it.parentFile?.mkdirs()
+        File(tmp.root, "score.pdf").copyTo(it, overwrite = true)
+    }
+
+    @Test
+    fun onThePreviousVersionBackGoesToTheNewOne() {
+        val previous = previousHere()
+        try {
+            // Opened again: whether the previous version is here is looked at as the part opens.
+            compose.runOnUiThread {
+                nav.popBackStack()
+                nav.navigate(Reader(Uri.fromFile(File(tmp.root, "score.pdf")).toString(), scoreKey = fileKey(fileId)))
+            }
+            compose.waitUntil(10_000) { shows("Show the previous version") }
+            compose.onNodeWithText("Show the previous version").performClick()
+            compose.waitUntil(
+                10_000,
+            ) { shows("The previous version, to compare your marks with. Back goes to the new one.") }
+            assertTrue("no toolbar: the previous version is to look at only", !shows("Done"))
+            fun readers() = nav.currentBackStack.value.count { it.destination.hasRoute(Reader::class) }
+            assertEquals("the previous version over the new one", 2, readers())
+            // Back, as every Back key and gesture gives it: not a key, which needs the window's focus.
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntil(10_000) { readers() == 1 }
+        } finally {
+            previous.delete()
+        }
     }
 }

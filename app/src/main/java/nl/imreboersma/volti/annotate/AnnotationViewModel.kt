@@ -162,6 +162,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     init {
         val route = handle.toRoute<Reader>(ReaderTypes)
+        // Known at once, not after the marks are read: until then the previous version would offer Annotate.
+        if (route.previous) _change.value = ScoreChange.ShowingPrevious
         // The colour used last; unless I picked one already while it was being read.
         viewModelScope.launch { penColors.last().let { if (!picked) _color.value = it } }
         viewModelScope.launch {

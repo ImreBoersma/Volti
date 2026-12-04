@@ -123,9 +123,9 @@ fun BoxScope.AnnotationControls(
     val notSaved by MarkWrites.problem.collectAsStateWithLifecycle()
     val notice = viewModel.notice
     if (!annotating) TopNotices(change, notSaved, onOpenPrevious, notice::marksChecked, notice::later)
-    // On the previous version, nothing to annotate: it is there to look at.
-    if (!annotating && change != ScoreChange.ShowingPrevious) {
-        AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
+    if (!annotating) {
+        // On the previous version, nothing to annotate: it is there to look at, and Back goes to the new one.
+        if (change != ScoreChange.ShowingPrevious) AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
         return
     }
     val tool by viewModel.tool.collectAsStateWithLifecycle()
