@@ -299,6 +299,21 @@ class BackupsTest {
         refused(BackupProblem.Newer, zip(BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray()))
     }
 
+    /** The clean-up swept a PDF away after the backup started: the rest is still backed up. */
+    @Test
+    fun aPdfGoneDuringTheBackupIsLeftOut() = runBlocking {
+        val old = Tablet("old")
+        old.fill()
+        val file = ByteArrayOutputStream().also { out ->
+            old.backups.write {
+                old.store.fileFor(pdfMd5).delete()
+                out
+            }
+        }.toByteArray()
+        val fresh = Tablet("fresh")
+        assertEquals("everything else", 2, fresh.restore(file).ensembles)
+    }
+
     @Test
     fun aNewerBackupIsRefusedBeforeItsPdfsAreRead() = runBlocking {
         val zip = zip(

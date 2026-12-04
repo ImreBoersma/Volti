@@ -3260,6 +3260,8 @@
 -keep class nl.imreboersma.volti.backup.BackupSummary {
     #noinspection ShrinkerUnresolvedReference
     <init>(int, int, int);
+    #noinspection ShrinkerUnresolvedReference
+    int getEnsembles();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.Backups {

@@ -93,7 +93,7 @@ All confirmed unless marked plausible.
 
 ### Backup and restore
 
-- `backup/Backups.kt:69`, `:86`: a PDF removed during a backup throws mid-zip. Written over an earlier backup ("wt"), that backup is destroyed. Regression from `7e99da1`.
+- Fixed (#50): a PDF swept away during a backup is left out instead of breaking it off. Won't fix: a write that fails part-way still breaks a file I chose to write over, as Android's picker has no replace in one step.
 - Fixed (#51): a stroke's id and score key are bounded, and count toward the total a restore reads, so a small packed file can't fill the memory.
 - Fixed (#52): a restored Drive folder id, file id or resource key with any character Drive doesn't use refuses the backup.
 - Fixed (#53): the chosen backup is opened, and the copies of a backup I didn't restore are removed, off the main thread.

@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.backup
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -31,6 +32,7 @@ import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistEntry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -82,8 +84,10 @@ class Backups(
             writeStrokes(zip, strokes)
             zip.closeEntry()
             for ((md5, pdf) in pdfs) {
+                // Swept away by a clean-up since: its part is gone, and the rest is still backed up.
+                val input = opened(pdf) ?: continue
                 zip.putNextEntry(ZipEntry("pdfs/$md5.pdf"))
-                pdf.inputStream().use { it.copyTo(zip) }
+                input.use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         }
@@ -357,6 +361,15 @@ class Backups(
         /** No ensemble id is 0: a piece with it waits for its ensemble, as one of a removed ensemble does. */
         const val NO_ENSEMBLE = 0L
     }
+}
+
+/** [pdf] opened, or null when it is gone. One that is still there but can't be read breaks the backup off. */
+private fun opened(pdf: File): InputStream? = try {
+    pdf.inputStream()
+} catch (e: FileNotFoundException) {
+    if (pdf.exists()) throw e
+    Log.w("Volti", "Can't back up a PDF that went during the backup", e)
+    null
 }
 
 private fun summary(content: BackupContent, strokes: Int) =
