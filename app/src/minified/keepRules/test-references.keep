@@ -3427,7 +3427,7 @@
     #noinspection ShrinkerUnresolvedReference
     java.util.List toRows(android.database.Cursor);
     #noinspection ShrinkerUnresolvedReference
-    java.util.List walkFolder$default(android.content.ContentResolver, android.net.Uri, java.lang.String, int, kotlin.jvm.functions.Function0, int, java.lang.Object);
+    java.util.List walkFolder$default(android.content.ContentResolver, android.net.Uri, java.lang.String, int, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, int, java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Subfolder {

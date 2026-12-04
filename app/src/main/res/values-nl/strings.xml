@@ -195,6 +195,7 @@
     <string name="new_label">Nieuw</string>
     <string name="your_part">Jouw partij</string>
     <string name="file_unreadable_folder">Kan die map niet lezen.</string>
+    <string name="folder_partly_unreadable">Geïmporteerd wat leesbaar was. Kan sommige mappen in die map niet lezen: hun pdf\'s zijn niet geïmporteerd.</string>
     <string name="folder_too_large">Die map bevat meer dan %1$s bestanden en mappen: de pdf\'s daarna zijn niet geïmporteerd. Importeer de submappen één voor één.</string>
     <string name="folder_no_pdfs">Er staan geen pdf\'s in die map.</string>
     <string name="replaces_one">%1$s staat er al</string>
@@ -234,6 +235,7 @@
     <string name="old_folder_too_large">Deze map bevat meer dan %1$s bestanden en mappen. Importeer hem in delen: in een ensemble via “%2$s” en dan “%3$s”, één submap tegelijk.</string>
     <string name="old_folder_no_pdfs">Er staan geen pdf\'s in deze map.</string>
     <string name="old_folder_unreadable">Kan deze map niet meer lezen.</string>
+    <string name="old_folder_partly_unreadable">Kan sommige mappen in deze map niet lezen. Er is niets geïmporteerd, dus hij blijft hier staan. Probeer het later opnieuw, of importeer de mappen die leesbaar zijn: in een ensemble via “%1$s” en dan “%2$s”.</string>
     <string name="import_it">Importeren</string>
 
     <!-- Settings. -->

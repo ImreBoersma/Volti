@@ -103,6 +103,9 @@ sealed interface EnsembleMessage {
     /** The folder picked to import can't be read. */
     data object FolderUnreadable : EnsembleMessage
 
+    /** Folders in the folder picked to import can't be read: the rest is imported. */
+    data object FolderPartlyUnreadable : EnsembleMessage
+
     /** The folder picked to import holds more than [WALK_LIMIT] files and folders. */
     data object FolderTooLarge : EnsembleMessage
 
@@ -389,6 +392,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
                 }
                 _message.value = when {
                     !found.complete -> EnsembleMessage.FolderTooLarge
+                    found.unreadable > 0 -> EnsembleMessage.FolderPartlyUnreadable
                     found.uris.isEmpty() -> EnsembleMessage.NoPdfs
                     else -> null
                 }

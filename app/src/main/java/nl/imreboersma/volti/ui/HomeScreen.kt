@@ -190,7 +190,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val found = withContext(Dispatchers.IO) { pdfsIn(getApplication<Application>().contentResolver, tree) }
                 _folderProblem.value = when {
                     !found.complete -> OldFolderProblem.TooLarge
+
+                    // Imported, the folder would go with the PDFs in what couldn't be read: it stays, for another try.
+                    found.unreadable > 0 -> OldFolderProblem.PartlyUnreadable
+
                     found.uris.isEmpty() -> OldFolderProblem.NoPdfs
+
                     else -> null
                 }
                 if (_folderProblem.value == null) {
@@ -225,7 +230,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /** Why the old folder couldn't be copied in: more than [WALK_LIMIT] entries, no PDFs, or it can't be read any more. */
-enum class OldFolderProblem { TooLarge, NoPdfs, Unreadable }
+enum class OldFolderProblem { TooLarge, NoPdfs, Unreadable, PartlyUnreadable }
 
 /**
  * Where the app opens: my ensembles, then what is on the tablet itself; settings one tap away. Back here leaves the
@@ -486,6 +491,12 @@ private fun OldFolderOffer(
                 OldFolderProblem.NoPdfs -> stringResource(R.string.old_folder_no_pdfs)
 
                 OldFolderProblem.Unreadable -> stringResource(R.string.old_folder_unreadable)
+
+                OldFolderProblem.PartlyUnreadable -> stringResource(
+                    R.string.old_folder_partly_unreadable,
+                    stringResource(R.string.import_button),
+                    stringResource(R.string.import_folder_menu),
+                )
             }
             Text(text, color = MaterialTheme.colorScheme.error)
         }

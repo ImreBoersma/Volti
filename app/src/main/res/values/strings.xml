@@ -209,6 +209,7 @@
     <!-- A chip on a part's row: on when it is the musician's own part. -->
     <string name="your_part">Your part</string>
     <string name="file_unreadable_folder">Can\'t read that folder.</string>
+    <string name="folder_partly_unreadable">Imported what could be read. Can\'t read some of the folders in that folder: their PDFs weren\'t imported.</string>
     <string name="folder_too_large">That folder holds more than %1$s files and folders: the PDFs past those weren\'t imported. Import its subfolders one at a time.</string>
     <string name="folder_no_pdfs">There are no PDFs in that folder.</string>
     <!-- %1$s: the PDF's file name. -->
@@ -252,6 +253,7 @@
     <string name="old_folder_too_large">This folder holds more than %1$s files and folders. Import it in parts: in an ensemble, “%2$s”, then “%3$s”, one subfolder at a time.</string>
     <string name="old_folder_no_pdfs">There are no PDFs in this folder.</string>
     <string name="old_folder_unreadable">Can\'t read this folder any more.</string>
+    <string name="old_folder_partly_unreadable">Can\'t read some of the folders in this folder. Nothing was imported, so it stays here. Try again later, or import the folders that can be read: in an ensemble, “%1$s”, then “%2$s”.</string>
     <string name="import_it">Import it</string>
 
     <!-- Settings. -->

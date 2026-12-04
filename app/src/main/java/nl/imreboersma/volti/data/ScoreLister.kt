@@ -127,6 +127,7 @@ fun walkFolder(
     folderId: String = getTreeDocumentId(tree),
     limit: Int = WALK_LIMIT,
     stopped: () -> Boolean = { false },
+    unreadable: (folderId: String) -> Unit = {},
 ): List<FoundEntry> {
     val found = mutableListOf<FoundEntry>()
     val queue = ArrayDeque(listOf(folderId to emptyList<Subfolder>()))
@@ -137,6 +138,7 @@ fun walkFolder(
         } catch (e: Exception) {
             // Another app's folder can fail in any way: this one is left out, the rest is listed.
             Log.w("Volti", "Can't list a folder", e)
+            unreadable(id)
             null
         } ?: continue
         for (entry in entries) {
@@ -151,18 +153,25 @@ fun walkFolder(
 /**
  * What a folder holds to import: its PDFs, each with the folders it is in from the folder's own down (so a folder
  * imports as a folder of its own). [complete]: false when the walk stopped at [WALK_LIMIT] entries, so PDFs past it
- * are missing.
+ * are missing. [unreadable]: folders in it that couldn't be read, whose PDFs are missing too.
  */
-class FolderPdfs(val uris: List<Uri>, val folders: List<List<String>>, val complete: Boolean)
+class FolderPdfs(val uris: List<Uri>, val folders: List<List<String>>, val complete: Boolean, val unreadable: Int)
 
 /** The PDFs in the folder [tree] and its subfolders. Blocking: call off the main thread. Throws when it can't be read. */
 fun pdfsIn(resolver: ContentResolver, tree: Uri): FolderPdfs {
     val top = folderName(resolver, tree) ?: throw java.io.IOException("Can't read the folder's name")
-    val found = walkFolder(resolver, tree)
+    var unreadable = 0
+    val topId = getTreeDocumentId(tree)
+    // The folder itself can't be listed: nothing of it can be read, not only some of the folders in it.
+    val found = walkFolder(
+        resolver,
+        tree,
+        unreadable = { if (it == topId) throw java.io.IOException("Can't list the folder") else unreadable++ },
+    )
     val pdfs = found.mapNotNull { entry ->
         (entry.entry as? Score)?.let { it.uri to listOf(top) + entry.parents.map { parent -> parent.name } }
     }
-    return FolderPdfs(pdfs.map { it.first }, pdfs.map { it.second }, complete = found.size < WALK_LIMIT)
+    return FolderPdfs(pdfs.map { it.first }, pdfs.map { it.second }, complete = found.size < WALK_LIMIT, unreadable)
 }
 
 /** Lower case, accents removed: "Händel" and "handel" are the same to someone typing on a stand. */

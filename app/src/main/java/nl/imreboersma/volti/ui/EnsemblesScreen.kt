@@ -497,6 +497,8 @@ private fun ImportStatus(viewModel: EnsembleViewModel) {
         val text = when (it) {
             EnsembleMessage.FolderUnreadable -> stringResource(R.string.file_unreadable_folder)
 
+            EnsembleMessage.FolderPartlyUnreadable -> stringResource(R.string.folder_partly_unreadable)
+
             EnsembleMessage.FolderTooLarge -> stringResource(
                 R.string.folder_too_large,
                 count(res, WALK_LIMIT),

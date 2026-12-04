@@ -108,7 +108,7 @@ All confirmed unless marked plausible.
 - Fixed (#59): Try again during a sync of the same ensembles syncs them again once that sync ends.
 - Fixed (#60): a Drive connection is closed when the setlist's 20 s run out, and the piece is skipped as too slow, not as offline.
 - Fixed (#61): backing out of Google's consent screen keeps the line to sign in.
-- `data/ScoreLister.kt:141`, `:165` with `drive/Syncer.kt:721`: a subfolder that fails to list is skipped silently, and the old-folder offer is withdrawn.
+- Fixed (#62): folders that can't be read are counted; the old folder is then not imported and its offer stays, and a folder import into an ensemble says some folders weren't read.
 - Fixed (#63): a file Drive refuses during a sync is logged with Drive's answer.
 - Fixed (#64): a Replace import changes only the file's version, so a change made to it while the import ran stays.
 - Fixed (#65): a share is copied and handed to the question in the app's scope, and an import from the ensemble's screen goes on when I leave it; a turn of the tablet loses neither.
