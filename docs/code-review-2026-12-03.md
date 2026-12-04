@@ -102,7 +102,7 @@ All confirmed unless marked plausible.
 
 ### Sync, downloads and import
 
-- `drive/LocalCopy.kt:183`: a part over 200 MB is downloaded in full and thrown away at every sync.
+- Fixed (#56): a part Drive says is over 200 MB is refused before it is asked for, so nothing is downloaded to be thrown away.
 - Fixed (#57): a download stopped while its connection closes still removes its whole copy, and data.md says where unfinished downloads go.
 - `drive/LocalCopy.kt:227-229` (plausible): no directory fsync after the rename. After a power loss a row can point at a missing file, and nothing fetches it again.
 - Fixed (#59): Try again during a sync of the same ensembles syncs them again once that sync ends.

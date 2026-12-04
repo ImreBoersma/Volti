@@ -459,6 +459,7 @@ class Syncer private constructor(context: Context) {
                 // The transfer without the lock: a minute of it holds up nothing else. Stops within a buffer when the
                 // sync is stopped: a blocking read doesn't notice by itself.
                 val context = currentCoroutineContext()
+                requireNotTooLarge(file.size) // Not even asked for.
                 // Known as soon as it is whole: a stop while the connection closes still finds it, below.
                 copy = api.download(DriveFolderLink(file.fileId, file.resourceKey)) {
                     store.download(file.md5, file.size, it) { context.ensureActive() }.also { whole -> copy = whole }

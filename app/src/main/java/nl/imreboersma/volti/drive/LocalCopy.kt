@@ -166,6 +166,14 @@ private fun requireMd5(md5: String, expected: String?) {
 }
 
 /**
+ * A part Drive says is larger than [MAX_PDF_BYTES] is refused before its transfer: it would be thrown away at the
+ * end, at every sync.
+ */
+fun requireNotTooLarge(size: Long) {
+    if (size > MAX_PDF_BYTES) throw DownloadRejected(Rejection.TooLarge, "Larger than $MAX_PDF_BYTES bytes")
+}
+
+/**
  * Where the PDFs live: one file per version, named by its md5. [freeBytes] is the space a download may use: on the
  * tablet, what Android can make free (cached data of other apps included).
  */
@@ -189,6 +197,7 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
      * isn't held meanwhile. The copy passed [copyChecked]; [keep] takes it in.
      */
     fun download(md5: String, size: Long, input: InputStream, check: () -> Unit = {}): File {
+        requireNotTooLarge(size)
         incoming.mkdirs()
         val room = synchronized(this) {
             room().also {

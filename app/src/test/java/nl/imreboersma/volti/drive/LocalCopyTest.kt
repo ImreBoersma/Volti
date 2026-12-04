@@ -84,6 +84,20 @@ class LocalCopyTest {
         PdfStore(tmp.newFolder("roomy")) { KEEP_FREE_BYTES + 500 }.receive(pdf.inputStream())
     }
 
+    /** Drive says how large a part is: one too large isn't fetched at every sync only to be thrown away. */
+    @Test
+    fun aPartTooLargeIsRefusedBeforeItIsRead() {
+        val read = object : java.io.InputStream() {
+            override fun read(): Int = throw AssertionError("read a part too large to keep")
+        }
+        try {
+            PdfStore(tmp.newFolder("large")) { Long.MAX_VALUE }.download("a".repeat(32), MAX_PDF_BYTES + 1, read)
+            fail("downloaded")
+        } catch (e: DownloadRejected) {
+            assertEquals(Rejection.TooLarge, e.reason)
+        }
+    }
+
     @Test
     fun twoDownloadsAtOnceKeepTheSpaceFreeTogether() {
         // 220 MB free: a 60 MB part and a 70 MB score each fit alone, but together they'd leave 90 MB.
