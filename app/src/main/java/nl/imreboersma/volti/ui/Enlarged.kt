@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.ui
 
 import androidx.compose.runtime.Immutable
+import nl.imreboersma.volti.data.MIN_RENDER_AREA
 import nl.imreboersma.volti.data.PageArea
 import kotlin.math.max
 import kotlin.math.min
@@ -68,11 +69,17 @@ fun sharpPart(
         area.left + (right - bitmapLeft) / shownWidth * across,
         area.top + (bottom - bitmapTop) / shownHeight * down,
     )
-    return SharpPart(
-        part,
-        left * s + enlarged.x,
-        top * s + enlarged.y,
-        ((right - left) * s).roundToInt(),
-        ((bottom - top) * s).roundToInt(),
-    )
+    // A sliver at the page's edge, too thin to render on its own: it stays as enlarged, softer.
+    val sliver = part.right - part.left < MIN_RENDER_AREA || part.bottom - part.top < MIN_RENDER_AREA
+    return if (sliver) {
+        null
+    } else {
+        SharpPart(
+            part,
+            left * s + enlarged.x,
+            top * s + enlarged.y,
+            ((right - left) * s).roundToInt(),
+            ((bottom - top) * s).roundToInt(),
+        )
+    }
 }

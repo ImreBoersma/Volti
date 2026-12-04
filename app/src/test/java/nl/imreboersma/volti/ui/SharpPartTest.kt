@@ -37,4 +37,14 @@ class SharpPartTest {
         near("on screen from the left edge", 0f, part.left) // On screen from the left edge,
         assertEquals("as wide as the page", 800, part.width) // up to where the page ends: beside it is no music.
     }
+
+    @Test
+    fun aSliverAtThePagesEdgeStaysSoft() {
+        // The page is 800 wide in a 1000 box (100..900). Four times enlarged, the screen shows 896..1146 of the box:
+        // half a hundredth of the page, too thin to render. Not the whole page squeezed into that strip.
+        assertNull(
+            "stays enlarged, softer",
+            sharpPart(Enlarged(4f, -3584f, 0f), PageArea.WHOLE, 800, 1600, 1000f, 1600f),
+        )
+    }
 }

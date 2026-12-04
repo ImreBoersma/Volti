@@ -10,6 +10,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import nl.imreboersma.volti.BuildConfig
+import nl.imreboersma.volti.data.MIN_RENDER_AREA
 import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
@@ -101,7 +102,7 @@ class PdfRenderService : Service() {
         ): IntArray = // Closes this process's copy of the descriptor, whatever happens.
             pixels.use {
                 guarded {
-                    val area = checkArea(floatArrayOf(left, top, right, bottom))
+                    val area = checkArea(floatArrayOf(left, top, right, bottom), min = MIN_RENDER_AREA)
                     val bitmap = document(doc).renderPage(index, PixelSize(maxWidth, maxHeight), area = area)
                     val buffer = pixels.mapReadWrite()
                     try {

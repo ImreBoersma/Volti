@@ -76,7 +76,7 @@ All confirmed unless marked plausible.
 - Fixed (#39): a page the file counts but lacks is found when the reader renders it, and the score ends before it, so a setlist moves on.
 - Fixed (#40): a sampled page gets 2 s instead of 10, and the sample stops once a third of the open limit is spent, so one slow page no longer fails the score.
 - `ui/ReaderViewModel.kt:240`, `:466`: the crop comes from 6 sampled pages and cuts content on the other pages without a sign. One crop per score is deliberate; this risk isn't written down.
-- `data/Margins.kt:86`, applied at `render/PdfRenderService.kt:98`: a sharp part under 0.1 of the page becomes WHOLE, so a whole-page miniature is drawn over zoomed music (cosmetic).
+- Fixed (#42): a part to render sharp may be as small as a hundredth of the page, so a sliver at the page's edge is no longer drawn as the whole page.
 - `ui/HalfTurnLine.kt:63`, `:83` (plausible, unlikely): `a7bf30d` dropped the empty-range guard, so a zero-height box makes `coerceIn` throw.
 
 ### Annotation

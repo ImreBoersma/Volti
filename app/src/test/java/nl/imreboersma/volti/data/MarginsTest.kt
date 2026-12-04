@@ -121,6 +121,18 @@ class MarginsTest {
     }
 
     @Test
+    fun aSmallPartToRenderSharpIsKept() {
+        // Enlarged at the page's edge, little of the page may show: that part, not the whole page shrunk into it.
+        val sliver = floatArrayOf(0.5f, 0.95f, 0.75f, 1f)
+        assertEquals("the part kept", PageArea(0.5f, 0.95f, 0.75f, 1f), checkArea(sliver, min = MIN_RENDER_AREA))
+        assertEquals(
+            "less than a hundredth of the page: a mistake",
+            PageArea.WHOLE,
+            checkArea(floatArrayOf(0.5f, 0.995f, 0.75f, 1f), min = MIN_RENDER_AREA),
+        )
+    }
+
+    @Test
     fun thePaperColourIsThePapersNotTheInks() {
         val white = page { it.block(10, 12, 90, 88) } // Lots of ink: the paper is still white.
         assertEquals("white paper under lots of ink", this.white, paperColor(white))

@@ -77,13 +77,13 @@ fun samplePages(pageCount: Int, count: Int = 6): List<Int> = if (pageCount <= co
 
 /**
  * An area that came over binder, from or to the renderer: a compromised side must not get a page area that is
- * inside out, empty or off the page. Anything odd becomes the whole page.
+ * inside out, empty or off the page, or less than [min] of it each way. Anything odd becomes the whole page.
  */
-fun checkArea(values: FloatArray?): PageArea {
+fun checkArea(values: FloatArray?, min: Float = MIN_AREA): PageArea {
     if (values == null || values.size != AREA_VALUES || values.any { it.isNaN() }) return PageArea.WHOLE
     val (left, top, right, bottom) = values
     val fits = left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f
-    return if (fits && right - left >= MIN_AREA && bottom - top >= MIN_AREA) {
+    return if (fits && right - left >= min && bottom - top >= min) {
         PageArea(
             left,
             top,
@@ -100,6 +100,12 @@ private const val AREA_VALUES = 4
 
 // The least a page area may be, each way: a tenth of the page. Smaller is no music, but a mistake.
 private const val MIN_AREA = 0.1f
+
+/**
+ * The least part of a page to render, each way: a hundredth. Enlarged at the page's edge, a sliver of it may show;
+ * smaller would zoom absurdly.
+ */
+const val MIN_RENDER_AREA = 0.01f
 
 // The paper is as bright as the brightest nine tenths of the page: what is darker is the music.
 private const val TENTHS = 10
