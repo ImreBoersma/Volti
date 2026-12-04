@@ -158,6 +158,42 @@ class PartsScreenTest {
         assertTrue("my parts again, the search cleared", shows("Your parts") && !shows(trompet))
     }
 
+    /** A part I tick in All parts is in Your parts straight away, not only once I leave. */
+    @Test
+    fun aPartITickIsInYourPartsStraightAway() {
+        waitFor("From every ensemble")
+        compose.onNodeWithText("Your parts").performClick()
+        waitFor(hoorn)
+        compose.onNodeWithText("All parts").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(bolero))
+        // Its row's "Your part": the one beside the bolero.
+        val row = compose.onAllNodes(hasText("Your part") and hasClickAction())
+        val index = (0 until row.fetchSemanticsNodes().size).first { i ->
+            val chip = row[i].fetchSemanticsNode().boundsInRoot
+            val name = compose.onAllNodesWithText(bolero).fetchSemanticsNodes().single().boundsInRoot
+            chip.top < name.bottom && chip.bottom > name.top
+        }
+        row[index].performClick()
+        compose.waitUntil(
+            10_000,
+        ) { runBlocking { db.files().everywhere().first().any { it.name == bolero && it.mine } } }
+        compose.onNodeWithText("Your parts").performClick()
+        waitFor(bolero)
+        // Unticked again by a slip: it stays where it is until I leave, as any part of mine does.
+        val chip = compose.onAllNodes(hasText("Your part") and hasClickAction())
+        val at = (0 until chip.fetchSemanticsNodes().size).first { i ->
+            val bounds = chip[i].fetchSemanticsNode().boundsInRoot
+            val name = compose.onAllNodesWithText(bolero).fetchSemanticsNodes().single().boundsInRoot
+            bounds.top < name.bottom && bounds.bottom > name.top
+        }
+        chip[at].performClick()
+        compose.waitUntil(
+            10_000,
+        ) { runBlocking { db.files().everywhere().first().none { it.name == bolero && it.mine } } }
+        compose.waitForIdle()
+        assertTrue("still listed", shows(bolero))
+    }
+
     @Test
     fun allPartsListsEveryPartFromEveryEnsemble() {
         waitFor("From every ensemble")

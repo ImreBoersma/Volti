@@ -97,21 +97,27 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
      */
     private val asShown = MutableStateFlow<Map<Pair<Long, String>, Boolean>>(emptyMap())
 
+    /** The parts I ticked on this visit: in my parts straight away, and kept there if I untick one by a slip. */
+    private val ticked = MutableStateFlow<Set<Pair<Long, String>>>(emptySet())
+
     /** While searching, what it found in every ensemble; else my parts, or all of them. Null while loading. */
     val rows: StateFlow<List<PartIn>?> = combine(
         db.ensembles().all(),
         db.files().everywhere(),
         query,
-        asShown,
+        asShown.combine(ticked, ::Pair),
         showAll,
-    ) { ensembles, files, query, shown, all ->
+    ) { ensembles, files, query, (shown, ticked), all ->
         val byId = ensembles.associateBy { it.id }
         val parts = files.mapNotNull { file -> byId[file.ensembleId]?.let { PartIn(file, it.name, it.shownColour) } }
         val mine = { file: EnsembleFile -> shown[file.ensembleId to file.fileId] ?: file.mine }
         when {
             query.isNotBlank() -> searchEverywhere(parts, query, mine)
+
             all -> allParts(parts)
-            else -> myParts(parts, mine)
+
+            // One I just ticked shows straight away; one I just unticked keeps its place until I leave.
+            else -> myParts(parts) { it.mine || mine(it) || (it.ensembleId to it.fileId) in ticked }
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -139,6 +145,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     /** Marked mine: downloaded now. Unmarked: off my parts, and off the device at the next sync if I never opened it. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
         asShown.update { it + ((file.ensembleId to file.fileId) to (it[file.ensembleId to file.fileId] ?: file.mine)) }
+        if (mine) ticked.update { it + (file.ensembleId to file.fileId) }
         Writes.launch {
             db.files().setMine(file.ensembleId, listOf(file.fileId), mine)
             if (mine) syncer.mine.add(file.ensembleId, file.fileId)
@@ -160,6 +167,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     fun left() {
         opener.stop()
         asShown.value = emptyMap()
+        ticked.value = emptySet()
     }
 
     fun consented(data: Intent?) = syncer.consented(data)
