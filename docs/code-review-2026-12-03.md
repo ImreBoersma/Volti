@@ -44,13 +44,7 @@ Fixed (#31): a touch the system cancels ends its stroke, symbol or jump end as n
 
 ### 10. One turned-down suggestion stops all suggestions for that instrument
 
-`data/PartLearner.kt:115`, with `:97-103`.
-
-The prior pulls with a fixed 0.02 against a gradient averaged over the decisions, so one decision outweighs the rules. And MATCH is kept only when some decision has it, so if my first decisions are parts the rules missed, every rule match scores 0.12. Both break the file's own promise: "only moves away from them with evidence".
-
-Scenario: in a new ensemble the first review suggests only the conductor's `Mars - Hoorn.pdf` and I untick it. From then on `Danse - Hoorn 1` scores 0.18, under the 0.5 needed, and no horn part is suggested in any ensemble until I've marked several by hand.
-
-Fix: give the prior the weight of a few decisions (sum the gradient and add `K * (w - prior)` with K around 3), and always keep MATCH.
+Fixed (#32): what the rules see counts as three decisions and the rules' match is always kept, so one or two decisions don't turn suggestions off; words learn as before.
 
 ### 11. Marks that fail to save are lost without a word when I write outside Annotate
 

@@ -74,8 +74,11 @@ private const val PRIOR_MATCH = 4.0
 /** A word counts only once it is in this many of my decisions: one odd file teaches nothing. */
 private const val SUPPORT = 2
 
-/** How strongly the weights are pulled back to the rules: with few decisions, the rules still lead. */
+/** How strongly a word's weight is pulled back to nothing: two decisions with it are enough to learn it. */
 private const val PULL = 0.02
+
+/** What the rules see counts as this many decisions: one or two of mine don't outweigh it, a handful do. */
+private const val RULES_WEIGHT = 3.0
 
 private const val STEPS = 400
 private const val RATE = 1.0
@@ -94,7 +97,8 @@ internal class Example(val features: Set<String>, val mine: Boolean)
 internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet()): PartModel {
     if (examples.isEmpty()) return PartModel.RULES
     val counts = examples.flatMap { it.features }.groupingBy { it }.eachCount()
-    val kept = counts.keys.filter { f ->
+    // What the rules match is always there: decisions only on parts they missed don't turn the rules off.
+    val kept = (counts.keys + MATCH).filter { f ->
         val word = f.removePrefix(WORD).removePrefix(OTHER).takeIf { f.startsWith(WORD) || f.startsWith(OTHER) }
         word == null || (counts.getValue(f) >= SUPPORT && word !in forgotten)
     }.sorted()
@@ -106,13 +110,14 @@ internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet())
     // looked like mine. Only what a file has moves its chance.
     val bias = PRIOR_BIAS
     val n = examples.size.toDouble()
+    val pull = DoubleArray(kept.size) { if (kept[it].startsWith(RULE)) RULES_WEIGHT / n else PULL }
     repeat(STEPS) {
         val grad = DoubleArray(w.size)
         for ((row, label) in rows) {
             val error = sigmoid(bias + row.sumOf { w[it] }) - label
             row.forEach { grad[it] += error }
         }
-        for (i in w.indices) w[i] -= RATE * (grad[i] / n + PULL * (w[i] - prior[i]))
+        for (i in w.indices) w[i] -= RATE * (grad[i] / n + pull[i] * (w[i] - prior[i]))
     }
     return PartModel(bias, kept.withIndex().associate { (i, f) -> f to w[i] })
 }

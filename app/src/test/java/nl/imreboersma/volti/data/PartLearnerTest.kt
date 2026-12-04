@@ -78,6 +78,20 @@ class PartLearnerTest {
         learned(mine("Bolero - Hoorn 99999999999.pdf"), turnedDown("Bolero - Trompet 99999999999.pdf"))
     }
 
+    /** The first suggestion was the conductor's copy and I turned it down: the rules still suggest my parts. */
+    @Test
+    fun oneTurnedDownSuggestionDoesntOutweighTheRules() {
+        val model = learned(turnedDown("Mars - Hoorn.pdf"))
+        assertTrue("Hoorn 1 still mine", suggests(model, "Danse - Hoorn 1.pdf"))
+    }
+
+    /** My first decisions were parts the rules missed: what the rules match is still suggested. */
+    @Test
+    fun partsTheRulesMissedDontTurnTheRulesOff() {
+        val model = learned(mine("Bolero - Partij A.pdf"), mine("Farandole - Partij A.pdf"))
+        assertTrue("Hoorn 1 still mine", suggests(model, "Danse - Hoorn 1.pdf"))
+    }
+
     @Test
     fun oneOddFileTeachesNothing() {
         val model = learned(mine("Bolero - Waldhorn 1.pdf"), mine("Hymne - Hoorn 1.pdf"))

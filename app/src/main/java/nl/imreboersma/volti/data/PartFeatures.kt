@@ -100,6 +100,8 @@ private fun partNumbers(n: String): List<Int> {
     return if (n.length > 1 && digits.all { it in 1..MAX_PART_NUMBER }) digits else listOfNotNull(n.toIntOrNull())
 }
 
-internal const val MATCH = "rule:match"
+/** What the rules see, as features: they are pulled back to what the rules say. */
+internal const val RULE = "rule:"
+internal const val MATCH = RULE + "match"
 internal const val WORD = "w:"
 internal const val OTHER = "x:"
