@@ -118,7 +118,7 @@ All confirmed unless marked plausible.
 ### Screens and lifecycle
 
 - `ui/EnsemblesScreen.kt:201`, `ui/PartsScreen.kt:189`, `ui/HomeScreen.kt:263-264`: ON_STOP also fires on rotation (configChanges is only locale|layoutDirection). `left()` then cancels the sync and a part being opened, clears asShown, and marks the ensemble as looked at.
-- `ui/EnsemblesScreen.kt:189`, `:191`: a picker result after process death imports into the ensemble's top, not the folder I was in.
+- Fixed (#69): the folder to import into is saved as the picker opens, so an answer after Android ended Volti lands where I was.
 - `ui/EnsemblesScreen.kt:617-620`: the review is closed after process death.
 - `ui/PartsScreen.kt:142`: a part I've just ticked is hidden from Your parts.
 - `ui/SettingsScreen.kt:354-355`: name and instrument drafts are lost on Back (quality.md: "Back never discards work").

@@ -189,12 +189,7 @@ fun EnsembleScreen(
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // The file id.
     // Into the folder I'm in; from my parts or a search, into the ensemble's top.
     val into = if (view is EnsembleView.Folder) path else emptyList()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        viewModel.imports.import(uris, into)
-    }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        tree?.let { viewModel.imports.importFolder(it, into) }
-    }
+    val pickers = rememberImportPickers(viewModel, into)
     // The suggestions as they were when I tapped Review: a sync may change the list meanwhile, and only what I saw is
     // decided. A suggestion that arrives during the review waits for the next one.
     var reviewing by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -219,8 +214,8 @@ fun EnsembleScreen(
                 active = active,
                 choosingImport = choosingImport,
                 onChoosingImport = { choosingImport = it },
-                onPickPdfs = { pick.launch(arrayOf("application/pdf")) },
-                onPickFolder = { pickFolder.launch(null) },
+                onPickPdfs = pickers.pdfs,
+                onPickFolder = pickers.folder,
                 onBack = onBack,
             )
             SyncStatus(viewModel)
@@ -906,3 +901,29 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
 private val EXPANDED_WIDTH = 840.dp
 
 private val SETLISTS_WIDTH = 320.dp
+
+/** The system's pickers for PDFs and for a folder, importing into [into]. */
+private class ImportPickers(val pdfs: () -> Unit, val folder: () -> Unit)
+
+@Composable
+private fun rememberImportPickers(viewModel: EnsembleViewModel, into: List<String>): ImportPickers {
+    // The folder as I picked: Android may end Volti while the picker is open, and the folder isn't read back yet
+    // when its answer comes.
+    var pickedInto by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.imports.import(uris, pickedInto)
+    }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        tree?.let { viewModel.imports.importFolder(it, pickedInto) }
+    }
+    return ImportPickers(
+        pdfs = {
+            pickedInto = into
+            pick.launch(arrayOf("application/pdf"))
+        },
+        folder = {
+            pickedInto = into
+            pickFolder.launch(null)
+        },
+    )
+}
