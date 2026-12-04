@@ -82,7 +82,7 @@ All confirmed unless marked plausible.
 ### Annotation
 
 - Fixed (#44): the pen's next stroke starts also while a hand stays on the glass, though the overlay keeps that gesture from the reader.
-- `annotate/AnnotationOverlay.kt:216-226` (plausible): a stroke whose handoff hasn't arrived when InkInput leaves composition (a pedal turn into a half view, rotation, leaving the reader) is never stored. GitHub issue #5 (marks appear only after Done) hints the window is wider on the tablet.
+- Fixed (#45): a stroke lifted just as the page goes (a turn into a half view, a rotation, leaving the reader) is kept from its own points when ink has not handed it on yet.
 - Fixed (#46): on the previous version there is no toolbar and no Back handler of its own, so Back goes to the new version.
 - Fixed (#47): Show the previous version is offered only when its PDF is on the device, which it isn't after a restore.
 

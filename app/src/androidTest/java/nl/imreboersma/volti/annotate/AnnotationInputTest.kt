@@ -116,6 +116,12 @@ class AnnotationInputTest {
     private val downTime = SystemClock.uptimeMillis()
 
     private fun send(action: Int, vararg touches: Touch) {
+        val event = motion(action, *touches)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true)
+        event.recycle()
+    }
+
+    private fun motion(action: Int, vararg touches: Touch): MotionEvent {
         val properties = touches.map {
             MotionEvent.PointerProperties().apply {
                 id = it.id
@@ -129,12 +135,10 @@ class AnnotationInputTest {
                 pressure = 1f
             }
         }.toTypedArray()
-        val event = MotionEvent.obtain(
+        return MotionEvent.obtain(
             downTime, SystemClock.uptimeMillis(), action, touches.size, properties, coords,
             0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN or InputDevice.SOURCE_STYLUS, 0,
         )
-        InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true)
-        event.recycle()
     }
 
     private fun pointer(action: Int, index: Int) = action or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
@@ -281,6 +285,24 @@ class AnnotationInputTest {
         compose.waitUntil(5_000) { strokes() >= 2 }
         send(MotionEvent.ACTION_UP, palm)
         assertEquals("both strokes, before the hand lifts", 2, strokes())
+    }
+
+    @Test
+    fun aStrokeJustLiftedAsIGoIsKept() {
+        val pen = pen()
+        // The pen draws and lifts, and in the same moment the reader goes: before ink hands the stroke on, a frame
+        // later. All in one go on the main thread, so nothing else comes between.
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP).forEach { action ->
+                if (action == MotionEvent.ACTION_MOVE) pen.x += 40f
+                motion(action, pen).also(view::dispatchTouchEvent).recycle()
+            }
+            nav.popBackStack()
+        }
+        finished()
+        val more = runCatching { compose.waitUntil(2_000) { strokes() > 1 } }.isSuccess
+        assertFalse("kept once", more)
     }
 
     /** While annotating a finger draws, but not the hand that rested while the pen wrote and stays as it lifts. */

@@ -38,6 +38,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -85,11 +86,13 @@ import androidx.core.graphics.withMatrix
 import androidx.ink.authoring.InProgressStrokeId
 import androidx.ink.authoring.InProgressStrokesFinishedListener
 import androidx.ink.authoring.InProgressStrokesView
+import androidx.ink.brush.Brush
 import androidx.ink.brush.InputToolType
 import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
 import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke
 import androidx.ink.strokes.StrokeInput
+import androidx.ink.strokes.StrokeInputBatch
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -214,8 +217,19 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
     var view by remember { mutableStateOf<InProgressStrokesView?>(null) }
     // The page each stroke was started on: ink reports a stroke finished a frame or more later, maybe after a turn.
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
+    // Each stroke I lifted that ink hasn't handed on yet: its brush and points, to make it from if ink never does.
+    val lifted = remember { mutableMapOf<InProgressStrokeId, Pair<Brush, StrokeInputBatch>>() }
     // The symbol (or end of a jump) being placed, where it will land: it follows the finger or pen until it lifts.
     val stamping = remember { mutableStateOf<Pair<Point, Tool>?>(null) }
+    // Going (a turn into a half view, a rotation, leaving the reader) before ink handed on a stroke I just lifted:
+    // it is kept all the same, not lost with the view.
+    DisposableEffect(viewModel) {
+        onDispose {
+            lifted.forEach { (id, made) ->
+                startedOn.remove(id)?.let { viewModel.finished(it, Stroke(made.first, made.second)) }
+            }
+        }
+    }
 
     AndroidView(
         factory = { context ->
@@ -224,6 +238,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
                     override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
                         // Into the drawn strokes in the same frame it leaves this view: no flicker.
                         strokes.forEach { (id, stroke) -> startedOn.remove(id)?.let { viewModel.finished(it, stroke) } }
+                        lifted -= strokes.keys
                         removeFinishedStrokes(strokes.keys)
                     }
                 })
@@ -253,7 +268,7 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
             // While annotating, a stroke from the very edge of the screen draws instead of going Back. Done leaves.
             .then(if (annotating) Modifier.systemGestureExclusion() else Modifier)
             .pointerInput(viewModel) {
-                val pen = PenGesture(viewModel, startedOn, stamping, density = this)
+                val pen = PenGesture(viewModel, startedOn, lifted, stamping, density = this)
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -276,10 +291,15 @@ private fun InkInput(pageIndex: Int, geometry: PageGeometry, viewModel: Annotati
 private class PenGesture(
     private val viewModel: AnnotationViewModel,
     private val startedOn: MutableMap<InProgressStrokeId, Int>,
+    private val lifted: MutableMap<InProgressStrokeId, Pair<Brush, StrokeInputBatch>>,
     private val stamping: MutableState<Pair<Point, Tool>?>,
     private val density: Density,
 ) {
     private val batch = MutableStrokeInputBatch()
+
+    // The whole stroke so far, and its brush: to keep it if the page goes before ink hands it on.
+    private var drawn = MutableStrokeInputBatch()
+    private var brush: Brush? = null
     private var active: PointerId? = null
     private var stroke: InProgressStrokeId? = null
     private var erasing = false
@@ -349,8 +369,6 @@ private class PenGesture(
         g: PageGeometry,
         fingerDraws: Boolean,
     ) {
-        // Also when consumed: while a hand stays on the glass the gesture is still the pen's, and this layer took the
-        // pen's next touch-down from the reader itself.
         val down = event.changes.firstOrNull { change ->
             if (change.type == PointerType.Stylus || change.type == PointerType.Eraser) {
                 // Also when consumed: while a hand stays on the glass the gesture is still the pen's, and this layer
@@ -376,12 +394,11 @@ private class PenGesture(
         } else if (stamp != null) {
             stamping.value = stampPoint(g, down.position) to stamp // Placed as it lifts.
         } else {
-            stroke = ink.startStroke(
-                input(g, down.position, down.uptimeMillis, down),
-                viewModel.brush(stylus = !byFinger),
-                g.pageToScreen(),
-            )
-                .also { startedOn[it] = index }
+            val first = input(g, down.position, down.uptimeMillis, down)
+            val brush = viewModel.brush(stylus = !byFinger).also { brush = it }
+            drawn = MutableStrokeInputBatch() // A new one: the last may still wait in lifted.
+            drawn.add(first)
+            stroke = ink.startStroke(first, brush, g.pageToScreen()).also { startedOn[it] = index }
         }
         down.consume()
     }
@@ -408,10 +425,11 @@ private class PenGesture(
         } else {
             stroke?.let { s ->
                 if (change != null) {
-                    ink.finishStroke(
-                        input(g, change.position, change.uptimeMillis, change),
-                        s,
-                    )
+                    val last = input(g, change.position, change.uptimeMillis, change)
+                    ink.finishStroke(last, s)
+                    keep(last)
+                    // Only kept: made into a stroke only if ink never hands it on, not in the frame that must not flicker.
+                    brush?.let { lifted[s] = it to drawn }
                 } else {
                     ink.cancelStroke(s)
                 }
@@ -443,9 +461,20 @@ private class PenGesture(
                     .distinct()
                     .forEach { (position, time) -> batch.add(input(g, position, time, change)) }
                 ink.addToStroke(batch, s)
+                for (i in 0 until batch.size) keep(batch.get(i))
             }
         }
         change.consume()
+    }
+
+    /**
+     * [input] into the stroke as I keep it. A point at the same place and time as the one before would be refused,
+     * and crash the reader mid-stroke: ink takes it from the next move, a batch of its own does not. It is left out.
+     */
+    private fun keep(input: StrokeInput) {
+        val before = drawn.get(drawn.size - 1)
+        val same = before.x == input.x && before.y == input.y && before.elapsedTimeMillis == input.elapsedTimeMillis
+        if (!same) drawn.add(input)
     }
 
     /** Nothing drawing any more: the next pen or finger down starts afresh. */
