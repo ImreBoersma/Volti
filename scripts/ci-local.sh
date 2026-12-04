@@ -45,13 +45,41 @@ done
 "$ADB" -s "$SERIAL" shell settings put global hide_error_dialogs 1
 
 echo "== Instrumented tests"
-if ! ANDROID_SERIAL="$SERIAL" ./gradlew -q connectedMinifiedAndroidTest; then
+d=app/build/reports/androidTests/connected
+w=app/build/ci-local # Not in Gradle's report folder: Gradle clears that as it starts.
+mkdir -p "$d" "$w"
+rm -f "$w/timed-out"
+# Which test runs, written as it goes: the log's ring buffer can lose it while a test hangs.
+"$ADB" -s "$SERIAL" logcat -c
+"$ADB" -s "$SERIAL" logcat -s TestRunner:I > "$w/test-runner.txt" &
+log=$!
+# A test that hangs stops the run after 40 minutes (a build and a full run take about 15), so the push fails instead
+# of waiting. Volti is stopped on the emulator, so the hung test fails by name and Gradle ends by itself.
+ANDROID_SERIAL="$SERIAL" ./gradlew -q connectedMinifiedAndroidTest &
+run=$!
+(
+    sleep 2400
+    touch "$w/timed-out"
+    echo "Instrumented tests still running after 40 minutes: stopped"
+    "$ADB" -s "$SERIAL" shell am force-stop nl.imreboersma.volti.debug
+    sleep 60
+    kill $run 2>/dev/null
+) &
+watchdog=$!
+# Ctrl-C stops the run too: in the background, Gradle doesn't get it.
+trap 'kill $run $log 2>/dev/null; pkill -P $watchdog 2>/dev/null; kill $watchdog 2>/dev/null; exit 130' INT TERM
+if wait $run; then passed=1; else passed=""; fi
+trap - INT TERM
+pkill -P $watchdog 2>/dev/null || true
+kill $watchdog $log 2>/dev/null || true
+if [ -z "$passed" ]; then
     # As CI: what had the focus, what the screen showed, and the log.
-    d=app/build/reports/androidTests/connected
-    mkdir -p "$d"
-    "$ADB" -s "$SERIAL" shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > "$d/focus.txt"
-    "$ADB" -s "$SERIAL" exec-out screencap -p > "$d/screen.png"
-    "$ADB" -s "$SERIAL" logcat -d > "$d/logcat.txt"
+    "$ADB" -s "$SERIAL" shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > "$d/focus.txt" || true
+    "$ADB" -s "$SERIAL" exec-out screencap -p > "$d/screen.png" || true
+    "$ADB" -s "$SERIAL" logcat -d > "$d/logcat.txt" || true
+    if [ -e "$w/timed-out" ]; then
+        grep -E 'TestRunner: started:' "$w/test-runner.txt" | tail -1 | sed 's/.*TestRunner: started: /The test that hung: /'
+    fi
     echo "Instrumented tests failed: $d/minified/index.html (and focus.txt, screen.png, logcat.txt)"
     exit 1
 fi

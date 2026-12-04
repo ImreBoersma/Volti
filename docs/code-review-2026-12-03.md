@@ -127,7 +127,7 @@ All confirmed unless marked plausible.
 
 ### Tests
 
-- `app/src/androidTest/java/nl/imreboersma/volti/annotate/AnnotationViewModelTest.kt:174-177`, `:195-200`: the MarkWrites gate isn't released in a `finally`. A failing test leaves the queue parked, every later `flush()` hangs, and `scripts/ci-local.sh` has no timeout, so the pre-push hook hangs instead of naming the test.
+- Fixed (#75): the annotation tests release the write queue also when they fail, and the pre-push hook stops a run that hangs and names its last test.
 - `app/src/androidTest/java/nl/imreboersma/volti/setlist/SetlistPlayTest.kt:115`, `:161`: half-page turns are switched off and never restored; five sibling tests restore it. `AnnotationViewModelTest.kt:164` resets the pen to black, not to what it was. `drive/ImportTest.kt:86-92` leaves marks and PDFs behind. On the tablet's kept debug install this changes my own settings.
 - `app/src/androidTest/java/nl/imreboersma/volti/ui/ReaderViewModelTest.kt:246`: `Thread.sleep(50)`.
 

@@ -172,17 +172,21 @@ class AnnotationViewModelTest {
         // The queue held, so the mark's write is surely still waiting when the reader goes.
         val gate = CompletableDeferred<Unit>()
         MarkWrites.write { gate.await() }
-        main { vm.place(0, Point(100f, 100f), Symbol.entries.first()) }
-        main { vm.viewModelScope.cancel() } // Leaving the reader: its scope goes.
-        gate.complete(Unit)
-        MarkWrites.flush()
         try {
+            try {
+                main { vm.place(0, Point(100f, 100f), Symbol.entries.first()) }
+                main { vm.viewModelScope.cancel() } // Leaving the reader: its scope goes.
+            } finally {
+                gate.complete(Unit) // Also when this fails: held, every later write and flush would wait for ever.
+            }
+            MarkWrites.flush()
             assertEquals(
                 "the mark saved after I left the reader",
                 1,
                 db.annotations().symbolsForScore(fileKey(fileId)).size,
             )
         } finally {
+            MarkWrites.flush() // Also after a failure: a mark still on its way would land after the clean-up.
             db.annotations().removeScore(fileKey(fileId))
         }
     }
@@ -193,15 +197,19 @@ class AnnotationViewModelTest {
         val vm = openDrive(fileId)
         val gate = CompletableDeferred<Unit>()
         MarkWrites.write { gate.await() } // Both wait behind this, then go in the order they were made.
-        main {
-            vm.place(0, Point(100f, 100f), Symbol.entries.first())
-            vm.undo()
-        }
-        gate.complete(Unit)
-        MarkWrites.flush()
         try {
+            try {
+                main {
+                    vm.place(0, Point(100f, 100f), Symbol.entries.first())
+                    vm.undo()
+                }
+            } finally {
+                gate.complete(Unit) // Also when this fails: held, every later write and flush would wait for ever.
+            }
+            MarkWrites.flush()
             assertTrue("the mark and its undo cancel out", db.annotations().symbolsForScore(fileKey(fileId)).isEmpty())
         } finally {
+            MarkWrites.flush() // Also after a failure: a mark still on its way would land after the clean-up.
             db.annotations().removeScore(fileKey(fileId))
         }
     }
