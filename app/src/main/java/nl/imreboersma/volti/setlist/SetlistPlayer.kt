@@ -169,7 +169,9 @@ class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : Andro
         val setlistId = route.setlistId ?: return
         if (going?.isActive == true) {
             if (step == goingStep) return // A second turn while the piece is being found.
-            going?.cancel() // The other way: stay in this piece after all.
+            // The other way: stay in this piece after all, as a turn within it does.
+            turned()
+            return
         }
         goingStep = step
         going = viewModelScope.launch {

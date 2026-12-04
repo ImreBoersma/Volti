@@ -34,13 +34,7 @@ Fixed (#27): after a dash only a part number from the one before up to 8 ends a 
 
 ### 6. In a setlist, turning back while the next piece loads opens the previous piece
 
-`setlist/SetlistPlayer.kt:172`.
-
-A turn the other way cancels the pending search, as the comment says ("stay in this piece after all"), but there is no `return`, so `go()` carries on and finds the piece in the other direction.
-
-Scenario: a one-page piece in a setlist, so page 0 is both start and end. I turn forward at the end, the next piece takes a few seconds to download, and I tap back to stay. Volti opens the previous piece.
-
-Fix: after `going?.cancel()`, clear the Opening line and return, as `turned()` does.
+Fixed (#28): a turn the other way while the next piece is being found cancels it and stays in this piece.
 
 ### 7. Restoring a backup brings back an older imported version and deletes the newer one
 

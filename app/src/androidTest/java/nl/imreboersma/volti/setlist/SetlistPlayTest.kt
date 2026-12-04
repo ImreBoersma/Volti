@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.setlist
 
+import android.app.Application
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -14,13 +15,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.VoltiApp
@@ -31,6 +38,7 @@ import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,6 +143,39 @@ class SetlistPlayTest {
 
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the setlist, not through the pieces played.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The next piece still being found, I turn back to stay: this piece stays, the previous one isn't opened. */
+    @Test
+    fun turningBackWhileTheNextPieceIsFoundStaysInThisPiece() = runBlocking {
+        val ensemble = db.ensembles().add(
+            Ensemble(
+                name = "Setlist play test",
+                instrument = "Horn",
+                folderId = "f" + UUID.randomUUID().toString().take(12),
+            ),
+        )
+        val names = listOf("first", "second", "third")
+        db.files().save(names.map { piece(ensemble, it, pages = 1) })
+        val setlist = db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
+            db.setlists().setPieces(it, names.map { name -> PieceKey(ensemble, name) })
+        }
+        val app = context.applicationContext as Application
+        val here = mapOf("uri" to "file:///second.pdf", "setlistId" to setlist, "position" to 1)
+        val player = SetlistPlayerViewModel(app, SavedStateHandle(here))
+        val opened = mutableListOf<Int>()
+        val held = CompletableDeferred<Unit>()
+        withContext(Dispatchers.Main) {
+            player.go(+1) {
+                opened += it.position
+                held.await() // The next piece, still opening.
+            }
+        }
+        withTimeout(10_000) { while (opened.isEmpty()) delay(10) }
+        withContext(Dispatchers.Main) { player.go(-1) { opened += it.position } }
+        delay(1_000)
+        assertEquals("only the next piece was on its way", listOf(2), opened)
+        assertFalse("nothing being opened is said", player.line.value is Line.Opening)
     }
 
     private fun saying(text: String) = compose.onAllNodesWithText(
