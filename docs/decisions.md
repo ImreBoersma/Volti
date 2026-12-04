@@ -167,6 +167,8 @@ Two more tools beside the pen, rubber and stamps; no layers.
 - Pen, rubber, stamps and jumps work on both pages, as on one page: no change of mode in a rehearsal.
 - In a setlist, a piece that ends on a left page has an empty right page. Each piece starts on a new pair: a clear break between pieces.
 - The two pages have the same height, as much as the width lets them. A wider page (a landscape page in a portrait part) gets more of the width.
+- When I zoom in to annotate, the two pages zoom as one wide sheet, and I can draw on both while zoomed.
+- The half-turn line that I drag is for one page only. With two pages, the left page is the half turn, so the line does not show.
 
 ## Milestone 17: sharing a setlist
 
