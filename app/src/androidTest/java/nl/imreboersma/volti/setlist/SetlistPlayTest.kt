@@ -7,6 +7,8 @@ import android.graphics.pdf.PdfDocument
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -81,6 +85,7 @@ class SetlistPlayTest {
     @After
     fun clean() = runBlocking {
         nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(before.halfPageTurns)
+        nl.imreboersma.volti.data.ReaderSettingsStore(context).setTwoPages(before.twoPages)
         db.ensembles().all().first().filter { it.name == "Setlist play test" }.forEach { ensemble ->
             // Setlists outlive their ensemble now: this test's go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
@@ -148,6 +153,56 @@ class SetlistPlayTest {
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the setlist, not through the pieces played.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
     }
+
+    /**
+     * The check of #97: with two pages, a piece that ends on a left page has an empty right page. The next piece starts
+     * on a new pair, and back from it goes to the last pair of the piece before.
+     */
+    @Test
+    fun withTwoPagesEachPieceStartsOnANewPair() {
+        val setlist = runBlocking {
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist play test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(listOf(piece(ensemble, "first", pages = 3), piece(ensemble, "second", pages = 2)))
+            db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
+                db.setlists().setPieces(it, listOf("first", "second").map { PieceKey(ensemble, it) })
+            }
+        }
+        runBlocking {
+            nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(false)
+            nl.imreboersma.volti.data.ReaderSettingsStore(context).setTwoPages(true)
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(1280.dp, 800.dp))) {
+                VoltiTheme { VoltiApp(nav) } // A tablet on its side.
+            }
+        }
+        compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Play").performClick()
+
+        waitFor("Pages 1 and 2 of 3")
+        turnOnTheReader(forward = true)
+        waitFor("Page 3 of 3") // On the left, with nothing beside it.
+        turnOnTheReader(forward = true)
+        waitFor("Pages 1 and 2 of 2")
+        assertEquals("the second piece, on a new pair", 1, reader()?.position)
+        turnOnTheReader(forward = false)
+        waitFor("Page 3 of 3")
+        assertEquals("back: the last pair of the first piece", 0, reader()?.position)
+    }
+
+    /** A tap on the reader itself: a forced window size on a smaller screen makes the reader smaller than the root. */
+    private fun turnOnTheReader(forward: Boolean) =
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)).performTouchInput {
+            click(Offset(width * if (forward) 0.75f else 0.25f, height * 0.5f))
+        }
 
     /** Volti still looks for the next piece, and I turn back to stay. This piece stays. The previous one stays shut. */
     @Test
