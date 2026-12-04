@@ -40,9 +40,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -343,6 +346,32 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
     }
 }
 
+/**
+ * I leave with a name or what I play typed and not saved: Back never discards it, so it is saved then. The drafts
+ * themselves, not a composition's copy: the last key can come in the same frame as Back. Only what I changed from
+ * where the draft started: a name a restore gave meanwhile isn't put back.
+ */
+@Composable
+private fun SaveDraftOnLeave(
+    ensemble: Ensemble,
+    nameDraft: MutableState<String>,
+    instrumentDraft: MutableState<String>,
+    onSave: (Ensemble, String, String) -> Unit,
+) {
+    val started = remember(nameDraft, instrumentDraft) { ensemble }
+    val now by rememberUpdatedState(ensemble)
+    DisposableEffect(nameDraft, instrumentDraft) {
+        onDispose {
+            fun typed(draft: String, from: String) = draft.trim().takeIf { it.isNotBlank() && it != from }
+            val newName = typed(nameDraft.value, started.name)
+            val newInstrument = typed(instrumentDraft.value, started.instrument)
+            if (newName != null || newInstrument != null) {
+                onSave(now, newName ?: now.name, newInstrument ?: now.instrument)
+            }
+        }
+    }
+}
+
 @Composable
 private fun EnsembleSettings(
     ensemble: Ensemble,
@@ -351,11 +380,14 @@ private fun EnsembleSettings(
     onColour: (Ensemble, VoltiColour) -> Unit,
     onRemove: (Ensemble) -> Unit,
 ) {
-    var name by rememberSaveable(ensemble.id, ensemble.name) { mutableStateOf(ensemble.name) }
-    var instrument by rememberSaveable(ensemble.id, ensemble.instrument) { mutableStateOf(ensemble.instrument) }
+    val nameDraft = rememberSaveable(ensemble.id, ensemble.name) { mutableStateOf(ensemble.name) }
+    val instrumentDraft = rememberSaveable(ensemble.id, ensemble.instrument) { mutableStateOf(ensemble.instrument) }
+    var name by nameDraft
+    var instrument by instrumentDraft
     var confirming by rememberSaveable { mutableStateOf(false) }
     val changed = name.trim() != ensemble.name || instrument.trim() != ensemble.instrument
     val canSave = changed && name.isNotBlank() && instrument.isNotBlank()
+    SaveDraftOnLeave(ensemble, nameDraft, instrumentDraft, onSave)
 
     Column(verticalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {

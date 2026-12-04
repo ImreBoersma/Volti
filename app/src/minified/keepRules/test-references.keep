@@ -3895,6 +3895,8 @@
     nl.imreboersma.volti.ui.AppLanguage appLanguage(android.content.Context);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.BackupViewModel
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.Device {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.ui.Device Other;
@@ -4000,6 +4002,13 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.String removeEnsembleText(android.content.res.Resources, boolean, boolean, nl.imreboersma.volti.ui.Device);
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.SettingsScreenKt {
+    #noinspection ShrinkerUnresolvedReference
+    void SettingsScreen(kotlin.jvm.functions.Function0, nl.imreboersma.volti.ui.SettingsViewModel, nl.imreboersma.volti.ui.BackupViewModel, androidx.compose.runtime.Composer, int, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.SettingsViewModel
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.StageModeKt {
     #noinspection ShrinkerUnresolvedReference

@@ -121,7 +121,7 @@ All confirmed unless marked plausible.
 - Fixed (#69): the folder to import into is saved as the picker opens, so an answer after Android ended Volti lands where I was.
 - Fixed (#70): the review stays open after process death; it waits for the list to load (fixed with #34).
 - Fixed (#71): a part I tick shows in Your parts straight away; one I untick still keeps its place until I leave.
-- `ui/SettingsScreen.kt:354-355`: name and instrument drafts are lost on Back (quality.md: "Back never discards work").
+- Fixed (#72): a name or instrument typed and not saved is saved when I leave Settings.
 - `setlist/SetlistScreens.kt:262`: the dragged row flickers (cosmetic).
 - `ui/SettingsScreen.kt:135`, `:279`: "Nothing learned yet" flashes before the words load (cosmetic).
 
