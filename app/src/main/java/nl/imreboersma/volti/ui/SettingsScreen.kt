@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -454,6 +455,8 @@ private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> U
                     selected = picked,
                     onClick = { onPick(colour) },
                     label = { Text(stringResource(colour.label)) },
+                    // One colour of several: a choice of one, not the checkbox a filter chip says it is.
+                    modifier = Modifier.semantics { role = Role.RadioButton },
                     // The colour itself in front, with a check on the one it has: not by the chip's fill alone.
                     leadingIcon = {
                         Box(

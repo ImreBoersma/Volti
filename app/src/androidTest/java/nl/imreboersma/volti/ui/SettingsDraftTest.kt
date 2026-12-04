@@ -4,10 +4,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,5 +75,17 @@ class SettingsDraftTest {
             "Draft test restored",
             runBlocking { db.ensembles().all().first().single { it.id == id }.name },
         )
+    }
+
+    /** One colour of several: TalkBack says it as a choice of one, not a checkbox. */
+    @Test
+    fun anEnsemblesColourIsAChoiceOfOne() {
+        runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
+        compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        val blue = hasText("Blue") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(blue)
+        compose.onAllNodes(
+            blue,
+        ).onFirst().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
     }
 }

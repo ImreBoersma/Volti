@@ -788,6 +788,18 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.semantics.ProgressBarRangeInfo
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.semantics.Role$Companion {
+    #noinspection ShrinkerUnresolvedReference
+    int getRadioButton?o7Vup1c();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.semantics.Role {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.semantics.Role$Companion Companion;
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.semantics.Role box?impl(int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.semantics.ScrollAxisRange {
     #noinspection ShrinkerUnresolvedReference
     kotlin.jvm.functions.Function0 getMaxValue();
@@ -914,6 +926,8 @@
     androidx.compose.ui.semantics.SemanticsPropertyKey getLinkTestMarker();
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.semantics.SemanticsPropertyKey getProgressBarRangeInfo();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.semantics.SemanticsPropertyKey getRole();
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.semantics.SemanticsPropertyKey getSelected();
     #noinspection ShrinkerUnresolvedReference
@@ -3913,6 +3927,11 @@
     void LeftEffect(kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.MinuteClockKt {
+    #noinspection ShrinkerUnresolvedReference
+    long minuteClock(java.lang.Long, androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.PageJump {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, int, int);
@@ -4047,6 +4066,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.components.RowsKt {
+    #noinspection ShrinkerUnresolvedReference
+    void CardRowsPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
     void ListRowsPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
