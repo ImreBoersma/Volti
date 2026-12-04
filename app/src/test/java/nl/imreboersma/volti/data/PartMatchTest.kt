@@ -21,9 +21,9 @@ class PartMatchTest {
         assertEquals("no part number: every part", emptySet<Int>(), parseInstrument("Alto sax").parts)
     }
 
-    /** The horn folder of Harmonieorkest Brummen, as it was on 2026-11-26. */
+    /** A horn folder from a real orchestra, as it was on 2026-11-26. */
     @Test
-    fun theBrummenHornFolderForHorn1() {
+    fun aRealHornFolderForHorn1() {
         val yes = listOf(
             "A Collection of Chorales - F-hoorn 1.pdf",
             "Cassiopeia - F-hoorn 1.pdf",
