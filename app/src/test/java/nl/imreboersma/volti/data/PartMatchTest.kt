@@ -67,6 +67,20 @@ class PartMatchTest {
         assertEquals("nor without an instrument", emptySet<Int>(), parseInstrument("Solo 99999999999").parts)
     }
 
+    /** After a dash, only a part number ends a range: a year or a date there is the title. */
+    @Test
+    fun aRangeEndsAtAPartNumber() {
+        assertEquals("1 to 3", setOf(1, 2, 3), parseInstrument("Hoorn 1-3").parts)
+        assertEquals("1 to 3, spaced", setOf(1, 2, 3), parseInstrument("Hoorn 1 - 3").parts)
+        assertEquals("a year after the dash", setOf(1), parseInstrument("Hoorn 1 - 1812 Ouverture").parts)
+        assertEquals("a date after the dash", setOf(1), parseInstrument("Hoorn 1 - 20240312").parts)
+        assertEquals("a lower number after the dash", setOf(2), parseInstrument("Hoorn 2 - 1 Allegro").parts)
+        assertFalse(
+            "a part 1 with a year isn't everyone's",
+            mine("Hoorn 1 - 1812 Ouverture.pdf", parseInstrument("Horn 3")),
+        )
+    }
+
     @Test
     fun numbersInTheTitleDontCount() {
         assertTrue("1812 is the title, part 1 mine", mine("1812 Overture - Horn in F 1.pdf"))

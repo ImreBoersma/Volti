@@ -22,8 +22,7 @@ internal fun partsOf(words: List<String>, at: Int): Set<Int> {
         if (word == "-") {
             range = previous != null
         } else {
-            val numbers = numbersIn(word) ?: break
-            if (range && previous != null) parts += previous..numbers.first()
+            val numbers = numbersAfter(word, previous.takeIf { range }) ?: break
             parts += numbers
             previous = numbers.last()
             range = false
@@ -32,6 +31,9 @@ internal fun partsOf(words: List<String>, at: Int): Set<Int> {
     if (parts.isEmpty()) ordinalBefore(words, at)?.let { parts += it }
     return parts
 }
+
+/** The highest part a range ends at: an orchestra's eighth horn, as far as [ROMAN] goes. */
+private const val MAX_RANGE_END = 8
 
 // Parts go up to 4 (1st to 4th horn): "13" is parts 1 and 3, "15" is part 15.
 internal const val MAX_PART_NUMBER = 4
@@ -49,6 +51,14 @@ private fun numbersIn(word: String): List<Int>? = when {
     word in ROMAN -> listOf(ROMAN.getValue(word))
 
     else -> null
+}
+
+/** The parts [word] names, after a dash from part [from] (null: no dash) the range up to it; null where parts end. */
+private fun numbersAfter(word: String, from: Int?): List<Int>? {
+    val numbers = numbersIn(word) ?: return null
+    if (from == null) return numbers
+    // Not a part number after the dash ("Hoorn 1 - 1812 Ouverture"): the title, and the parts end here.
+    return if (numbers.first() in from + 1..MAX_RANGE_END) (from..numbers.first()) + numbers else null
 }
 
 /** "3rd horn": the part named before the instrument, when nothing came after it. */

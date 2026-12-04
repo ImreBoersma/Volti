@@ -42,11 +42,7 @@ Fix: clear `spent` in `backToHalf` when it lands on page 0, as `back()` does.
 
 ### 5. A year or date after a dash makes a part everyone's, or runs out of memory
 
-`data/PartNumbers.kt:26`.
-
-After a dash, `parts += previous..numbers.first()` reads whatever number follows as the end of a range. `Hoorn 1 - 1812 Ouverture` becomes parts 1 to 1812 and is suggested to every horn player. `Hoorn 1 - II Andante` becomes parts 1 and 2. `Hoorn 1 - 20240312` builds a set of 20 million boxed Ints and dies with OutOfMemoryError in the suggestions flow.
-
-Fix: take a dash range only when its end is above its start and a plausible part number (say at most 20); otherwise stop reading parts at the dash.
+Fixed (#27): after a dash only a part number from the one before up to 8 ends a range; a year, date or lower number there ends the parts instead.
 
 ### 6. In a setlist, turning back while the next piece loads opens the previous piece
 
