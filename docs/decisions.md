@@ -170,6 +170,9 @@ Two more tools beside the pen, rubber and stamps; no layers.
 - A jump to a page that already shows beside it (a repeat from the right page back to the left page) is no turn: I play it in view, and the next turn goes on to the next pair. A press that changes nothing would make the turn after it late. (Review of #93.)
 - When I zoom in to annotate, the two pages zoom as one wide sheet, and I can draw on both while zoomed.
 - The half-turn line that I drag is for one page only. With two pages, the left page is the half turn, so the line does not show.
+- In a half turn with two pages (3 | 2), nothing marks the new page. The order of the pages is the cue, and the music stays clear. (Step questions, 2026-12-04.)
+- At an odd end with half turns, 5 | 4 is followed by 5 with an empty right page, as without half turns.
+- While I set a jump, the turns to find its target move a pair, as other turns do. I tap the target on either page.
 
 ## Milestone 17: sharing a setlist
 
