@@ -273,11 +273,12 @@ class Syncer private constructor(context: Context) {
 
     /** Back from Google's consent screen: carry on with what was asked. */
     fun consented(data: Intent?) {
-        _consent.value = null
         if (auth.tokenFrom(data) == null) {
+            // I backed out of Google's screen: the way to sign in stays, not only Try again.
             asked.forEach { set(it, SyncState.Failed(DriveProblem.SignedOut)) }
             return
         }
+        _consent.value = null
         owner?.let { sync(asked, it, force = true) }
     }
 
@@ -403,6 +404,7 @@ class Syncer private constructor(context: Context) {
         }
 
         is DriveAccess.Granted -> try {
+            _consent.value = null // Signed in after all: no line asks me to any more.
             val file = db.files().all(ensembleId).firstOrNull { it.fileId == fileId }
             if (file == null) {
                 DriveProblem.FileGone
@@ -485,6 +487,7 @@ class Syncer private constructor(context: Context) {
             }
 
             is DriveAccess.Granted -> try {
+                _consent.value = null // Signed in after all: no line asks me to any more.
                 Outcome.Ok(step(access.token))
             } catch (e: DriveException) {
                 if (e.status != HttpURLConnection.HTTP_UNAUTHORIZED || !retry) throw e
