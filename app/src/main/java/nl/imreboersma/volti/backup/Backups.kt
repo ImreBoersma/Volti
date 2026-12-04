@@ -378,9 +378,8 @@ private fun EnsembleFile.toBackup() = BackupFile(
  */
 private fun BackupFile.merged(old: EnsembleFile?, ensembleId: Long, here: Set<String>): EnsembleFile? {
     val row = when {
-        imported && md5 in here -> (old ?: toRow(ensembleId)).copy(md5 = md5, localMd5 = md5, size = size)
-
-        imported -> old
+        // Here already: the version on the tablet stays, also when it is newer than the backup's.
+        imported -> old ?: toRow(ensembleId).copy(localMd5 = md5).takeIf { md5 in here }
 
         else -> (
             old ?: toRow(

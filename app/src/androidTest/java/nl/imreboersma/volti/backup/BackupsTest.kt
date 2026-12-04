@@ -224,6 +224,22 @@ class BackupsTest {
         )
     }
 
+    /** A newer version imported since the backup stays: restoring for a lost setlist doesn't take it back to v1. */
+    @Test
+    fun aNewerImportedVersionStays() = runBlocking {
+        val tablet = Tablet("newer")
+        val (_, imported) = tablet.fill()
+        val file = tablet.backUp()
+        val v2 = "%PDF-1.4\n% the same part, corrected\n".encodeToByteArray()
+        val v2Md5 = MessageDigest.getInstance("MD5").digest(v2).joinToString("") { "%02x".format(it) }
+        tablet.store.fileFor(v2Md5).writeBytes(v2)
+        tablet.db.files().save(listOf(imported.copy(md5 = v2Md5, localMd5 = v2Md5, size = v2.size.toLong())))
+        tablet.restore(file)
+        val canon = tablet.db.backups().files().single { it.fileId == imported.fileId }
+        assertEquals("the version here", v2Md5 to v2Md5, canon.md5 to canon.localMd5)
+        assertTrue("still mine, from the backup", canon.mine)
+    }
+
     /** Gone from Drive but kept: Drive can't give it again, so its PDF is in the backup. */
     @Test
     fun aPartGoneFromDriveComesBackWithItsPdf() = runBlocking {
