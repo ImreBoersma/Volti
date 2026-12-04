@@ -10,7 +10,13 @@ data class PageJump(val id: String, val from: Int, val to: Int)
  * when I open the score again. They do not return when a D.C. lands there, because that would loop. A back turn
  * right after a jump undoes it. Not thread-safe: the reader keeps it on its PDF thread.
  */
-class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent: Set<String> = emptySet()) {
+class PageTurns(
+    current: Int = 0,
+    half: Boolean = false,
+    top: Int? = null,
+    spent: Set<String> = emptySet(),
+    reading: Int? = null,
+) {
     /** The page on screen. In a [half] turn, the page in the bottom half. */
     var current = current
         private set
@@ -22,6 +28,13 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
     var top: Int = top ?: (current + 1)
         private set
 
+    /**
+     * In a half turn, the page that I still read: on one page, [current]. With two pages, the right page, or the left
+     * page when a jump goes from it or nothing is beside it. The next page goes on the other side.
+     */
+    var reading: Int = reading ?: current
+        private set
+
     /** Mine, in reading order. Of two jumps on one page, a turn takes the first one first. */
     var jumps: List<PageJump> = emptyList()
 
@@ -31,7 +44,7 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
     /** The jump that I just took, to undo with a back turn. Null after any other turn. */
     private var undo: Undo? = null
 
-    private class Undo(val page: Int, val half: Boolean, val top: Int, val jump: String)
+    private class Undo(val page: Int, val half: Boolean, val top: Int, val reading: Int, val jump: String)
 
     /**
      * With half turns, the half view that the last turn completed. Back shows it again. From there, the next Back
@@ -46,17 +59,21 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
         current = page
         half = false
         top = page + 1
+        reading = page
         undo = null
         completed = null
     }
 
     /**
-     * The half view becomes whole at the page I read (the tablet turned on its side, where half turns don't show). A jump
-     * that the half view took is taken back: the next turn takes it.
+     * The tablet turned between one page and two. A half view becomes whole at the page I read. A jump that the half
+     * view took is taken back: the next turn takes it. Back does not go to a half view from before.
      */
     fun whole() {
+        completed = null
         if (!half) return
-        if (undo != null) undoJump() else startAt(current)
+        val page = reading
+        undoJump()
+        startAt(page)
     }
 
     /** Every jump as taken. When I return here from the next score, a turn forward goes there, not round again. */
@@ -72,7 +89,7 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
         jumps.firstOrNull { it.from == page && it.to != page && it.id !in spent && it.to in 0 until pageCount }
 
     private fun take(jump: PageJump) {
-        undo = Undo(current, half, top, jump.id)
+        undo = Undo(current, half, top, reading, jump.id)
         spent += jump.id
     }
 
@@ -110,6 +127,8 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
         if (halfTurns) {
             half = true
             top = next
+            // With two pages, I read the right page, unless the jump goes from the left one or nothing is beside it.
+            reading = if (pairs && jump?.from != current && current + 1 < pageCount) current + 1 else current
         } else {
             current = next
             top = next + 1
@@ -119,17 +138,24 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
 
     /**
      * A turn back: a page, or with two [pairs] showing, two pages. False at the start of the score. Right after a jump,
-     * back to where I took the jump.
+     * back to where I took the jump. With two pages, back always shows the whole pair before, never a half view: back
+     * is for finding my place again.
      */
     fun back(pageCount: Int, halfTurns: Boolean, pairs: Boolean = false): Boolean {
+        if (pairs) {
+            // Right after the pair of a jump became whole, back undoes the jump, as without half turns.
+            completed?.undo?.let { undo = it }
+            completed = null
+        }
         if (undoJump()) return true // I can take that jump again. The other jumps stay as they were.
-        val moved = backToHalf(halfTurns) || stepBack(pageCount, halfTurns, if (pairs) 2 else 1)
+        val halfBack = halfTurns && !pairs
+        val moved = backToHalf(halfBack) || stepBack(pageCount, halfTurns, halfBack, if (pairs) 2 else 1)
         // Back at the first page, whole or in a half view. I can take every jump again.
         if (moved && current == 0) spent.clear()
         return moved
     }
 
-    private fun stepBack(pageCount: Int, halfTurns: Boolean, step: Int): Boolean {
+    private fun stepBack(pageCount: Int, halfTurns: Boolean, halfBack: Boolean, step: Int): Boolean {
         when {
             halfTurns && half -> {
                 half = false
@@ -139,7 +165,7 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
             current > 0 && current - 1 < pageCount -> {
                 // When a jump started the pairs on page 2, 4…, back from pages 2 and 3 stops at page 1.
                 current = (current - step).coerceAtLeast(0)
-                half = halfTurns
+                half = halfBack
                 top = current + 1
             }
 
@@ -165,6 +191,7 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
         current = it.page
         half = it.half
         top = it.top
+        reading = it.reading
         spent -= it.jump
         undo = null
         completed = null
@@ -184,12 +211,13 @@ class PageTurns(current: Int = 0, half: Boolean = false, top: Int? = null, spent
     }
 
     /**
-     * Pages that a turn from here can show next: forward (two with half turns), and back along a jump just taken. With
-     * two [pairs] showing, each of these with the page beside it.
+     * Pages that a turn from here can show next: forward (two with half turns on one page), and back along a jump just
+     * taken. With two [pairs] showing, each of these with the page beside it.
      */
     fun ahead(pageCount: Int, halfTurns: Boolean, pairs: Boolean = false): List<Int> {
         val first = if (half) top else jumpFromShown(pageCount, pairs)?.to ?: (current + if (pairs) 2 else 1)
-        val second = if (halfTurns) jumpFrom(first, pageCount)?.to ?: (first + 1) else null
+        // With two pages, the half view and the whole pair after it show the same two pages.
+        val second = if (halfTurns && !pairs) jumpFrom(first, pageCount)?.to ?: (first + 1) else null
         return listOfNotNull(first, second, undo?.page, completed?.page)
             .flatMap { if (pairs) listOf(it, it + 1) else listOf(it) }
             .filter { it in 0 until pageCount }.distinct()

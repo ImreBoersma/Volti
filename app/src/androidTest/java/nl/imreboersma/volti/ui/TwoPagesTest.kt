@@ -119,6 +119,28 @@ class TwoPagesTest {
         shows("Pages 3 and 4 of 5")
     }
 
+    /** The check of #94: the left page turns first, then the right. Back shows the whole pair before. */
+    @Test
+    fun withHalfTurnsTheLeftPageTurnsFirst() {
+        runBlocking { settings.setHalfPageTurns(true) }
+        open()
+        shows("Pages 1 and 2 of 5")
+        tap(forward = true)
+        shows("Pages 3 and 2 of 5")
+        tap(forward = true)
+        shows("Pages 3 and 4 of 5")
+        tap(forward = true)
+        shows("Pages 5 and 4 of 5")
+        tap(forward = true)
+        shows("Page 5 of 5")
+        tap(forward = false)
+        shows("Pages 3 and 4 of 5")
+        tap(forward = true)
+        shows("Pages 5 and 4 of 5")
+        tap(forward = false)
+        shows("Pages 3 and 4 of 5")
+    }
+
     @Test
     fun uprightIsOnePage() {
         window = TABLET_UPRIGHT

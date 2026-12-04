@@ -387,7 +387,7 @@ private fun Modifier.showsPages(page: ReaderState.Page, viewModel: ReaderViewMod
 /**
  * Two pages side by side, as a book on the stand: the same height, next to each other in the middle, as high as the
  * screen when they fit. A wider page gets more of the width. The last page of an odd count stays on the left, with
- * nothing beside it.
+ * nothing beside it. In a half turn, the next page is on the left already, and I still read the right page.
  */
 @Composable
 private fun TwoPagesView(
@@ -396,9 +396,10 @@ private fun TwoPagesView(
     overlay: @Composable (PageOverlay) -> Unit,
 ) {
     val rightIndex = page.rightIndex
+    val (leftBitmap, leftIndex) = page.left
     // A page that Volti could not render, or no page, takes the size of the other one.
-    val left = page.bitmap ?: page.right
-    val right = page.right ?: page.bitmap
+    val left = leftBitmap ?: page.right
+    val right = page.right ?: leftBitmap
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps),
         contentAlignment = Alignment.Center,
@@ -410,7 +411,7 @@ private fun TwoPagesView(
         val density = LocalDensity.current
         Row(verticalAlignment = Alignment.CenterVertically) {
             for ((bitmap, index, shape) in listOf(
-                Triple(page.bitmap, page.index, leftShape),
+                Triple(leftBitmap, leftIndex, leftShape),
                 Triple(page.right, rightIndex, rightShape),
             )) {
                 val slot = with(density) { DpSize((shownHeight * shape).toDp(), shownHeight.toDp()) }
@@ -423,6 +424,9 @@ private fun TwoPagesView(
         }
     }
 }
+
+/** With two pages, the left page and its index: in a half turn, the next page, unless I still read the left page. */
+private val ReaderState.Page.left get() = if (half && rightIndex != topIndex) top to topIndex else bitmap to index
 
 /** The shape of a page in portrait, A4: for a page that Volti could not render, with nothing beside it to go by. */
 private const val A4_PORTRAIT = 210f / 297f
@@ -453,14 +457,15 @@ private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {
 
 /**
  * Which page shows, in words: "Page 3 of 12". In a half turn, also the top of the next page. With two pages, "Pages 3
- * and 4 of 12".
+ * and 4 of 12", and in a half turn "Pages 5 and 4 of 12".
  */
 @Composable
 private fun shownPageText(page: ReaderState.Page): String {
     val res = LocalResources.current
     val right = page.rightIndex
-    return if (right != null) {
-        stringResource(R.string.pages_of, count(res, page.index + 1), count(res, right + 1), count(res, page.pageCount))
+    return if (page.pairs && right != null) {
+        val left = page.left.second
+        stringResource(R.string.pages_of, count(res, left + 1), count(res, right + 1), count(res, page.pageCount))
     } else if (page.half) {
         stringResource(
             R.string.page_and_top_of,

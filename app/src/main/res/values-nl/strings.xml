@@ -245,7 +245,7 @@
     <string name="crop_margins">Marges bijsnijden</string>
     <string name="crop_margins_detail">Laat het wit rond de muziek weg, gelijk voor elke pagina van een partij, zodat de noten groter worden.</string>
     <string name="half_page_turns">Halve pagina\'s omslaan</string>
-    <string name="half_page_turns_detail">Sla eerst de bovenste helft van de pagina om, zodat het eind van de ene pagina en het begin van de volgende samen te zien zijn.</string>
+    <string name="half_page_turns_detail">Sla eerst de bovenste helft van de pagina om, zodat het eind van de ene pagina en het begin van de volgende samen te zien zijn. Met twee pagina\'s slaat de linker eerst om.</string>
     <string name="two_pages">Twee pagina\'s naast elkaar</string>
     <string name="two_pages_detail">Op een breed scherm, zoals een tablet op zijn kant, twee pagina\'s tegelijk tonen en er twee per keer omslaan.</string>
     <string name="no_ensembles">Nog geen. Voeg er een toe vanuit de bibliotheek.</string>

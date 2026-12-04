@@ -89,6 +89,8 @@ private const val SAVED_PAGE = "readerPage"
 private const val SAVED_HALF = "readerHalf"
 private const val SAVED_TOP = "readerTop"
 private const val SAVED_SPENT = "readerSpentJumps"
+private const val SAVED_READING = "readerReading"
+private const val SAVED_PAIRS = "readerPairs"
 
 class ReaderViewModel @JvmOverloads constructor(
     app: Application,
@@ -130,8 +132,8 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     private val pageSize get() = size?.let { if (pairs) PixelSize(it.width * 2 / 3, it.height) else it }
 
-    /** Half turns, as I set them. Not with two pages side by side, yet. */
-    private val halfTurns get() = settings?.halfPageTurns == true && !pairs
+    /** Half turns, as I set them. With two pages side by side, the left page turns first, then the right. */
+    private val halfTurns get() = settings?.halfPageTurns == true
 
     /**
      * One crop for the whole score. Thus the music keeps its size and position on each page, and the pages keep one
@@ -149,7 +151,11 @@ class ReaderViewModel @JvmOverloads constructor(
         handle.get<Boolean>(SAVED_HALF) ?: false,
         handle.get<Int>(SAVED_TOP),
         handle.get<ArrayList<String>>(SAVED_SPENT)?.toSet().orEmpty(),
+        handle.get<Int>(SAVED_READING),
     )
+
+    /** Whether the screen showed two pages, also before Android stopped Volti. */
+    private var shownPairs = handle.get<Boolean>(SAVED_PAIRS) ?: false
     private val current get() = turns.current
     private val half get() = turns.half
 
@@ -249,14 +255,15 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /** On the PDF thread: [render], once the file is open. */
     private suspend fun renderAt(size: PixelSize, wide: Boolean, resized: Boolean) {
-        val hadPairs = pairs
         this.wide = wide
         if (settings == null) settings = loadSettings() // Before the start page: with two pages, it is a pair.
         val doc = document ?: openDocument() ?: return
-        if (pairs && half) turns.whole() // On its side in a half turn: this page, and the next beside it.
+        // The tablet turned (also while Android stopped Volti). A half view on one page is not a half view on two.
+        val turned = pairs != shownPairs
+        if (turned) turns.whole()
         if (scoreArea == null) scanScore(doc)
         this.size = size
-        if (resized || pairs != hadPairs) window.clear() // Each page renders at a new size.
+        if (resized || turned) window.clear() // Each page renders at a new size.
         showCurrent(doc, since = SystemClock.uptimeMillis())
     }
 
@@ -492,6 +499,9 @@ class ReaderViewModel @JvmOverloads constructor(
         )
         val page = current
         val isHalf = half
+        val reading = turns.reading
+        val isPairs = pairs
+        shownPairs = isPairs
         val spent = ArrayList(turns.spentJumps)
         // The handle is not thread-safe. Android reads it on the main thread when it stops Volti.
         viewModelScope.launch(Dispatchers.Main) {
@@ -499,6 +509,8 @@ class ReaderViewModel @JvmOverloads constructor(
             handle[SAVED_HALF] = isHalf
             handle[SAVED_TOP] = topIndex
             handle[SAVED_SPENT] = spent
+            handle[SAVED_READING] = reading
+            handle[SAVED_PAIRS] = isPairs
         }
         // For each page. Only in debug builds, where the time to the turn is measured.
         if (BuildConfig.DEBUG) {
@@ -521,8 +533,15 @@ class ReaderViewModel @JvmOverloads constructor(
         return if (index < pageCount) bitmap to index else null to null // Rendering it found the end before it.
     }
 
-    /** With two pages, the page to the right of [current], when the score has it. */
-    private fun rightIndex() = (current + 1).takeIf { pairs && it < pageCount }
+    /**
+     * With two pages, the page to the right of [current], when the score has it. In a half view where I read the left
+     * page, the next page.
+     */
+    private fun rightIndex() = when {
+        !pairs -> null
+        half && turns.reading == current -> turns.top
+        else -> (current + 1).takeIf { it < pageCount }
+    }
 
     /** Whether the last page that the file counts loads. Null until a page did not load. */
     private var lastLoads: Boolean? = null

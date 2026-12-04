@@ -729,6 +729,36 @@ class ReaderViewModelTest {
         val turned = awaitState { it is ReaderState.Page && it.pairs } as ReaderState.Page
         assertEquals("pages 6 and 7", 5 to 6, turned.index to turned.rightIndex)
         onMain(vm::next)
-        awaitState { it is ReaderState.Page && it.pairs && it.index == 2 } // The segno on the left.
+        // I still read page 6, on the left: the segno goes beside it, then on the left.
+        awaitState { it is ReaderState.Page && it.pairs && it.half && it.index == 5 && it.rightIndex == 2 }
+        onMain(vm::next)
+        awaitState { it is ReaderState.Page && it.pairs && !it.half && it.index == 2 }
+    }
+
+    /** In a half view of two pages (3 | 2), the tablet turns upright: page 2, the one I read. */
+    @Test
+    fun aHalfViewOfTwoPagesShowsThePageIReadWhenTheTabletTurnsUpright() {
+        viewModel(settings = twoPages.copy(halfPageTurns = true)) { FakeDocument(pageCount = 8) }
+        vm.render(onItsSide, wide = true)
+        awaitPage(0)
+        onMain(vm::next)
+        awaitState { it is ReaderState.Page && it.half && it.topIndex == 2 && it.rightIndex == 1 }
+        vm.render(size)
+        awaitState { it is ReaderState.Page && !it.pairs && !it.half && it.index == 1 }
+    }
+
+    /** Android stopped Volti in a half view of two pages (3 | 2). It comes back as it was. */
+    @Test
+    fun aHalfViewOfTwoPagesComesBackAfterAndroidStoppedVolti() {
+        val handle = savedState().apply {
+            set("readerPage", 0)
+            set("readerHalf", true)
+            set("readerTop", 2)
+            set("readerReading", 1)
+            set("readerPairs", true)
+        }
+        viewModel(settings = twoPages.copy(halfPageTurns = true), handle = handle) { FakeDocument(pageCount = 8) }
+        vm.render(onItsSide, wide = true)
+        awaitState { it is ReaderState.Page && it.half && it.topIndex == 2 && it.rightIndex == 1 }
     }
 }

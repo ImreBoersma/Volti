@@ -314,4 +314,121 @@ class PageTurnsTest {
         turns.whole()
         assertEquals(3 to false, turns.current to turns.half)
     }
+
+    /** Two pages, as left to right on screen. In a half view, the next page goes beside the page I read. */
+    private fun PageTurns.shown() = when {
+        !half -> current to current + 1
+        reading == current -> current to top
+        else -> top to reading
+    }
+
+    private fun PageTurns.halfOnPairs(count: Int = pages) = forward(count, true, pairs = true)
+
+    /** The check of #94: the left page turns first, then the right. */
+    @Test
+    fun withHalfTurnsTheLeftPageTurnsFirstThenTheRight() {
+        val turns = turns()
+        assertTrue(turns.halfOnPairs())
+        assertEquals("page 3 on the left, page 2 still on the right", 2 to 1, turns.shown())
+        assertTrue(turns.halfOnPairs())
+        assertEquals("then page 4 on the right", 2 to 3, turns.shown())
+        assertFalse(turns.half)
+    }
+
+    @Test
+    fun withHalfTurnsBackIsTheWholePairBefore() {
+        val turns = turns()
+        turns.halfOnPairs()
+        assertTrue("back from a half view", turns.back(pages, true, pairs = true))
+        assertEquals(0 to 1, turns.shown())
+        assertFalse(turns.half)
+        repeat(4) { turns.halfOnPairs() }
+        assertTrue("back from a whole pair: no half view", turns.back(pages, true, pairs = true))
+        assertEquals(2 to 3, turns.shown())
+        assertFalse(turns.half)
+    }
+
+    @Test
+    fun withHalfTurnsTheLastPairEndsTheScore() {
+        val turns = turns()
+        repeat(6) { assertTrue(turns.halfOnPairs()) }
+        assertEquals(6 to 7, turns.shown())
+        assertFalse("the end of the score", turns.halfOnPairs())
+        assertEquals(6 to 7, turns.shown())
+    }
+
+    /** At an odd end, 5 | 4 and then 5 alone, as without half turns. */
+    @Test
+    fun withHalfTurnsTheLastOfAnOddNumberOfPagesShowsAlone() {
+        val turns = turns()
+        repeat(3) { turns.halfOnPairs(5) }
+        assertEquals(4 to 3, turns.shown())
+        assertTrue(turns.halfOnPairs(5))
+        assertEquals(4, turns.current)
+        assertFalse(turns.half)
+        assertFalse("the end of the score", turns.halfOnPairs(5))
+    }
+
+    @Test
+    fun withHalfTurnsTheNextPairIsAhead() {
+        val turns = turns()
+        assertEquals(listOf(2, 3), turns.ahead(pages, true, pairs = true))
+        turns.halfOnPairs()
+        assertEquals(listOf(2, 3), turns.ahead(pages, true, pairs = true))
+    }
+
+    /** Right after the pair of a jump became whole, back undoes the jump, also with half turns. */
+    @Test
+    fun withHalfTurnsBackRightAfterAJumpUndoesIt() {
+        val turns = turns(PageJump("ds", from = 1, to = 5))
+        turns.halfOnPairs()
+        assertEquals("the target on the left, beside page 2", 5 to 1, turns.shown())
+        turns.halfOnPairs()
+        assertEquals(5 to 6, turns.shown())
+        assertTrue(turns.back(pages, true, pairs = true))
+        assertEquals("where I took the jump", 0 to 1, turns.shown())
+        turns.halfOnPairs()
+        assertEquals("the jump is there to take again", 5 to 1, turns.shown())
+    }
+
+    /** A jump from the left page: I still read it, so its target goes on the right, over a page I skip. */
+    @Test
+    fun withHalfTurnsAJumpFromTheLeftPageKeepsItInView() {
+        val turns = turns(PageJump("ds", from = 2, to = 6))
+        turns.startAt(2)
+        turns.halfOnPairs()
+        assertEquals(2 to 6, turns.shown())
+        turns.halfOnPairs()
+        assertEquals(6 to 7, turns.shown())
+    }
+
+    /** A D.C. from the last page alone: its target goes beside it. */
+    @Test
+    fun withHalfTurnsAJumpFromTheLastPageAloneGoesBesideIt() {
+        val turns = turns(PageJump("dc", from = 4, to = 0))
+        turns.startAt(4)
+        assertTrue(turns.halfOnPairs(5))
+        assertEquals(4 to 0, turns.shown())
+        turns.halfOnPairs(5)
+        assertEquals(0 to 1, turns.shown())
+    }
+
+    /** The tablet turns upright in a half view of two pages: the page I read, the right one, whole. */
+    @Test
+    fun aHalfViewOfTwoPagesBecomesWholeAtTheRightPage() {
+        val turns = turns()
+        turns.halfOnPairs()
+        turns.whole()
+        assertEquals(1 to false, turns.current to turns.half)
+    }
+
+    /** After the tablet turned, back does not go to a half view from before. */
+    @Test
+    fun aTurnOfTheTabletForgetsTheHalfViewBefore() {
+        val turns = turns()
+        repeat(2) { turns.halfOnPairs() }
+        turns.whole()
+        assertTrue(turns.back(pages, true))
+        assertEquals("the half view before page 3", 1 to 2, turns.current to turns.top)
+    }
 }

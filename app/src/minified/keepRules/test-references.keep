@@ -1474,6 +1474,8 @@
     <init>(java.util.Map);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object get(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    void set(java.lang.String, java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.lifecycle.ViewModel
