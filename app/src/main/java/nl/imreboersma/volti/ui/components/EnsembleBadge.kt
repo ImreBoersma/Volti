@@ -27,7 +27,7 @@ fun EnsembleBadge(name: String, colour: VoltiColour, modifier: Modifier = Modifi
     val dark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
     Badge(colour.fill(dark), modifier) {
         Text(
-            name.trim().take(1).uppercase(),
+            initial(name),
             color = onEnsembleFill(dark),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
