@@ -6,6 +6,10 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -17,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -143,6 +148,40 @@ class ImportTest {
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the library, not to the question.
         // Its title: always in view, where Add an ensemble can be below the setlists on a low window.
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Library").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The tablet turned while a share copied: the screen that started it went, and still the question comes. */
+    @Test
+    fun aShareCopiedWithoutAScreenStillAsks() {
+        ensemble()
+        val share = flowOf(
+            listOf(
+                Uri.parse("content://nl.imreboersma.volti.test.sharing/Stalled.pdf"),
+                Uri.parse("content://nl.imreboersma.volti.test.sharing/Shared part.pdf"),
+            ),
+        )
+        var screen by mutableIntStateOf(1) // 1: the screen that gets the share, 2: none, 3: the screen made again.
+        val real = syncer.stallMs
+        syncer.stallMs = 2_000 // The copy outlasts the screen that started it.
+        try {
+            compose.setContent {
+                VoltiTheme {
+                    key(screen) {
+                        val shared = if (screen == 1) share else emptyFlow()
+                        if (screen != 2) VoltiApp(rememberNavController(), shared = shared)
+                    }
+                }
+            }
+            compose.waitForIdle()
+            screen = 2
+            compose.waitUntil(10_000) { syncer.imports.shared.value.isNotEmpty() }
+        } finally {
+            syncer.stallMs = real
+        }
+        screen = 3
+        compose.waitUntil(
+            10_000,
+        ) { compose.onAllNodesWithText("Into which ensemble?").fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Back on the question is no to all of it: the copies go, not only the screen. */

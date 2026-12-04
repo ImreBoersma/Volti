@@ -109,6 +109,9 @@ data class Received(
 
 enum class ImportStep { Copying, Importing }
 
+/** A share copied in as [batch]; [dropped] of its files were past the most one share brings in. */
+data class Shared(val batch: String, val dropped: Int)
+
 /** How far an import is: [done] of [total] files in [step]. */
 data class ImportProgress(val step: ImportStep, val done: Int, val total: Int)
 
@@ -646,6 +649,28 @@ class Syncer private constructor(context: Context) {
     val imports = Imports()
 
     inner class Imports {
+        private val _shared = MutableStateFlow<List<Shared>>(emptyList())
+
+        /**
+         * Shares copied in, each waiting for the question which ensemble it goes into. Kept until [asked]: a screen made
+         * again as the tablet turns can't drop one. Also when I open Volti again later: I shared it, so it still asks.
+         */
+        val shared: StateFlow<List<Shared>> = _shared.asStateFlow()
+
+        /** The question for [share] shows. */
+        fun asked(share: Shared) = _shared.update { it - share }
+
+        /**
+         * Copies a share's [uris] in, then hands it to [shared]: here, not in a screen, so a turn of the tablet or
+         * another screen while it copies doesn't lose it. [dropped]: past the most one share brings in.
+         */
+        fun share(uris: List<Uri>, dropped: Int, unreadable: List<String> = emptyList()) {
+            scope.launch {
+                val received = receive(uris, unreadable = unreadable).await()
+                _shared.update { it + Shared(received.batch, dropped) }
+            }
+        }
+
         /**
          * Copies [uris] from other apps in now, next to the store, while Volti may still read them: another app's leave
          * to read a file ends with the screen it was given to. Here, not in a screen's scope, so leaving the screen

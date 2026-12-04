@@ -252,8 +252,18 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
         shared.collect { uris ->
             val name = res.getString(R.string.shared_file)
             val unreadable = if (uris === UNREADABLE_SHARE) listOf(name) else emptyList()
-            val received = Syncer.get(context).imports.receive(uris.take(MAX_SHARED), unreadable = unreadable).await()
-            navController.navigate(ImportInto(received.batch, dropped = (uris.size - MAX_SHARED).coerceAtLeast(0)))
+            val dropped = (uris.size - MAX_SHARED).coerceAtLeast(0)
+            Syncer.get(context).imports.share(uris.take(MAX_SHARED), dropped, unreadable)
+        }
+    }
+    // Copied in: which ensemble? Also a share copied while the tablet turned, or this screen was made again.
+    LaunchedEffect(Unit) {
+        val imports = Syncer.get(context).imports
+        imports.shared.collect { waiting ->
+            waiting.forEach {
+                navController.navigate(ImportInto(it.batch, it.dropped))
+                imports.asked(it)
+            }
         }
     }
     // Stage mode follows the current destination, not the reader screen's own lifetime: the outgoing

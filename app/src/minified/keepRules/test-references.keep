@@ -123,6 +123,8 @@
     #noinspection ShrinkerUnresolvedReference
     void createNode(kotlin.jvm.functions.Function0);
     #noinspection ShrinkerUnresolvedReference
+    void endMovableGroup();
+    #noinspection ShrinkerUnresolvedReference
     void endNode();
     #noinspection ShrinkerUnresolvedReference
     void endReplaceGroup();
@@ -140,6 +142,8 @@
     boolean shouldExecute(boolean, int);
     #noinspection ShrinkerUnresolvedReference
     void skipToGroupEnd();
+    #noinspection ShrinkerUnresolvedReference
+    void startMovableGroup(int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     void startReplaceGroup(int);
     #noinspection ShrinkerUnresolvedReference
@@ -189,6 +193,11 @@
     void DisposableEffect(java.lang.Object, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.IntState {
+    #noinspection ShrinkerUnresolvedReference
+    int getIntValue();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MonotonicFrameClock$DefaultImpls {
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object fold(androidx.compose.runtime.MonotonicFrameClock, java.lang.Object, kotlin.jvm.functions.Function2);
@@ -201,6 +210,11 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MonotonicFrameClock { *; }
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.MutableIntState {
+    #noinspection ShrinkerUnresolvedReference
+    void setIntValue(int);
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MutableState {
     #noinspection ShrinkerUnresolvedReference
@@ -238,6 +252,11 @@
 -keep class androidx.compose.runtime.ScopeUpdateScope {
     #noinspection ShrinkerUnresolvedReference
     void updateScope(kotlin.jvm.functions.Function2);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.SnapshotIntStateKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.runtime.MutableIntState mutableIntStateOf(int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.SnapshotMutationPolicy
@@ -2713,6 +2732,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlinx.coroutines.flow.FlowKt {
     #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.Flow emptyFlow();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object first(kotlinx.coroutines.flow.Flow, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object first(kotlinx.coroutines.flow.Flow, kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation);
@@ -3694,6 +3715,8 @@
 -keep class nl.imreboersma.volti.drive.Syncer$Imports {
     #noinspection ShrinkerUnresolvedReference
     void discard(nl.imreboersma.volti.drive.Received);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getShared();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer$Imports, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference

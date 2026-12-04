@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.EnsembleFiles
@@ -291,17 +292,21 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     private fun receiveThenAsk(into: List<String>, receive: suspend () -> Received?) {
         _message.value = null
         _notImported.value = emptyList()
-        viewModelScope.launch {
+        // Not in this screen's scope: leaving it while the copy runs would lose the import, half done.
+        Writes.launch {
             val received = receive() ?: return@launch
             _notImported.value = received.problems
             if (received.incoming.isNotEmpty()) ask(received, into, shared = false)
         }
     }
 
-    /** When some have the name of an imported file where they go, I'm asked first; else they go in. */
+    /**
+     * When some have the name of an imported file where they go, I'm asked first; else they go in. I left the screen
+     * while they copied: no one is there to ask, and they go in next to those, under names of their own.
+     */
     private suspend fun ask(received: Received, into: List<String>, shared: Boolean) {
         val replacing = syncer.imports.alreadyImported(id, into, received)
-        if (replacing.isEmpty()) {
+        if (replacing.isEmpty() || !viewModelScope.isActive) {
             take(
                 received,
                 into,
