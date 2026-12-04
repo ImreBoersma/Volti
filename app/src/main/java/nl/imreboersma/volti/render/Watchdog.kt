@@ -28,7 +28,8 @@ class Watchdog(
     /** The call being watched. A check that was already running when its call ended sees a newer id and does nothing. */
     private val current = AtomicLong()
 
-    fun <T> guard(block: () -> T): T {
+    /** Runs [block], tripping after [timeoutMillis]: by default the limit for every call. */
+    fun <T> guard(timeoutMillis: Long = this.timeoutMillis, block: () -> T): T {
         val call = current.incrementAndGet()
         val before = memoryUsed()
         fun trip(reason: String) {

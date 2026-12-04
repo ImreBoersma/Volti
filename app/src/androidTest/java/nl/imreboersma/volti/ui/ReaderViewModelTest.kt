@@ -67,8 +67,12 @@ class ReaderViewModelTest {
         override val pageCount: Int = 1,
         private val renderMillis: Long = 0,
         private val broken: Set<Int> = emptySet(),
+        private val scanMillis: Long = 0,
     ) : ScoreDocument {
-        override fun scanPage(index: Int) = PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt())
+        override fun scanPage(index: Int): PageScan {
+            Thread.sleep(scanMillis)
+            return PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt())
+        }
 
         override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap {
             if (area != PageArea.WHOLE) cropped.incrementAndGet()
@@ -456,6 +460,17 @@ class ReaderViewModelTest {
             ReaderState.Failed(ReaderState.Problem.TooSlow),
             vm.state.value,
         )
+    }
+
+    @Test
+    fun slowPagesInTheCropSampleDontMakeTheScoreTooSlow() {
+        // Six sampled pages of 500 ms each would take 3 s, past the 1.2 s a first page may take: the sample stops
+        // early, and the crop comes from the pages looked at so far.
+        viewModel(openTimeoutMs = 1_200, settings = ReaderSettings(cropMargins = true)) {
+            FakeDocument(pageCount = 8, scanMillis = 500)
+        }
+        vm.render(size)
+        assertTrue("the first page shows", awaitState { it !is ReaderState.Loading } is ReaderState.Page)
     }
 
     @Test

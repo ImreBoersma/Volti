@@ -18,6 +18,17 @@ class WatchdogTest {
     }
 
     @Test
+    fun aCallWithItsOwnShorterLimitFiresSooner() {
+        val fired = CountDownLatch(1)
+        val watchdog = Watchdog(timeoutMillis = 10_000) { fired.countDown() }
+
+        // A look at a sampled page: far quicker than a full render, so it is given up on far sooner.
+        watchdog.guard(timeoutMillis = 50) {
+            assertTrue("watchdog did not fire within the shorter limit", fired.await(2, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test
     fun staysQuietForFastCallsAndAfterwards() {
         val fired = AtomicInteger()
         val watchdog = Watchdog(timeoutMillis = 50) { fired.incrementAndGet() }

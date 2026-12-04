@@ -17,7 +17,6 @@ import nl.imreboersma.volti.data.ScoreDocument
 import nl.imreboersma.volti.data.checkArea
 import nl.imreboersma.volti.drive.BYTES_PER_MB
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /**
  * Errors reach the app as SecurityException (password) or IllegalStateException (anything else).
@@ -32,7 +31,7 @@ class PdfRenderService : Service() {
     private val documents = mutableMapOf<Int, ScoreDocument>()
     private var nextId = 1
     private val watchdog = Watchdog(
-        timeoutMillis = TimeUnit.SECONDS.toMillis(CALL_TIMEOUT_SECONDS),
+        timeoutMillis = CALL_TIMEOUT_MILLIS,
         memoryGrowthLimitBytes = MEMORY_GROWTH_LIMIT_BYTES,
         memoryUsed = ::residentBytes,
     ) { reason ->
@@ -40,12 +39,15 @@ class PdfRenderService : Service() {
         Process.killProcess(Process.myPid())
     }
 
-    /** Runs [block] under the one lock the renderer needs, with this process killed if it takes too long. */
+    /**
+     * Runs [block] under the one lock the renderer needs, with this process killed if it takes longer than
+     * [timeoutMillis].
+     */
     // Untrusted input, sent back across binder: only the message crosses, so the cause isn't kept.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private fun <T> guarded(block: () -> T): T = synchronized(this) {
+    private fun <T> guarded(timeoutMillis: Long = CALL_TIMEOUT_MILLIS, block: () -> T): T = synchronized(this) {
         val result = try {
-            watchdog.guard(block)
+            watchdog.guard(timeoutMillis, block)
         } catch (_: PasswordProtectedException) {
             // Binder only carries a few exception types back to the app: SecurityException means a password.
             throw SecurityException("Password-protected PDF")
@@ -71,7 +73,8 @@ class PdfRenderService : Service() {
 
         override fun pageCount(doc: Int): Int = guarded { document(doc).pageCount }
 
-        override fun scanPage(doc: Int, index: Int): FloatArray = guarded {
+        // A small render: given up on far sooner than a page, so one stuck page doesn't hold up opening the score.
+        override fun scanPage(doc: Int, index: Int): FloatArray = guarded(SCAN_TIMEOUT_MILLIS) {
             document(doc).scanPage(index).let { (a, c) ->
                 floatArrayOf(
                     a.left,
@@ -120,7 +123,10 @@ class PdfRenderService : Service() {
 
     companion object {
         /** Longer than any sane page render (about 100 ms for a 200 dpi scan), short enough to recover on stage. */
-        const val CALL_TIMEOUT_SECONDS = 10L
+        const val CALL_TIMEOUT_MILLIS = 10_000L
+
+        /** A look at a page for the crop: a 400 px render, about 55 ms. */
+        const val SCAN_TIMEOUT_MILLIS = 2_000L
 
         /**
          * A crafted PDF can make PDFium grow by 500 MB a second (form-bomb.pdf), squeezing the whole device: on

@@ -77,6 +77,9 @@ sealed interface ReaderState {
  */
 internal const val REUSE_DELAY_MS = 50L
 
+/** The crop's sample may take this share of the time a first page may take: a third. */
+private const val SAMPLE_SHARE_OF_OPEN = 3
+
 private const val SAVED_PAGE = "readerPage"
 private const val SAVED_HALF = "readerHalf"
 private const val SAVED_TOP = "readerTop"
@@ -250,6 +253,8 @@ class ReaderViewModel @JvmOverloads constructor(
         // The crop needs the whole sample; the paper colour alone is fine from the first page (about 55 ms, not 330).
         val sample = if (settings?.cropMargins == true) samplePages(pageCount) else listOf(0)
         val scans = sample.mapNotNull { index ->
+            // Pages that are slow to look at: the crop comes from those looked at so far, in time for the first page.
+            if (SystemClock.uptimeMillis() - started > openTimeoutMs / SAMPLE_SHARE_OF_OPEN) return@mapNotNull null
             try {
                 doc.scanPage(index)
             } catch (e: PageNotThereException) {
@@ -257,8 +262,8 @@ class ReaderViewModel @JvmOverloads constructor(
                 pageCount = minOf(pageCount, index)
                 null
             } catch (e: Exception) {
+                // Not marked broken: a heavy page may only be too slow to look at in the short time a look gets.
                 Log.w("Volti", "Can't look at page ${index + 1} of $uri", e)
-                brokenPages += index
                 null
             }
         }

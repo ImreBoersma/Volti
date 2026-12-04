@@ -74,7 +74,7 @@ All confirmed unless marked plausible.
 
 - Fixed (#38): a turn past the end no longer forgets the half view, so back from the last page shows it again.
 - Fixed (#39): a page the file counts but lacks is found when the reader renders it, and the score ends before it, so a setlist moves on.
-- `ui/ReaderViewModel.kt:200`, `:225`, `:451`: with crop on (the default), one sampled page that hangs past the 10 s watchdog fails the whole score as too slow.
+- Fixed (#40): a sampled page gets 2 s instead of 10, and the sample stops once a third of the open limit is spent, so one slow page no longer fails the score.
 - `ui/ReaderViewModel.kt:240`, `:466`: the crop comes from 6 sampled pages and cuts content on the other pages without a sign. One crop per score is deliberate; this risk isn't written down.
 - `data/Margins.kt:86`, applied at `render/PdfRenderService.kt:98`: a sharp part under 0.1 of the page becomes WHOLE, so a whole-page miniature is drawn over zoomed music (cosmetic).
 - `ui/HalfTurnLine.kt:63`, `:83` (plausible, unlikely): `a7bf30d` dropped the empty-range guard, so a zero-height box makes `coerceIn` throw.
