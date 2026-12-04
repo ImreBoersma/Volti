@@ -202,12 +202,13 @@ private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
 }
 
 /**
- * Back to the library, for when the back gesture is awkward on a stand. Faint: on a cropped score the clef and key
- * signature sit right in that corner. The corner takes its own taps, so it doesn't turn the page back.
+ * Back to where I opened it from (an ensemble, my parts, a setlist), for when the back gesture is awkward on a stand.
+ * Faint: on a cropped score the clef and key signature sit right in that corner. The corner takes its own taps, so
+ * it doesn't turn the page back.
  */
 @Composable
 private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = CornerButton(
-    stringResource(R.string.back_to_library),
+    stringResource(R.string.back),
     onBack,
     modifier,
     glyph = iconGlyph(VoltiIcons.ReaderBack),

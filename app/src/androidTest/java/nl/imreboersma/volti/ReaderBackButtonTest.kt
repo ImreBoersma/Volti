@@ -81,7 +81,7 @@ class ReaderBackButtonTest {
     private fun openReader() {
         compose.runOnUiThread { nav.navigate(score()) }
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithContentDescription("Back to the library").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -91,7 +91,7 @@ class ReaderBackButtonTest {
         settle()
         assertTrue("reading", !inLibrary())
 
-        compose.onNodeWithContentDescription("Back to the library").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
 
         assertTrue("back in the library", inLibrary())
@@ -101,7 +101,7 @@ class ReaderBackButtonTest {
     fun aDoubleTapOnBackStillLeavesTheLibrary() {
         openReader()
         settle()
-        val at = compose.onNodeWithContentDescription("Back to the library").fetchSemanticsNode().boundsInRoot.center
+        val at = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot.center
         // Two quick taps on that spot: the second lands on the library, just shown, and must not pop it too.
         compose.onRoot().performTouchInput { click(at) }
         compose.onRoot().performTouchInput { click(at) }
@@ -139,7 +139,7 @@ class ReaderBackButtonTest {
         compose.mainClock.advanceTimeBy(3_500) // It used to hide itself by now (on Compose's clock, not the wall's).
         settle()
 
-        compose.onNodeWithContentDescription("Back to the library").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         assertTrue("back in the library", inLibrary())
     }
