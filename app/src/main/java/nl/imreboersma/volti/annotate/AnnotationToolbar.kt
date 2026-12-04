@@ -122,7 +122,7 @@ fun BoxScope.AnnotationControls(
     val change by viewModel.change.collectAsStateWithLifecycle()
     val notSaved by MarkWrites.problem.collectAsStateWithLifecycle()
     val notice = viewModel.notice
-    if (!annotating) change?.let { ChangeNotice(it, onOpenPrevious, notice::marksChecked, notice::later) }
+    if (!annotating) TopNotices(change, notSaved, onOpenPrevious, notice::marksChecked, notice::later)
     // On the previous version, nothing to annotate: it is there to look at.
     if (!annotating && change != ScoreChange.ShowingPrevious) {
         AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
@@ -188,14 +188,16 @@ private fun AnnotateButton(onClick: () -> Unit, modifier: Modifier) {
     )
 }
 
+/** On the reader's surround with a ring, over the music. */
+private fun Modifier.framed(colors: ReaderColors, shape: Shape) =
+    clip(shape).background(colors.surround).border(1.5.dp, colors.message, shape)
+
 /** One of the toolbar's panels, on the reader's surround with a ring. */
 private fun Modifier.panel(colors: ReaderColors, shape: Shape): Modifier {
     // A touch in a gap between a panel's buttons must not reach the page: having touch handling at all keeps it from
     // the page underneath, and taking the release that no button took keeps it from being a page turn. Down and move
     // are the buttons' own: taking those would cancel their clicks.
-    return clip(shape)
-        .background(colors.surround)
-        .border(1.5.dp, colors.message, shape)
+    return framed(colors, shape)
         .pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
@@ -211,12 +213,44 @@ private fun Modifier.panel(colors: ReaderColors, shape: Shape): Modifier {
         }
 }
 
+/** Below the top buttons, while not annotating: the score's change, and marks that aren't kept. */
+@Composable
+private fun BoxScope.TopNotices(
+    change: ScoreChange?,
+    notSaved: MarkProblem?,
+    onOpenPrevious: (String) -> Unit,
+    onChecked: () -> Unit,
+    onLater: () -> Unit,
+) {
+    // Below the top buttons: the bottom is the setlist line's. Marks that aren't kept are said here too, as the
+    // pen writes without Annotate; only the notice takes taps, so the message never stops a page turn.
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .windowInsetsPadding(WindowInsets.safeContent)
+            .padding(top = BELOW_CORNER_BUTTONS, start = Space.s3, end = Space.s3),
+    ) {
+        change?.let { ChangeNotice(it, onOpenPrevious, onChecked, onLater) }
+        notSaved?.let {
+            MarksNotSaved(
+                it,
+                Modifier.framed(
+                    LocalReaderColors.current,
+                    RoundedCornerShape(24.dp),
+                ).padding(horizontal = Space.s4, vertical = Space.s2),
+            )
+        }
+    }
+}
+
 /**
  * The score changed under my marks: say so, below the top buttons, with the version before to compare against. I
  * check; Volti doesn't move marks to where it thinks they belong. On that previous version itself, say which it is.
  */
 @Composable
-private fun BoxScope.ChangeNotice(
+private fun ChangeNotice(
     change: ScoreChange,
     onOpenPrevious: (String) -> Unit,
     onChecked: () -> Unit,
@@ -227,12 +261,7 @@ private fun BoxScope.ChangeNotice(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(top = BELOW_CORNER_BUTTONS, start = Space.s3, end = Space.s3)
-            .clip(shape)
-            .background(colors.surround)
-            .border(1.5.dp, colors.message, shape)
+            .framed(colors, shape)
             // A tap on the text is no page turn (as on the toolbar: the release nobody took is taken here).
             .pointerInput(Unit) {
                 awaitPointerEventScope {

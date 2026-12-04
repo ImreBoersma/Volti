@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.annotate
 
+import android.database.sqlite.SQLiteFullException
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -28,6 +30,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -402,5 +405,19 @@ class AnnotationInputTest {
         send(MotionEvent.ACTION_UP, pen)
         finished()
         assertEquals("the pen drew", 1, strokes())
+    }
+
+    /** The pen writes without Annotate too: marks that can't be saved are said then as well. */
+    @Test
+    fun marksThatCantBeSavedAreSaidAlsoWithoutAnnotate() = runBlocking {
+        MarkWrites.write { throw SQLiteFullException("full") }
+        MarkWrites.flush()
+        try {
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("Can't save your marks", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } finally {
+            MarkWrites.forgetProblem()
+        }
     }
 }
