@@ -11,9 +11,22 @@ const val NAME_LINES = 2
 /** The most characters of a name from outside inside a sentence ("Bolero.pdf wasn't imported: …"). */
 const val NAME_CHARS = 80
 
-/** A name from outside as part of a sentence: on one line, and cut off after [NAME_CHARS], between characters. */
-fun inSentence(name: String): String = name.replace(Regex("""\s+"""), " ").trim().let {
-    if (it.length > NAME_CHARS) it.substring(0, characters(it).preceding(NAME_CHARS)) + "…" else it
+/**
+ * A name from outside as part of a sentence: on one line, and cut off after [NAME_CHARS], between characters. Its
+ * direction kept to itself: a right-to-left override in it would turn the rest of the sentence around, and
+ * right-to-left text would move the words beside it.
+ */
+fun inSentence(name: String): String {
+    val one = name.replace(BIDI_CONTROLS, "").replace(Regex("""\s+"""), " ").trim()
+    val cut = if (one.length > NAME_CHARS) one.substring(0, characters(one).preceding(NAME_CHARS)) + "…" else one
+    return if (cut.codePoints().anyMatch(::isRightToLeft)) "\u2068$cut\u2069" else cut
+}
+
+/** Embeddings, overrides and isolates: they change the direction of what comes after them, also outside the name. */
+private val BIDI_CONTROLS = Regex("[\u202A-\u202E\u2066-\u2069]")
+
+private fun isRightToLeft(codePoint: Int) = Character.getDirectionality(codePoint).let {
+    it == Character.DIRECTIONALITY_RIGHT_TO_LEFT || it == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
 }
 
 /** The first character of [name], as on its badge: a whole emoji (🎺), not half of one. Empty for no name. */

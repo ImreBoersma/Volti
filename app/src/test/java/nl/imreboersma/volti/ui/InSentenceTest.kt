@@ -25,4 +25,12 @@ class InSentenceTest {
         assertEquals("or the first letter", "H", initial("harmonie"))
         assertEquals("nothing for no name", "", initial(" "))
     }
+
+    /** A name's right-to-left marks or text don't turn the sentence around it. */
+    @Test
+    fun aNameKeepsItsDirectionToItself() {
+        assertEquals("an override is left out", "Bolerofdp.exe", inSentence("Bolero\u202Efdp.exe"))
+        assertEquals("right-to-left text kept to itself", "\u2068שלום.pdf\u2069", inSentence("שלום.pdf"))
+        assertEquals("a name in my own direction as it is", "Bolero.pdf", inSentence("Bolero.pdf"))
+    }
 }
