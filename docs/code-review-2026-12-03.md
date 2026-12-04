@@ -129,7 +129,7 @@ All confirmed unless marked plausible.
 
 - Fixed (#75): the annotation tests release the write queue also when they fail, and the pre-push hook stops a run that hangs and names its last test.
 - Fixed (#76): the tests put back the half-page turns and the pen colour as they were, and remove what they imported with its marks and PDFs.
-- `app/src/androidTest/java/nl/imreboersma/volti/ui/ReaderViewModelTest.kt:246`: `Thread.sleep(50)`.
+- Fixed (#77): the reader tests wait until a render has started, not a fixed time.
 
 ### Not verified
 

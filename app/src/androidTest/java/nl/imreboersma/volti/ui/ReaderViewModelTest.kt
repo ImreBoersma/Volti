@@ -48,6 +48,9 @@ class ReaderViewModelTest {
     private val reused = AtomicInteger()
     private val cropped = AtomicInteger()
     private val closed = CountDownLatch(1)
+
+    /** A render is running on the PDF thread. */
+    private val renderStarted = CountDownLatch(1)
     private val store = ViewModelStore()
     private val collector = CoroutineScope(Dispatchers.Default)
     private val size = PixelSize(1600, 2400)
@@ -83,6 +86,7 @@ class ReaderViewModelTest {
         override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap {
             if (area != PageArea.WHOLE) cropped.incrementAndGet()
             if (index >= realPages || index in holes) throw PageNotThereException()
+            renderStarted.countDown()
             Thread.sleep(renderMillis)
             if (index in broken) {
                 events += "broken $index"
@@ -322,7 +326,7 @@ class ReaderViewModelTest {
         viewModel { FakeDocument(renderMillis = 300) }
 
         vm.render(size)
-        Thread.sleep(50) // The render is now running on the PDF thread.
+        assertTrue("a render started", renderStarted.await(5, TimeUnit.SECONDS)) // Running on the PDF thread now.
         store.clear()
 
         assertTrue("document was not closed", closed.await(5, TimeUnit.SECONDS))
@@ -450,7 +454,8 @@ class ReaderViewModelTest {
         awaitPage(0)
         vm.next()
         awaitPage(1)
-        Thread.sleep(100) // Page 2 fails while prefetching.
+        // Page 2 fails while prefetching.
+        runBlocking { withTimeout(10.seconds) { while ("broken 2" !in events) delay(10.milliseconds) } }
         assertTrue("a broken neighbour leaves my page on screen", vm.state.value is ReaderState.Page)
 
         vm.next()
@@ -469,7 +474,7 @@ class ReaderViewModelTest {
         viewModel { FakeDocument(pageCount = 5, renderMillis = 100) }
 
         vm.render(size)
-        Thread.sleep(50) // Page 0 at the first size is rendering.
+        assertTrue("page 0 at the first size is rendering", renderStarted.await(5, TimeUnit.SECONDS))
         vm.render(PixelSize(2560, 1500))
         awaitEvents(1 + 3)
         Thread.sleep(300) // Room for renders beyond the window, if any were made.
@@ -635,9 +640,11 @@ class ReaderViewModelTest {
                 )
             }
         } as ReaderState.Page
-        Thread.sleep(200) // Room for the rest of the new size to render: both halves, not only one.
-
-        val now = vm.state.value as ReaderState.Page
+        // The rest of the new size rendered: both halves, not only one.
+        runBlocking {
+            withTimeout(10.seconds) { while (events.count { it.endsWith("2560x1500") } < 2) delay(10.milliseconds) }
+        }
+        val now = awaitState { it is ReaderState.Page && it.top != null } as ReaderState.Page
         assertTrue("still a half turn: $now", now.half && now.index == 0)
         assertTrue("the top half is there after the rotation: $now", now.top != null)
         assertTrue("the page is there after the rotation", rotated.bitmap != null)
