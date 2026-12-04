@@ -96,7 +96,7 @@ All confirmed unless marked plausible.
 - `backup/Backups.kt:69`, `:86`: a PDF removed during a backup throws mid-zip. Written over an earlier backup ("wt"), that backup is destroyed. Regression from `7e99da1`.
 - Fixed (#51): a stroke's id and score key are bounded, and count toward the total a restore reads, so a small packed file can't fill the memory.
 - Fixed (#52): a restored Drive folder id, file id or resource key with any character Drive doesn't use refuses the backup.
-- `ui/BackupSection.kt:73`: `openInputStream` runs on the main thread (an ANR with a cloud provider), and `discard()` too.
+- Fixed (#53): the chosen backup is opened, and the copies of a backup I didn't restore are removed, off the main thread.
 - `backup/Backups.kt:142-147`: the format version is checked only after every entry is read.
 - After TooLarge the empty .volti the picker created is left behind (cosmetic).
 

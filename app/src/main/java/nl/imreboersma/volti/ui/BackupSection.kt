@@ -24,9 +24,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.backup.BackupProblem
 import nl.imreboersma.volti.backup.BackupRejected
@@ -70,7 +72,9 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun read(uri: Uri) = work(restoring = true) {
-        val input = resolver.openInputStream(uri) ?: throw IOException("No file to read")
+        // Off the main thread: a cloud provider may fetch the file first.
+        val input = withContext(Dispatchers.IO) { resolver.openInputStream(uri) }
+            ?: throw IOException("No file to read")
         BackupState.Confirm(backups.read(input))
     }
 
@@ -80,8 +84,13 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cancel() {
-        (_state.value as? BackupState.Confirm)?.let { backups.discard(it.pending) }
+        (_state.value as? BackupState.Confirm)?.let { discard(it.pending) }
         _state.value = BackupState.Idle
+    }
+
+    /** Its copies go, off the main thread: they can be many PDFs. */
+    private fun discard(pending: PendingRestore) {
+        Writes.launch { withContext(Dispatchers.IO) { backups.discard(pending) } }
     }
 
     private var cleared = false
@@ -110,7 +119,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 Log.w("Volti", "Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
             }
-            if (cleared && result is BackupState.Confirm) backups.discard(result.pending) else _state.value = result
+            if (cleared && result is BackupState.Confirm) discard(result.pending) else _state.value = result
         }
     }
 }
