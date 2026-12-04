@@ -1,79 +1,152 @@
 # Data and storage
 
-What Volti keeps on the tablet and how it keeps it through upgrades. Most of it can be downloaded or imported again. My marks can't: the database is the only copy, apart from a backup file I made myself ('Backups', below). A change that loses them is the worst bug Volti can have, worse than a crash.
+This document tells what Volti keeps on the tablet, and how Volti keeps it through upgrades. I can download or import most of it again. I cannot do that for my marks. The database is the only copy of my marks, apart from a backup file that I made myself ('Backups', below). A change that loses my marks is the worst bug that Volti can have. It is worse than a crash.
 
 ## Where what lives
 
-**Room (`volti.db`)** holds everything I made or decided: ensembles, which files are mine, my names for files, marks (strokes, symbols, and jumps), setlists, which version I last saw.
+**Room (`volti.db`)** holds all that I made or decided:
 
-**DataStore (`settings`)** holds settings and small preferences only: switches such as `Crop margins` and `Half-page turns`, the words I told part learning to forget, the pen colour I picked last (`pen_color`), and the folder Volti read in place before imports (`folder_uri`, until it is imported). What it learned isn't stored: it is trained again from my decisions in Room. Nothing that has to change together with a Room row goes in DataStore. The two can't be written in one transaction.
+- ensembles
+- which files are mine
+- my names for files
+- marks (strokes, symbols, and jumps)
+- setlists
+- which version I last saw.
 
-**The PDF store** (`PdfStore` in `LocalCopy.kt`) holds the PDFs, one file per version, named by its md5. The same PDF in two ensembles is stored one time. A PDF is never edited in place: a new version is a new file.
+**DataStore (`settings`)** holds only settings and small preferences:
 
-All three are in internal storage and excluded from backup and device transfer (`data_extraction_rules.xml`).
+- switches, for example `Crop margins` and `Half-page turns`
+- the words that I told part learning to forget
+- the pen colour that I picked last (`pen_color`)
+- the folder that Volti read in place before imports (`folder_uri`, until Volti imports it).
 
-**Everything works in aeroplane mode.** Reading, turning, marking, setlists, imports, and backups need no network. Drive only adds: a sync brings new parts and versions, and a sync that fails or is cut off removes nothing. Nothing waits for the network before showing what is already here.
+DataStore does not store what part learning learned. Volti trains it again from my decisions in Room. Do not put data in DataStore that must change together with a Room row. Volti cannot write the two in one transaction.
+
+**The PDF store** (`PdfStore` in `LocalCopy.kt`) holds the PDFs, one file for each version. The name of each file is its md5. When the same PDF is in two ensembles, the store keeps it one time. Volti never edits a PDF in place. A new version is a new file.
+
+All three are in internal storage. Backup and device transfer do not include them (`data_extraction_rules.xml`).
+
+**Everything works in aeroplane mode.** I need no network to do these things:
+
+- read
+- turn pages
+- mark
+- use setlists
+- import
+- make backups.
+
+Drive only adds to this. A sync brings new parts and versions. A sync that fails or that stops before it is complete removes nothing. Nothing waits for the network before Volti shows what is already here.
 
 ## Marks belong to the file, not the version
 
-**A mark is keyed by `scoreKey`**: `file:<file id>` for an ensemble's file, so a new version in Drive keeps my marks; `local:<md5>` for a local file, so a rename keeps them. Use `fileKey()` and `localKey()`, never build the string by hand.
+**A mark is keyed by `scoreKey`.** For an ensemble's file, the key is `file:<file id>`, so a new version in Drive keeps my marks. For a local file, the key is `local:<md5>`, so a rename keeps them. Use `fileKey()` and `localKey()`. Never build the string by hand.
 
-**Positions are in page units, pages are 0-based in storage.** The log and the UI count from 1 ([messages.md](messages.md)).
+**Positions are in page units, and pages are 0-based in storage.** The log and the UI count from 1 ([messages.md](messages.md)).
 
-**Marks outlive the ensemble.** Removing an ensemble deletes its rows, but the marks and my names on its parts from Drive stay, so adding the same folder again brings them back. They are small, so nothing cleans them up. So do its parts' places in setlists: they wait, shown as gone, and a sync of the same folder added again takes them back (`relinkPieces`, by Drive file id). Its imported parts can't come back, so their marks, names, and places in setlists go with it (`removeEnsemble`). Its setlists stay. The remove dialogue says all of this. Deleting an imported file is different: there is no folder to add again, so `deleteImported` removes its marks, its name, and its places in setlists in one transaction.
+**Marks outlive the ensemble.** When I remove an ensemble, Volti deletes its rows. The marks and my names on its parts from Drive stay, so they come back when I add the same folder again. They are small, so nothing removes them.
 
-**Stored names are frozen.** A symbol is stored by its `Symbol` name, a colour as its ARGB value. Renaming an enum entry loses every stamp of it; add a new entry and keep the old one, or write a migration. A name the app doesn't know is skipped when drawing, never deleted.
+The places of its parts in setlists also stay. They wait, and Volti shows them as gone. When I add the same folder again, a sync of it takes them back (`relinkPieces`, by Drive file id).
 
-**A jump is one row with both ends** (`annotation_jump`): written once its target is placed, so a jump half set is never kept. It goes with its score like the other marks (`removeScore`, `moveScore`). Which jumps were taken this play-through isn't stored: it is the reader's, kept across process death in its saved state only.
+Its imported parts cannot come back. So their marks, names, and places in setlists go with the ensemble (`removeEnsemble`). Its setlists stay. The remove dialogue tells all of this.
 
-**Where the line of a half turn falls is one row per page and the page above it** (`annotation_half_turn`): how far down the bottom page (zero to one of its whole height), not the screen, so it stays between the same systems after a rotation or a crop. By both pages, because from a page with a jump, the page above differs per 'play-through'. It goes with its score like the marks; moved onto a score that has its own for those pages, that one stays.
+When I delete an imported file, it is different. There is no folder to add again. So `deleteImported` removes its marks, its name, and its places in setlists in one transaction.
 
-**Strokes are `androidx.ink`'s own bytes.** That format belongs to the library, so a bump of `ink` in the version catalogue is a data change, not just a dependency update. Strokes saved by the current version are kept as test fixtures and decoded in an instrumented test; an `ink` bump is merged only when that test passes.
+**Stored names are frozen.** Volti stores a symbol by its `Symbol` name, and a colour as its ARGB value. If you rename an enum entry, every stamp of it is lost. Add a new entry and keep the old one, or write a migration. When Volti draws, it skips a name that the app does not know. It never deletes that name.
+
+**A jump is one row with both ends** (`annotation_jump`). Volti writes the row only when I place the target, so Volti never keeps a jump that is half set. A jump goes with its score like the other marks (`removeScore`, `moveScore`). Volti does not store which jumps I took in this play-through. That belongs to the reader. The reader keeps it across process death, only in its saved state.
+
+**Where the line of a half turn falls is one row per page and the page above it** (`annotation_half_turn`). The row gives how far down the bottom page the line is, from zero to one of the whole height of that page. It is not a position on the screen. So the line stays between the same systems after a rotation or a crop. The row uses both pages because, when I come from a page with a jump, the page above can be different in each 'play-through'.
+
+The row goes with its score like the marks. When Volti moves it onto a score that has its own row for those pages, the row of that score stays.
+
+**Strokes are `androidx.ink`'s own bytes.** That format belongs to the library. So a bump of `ink` in the version catalogue is a data change, not only a dependency update. The repository keeps strokes that the current version saved as test fixtures, and an instrumented test decodes them. Merge an `ink` bump only when that test passes.
 
 ## Changing the schema
 
-**Never destructive.** No `fallbackToDestructiveMigration` in any form, also not `OnDowngrade`. A schema Room can't migrate is a crash I can fix in the next build; a wiped database can't be fixed.
+**Never destructive.** Do not use `fallbackToDestructiveMigration` in any form. Also do not use `OnDowngrade`. A schema that Room cannot migrate is a crash, and I can fix it in the next build. I cannot fix a wiped database.
 
-**A version is final once a build with it has run anywhere**, a test emulator included: change the schema again, and it is a new version, never an edit of the last one. A database made by an earlier form of a version fails Room's check on start ("Room cannot verify the data integrity"), and only clearing the app's data gets past it. (It happened with version 10 on the emulator, 2026-11-27.)
+**A version is final once a build with it has run anywhere**, a test emulator included. If you change the schema again, it is a new version. Never edit the last version. A database from an earlier form of a version fails Room's check at start ("Room cannot verify the data integrity"). The only way past this check is to clear the app's data. (This occurred with version 10 on the emulator, 2026-11-27.)
 
-**One version per schema change**, with an `AutoMigration` where Room can work it out, an `AutoMigrationSpec` where data has to move too (`DriveKeysToFileKeys` is the pattern), and a handwritten `Migration` only when neither works.
+**One version per schema change.** For each change, use one of these:
 
-**New columns have a default** (`@ColumnInfo(defaultValue = …)`) that means "as before": `mine = 0`, `imported = 0`. Existing rows must mean the same after the migration as before it.
+- an `AutoMigration` where Room can find the steps itself
+- an `AutoMigrationSpec` where data must move too (`DriveKeysToFileKeys` is the pattern)
+- a handwritten `Migration`, only when neither of the two works.
 
-**Schemas are in git** (`app/schemas`), every version. A migration is written and tested against the exported schema, never against a guess.
+**New columns have a default** (`@ColumnInfo(defaultValue = …)`) that means "as before": `mine = 0`, `imported = 0`. Existing rows must have the same meaning after the migration as before it.
 
-**Every new version gets a migration test** in `EnsembleFileDaoTest` (or the DAO test it concerns): create the database at the previous version with `MigrationTestHelper`, insert the rows that matter (marks, names, `mine`), migrate to the latest, and assert they are still there and mean the same. The test from version 1 to the latest stays and grows.
+**Schemas are in git** (`app/schemas`), every version. Write and test a migration against the exported schema, never against a guess.
 
-**Only forward.** Volti never opens a database from a newer version. Installing an older build over a newer one crashes on start; the only way back is to uninstall, which deletes my marks. Don't do it on the tablet I play from.
+**Every new version gets a migration test** in `EnsembleFileDaoTest` (or in the DAO test that it concerns). The test does these steps:
+
+1. Create the database at the previous version with `MigrationTestHelper`.
+2. Insert the rows that matter (marks, names, `mine`).
+3. Migrate to the latest version.
+4. Assert that the rows are still there and have the same meaning.
+
+The test from version 1 to the latest version stays and grows.
+
+**Only forward.** Volti never opens a database from a newer version. If you install an older build over a newer one, the app crashes at start. The only way back is to uninstall, and that deletes my marks. Do not do it on the tablet that I play from.
 
 ## Writing
 
-**What belongs together is written together.** A sync's result replaces an ensemble's rows in one transaction (`EnsembleFileDao.replace`), deleting a file removes everything that points to it in one (`deleteImported`). A half-written state is never visible, also not after the process is killed halfway.
+**What belongs together is written together.** The result of a sync replaces the rows of an ensemble in one transaction (`EnsembleFileDao.replace`). When I delete a file, Volti removes everything that points to it in one transaction (`deleteImported`). A half-written state is never visible. This is also true after the system kills the process halfway.
 
-**Saved when made** ([quality.md](quality.md), Lifecycle): a stroke goes to Room when the pen lifts, not when the reader closes. Marks are written through `MarkWrites`: one at a time, in the order they were made (a mark and its undo never land the wrong way round), in a scope that outlives the reader, so leaving it right after the pen lifts doesn't cancel the write-action.
+**Saved when made** ([quality.md](quality.md), Lifecycle). A stroke goes to Room when the pen lifts, not when the reader closes. Volti writes marks through `MarkWrites`:
 
-**No disk on the main thread.** Room and DataStore are called from `suspend` functions or `Flow`s; file work runs on `Dispatchers.IO`.
+- one at a time
+- in the order that I made them, so a mark and its undo never land in the wrong order
+- in a scope that outlives the reader, so the write-action does not stop if I leave the reader immediately after the pen lifts.
+
+**No disk on the main thread.** Call Room and DataStore from `suspend` functions or `Flow`s. Run file work on `Dispatchers.IO`.
 
 ## The PDF store
 
-**What lands in the store passed `copyChecked`**: at most `MAX_PDF_BYTES`, starts like a PDF, and for a download the md5 Drive gave. It is written to a temporary file and renamed into place, so a half-written PDF never has a version's name.
+**What lands in the store passed `copyChecked`.** This check makes sure of these things:
 
-**Downloads and imports are written in `files/drive-incoming`, outside the store (`files/drive`)**, so a clean-up can't remove one mid-copy and nothing holds `storeLock` while another app or Google Drive is read: opening a file never waits for another one's transfer. `keep` then renames the copy into the store under `storeLock`, in the same go as the row that needs it (`downloaded`, and `opened` when it is being opened), so no clean-up comes between. Leftovers older than `INCOMING_KEPT_MS` are deleted at the start.
+- The file is at most `MAX_PDF_BYTES`.
+- The file starts like a PDF.
+- For a download, the file has the md5 that Drive gave.
 
-**Clean-up keeps what a row needs.** `keepOnly(versionsInUse())` deletes every version no row points to (`localMd5`, `seenMd5` or `previousMd5`) and every unfinished download. It runs under `storeLock`, after a sync or a removal; downloads in progress are outside its reach. A new column that points to a version must be added to `versionsInUse`, or its PDF is deleted at the next sync.
+Volti writes the file to a temporary file, and then renames it into place. So a half-written PDF never has the name of a version.
 
-**Space.** A download needs its size plus `KEEP_FREE_BYTES` free, so Volti never fills the tablet. Not enough space is a `Rejection.NoSpace`, shown to the musician, not a crash.
+**Downloads and imports are written in `files/drive-incoming`, outside the store (`files/drive`).** So a clean-up cannot remove one in the middle of a copy. Also, nothing holds `storeLock` while Volti reads another app or Google Drive. So when I open a file, it never waits for the transfer of another file.
+
+Then `keep` renames the copy into the store under `storeLock`. It does this in the same step as the row that needs the copy (`downloaded`, and `opened` when Volti opens the file at that time). So no clean-up can come between them. At start, Volti deletes leftovers that are older than `INCOMING_KEPT_MS`.
+
+**Clean-up keeps what a row needs.** `keepOnly(versionsInUse())` deletes every version that no row points to (`localMd5`, `seenMd5` or `previousMd5`). It also deletes every unfinished download. It runs under `storeLock`, after a sync or a removal. Downloads that are in progress are outside its reach. When a new column points to a version, add the column to `versionsInUse`. If you do not, the next sync deletes its PDF.
+
+**Space.** A download needs its size plus `KEEP_FREE_BYTES` of free space, so Volti never fills the tablet. When there is not enough space, Volti gives a `Rejection.NoSpace` and shows it to the musician. It is not a crash.
 
 ## Backups
 
-**A `.volti` file is a zip**: `backup.json` (`BackupContent`, with `format`), `strokes.bin` (the strokes as records, not Base64 in the JSON: years of marks would be too large to read back), and `pdfs/<md5>.pdf` for each PDF Drive can't give again: imported parts', and those of parts gone from Drive that I kept. Drive's other PDFs aren't in it; a sync brings them back. `backup/Backups.kt` writes and reads it.
+**A `.volti` file is a zip** with these files:
 
-**A new column, table, or setting that I made goes into the backup too**: into `BackupContent`, `snapshot()` and `merge()`, with a test in `BackupsTest`. A field the old format doesn't have gets a default; a change an older Volti can't read raises `BACKUP_FORMAT`, and an older Volti then refuses the file instead of reading half of it.
+- `backup.json` (`BackupContent`, with `format`).
+- `strokes.bin`. This holds the strokes as records, not as Base64 in the JSON. Years of marks in Base64 would be too large to read back.
+- `pdfs/<md5>.pdf` for each PDF that Drive cannot give again. These are the PDFs of imported parts, and the PDFs of parts that are gone from Drive and that I kept.
 
-**Restoring merges, the backup winning.** An ensemble is the one with the same Drive folder; with imported parts only, the one that holds them, else the same name, and never two onto one. An imported part is never put in a second ensemble: deleting that copy would take its marks with it. A part is the same ensemble and file id; a mark is the same id; a setlist the same name and time made, and its pieces still waiting for a removed ensemble stay. What I decided (mine, names, colour) comes from the backup; what the tablet has (downloads, versions) stays. One transaction, under the store's lock, so a clean-up can't remove a restored PDF before its row is in.
+The backup does not include the other PDFs from Drive. A sync brings them back. `backup/Backups.kt` writes and reads the file.
 
-**A backup file is untrusted input**, like a PDF: read within limits (the JSON 16 MB, a stroke 512 kB, 10,000 zip entries), every field checked before anything is written (`check()`: `md5`s look like one, texts stay short), every PDF in it through `copyChecked` with its md5 matched to its name, and nothing written by a name from the zip.
+**A new column, table, or setting that I made goes into the backup too.** Add it to `BackupContent`, `snapshot()` and `merge()`, with a test in `BackupsTest`. Give a default to a field that the old format does not have. If an older Volti cannot read a change, increase `BACKUP_FORMAT`. An older Volti then refuses the file. It does not read half of the file.
+
+**A restore merges, and the backup wins.** Volti finds the match for each item in this way:
+
+- An ensemble is the one with the same Drive folder. For an ensemble with only imported parts, it is the one that holds those parts. If there is none, it is the one with the same name. Volti never puts two ensembles onto one.
+- Volti never puts an imported part in a second ensemble. If I then delete that copy, its marks go with it.
+- A part is the one with the same ensemble and file id.
+- A mark is the one with the same id.
+- A setlist is the one with the same name and the same time made. Its pieces that still wait for a removed ensemble stay.
+
+What I decided (mine, names, colour) comes from the backup. What the tablet has (downloads, versions) stays. Volti does all of this in one transaction, under the lock of the store. So a clean-up cannot remove a restored PDF before its row is in.
+
+**A backup file is untrusted input**, like a PDF. Volti does these things with it:
+
+- It reads the file within limits: 16 MB for the JSON, 512 kB for a stroke, and 10,000 zip entries.
+- It checks every field before it writes anything (`check()`: each `md5` looks like one, and texts stay short).
+- It sends every PDF in the file through `copyChecked`, and makes sure that the md5 of the PDF matches its name.
+- It writes nothing by a name from the zip.
 
 ## Not yet following this
 
-- A restored backup's strokes are `androidx.ink`'s own bytes, decoded in the app's process when the part is drawn, not in an isolated one as PDFs are. A file crafted to break ink's decoder could crash Volti. Only a file I chose to restore can bring them in.
+- The strokes of a restored backup are `androidx.ink`'s own bytes. Volti decodes them in the process of the app when it draws the part. It does not decode them in an isolated process, as it does with PDFs. A file that someone made to break the decoder of ink could crash Volti. Only a file that I chose to restore can bring these strokes in.

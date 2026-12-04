@@ -1,65 +1,97 @@
 # Error and warning messages
 
-The reader is a musician at a stand, often mid-rehearsal, with an instrument in their hands. A message gets one glance. It has to say what is wrong with *their music*, and whether they need to do anything.
+The reader is a musician at a stand. Often the musician is in a rehearsal, with an instrument in their hands. The musician gives a message only one glance. The message must say what is wrong with *their music*. It must also say if they must do something.
 
 ## The shape of a message
 
-**What happened, in their terms.** Parts, PDFs, pages, folders, ensembles, Google Drive. Never URIs, ids, exceptions, "API", "token" or "sync job".
+**What happened, in their terms.** Use their words: parts, PDFs, pages, folders, ensembles and Google Drive. Never use URIs, ids, exceptions, "API", "token" or "sync job".
 
-**Then, only if it helps: what still works, or the one thing to do.** Leave out advice they can't act on.
+**Then, only if it helps: what still works, or the one thing to do.** Do not give advice that they cannot act on.
 
-| Good                                                                                        | Why                                                                                |
-|---------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| `This PDF is password-protected.`                                                           | The cause is the file; nothing to do in Volti.                                     |
-| `This Google account can't see that folder. Is it shared with you?`                         | Names the likely cause as a question, because we can't be sure.                    |
-| `This part takes too long to open. If other parts stay blank too, close and reopen Volti.`  | The one action that helps, and when it applies.                                    |
-| `Couldn't reach Google Drive. Synced 4 min ago.`                                            | What failed, then how fresh the copy on the device is: the parts here still work.  |
-| `Up to date. 1 part couldn't be downloaded; it is tried again next time`                    | A warning leads with what worked, then what didn't, then what happens next.        |
+| Good                                                                                       | Why                                                                                                                 |
+|--------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `This PDF is password-protected.`                                                          | The cause is the file. The musician cannot do anything about it in Volti.                                           |
+| `This Google account can't see that folder. Is it shared with you?`                        | It gives the probable cause as a question, because we cannot be sure.                                               |
+| `This part takes too long to open. If other parts stay blank too, close and reopen Volti.` | It gives the one action that helps, and when that action applies.                                                   |
+| `Couldn't reach Google Drive. Synced 4 min ago.`                                           | It says what failed. Then it says how recent the copy on the device is, because the parts on the device still work. |
+| `Up to date. 1 part couldn't be downloaded; it is tried again next time`                   | A warning starts with what worked. Then it says what did not work, and then what occurs next.                       |
 
 ## Wording
 
-**Can't vs couldn't.** `Can't` for a state that holds now (`Can't open this part.`, `Can't read this folder.`). `Couldn't` for one attempt that failed and may work next time (`Couldn't reach Google Drive.`).
+**Can't vs couldn't.** Use `Can't` for a state that is true now (`Can't open this part.`, `Can't read this folder.`). Use `Couldn't` for one attempt that failed and that can possibly work the next time (`Couldn't reach Google Drive.`).
 
-**Point at the thing on the screen.** `This part`, `this folder`, `that folder` (the one just typed in). Not its name: it is already visible.
+**Point at the thing on the screen.** Write `This part`, `this folder` or `that folder`. `that folder` is the folder that the musician just typed in. Do not write its name, because the name is already visible.
 
-**Say the device with `device()`**, never a literal "tablet" or "phone" in the code: one string per device, picked with `device().pick(…)`: `Not on this tablet`, `Not on this phone`, `Not on this device`.
+**Say the device with `device()`.** Never write a literal "tablet" or "phone" in the code. Write one string for each device, and pick it with `device().pick(…)`:
 
-**Google Drive** in full when it stands alone. `Drive` only as a modifier: `a Drive folder`, `the shared Drive folder`.
+- `Not on this tablet`
+- `Not on this phone`
+- `Not on this device`
 
-**Validation tells them what to do**, one problem at a time, imperative: `Give the ensemble a name.`, `Say what you play in it.` Not `Name is required`.
+**Google Drive** in full when it stands alone. Use `Drive` only as a modifier before a noun: `a Drive folder`, `the shared Drive folder`.
 
-**Never:** `Error`, `Failed`, `Invalid`, `Oops`, `Sorry`, `Something went wrong`, `please`, exclamation marks, blame (`You entered…`). An HTTP status only as a last resort, in brackets at the end, when nothing else is known: `Google Drive answered with an error (503). Try again later.`
+**Validation tells them what to do.** It gives one problem at a time, in the imperative: `Give the ensemble a name.`, `Say what you play in it.` Do not write `Name is required`.
 
-**Numbers** as digits, thousands in the language's format (`5,000` in English, `5.000` in Dutch). Spell out singular and plural; no `PDF(s)`.
+**Never:**
+
+- `Error`, `Failed` or `Invalid`
+- `Oops`, `Sorry` or `Something went wrong`
+- `please`
+- exclamation marks
+- blame (`You entered…`)
+
+Use an HTTP status only as a last resort, when nothing else is known. Put it in brackets at the end: `Google Drive answered with an error (503). Try again later.`
+
+**Numbers** are digits. Write thousands in the format of the language (`5,000` in English, `5.000` in Dutch). Write the singular and the plural in full. Do not write `PDF(s)`.
 
 ## Punctuation
 
-A sentence ends with a full stop. A label does not: chips, buttons, row status, and the sync status line when it is a fragment (`Up to date`, `Not synced yet`, `Removed from Google Drive`). Work in progress ends with a single `…` character, not three dots: `Checking Google Drive…`.
+A sentence ends with a full stop. A label does not end with a full stop. These are labels:
+
+- chips
+- buttons
+- the status of a row
+- the sync status line, when it is a fragment (`Up to date`, `Not synced yet`, `Removed from Google Drive`)
+
+Text for work in progress ends with one `…` character, not with three dots: `Checking Google Drive…`.
 
 ## Where it appears
 
-In the place the problem is, and it stays until the problem is gone. One exception, on stage: a setlist's line about a piece it skipped clears at the next page turn, since I'm playing on, and it would cover the music for the rest of the piece. A page that can't render shows its message where the page would be; a folder that can't be read shows it instead of the list; a sync problem goes in that ensemble's status line, with `Try again` or `Sign in to Google Drive` beside it.
+A message appears in the place of the problem. It stays until the problem is gone.
 
-No toasts or snackbars. They disappear while the player's hands are busy, and on stage a moving element draws the eye. A confirmation dialogue only before something that deletes, and it says what is deleted and what is kept: `Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is.`
+There is one exception, on stage. A setlist shows a line about a piece that it skipped. This line clears at the next page turn, because I continue to play. If the line stays, it covers the music for the remaining part of the piece.
 
-In the reader, use `LocalReaderColors.current.message` so the text follows the page colours.
+- A page that cannot render shows its message in the place of the page.
+- A folder that Volti cannot read shows its message instead of the list.
+- A sync problem goes in the status line of that ensemble, with `Try again` or `Sign in to Google Drive` next to it.
+
+Do not use toasts or snackbars. They disappear while the hands of the player are busy. Also, on stage a moving element attracts the eye.
+
+Show a confirmation dialogue only before an action that deletes. The dialogue says what Volti deletes and what it keeps: `Its parts and which of them are yours are deleted from this tablet. The folder in Google Drive stays as it is.`
+
+In the reader, use `LocalReaderColors.current.message` so that the text follows the page colours.
 
 ## Where the text is written
 
-The layer that knows what went wrong returns a type, the UI turns it into words. `ReaderState.Problem` and its `when` in `ReaderScreen` is the pattern; so are `DriveProblem` and `syncProblemText` / `fileProblemText` in `SyncStatus.kt`, and `Rejection` for imports. This keeps wording in one layer and lets tests assert on the problem, not on a sentence.
+The layer that knows what went wrong returns a type. The UI changes that type into words. The pattern is `ReaderState.Problem` and its `when` in `ReaderScreen`. These also follow the pattern:
 
-The words themselves are in `strings.xml`: the `when` picks the string, `stringResource` (or `Resources`, outside composition) reads it. These rules apply per language; how to write translatable text is in [words.md](words.md).
+- `DriveProblem` and `syncProblemText` / `fileProblemText` in `SyncStatus.kt`
+- `Rejection` for imports
+
+Thus the words stay in one layer, and tests can assert on the problem, not on a sentence.
+
+The words are in `strings.xml`. The `when` picks the string, and `stringResource` reads it. Outside composition, `Resources` reads it. These rules apply to each language. [words.md](words.md) tells how to write text for translation.
 
 ## Logs and exceptions
 
 These are for the developer, not the musician.
 
-- `Log.w("Volti", "Can't <verb> <what>", e)` for any expected failure: untrusted PDFs, a folder that went away, no network. Pass the exception when there is one; a timeout or a renderer that went away has none and says what happened instead.
-- `Log.e` is for a bug: a state the code believed couldn't happen.
-- `Log.i` / `Log.d` for timing and counts; behind `BuildConfig.DEBUG` when it runs per page or per frame in a release build.
-- URIs, file ids, and page numbers (1-based, as the musician counts) are fine. Account names, email addresses, and OAuth tokens never go in a log.
-- A thrown exception's message has no full stop and is never shown to the user as is: `IOException("Can't start the PDF renderer")`.
+- Use `Log.w("Volti", "Can't <verb> <what>", e)` for all expected failures, for example an untrusted PDF, a folder that is gone, or no network. Pass the exception if there is one. A timeout or a renderer that is gone has no exception. Then the log says what occurred.
+- Use `Log.e` for a bug: a state that the code thought was not possible.
+- Use `Log.i` / `Log.d` for timing and counts. Put the log behind `BuildConfig.DEBUG` if it runs for each page or each frame in a release build.
+- You can log URIs, file ids and page numbers. Page numbers are 1-based, as the musician counts. Never put account names, email addresses or OAuth tokens in a log.
+- The message of a thrown exception has no full stop: `IOException("Can't start the PDF renderer")`. Never show this message to the user as it is.
 
 ## Not yet following this
 
-- A setting, name, setlist or my parts that can't be saved on a full device is only logged: the screen shows it as it was, without saying why (`Writes`, since 2026-12-04). Marks and a new ensemble do say it.
+- On a full device, when Volti cannot save a setting, a name, a setlist or my parts, it only logs the problem. The screen shows the item as it was, and does not say why (`Writes`, since 2026-12-04). For marks and a new ensemble, the screen does say it.

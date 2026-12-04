@@ -1,55 +1,67 @@
 # Volti: plan
 
-A sheet music reader for Android tablets. Offline, fast, low battery use.
+Volti is a sheet music reader for Android tablets. It is offline and fast, and it uses little battery.
 
-This file holds the priorities and the way of working. What was decided and why is in [docs/decisions.md](docs/decisions.md). Milestones, their steps, bugs, and feedback are on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones), [issues](https://github.com/ImreBoersma/Volti/issues).
+This file contains the priorities and the way of working. [docs/decisions.md](docs/decisions.md) records the decisions and the reasons for them. The milestones, their steps, the bugs and the feedback are on GitHub, in [milestones](https://github.com/ImreBoersma/Volti/milestones) and [issues](https://github.com/ImreBoersma/Volti/issues).
 
 ## Priorities
 
-**Security.** PDFs are untrusted files parsed by native code. That is the one real attack surface. Everything else is about keeping the app's reach small:
+**Security.** PDFs are untrusted files, and native code parses them. That is the one real attack surface. The other rules keep the reach of the app small:
 
-- No network permission. Changed 2026-11-25 for milestone 3 (scores from Google Drive): network only to Google's Drive endpoints, only to download, only while the app is open. The reader never needs the network: scores are always read from the device.
-- No storage permission. Access only to the one folder is granted through the system picker.
-- The platform `PdfRenderer`, not a bundled PDF parser that needs patching by hand.
-- No backup of app data. My marks, the one thing on the tablet that can't be downloaded again, go into a file I save myself (milestone 13), never into Android's automatic backup.
+- No network permission. This rule changed on 2026-11-25 for milestone 3 (scores from Google Drive). Now the app uses the network only to Google's Drive endpoints, only to download, and only while the app is open. The reader never needs the network, because it always reads the scores from the device.
+- No storage permission. I give access to only the one folder, through the system picker.
+- The platform `PdfRenderer`, not a bundled PDF parser. A bundled parser needs patches by hand.
+- No backup of app data. My marks are the one thing on the tablet that I cannot download again. They go into a file that I save myself (milestone 13), never into Android's automatic backup.
 
-**Speed.** Two targets, measured on a release build on a real device:
+**Speed.** There are two targets. Measure them on a release build on a real device:
 
-- A page turn shows a bitmap that is already rendered. No blank frame.
-- Cold start to the library in under one second. Last measured 2026-11-29: library fully drawn in 225–253 ms ([decisions.md](docs/decisions.md), milestone 12).
+- A page turn shows a bitmap that is already rendered. There is no blank frame.
+- A cold start opens the library in less than one second. The last measurement was on 2026-11-29: the library was fully drawn in 225–253 ms ([decisions.md](docs/decisions.md), milestone 12).
 
-**Battery.** A page that is not changing costs zero CPU. No animations, no background work. Milestone 3's sync runs only when the library is opened or pulled, never in the background.
+**Battery.** A page that does not change costs zero CPU. No animations and no background work. The sync from milestone 3 runs only when I open or pull the library, never in the background.
 
 ## Way of working
 
 ### Milestones
 
-A milestone is a GitHub milestone: `Mn: what it gives the musician`, its description saying what it is for and its "Done when", one check that shows it works. Ideas not planned yet are milestones named `Later: …`, without a number; one is numbered when it is next.
+A milestone is a GitHub milestone with the title `Mn: what it gives the musician`. Its description says what the milestone is for. The description also gives the "Done when", one check that shows that the milestone works. An idea that has no plan yet is a milestone with the title `Later: …`, without a number. When the idea is the next milestone, it gets a number.
 
-1. **Start:** questions to the musician on what is still open (memory: questions at the start of each step). The answers go into [decisions.md](docs/decisions.md) under the milestone, with the date and the reason.
-2. **Steps:** an issue per step, in the milestone, saying what it does for the musician and how it is checked. A step small enough for one commit.
-3. **Done:** when every step's issue is closed and the "Done when" passes on the emulator (in an instrumented test where it can be), the description gets what was built, and the milestone is closed.
+1. **Start:** ask the musician questions about the points that are still open (memory: questions at the start of each step). The answers go into [decisions.md](docs/decisions.md) under the milestone, with the date and the reason.
+2. **Steps:** each step is an issue in the milestone. The issue says what the step does for the musician and how to check it. Make each step small enough for one commit.
+3. **Done:** the milestone is done when the issue of every step is closed and the "Done when" passes on the emulator. Where possible, the check is an instrumented test. Then add to the description what the milestone built, and close the milestone.
 
 ### Per step
 
-1. Claude writes the code and checks it on the emulator (since 2026-11-27; a tablet or a phone when available).
-2. Claude writes tests for the step's logic and runs them on the emulator. Unit tests for pure logic, instrumented tests for anything touching Android (DataStore, ContentResolver, `PdfRenderer`). No tests that drive the system folder picker. A bug fix comes with a test that failed before it. See [testing.md](docs/guidelines/testing.md).
-3. A separate agent reviews the change and names the most serious issues, without rewrites. It also checks that the tests cover the step and its milestone's "Done when".
-4. Claude fixes every issue the review finds, without asking first (since 2026-11-25), and reports what was fixed and how.
-5. A decision made while building (from the review, from the musician) goes into [decisions.md](docs/decisions.md).
-6. Commit and push to `main`, the commit line ending with `(closes #n)` for the step's issue; the pre-push hook runs CI on the Mac first.
-7. Wait for GitHub Actions on that commit. The step is done when its `check` job passes and the push passed the pre-push hook, which runs the instrumented tests; when either fails, find out why, fix it, and push again (since 2026-11-28; the instrumented tests left CI on 2026-12-01).
+1. Claude writes the code and checks it on the emulator (since 2026-11-27), or on a tablet or a phone when one is available.
+2. Claude writes tests for the logic of the step and runs them on the emulator. Use unit tests for pure logic. Use instrumented tests for code that touches Android (DataStore, ContentResolver, `PdfRenderer`). Do not write tests that drive the system folder picker. A bug fix comes with a test that failed before the fix. See [testing.md](docs/guidelines/testing.md).
+3. A separate agent reviews the change and names the most serious issues. It does not rewrite the code. It also checks that the tests cover the step and the "Done when" of its milestone.
+4. Claude fixes every issue that the review finds, and does not ask first (since 2026-11-25). Then Claude reports what it fixed and how.
+5. A decision that comes up during the work (from the review or from the musician) goes into [decisions.md](docs/decisions.md).
+6. Commit and push to `main`. End the commit line with `(closes #n)` for the issue of the step. The pre-push hook first runs CI on the Mac.
+7. Wait for GitHub Actions on that commit. The step is done when its `check` job passes and the push passed the pre-push hook. The pre-push hook runs the instrumented tests. When one of the two fails, find the cause, fix it and push again (since 2026-11-28). The instrumented tests left CI on 2026-12-01.
 
 ### Bugs and feedback
 
-- **A bug** is an issue labelled `bug` and severity: `data loss` (something I made is gone), `wrong` (the app does or says the wrong thing), `gap` (a missing test or check, nothing broken yet). It says where it was seen (device, Android version, build), what happens, how to reproduce it, where in the code, and a fix direction once known. Worst first: data loss before anything else.
-- **A bug is reproduced before it is fixed**: on a device, or in a test that fails. Its fix is a step like any other, closing the issue; the line it caused under a guideline's "Not yet following this" goes with it.
-- **Feedback** from a rehearsal or a concert is an issue per point, labelled `feedback`, as the musician said it. When it is taken up, it goes into a milestone (or becomes a step of the current one), and what was decided into decisions.md; when it isn't, the issue is closed with why.
-- **Public**: the repository and its issues are public. No orchestra, people, concert, or part names; describe a score generically ("a part with a D.S. three pages back"). No logs with file names or accounts (messages.md).
+- **A bug** is an issue labelled `bug` and a severity:
+   - `data loss`: something that I made is gone.
+   - `wrong`: the app does or says the wrong thing.
+   - `gap`: a test or a check is missing, but nothing is broken yet.
+
+  The issue says these things:
+   - where the bug occurred (device, Android version, build)
+   - what happens
+   - how to reproduce it
+   - where in the code it is
+   - a direction for the fix, when we know it.
+
+  Fix the worst bug first. Data loss comes before all other bugs.
+- **Reproduce a bug before you fix it**, on a device or in a test that fails. The fix is a step like all other steps, and it closes the issue. If the bug caused a line under "Not yet following this" in a guideline, the fix also removes that line.
+- **Feedback** from a rehearsal or a concert is one issue for each point, labelled `feedback`. The issue gives the point as the musician said it. If we accept the point, it goes into a milestone or becomes a step of the current milestone. The decision goes into decisions.md. If we do not accept the point, close the issue and give the reason.
+- **Public**: the repository and its issues are public. Do not write the names of orchestras, people, concerts or parts. Describe a score in general terms ("a part with a D.S. three pages back"). Do not add logs with file names or accounts (messages.md).
 
 ## Reference
 
-The release build is signed with the debug key: good enough for my devices; a real release key is needed before anyone else installs it, and changing the key means uninstalling, which deletes my marks.
+The debug key signs the release build. This is good enough for my devices. Before another person installs the app, the app needs a real release key. A change of key means that I must uninstall the app, and the uninstall deletes my marks.
 
 ```
 ./gradlew :app:installRelease \
@@ -59,6 +71,17 @@ The release build is signed with the debug key: good enough for my devices; a re
   -Pandroid.injected.signing.key.password=android
 ```
 
-Google Cloud, set up once (project `volti-515911`): the Google Drive API enabled; the OAuth consent screen External and published (no 7-day sign-ins), scope `.../auth/drive.readonly`; two Android OAuth clients, `nl.imreboersma.volti` and `nl.imreboersma.volti.debug`, both with the debug key's SHA-1 `78:BA:25:D0:59:1A:A0:DB:42:A3:E7:2E:C8:80:55:F1:CC:30:EC:19`. A release key needs a third client. No client secret or API key goes into the app.
+Google Cloud has this setup, done once (project `volti-515911`):
 
-The tablet: Galaxy Tab S7 FE (SM-T733), Android 14 / API 34, security patch 2025-06-01, Play system update 2026.
+- The Google Drive API is enabled.
+- The OAuth consent screen is External and published (no 7-day sign-ins), with the scope `.../auth/drive.readonly`.
+- There are two Android OAuth clients, `nl.imreboersma.volti` and `nl.imreboersma.volti.debug`. Both have the SHA-1 of the debug key, `78:BA:25:D0:59:1A:A0:DB:42:A3:E7:2E:C8:80:55:F1:CC:30:EC:19`.
+
+A release key needs a third client. Do not put a client secret or an API key into the app.
+
+The tablet:
+
+- Galaxy Tab S7 FE (SM-T733)
+- Android 14 / API 34
+- security patch 2025-06-01
+- Play system update 2026

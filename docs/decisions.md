@@ -141,6 +141,13 @@ Stored alongside the part, like its marks, and in the backup.
 
 - Volti has to work on every Android device from API 34 up, not on one tablet: no reference device, no `tablet check` label or issues. A milestone's "Done when" is checked on the emulator like the rest, in an instrumented test where it can be; the open tablet checks of M3 to M14 are closed. Speed is still measured on a real device, since an emulator's numbers mean nothing.
 
+## Simplified Technical English (2026-12-04)
+
+- The docs and the code comments use the writing rules of ASD-STE100 Simplified Technical English, in [writing.md](guidelines/writing.md). We do not use its full dictionary. The terms in words.md and the names in the code are technical names, which STE permits.
+- We changed `CLAUDE.md`, `plan.md` and `docs/guidelines/` to STE now. The old entries in this file, the comparison and the code review are records, so they stay as they are.
+- We change a code comment to STE when we change the code near it. We do not change all comments at once, because that is a large diff for no change in the app.
+- The text in the app does not use STE. The terms in words.md, for example "ensemble" and "part", are not in the STE dictionary.
+
 ## Milestone 15: text and a highlighter
 
 Two more tools beside the pen, rubber and stamps; no layers.

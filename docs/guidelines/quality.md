@@ -1,28 +1,45 @@
 # App quality
 
-The technical and privacy parts of Google's [app quality guidelines](https://developer.android.com/quality) and the [core app quality checklist](https://developer.android.com/docs/quality-guidelines/core-app-quality) that apply to Volti. The design and interaction parts are in [android.md](android.md). Checklist IDs are in brackets.
+This document gives the technical parts and the privacy parts of Google's [app quality guidelines](https://developer.android.com/quality) and the [core app quality checklist](https://developer.android.com/docs/quality-guidelines/core-app-quality) that apply to Volti. [android.md](android.md) has the design parts and the interaction parts. The checklist IDs are in brackets.
 
-Left out because Volti has none of it: notifications, audio, video, sharing from Volti to other apps, WebViews, sign-in with passwords, payments, ads, Play Store listing assets.
+These subjects are not in the document, because Volti has none of them:
+
+- notifications
+- audio
+- video
+- sharing from Volti to other apps
+- WebViews
+- sign-in with passwords
+- payments
+- ads
+- Play Store listing assets.
 
 ## Lifecycle
 
-**The score is where I left it.** Locking the tablet, letting it sleep, switching apps, and coming back from Recents all return to the same score, page and half-page position, with annotating still on or off. Nothing reloads that doesn't have to. (`App_Switcher`, `Sleep_Resume`, `Lock_Resume`)
+**The score is where I left it.** These actions all return to the same score, page and half-page position:
 
-**Nothing the musician made is lost by leaving.** A stroke, a stamp, an ensemble, a setting: saved when it is made, not when the screen closes. Back never discards work, so it never needs to ask. (`State_Preservation`)
+- I lock the tablet.
+- I let the tablet sleep.
+- I go to another app.
+- I return from Recents.
+
+Annotation mode also stays on or off. Volti reloads only what it must reload. (`App_Switcher`, `Sleep_Resume`, `Lock_Resume`)
+
+**Nothing the musician made is lost by leaving.** Volti saves each thing that the musician makes at the time that the musician makes it, not when the screen closes. Examples are a stroke, a stamp, an ensemble and a setting. Back never discards work, so it never needs to ask. (`State_Preservation`)
 
 ## Performance
 
-**The budgets are in `plan.md`** and stricter than Google's: cold start to the library under one second (Google allows two before a progress indicator), and a page turn shows a bitmap that is already rendered. Measure on a release build on a real device; `ReportDrawnWhen` in `HomeScreen` marks "fully drawn". (`App_Startup_Time`)
+**The budgets are in `plan.md`.** They are stricter than Google's budgets. A cold start to the library takes less than one second (Google permits two seconds before a progress indicator). A page turn shows a bitmap that is already rendered. Measure on a release build on a real device. `ReportDrawnWhen` in `HomeScreen` marks "fully drawn". (`App_Startup_Time`)
 
-**60 fps where anything moves**: scrolling lists and drawing ink. A page turn is not an animation. (`Rendering_Performance`)
+**60 fps where anything moves.** This applies when a list scrolls and when I draw ink. A page turn is not an animation. (`Rendering_Performance`)
 
-**No disk or network on the main thread.** Debug builds run with `StrictMode` thread and VM policies that log violations (`MainActivity.onCreate`); a new violation is a bug. Known and outside Volti's code: `androidx.ink` loads its native library on the main thread the first time the annotation layer shows (about 13 ms). (`StrictMode_Compliance`, `Stability_ANR`)
+**No disk or network on the main thread.** Debug builds run with `StrictMode` thread and VM policies that log violations (`MainActivity.onCreate`). A new violation is a bug. One violation is known and is outside Volti's code. `androidx.ink` loads its native library on the main thread the first time that the annotation layer shows (approximately 13 ms). (`StrictMode_Compliance`, `Stability_ANR`)
 
-**A crash in the PDF parser is not a crash of the app.** It stays in the isolated `:pdf` process and turns into a `Problem`. (`Stability_ANR`)
+**A crash in the PDF parser is not a crash of the app.** The crash stays in the isolated `:pdf` process and becomes a `Problem`. (`Stability_ANR`)
 
 ## Platform and dependencies
 
-**`targetSdk` and `compileSdk` on the latest stable API**, dependencies kept current by Renovate. No non-SDK interfaces, no reflection into the framework. (`Target_SDK_Version`, `Compile_SDK_Version`, `SDK_Maintenance`, `Non_SDK_Interfaces`)
+**`targetSdk` and `compileSdk` on the latest stable API.** Renovate keeps the dependencies current. Do not use non-SDK interfaces. Do not use reflection into the framework. (`Target_SDK_Version`, `Compile_SDK_Version`, `SDK_Maintenance`, `Non_SDK_Interfaces`)
 
 **Nothing debug-only in a release build.** Test helpers such as `ui-test-manifest` are `debugImplementation` or `minifiedImplementation`, never `implementation`. (`Production_Build_Quality`)
 
@@ -30,37 +47,57 @@ Left out because Volti has none of it: notifications, audio, video, sharing from
 
 ## Privacy and security
 
-**The permission list stays as it is: `INTERNET`, nothing else.** Files come through the system folder picker, Drive through Google's authorisation flow. A new permission needs a decision in `docs/decisions.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
+**The permission list stays as it is: `INTERNET`, nothing else.** Files come through the system folder picker. Drive access comes through Google's authorisation flow. A new permission needs a decision in `docs/decisions.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
 
-**Every component sets `android:exported` explicitly**; only `MainActivity` is exported. (`Component_Export`)
+**Every component sets `android:exported` explicitly.** Only `MainActivity` is exported. (`Component_Export`)
 
-**HTTPS only**, declared in a network security configuration that disallows cleartext traffic and trusts only the system's certificate authorities (`res/xml/network_security_config.xml`). (`Network_Security_Traffic`, `Network_Security_Configuration`)
+**HTTPS only.** A network security configuration declares this (`res/xml/network_security_config.xml`). The configuration does not permit cleartext traffic, and it trusts only the certificate authorities of the system. (`Network_Security_Traffic`, `Network_Security_Configuration`)
 
-**App data stays in internal storage**, and logs carry no account names, email addresses, or tokens (see [messages.md](messages.md)). (`Sensitive_Data_Storage`, `Sensitive_Data_Logging`)
+**App data stays in internal storage.** Logs contain no account names, email addresses or tokens (see [messages.md](messages.md)). (`Sensitive_Data_Storage`, `Sensitive_Data_Logging`)
 
 **No code loaded from outside the APK, no custom cryptography.** (`App_Bundles`, `Cryptographic_Algorithms`)
 
 ### Input from other apps and Drive
 
-PDFs are untrusted, and so is everything that comes with them: whatever another app sends through Open with and Share, a picked folder's contents, and every Drive response.
+PDFs are untrusted. All that comes with them is also untrusted:
 
-**Copy first, then read the copy.** A shared or picked PDF is copied into `files/drive-incoming` under a random name before anything opens it, and the copy is what gets parsed. The other app's grant can end, and its file can change. (`PdfStore.receive`)
+- the files that another app sends through Open with and Share
+- the contents of a picked folder
+- every Drive response.
 
-**One gate for every PDF that comes in.** Downloads, shares, and folder imports all pass `copyChecked`: at most `MAX_PDF_BYTES` (200 MB), `%PDF-` in the first 1024 bytes, the md5 Drive gave when there is one, and `KEEP_FREE_BYTES` (100 MB) left on the tablet, on top of the reserve Android keeps itself: the copy stops where it would leave less, since a share's size isn't known up front. The name and MIME type the sender claims count for nothing. A new way in uses the same gate rather than a check of its own.
+**Copy first, then read the copy.** Volti copies a shared or picked PDF into `files/drive-incoming` under a random name before anything opens it. Volti parses only the copy. The grant of the other app can end, and its file can change. (`PdfStore.receive`)
 
-**Limits on how much, not only how big.** One share takes at most `MAX_SHARED` (50) files, and a Drive walk stops at `DRIVE_WALK_LIMIT` (5000) and says so. A new list from outside gets a limit too.
+**One gate for every PDF that comes in.** Downloads, shares and folder imports all go through `copyChecked`. It does these checks:
 
-**A name is text to show, never a path.** Display names, Drive file and folder names stay in the database. Files on the tablet are named by md5 or UUID. Nothing from outside is joined into a `File` path, a Drive query, or a URL without being checked (ids: `parseFolderLink`, `walkDriveFolder`) or encoded (`URLEncoder`).
+- The file is a maximum of `MAX_PDF_BYTES` (200 MB).
+- The first 1024 bytes contain `%PDF-`.
+- The file has the md5 that Drive gave, when there is one.
+- `KEEP_FREE_BYTES` (100 MB) stays free on the tablet, in addition to the reserve that Android keeps itself. The copy stops where it would leave less free space, because the size of a share is not known before the copy.
 
-**A name can be anything.** Long, empty, with line breaks or right-to-left characters. In a list row it gets one or two lines and an ellipsis. It doesn't go into a log (see [messages.md](messages.md)).
+The name and the MIME type that the sender claims have no effect. A new way to bring files in uses the same gate, not a check of its own.
 
-**Another app can fail in any way.** A provider's `query` and `openInputStream` may return null, throw, or stall. Catch per file: that file isn't imported, the rest are, and I'm told which (`Rejection`). Never a crash. A Drive response that doesn't parse is a `DriveProblem`, not a crash.
+**Limits on how much, not only how big.** One share takes a maximum of `MAX_SHARED` (50) files. A Drive walk stops at `DRIVE_WALK_LIMIT` (5000) and says that it stopped. A new list from outside gets a limit too.
 
-**An intent filter is a door.** A new action, MIME type, or exported component needs a decision in `docs/decisions.md`. Intents from outside only bring files in. They never delete, change settings, or start a sync.
+**A name is text to show, never a path.** Display names and the names of Drive files and folders stay in the database. Files on the tablet have an md5 or a UUID as their name. Do not join anything from outside into a `File` path, a Drive query or a URL before you check it (ids: `parseFolderLink`, `walkDriveFolder`) or encode it (`URLEncoder`).
+
+**A name can be anything.** It can be long or empty, and it can have line breaks or right-to-left characters. In a list row, a name gets one or two lines and an ellipsis. A name does not go into a log (see [messages.md](messages.md)).
+
+**Another app can fail in any way.** The `query` and `openInputStream` of a provider can return null, throw or stall. Catch the error for each file. Volti does not import that file, but it imports the other files and tells me which file failed (`Rejection`). Volti never crashes. A Drive response that does not parse becomes a `DriveProblem`, not a crash.
+
+**An intent filter is a door.** A new action, MIME type or exported component needs a decision in `docs/decisions.md`. Intents from outside only import files. They never delete, change settings or start a sync.
 
 ### Backup: a deliberate exception
 
-Google asks apps to keep data across backups and device transfers (`App_Data_Backup`). Volti doesn't: `data_extraction_rules.xml` excludes everything from cloud backup and device-to-device transfer. Scores can be downloaded again or imported again. What exists nowhere else (marks, my parts, names, setlists) goes into a `.volti` file I save myself, from `Backup` in Settings (milestone 13): nothing automatic, nothing sent anywhere, no permission. Restoring one merges it in; see [data.md](data.md), Backups.
+Google asks apps to keep data across backups and device transfers (`App_Data_Backup`). Volti does not do this. `data_extraction_rules.xml` excludes everything from cloud backup and from device-to-device transfer. I can download or import the scores again.
+
+The data that exists nowhere else goes into a `.volti` file that I save myself, from `Backup` in Settings (milestone 13). This data is:
+
+- the marks
+- my parts
+- the names
+- the setlists.
+
+This backup is not automatic, it sends nothing anywhere, and it needs no permission. When I restore a `.volti` file, Volti merges it into the data on the tablet. See [data.md](data.md), Backups.
 
 ## Not yet following this
 
