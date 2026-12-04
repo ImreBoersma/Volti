@@ -213,6 +213,37 @@ class ReaderViewModelTest {
         )
     }
 
+    private fun cameBackTo() = SavedStateHandle(
+        mapOf("uri" to "content://provider/tree/a%3AScores/document/a%3AScores%2FBolero.pdf", "fromEnd" to true),
+    )
+
+    /** Back from the next piece into one without jumps: a D.C. I set there now is there to take. */
+    @Test
+    fun aJumpISetOnAScoreCameBackToIsThereToTake() {
+        viewModel(handle = cameBackTo()) { FakeDocument(pageCount = 3) }
+        vm.render(size)
+        awaitPage(2)
+        vm.setJumps(emptyList()) // Its jumps, loaded: none.
+        vm.setJumps(listOf(PageJump("dc", from = 2, to = 0)))
+        onMain { vm.next() }
+        awaitPage(0)
+    }
+
+    /** The jumps taken as I came back stay taken after Android stopped Volti. */
+    @Test
+    fun theJumpsTakenComingBackAreSaved() {
+        val handle = cameBackTo()
+        viewModel(handle = handle) { FakeDocument(pageCount = 3) }
+        vm.render(size)
+        awaitPage(2)
+        vm.setJumps(listOf(PageJump("dc", from = 2, to = 0)))
+        runBlocking {
+            withTimeout(5_000) {
+                while (handle.get<ArrayList<String>>("readerSpentJumps")?.contains("dc") != true) delay(10)
+            }
+        }
+    }
+
     @Test
     fun opensOnceAcrossResizesAndSkipsUnchangedOrEmptySizes() {
         viewModel { FakeDocument() }

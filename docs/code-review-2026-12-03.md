@@ -22,13 +22,7 @@ Fix: only a finger tap turns the page. Skip Stylus and Eraser pointers, and move
 
 ### 3. A jump set on a score I came back to is spent the moment I set it
 
-`ui/ReaderViewModel.kt:150`, with `:139`.
-
-`spendJumps` is meant for the jumps that were there when the score opened from its end. The list before loading is empty, the same as "no jumps", so in a score without jumps the flag stays set until the first jump I add, which is then spent at once. Separately, `SAVED_SPENT` is written only in `showCurrent` (`:419-426`), not after `spendAll`.
-
-Scenario: in a setlist I turn back from piece 3 into the end of piece 2, which has no jumps. In rehearsal I add a D.C. on its last page and play from the top. At the last page the turn goes on to piece 3 instead of back to the start. After a process death, a D.C. that `spendAll` spent comes back.
-
-Fix: decide `spendJumps` once on the first list loaded from the database (null until then), and save `SAVED_SPENT` right after `spendAll`.
+Fixed (#25): the reader gets the jumps only once they are loaded, spends just that first list on a score I came back to, and saves what it spent.
 
 ### 4. Back to the top through a half view keeps the repeats already taken
 

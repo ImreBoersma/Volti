@@ -134,7 +134,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /**
      * Come back to from the score after this one (in a setlist): its jumps count as taken, so a turn on from its end
-     * goes on to that score again, not round this one. Only for the jumps there when it opened.
+     * goes on to that score again, not round this one. Only for the jumps there when it opened: the first list given.
      */
     private var spendJumps = route.fromEnd && SAVED_PAGE !in handle
 
@@ -142,14 +142,15 @@ class ReaderViewModel @JvmOverloads constructor(
     @Volatile
     var findingTarget = false
 
-    /** The jumps I set on this score, in reading order: a turn from their page goes where they go. */
+    /** The jumps I set on this score, in reading order, as loaded: a turn from their page goes where they go. */
     fun setJumps(jumps: List<PageJump>) {
         viewModelScope.launch(pdfThread) {
             turns.jumps = jumps
-            // Once they are loaded: the first list, before that, is empty.
-            if (spendJumps && jumps.isNotEmpty()) {
-                turns.spendAll()
+            if (spendJumps) {
                 spendJumps = false
+                turns.spendAll()
+                val spent = ArrayList(turns.spentJumps)
+                viewModelScope.launch(Dispatchers.Main) { handle[SAVED_SPENT] = spent }
             }
             // Their targets are ready before the turn that needs them.
             val doc = document ?: return@launch

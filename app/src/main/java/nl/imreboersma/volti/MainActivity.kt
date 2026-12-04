@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
@@ -397,6 +398,8 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
 private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewModel, previous: Boolean) {
     LaunchedEffect(reader, annotations) {
         if (!previous) {
+            // Once loaded: the reader takes the first list as the jumps there when the score opened.
+            annotations.ready.first { it }
             annotations.jumps.collect { jumps ->
                 reader.setJumps(
                     jumps.map { PageJump(it.id, it.fromPage, it.toPage) },
