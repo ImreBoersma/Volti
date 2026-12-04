@@ -157,6 +157,17 @@ Stored alongside the part, like its marks, and in the backup.
 
 Two more tools beside the pen, rubber and stamps; no layers.
 
+## Milestone 16: two pages in landscape (2026-12-04)
+
+- The reader shows two pages side by side when the window is wider than tall and each page still gets a readable height. A phone in landscape usually stays at one page. A switch in the reader settings turns it off. Two pages give fewer turns on a tablet on its side.
+- A turn moves on two pages: 1-2, then 3-4, as a book on the stand. One page at a time would move the music sideways at each turn.
+- With half-page turns on, the left page turns first, then the right: while I read page 2 on the right, a turn puts page 3 on the left, and the next turn puts page 4 on the right. I always see what comes next. For a moment the pages are out of order (3 | 2).
+- Back always shows the whole pair before, with no half steps: back is for finding my place again.
+- A jump puts its target page on the left, with the page after it on the right. The pairs then go on from there (3-4, 5-6).
+- Pen, rubber, stamps and jumps work on both pages, as on one page: no change of mode in a rehearsal.
+- In a setlist, a piece that ends on a left page has an empty right page. Each piece starts on a new pair: a clear break between pieces.
+- The two pages have the same height, as much as the width lets them. A wider page (a landscape page in a portrait part) gets more of the width.
+
 ## Milestone 17: sharing a setlist
 
 A shared setlist carries piece names, not my files. The receiver's Volti suggests their own part for each piece from the instrument they play (asked when it doesn't know), and they confirm. Open: how it travels, and what a piece name is (folder, display name).
