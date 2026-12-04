@@ -39,6 +39,10 @@
     </plurals>
     <string name="sync_downloading">Downloading %1$s of %2$s…</string>
     <string name="sync_up_to_date">Up to date</string>
+    <plurals name="sync_up_to_date_no_space">
+        <item quantity="one">Up to date. Not enough free space to download %1$s part; it is tried again next time</item>
+        <item quantity="other">Up to date. Not enough free space to download %1$s parts; they are tried again next time</item>
+    </plurals>
     <plurals name="sync_up_to_date_failed">
         <item quantity="one">Up to date. %1$s part couldn\'t be downloaded; it is tried again next time</item>
         <item quantity="other">Up to date. %1$s parts couldn\'t be downloaded; they are tried again next time</item>

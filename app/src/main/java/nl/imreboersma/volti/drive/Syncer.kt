@@ -59,8 +59,11 @@ sealed interface SyncState {
         val waiting: Set<String> = emptySet(),
     ) : SyncState
 
-    /** [stopped]: the folder was too big to list completely. [failed]: downloads that will be tried next time. */
-    data class Done(val stopped: Boolean, val failed: Int) : SyncState
+    /**
+     * [stopped]: the folder was too big to list completely. [failed]: downloads that will be tried next time;
+     * [noSpace]: because the device is full.
+     */
+    data class Done(val stopped: Boolean, val failed: Int, val noSpace: Boolean = false) : SyncState
     data class Failed(val problem: DriveProblem) : SyncState
 }
 
@@ -552,7 +555,13 @@ class Syncer private constructor(context: Context) {
         val api = DriveApi(token)
         val files = db.files()
         var failed = 0
-        todo.forEachIndexed { i, file ->
+        var noSpace = false
+        for ((i, file) in todo.withIndex()) {
+            // Full: the rest wouldn't fit either. They wait for the next sync, and the full device is said.
+            if (noSpace) {
+                failed++
+                continue
+            }
             set(id, SyncState.Downloading(i, todo.size, file.fileId, todo.drop(i + 1).mapTo(HashSet()) { it.fileId }))
             try {
                 // The transfer without the lock: opening another file meanwhile doesn't wait for it.
@@ -563,11 +572,12 @@ class Syncer private constructor(context: Context) {
                 failed++
             } catch (e: IOException) {
                 Log.w("Volti", "Can't download a file", e) // Not the name: it may be private.
+                noSpace = (e as? DownloadRejected)?.reason == Rejection.NoSpace
                 failed++
             }
         }
         synced(id)
-        return SyncState.Done(listed.stopped, failed)
+        return SyncState.Done(listed.stopped, failed, noSpace)
     }
 
     /** Done with an ensemble: what nothing needs any more goes, and it was synced now. */

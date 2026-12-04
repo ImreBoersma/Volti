@@ -79,6 +79,8 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
 
 /** A finished sync: up to date, and what it couldn't download or reach (a folder too big to list completely). */
 private fun doneText(res: Resources, state: SyncState.Done): String = when {
+    state.noSpace -> res.getQuantityString(R.plurals.sync_up_to_date_no_space, state.failed, count(res, state.failed))
+
     state.failed > 0 && state.stopped -> res.getQuantityString(
         R.plurals.sync_up_to_date_failed_stopped,
         state.failed,

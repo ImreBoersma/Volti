@@ -66,7 +66,7 @@ Fixed (#35): a part never opened in one ensemble takes the version I saw through
 
 ### 14. A full tablet is reported as no connection
 
-Fixed (#36): a download refused on the device is its own problem, worded per reason (no space, too large, not a PDF, damaged), in a part's row and in a setlist.
+Fixed (#36): a download refused on the device is its own problem, worded per reason (no space, too large, not a PDF, damaged), in a part's row and in a setlist; a sync that finds the device full stops downloading and says so.
 
 ### 15. Parts I mark as mine all download at once and keep going while I read
 

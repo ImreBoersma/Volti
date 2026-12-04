@@ -70,6 +70,11 @@ class SyncStatusTest {
             "Up to date. 2 parts couldn't be downloaded; they are tried again next time. Stopped at 5,000 files and folders: the parts deepest in the folder are left out",
             syncText(res, SyncState.Done(stopped = true, failed = 2), now, now),
         )
+        assertEquals(
+            "a full device, said as such",
+            "Up to date. Not enough free space to download 3 parts; they are tried again next time",
+            syncText(res, SyncState.Done(stopped = false, failed = 3, noSpace = true), now, now),
+        )
     }
 
     @Test
