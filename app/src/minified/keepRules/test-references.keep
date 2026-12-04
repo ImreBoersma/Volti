@@ -95,6 +95,13 @@
     androidx.compose.foundation.layout.BoxScopeInstance INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.foundation.text.TextAutoSize
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.material3.TextKt {
+    #noinspection ShrinkerUnresolvedReference
+    void Text?Nvy7gAk(java.lang.String, androidx.compose.ui.Modifier, long, androidx.compose.foundation.text.TextAutoSize, long, androidx.compose.ui.text.font.FontStyle, androidx.compose.ui.text.font.FontWeight, androidx.compose.ui.text.font.FontFamily, long, androidx.compose.ui.text.style.TextDecoration, androidx.compose.ui.text.style.TextAlign, long, int, boolean, int, int, kotlin.jvm.functions.Function1, androidx.compose.ui.text.TextStyle, androidx.compose.runtime.Composer, int, int, int);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.Applier
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.ComposablesKt {
@@ -683,6 +690,8 @@
     androidx.compose.runtime.ProvidableCompositionLocal getLocalConfiguration();
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.runtime.ProvidableCompositionLocal getLocalContext();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.runtime.ProvidableCompositionLocal getLocalResources();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.platform.CompositionLocalsKt {
@@ -1005,12 +1014,20 @@
     int getMin?impl(long);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.TextStyle
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.text.font.FontFamily$Resolver
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.font.FontFamily
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.text.font.FontFamilyResolver_androidKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.ui.text.font.FontFamily$Resolver createFontFamilyResolver(android.content.Context);
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.font.FontStyle
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.ui.text.font.FontWeight
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.ui.text.input.ImeAction$Companion {
     #noinspection ShrinkerUnresolvedReference

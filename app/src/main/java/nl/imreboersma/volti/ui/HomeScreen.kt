@@ -409,6 +409,7 @@ private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: (
 @Composable
 private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOpen: () -> Unit) {
     val res = LocalResources.current
+    val now = minuteClock(ensemble.lastSynced)
     ListItemRow(
         ensemble.name,
         onClick = onOpen,
@@ -421,7 +422,7 @@ private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOp
                 res,
                 syncState,
                 ensemble.lastSynced,
-                System.currentTimeMillis(),
+                now,
             )
         },
         trailing = if (new > 0) {

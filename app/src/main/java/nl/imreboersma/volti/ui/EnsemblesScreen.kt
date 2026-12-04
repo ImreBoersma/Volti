@@ -338,7 +338,7 @@ private fun SyncStatus(viewModel: EnsembleViewModel) {
             LocalResources.current,
             if (needsConsent != null) SyncState.Failed(DriveProblem.SignedOut) else sync,
             ensemble?.lastSynced,
-            System.currentTimeMillis(),
+            minuteClock(ensemble?.lastSynced),
         )
         val signIn = needsConsent
         when {
