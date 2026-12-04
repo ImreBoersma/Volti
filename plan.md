@@ -47,7 +47,7 @@ A milestone is a GitHub milestone with the title `Mn: what it gives the musician
    - `wrong`: the app does or says the wrong thing.
    - `gap`: a test or a check is not there, but nothing is broken yet.
 
-  The issue says these things:
+  Use the Bug Report template (`.github/ISSUE_TEMPLATE/bug_report.md`), also with `gh issue create`: the title starts with `[Bug]: `, and the body has its headings. The issue says these things:
    - where the bug occurred (device, Android version, build)
    - what happens
    - how to reproduce it
@@ -56,6 +56,7 @@ A milestone is a GitHub milestone with the title `Mn: what it gives the musician
 
   Fix the worst bug first. Data loss comes before all other bugs.
 - **Reproduce a bug before you fix it**, on a device or in a test that fails. The fix is a step like all other steps, and it closes the issue. If the bug caused a line under "Not yet following this" in a guideline, the fix also removes that line.
+- **A new feature** that is not a step of a milestone uses the Feature Request template (`.github/ISSUE_TEMPLATE/feature_request.md`), with the label `enhancement`.
 - **Feedback** from a rehearsal or a concert is one issue for each point, labelled `feedback`. The issue gives the point as the musician said it. If we accept the point, it goes into a milestone or becomes a step of the current milestone. The decision goes into decisions.md. If we do not accept the point, close the issue and give the reason.
 - **Public**: the repository and its issues are public. Do not write the names of orchestras, people, concerts or parts. Describe a score in general terms ("a part with a D.S. three pages back"). Do not add logs with file names or accounts (messages.md).
 
