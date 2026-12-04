@@ -41,7 +41,7 @@ class NameLinesTest {
     }
 
     @Test
-    @Suppress("StringShouldBeRawString") // Line breaks in a file name are the point: written as \n, they show.
+    @Suppress("StringShouldBeRawString") // Line breaks in a file name are the point. Written as \n, they show.
     fun aLongNameWithLineBreaksTakesTwoLines() {
         val name = "Farandole\nHoorn\nin\nF " + "lang ".repeat(400) + ".pdf"
         val ensemble = runBlocking {

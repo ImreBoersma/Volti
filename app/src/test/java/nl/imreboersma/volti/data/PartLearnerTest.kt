@@ -91,14 +91,14 @@ class PartLearnerTest {
         learned(mine("Bolero - Hoorn 99999999999.pdf"), turnedDown("Bolero - Trompet 99999999999.pdf"))
     }
 
-    /** The first suggestion was the conductor's copy and I turned it down: the rules still suggest my parts. */
+    /** The first suggestion was the copy of the conductor, and I refused it. The rules still suggest my parts. */
     @Test
     fun oneTurnedDownSuggestionDoesntOutweighTheRules() {
         val model = learned(turnedDown("Mars - Hoorn.pdf"))
         assertTrue("Hoorn 1 still mine", suggests(model, "Danse - Hoorn 1.pdf"))
     }
 
-    /** One part marked mine: the rules still suggest what they match, and only that. */
+    /** One part is marked mine. The rules still suggest what they match, and only that. */
     @Test
     fun onePartMarkedMineKeepsTheRules() {
         val model = learned(mine("Bolero - Hoorn 1.pdf"))
@@ -106,7 +106,7 @@ class PartLearnerTest {
         assertFalse("Trompet 1 still not", suggests(model, "Danse - Trompet 1.pdf"))
     }
 
-    /** Two parts turned down that the rules matched: they lean away from the rules, they don't turn them round. */
+    /** I refused two parts that the rules matched. They weaken the rules, but they do not reverse them. */
     @Test
     fun twoTurnedDownLeanAwayFromTheRules() {
         val model = learned(turnedDown("Mars - Hoorn 1.pdf"), turnedDown("Polka - Hoorn 1.pdf"))
@@ -115,7 +115,7 @@ class PartLearnerTest {
         assertFalse("Trompet 1 not suggested", suggests(model, "Danse - Trompet 1.pdf"))
     }
 
-    /** My first decisions were parts the rules missed: what the rules match is still suggested. */
+    /** My first decisions were parts that the rules missed. Volti still suggests what the rules match. */
     @Test
     fun partsTheRulesMissedDontTurnTheRulesOff() {
         val model = learned(mine("Bolero - Partij A.pdf"), mine("Farandole - Partij A.pdf"))
@@ -157,7 +157,8 @@ class PartLearnerTest {
 
     @Test
     fun myPartNumberIsReadPerEnsemble() {
-        // Part 1 in the harmonie, part 2 in the quartet: the same instrument, learning together, not contradicting.
+        // Part 1 in the harmonie, part 2 in the quartet. It is the same instrument, so they learn together and do not
+        // contradict.
         val model = learned(
             mine("Bolero - Hoorn 1.pdf"),
             mine("Farandole - Hoorn 1.pdf"),
@@ -182,7 +183,7 @@ class PartLearnerTest {
 
     @Test
     fun aFolderEveryFileIsInDoesntMakeEveryFileMine() {
-        // The orchestra's own "Wh" for horn, every part in "Stemmen": only "Wh" tells mine from the rest.
+        // The orchestra uses its own "Wh" for horn, and every part is in "Stemmen". Only "Wh" tells mine from the rest.
         val pieces = listOf("Bolero", "Farandole", "Hymne", "Air", "Gavotte", "Menuet")
         val all = pieces.flatMap { piece ->
             listOf("Wh 1", "Wh 2", "Trompet 1", "Fluit", "Klarinet 1", "Slagwerk").map { part ->

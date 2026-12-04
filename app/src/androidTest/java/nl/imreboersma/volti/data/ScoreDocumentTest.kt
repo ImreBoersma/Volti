@@ -23,7 +23,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** [uri] opened read-only in the test's own process, as PdfRenderService opens a score in its isolated one. */
+/** [uri] opened read-only in the process of the test, as PdfRenderService opens a part in its isolated process. */
 private fun openScore(resolver: ContentResolver, uri: Uri): ScoreDocument =
     openPdf(resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException(uri.toString()))
 
@@ -68,7 +68,7 @@ class ScoreDocumentTest {
     @Test
     fun aSmallPartRenderedLargeKeepsItsExactShapeAndPlace() {
         openScore(resolver, Uri.fromFile(writePdf())).use { doc ->
-            // A fifth of the page across, around the black block's right edge (at 297 of 595 points), zoomed in far.
+            // A fifth of the page width, around the right edge of the black block (at 297 of 595 points), zoomed far.
             val area = PageArea(0.4f, 0.4f, 0.6f, 0.6f)
             val bitmap = doc.renderPage(0, PixelSize(1600, 2560), area = area)
             val cropWidth = 595 * 0.2f
@@ -79,7 +79,7 @@ class ScoreDocumentTest {
                 bitmap.height / cropHeight,
                 1f / cropHeight,
             ) // One scale both ways.
-            // The edge lands where that scale puts it, to the pixel: no stretch on either axis.
+            // The edge lands where that scale puts it, to the pixel. There is no stretch on either axis.
             val edge = ((297 - 595 * 0.4f) / cropWidth * bitmap.width).toInt()
             assertEquals("black just left of the edge", Color.BLACK, bitmap.getPixel(edge - 2, bitmap.height / 2))
             assertEquals("white just right of the edge", Color.WHITE, bitmap.getPixel(edge + 2, bitmap.height / 2))
@@ -119,7 +119,7 @@ class ScoreDocumentTest {
     }
 
     @Test(expected = IOException::class)
-    @Suppress("StringShouldBeRawString") // A PDF written by hand: each \n sits where the offsets count it.
+    @Suppress("StringShouldBeRawString") // A PDF written by hand. Each \n is where the offsets count it.
     fun pdfWithoutPagesThrowsIOException() {
         val file = File(tmp.root, "empty.pdf")
         val objects = listOf("<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[]/Count 0>>")
@@ -157,8 +157,8 @@ class ScoreDocumentTest {
         }
     }
 
-    /** One page with a black block in the middle 60%, optionally turned with /Rotate. Handwritten: PdfDocument can't rotate. */
-    @Suppress("StringShouldBeRawString") // A PDF written by hand: each \n sits where the offsets count it.
+    /** One page with a black block in the middle 60%, optionally with /Rotate. By hand: PdfDocument cannot rotate. */
+    @Suppress("StringShouldBeRawString") // A PDF written by hand. Each \n is where the offsets count it.
     private fun marginsPdf(rotate: Int = 0): File {
         val content = "0 g 119 168 357 506 re f".toByteArray()
         val objects = listOf(

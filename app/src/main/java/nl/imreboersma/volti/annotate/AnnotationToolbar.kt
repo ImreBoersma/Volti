@@ -110,7 +110,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 /**
  * The reader's annotation controls: a corner button to start, then a toolbar with the pen's colours, the rubber,
- * undo and done. While the toolbar is out, a finger draws; two fingers zoom.
+ * undo and done. While the toolbar shows, a finger draws and two fingers zoom.
  */
 @Composable
 fun BoxScope.AnnotationControls(
@@ -124,21 +124,21 @@ fun BoxScope.AnnotationControls(
     val notice = viewModel.notice
     if (!annotating) TopNotices(change, notSaved, onOpenPrevious, notice::marksChecked, notice::later)
     if (!annotating) {
-        // On the previous version, nothing to annotate: it is there to look at, and Back goes to the new one.
+        // Nothing to annotate on the previous version. It is there to look at, and Back goes to the new one.
         if (change != ScoreChange.ShowingPrevious) AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
         return
     }
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
-    // At the bottom: the top has the back and annotate buttons, and on phones the camera. The last staff is reached by
-    // zooming in with two fingers.
-    // A row of choices is out only while choosing, and one at a time: it would cover more music than it needs to.
+    // At the bottom, because the top has the back and annotate buttons, and on phones the camera. I reach the last
+    // staff when I zoom in with two fingers.
+    // A row of choices shows only while I choose, and only one at a time. More would cover more music than necessary.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
     val choosingColor = open == Choosing.Colour
-    // Back (and Esc) does what Done does: it leaves annotating, not the score. Only while the reader is the resumed
-    // screen: a second Back during the crossfade out of it must still reach the screen before.
+    // Back (and Esc) does what Done does. It ends the annotation, and does not leave the score. Only while the reader
+    // is the resumed screen. A second Back during the crossfade away from it must still reach the screen before.
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     BackHandler(enabled = resumed) {
         viewModel.done()
@@ -155,11 +155,11 @@ fun BoxScope.AnnotationControls(
             .padding(horizontal = Space.s3)
             .padding(bottom = Space.s3),
     ) {
-        // Marks that aren't kept, said where they are made: it moves with the toolbar, up or down.
+        // The message about marks that Volti does not keep shows where I make them. It moves with the toolbar.
         notSaved?.let { MarksNotSaved(it, panel.padding(horizontal = Space.s4, vertical = Space.s2)) }
         StampChoices(viewModel, tool, color, choosing, onTurn, onClose = { open = Choosing.Nothing }, panel)
         if (choosingColor) {
-            // A colour goes for the symbols too: the next one stamped takes it.
+            // A colour applies to the symbols too. The next symbol that I stamp takes it.
             ColourChooser(color, onPick = { pen ->
                 viewModel.pickColor(pen)
                 open = Choosing.Nothing
@@ -177,7 +177,7 @@ fun BoxScope.AnnotationControls(
     }
 }
 
-/** The corner button that starts annotating. */
+/** The corner button that starts the annotation. */
 @Composable
 private fun AnnotateButton(onClick: () -> Unit, modifier: Modifier) {
     CornerButton(
@@ -194,9 +194,9 @@ private fun Modifier.framed(colors: ReaderColors, shape: Shape) =
 
 /** One of the toolbar's panels, on the reader's surround with a ring. */
 private fun Modifier.panel(colors: ReaderColors, shape: Shape): Modifier {
-    // A touch in a gap between a panel's buttons must not reach the page: having touch handling at all keeps it from
-    // the page underneath, and taking the release that no button took keeps it from being a page turn. Down and move
-    // are the buttons' own: taking those would cancel their clicks.
+    // A touch in a gap between the buttons of a panel must not reach the page. Any touch handling keeps it from the
+    // page below. When the panel takes the release that no button took, the touch is not a page turn. Down and move
+    // belong to the buttons, because the panel would cancel their clicks if it took them.
     return framed(colors, shape)
         .pointerInput(Unit) {
             awaitPointerEventScope {
@@ -213,7 +213,7 @@ private fun Modifier.panel(colors: ReaderColors, shape: Shape): Modifier {
         }
 }
 
-/** Below the top buttons, while not annotating: the score's change, and marks that aren't kept. */
+/** Below the top buttons, when I do not annotate: the change of the score, and marks that Volti does not keep. */
 @Composable
 private fun BoxScope.TopNotices(
     change: ScoreChange?,
@@ -222,8 +222,8 @@ private fun BoxScope.TopNotices(
     onChecked: () -> Unit,
     onLater: () -> Unit,
 ) {
-    // Below the top buttons: the bottom is the setlist line's. Marks that aren't kept are said here too, as the
-    // pen writes without Annotate; only the notice takes taps, so the message never stops a page turn.
+    // Below the top buttons, because the bottom is for the setlist line. The pen writes without Annotate, so the
+    // message about marks that Volti does not keep is here too. Only the notice takes taps: it never stops a page turn.
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s2),
@@ -246,8 +246,8 @@ private fun BoxScope.TopNotices(
 }
 
 /**
- * The score changed under my marks: say so, below the top buttons, with the version before to compare against. I
- * check; Volti doesn't move marks to where it thinks they belong. On that previous version itself, say which it is.
+ * The score changed under my marks. Say so below the top buttons, with the version before, to compare. I check it.
+ * Volti does not move marks to where it thinks they belong. On that previous version itself, say which version it is.
  */
 @Composable
 private fun ChangeNotice(
@@ -262,7 +262,7 @@ private fun ChangeNotice(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .framed(colors, shape)
-            // A tap on the text is no page turn (as on the toolbar: the release nobody took is taken here).
+            // A tap on the text is not a page turn (as on the toolbar, this takes the release that nobody took).
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -281,9 +281,9 @@ private fun ChangeNotice(
         when (change) {
             is ScoreChange.Changed -> {
                 Text(stringResource(R.string.part_changed), color = colors.message)
-                // Wraps at a large font size or on a phone: Not now, the way out, is never pushed off.
+                // Wraps at a large font size or on a phone, so that Not now, the way out, always stays on screen.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally)) {
-                    // Not after a restore: the previous version's PDF isn't on this device.
+                    // Not after a restore: the previous version's PDF is not on this device.
                     change.previousUri?.let { uri ->
                         TextButton(
                             onClick = { onOpenPrevious(uri) },
@@ -292,7 +292,7 @@ private fun ChangeNotice(
                     TextButton(
                         onClick = onChecked,
                     ) { Text(stringResource(R.string.marks_checked), color = colors.message) }
-                    // Not now, mid-rehearsal: hidden for this opening, the previous version kept.
+                    // Not now, during a rehearsal. Hidden until the part opens again. Volti keeps the previous version.
                     TextButton(onClick = onLater) { Text(stringResource(R.string.not_now), color = colors.message) }
                 }
             }
@@ -304,8 +304,8 @@ private fun ChangeNotice(
 }
 
 /**
- * The symbols (and the jump) to pick from while [choosing]; else, with a jump half set, how to set where it goes. Either
- * is a panel: [modifier] draws it.
+ * The symbols (and the jump) to pick from while [choosing]. Otherwise, with a jump half set, how to set its target.
+ * Each one is a panel. [modifier] draws it.
  */
 @Composable
 private fun StampChoices(
@@ -330,8 +330,8 @@ private fun StampChoices(
 }
 
 /**
- * A jump placed, waiting for where it goes: said, with a turn either way past every jump, to the page it goes to.
- * [onTurn]: +1 or -1.
+ * A jump that I placed, which waits for its target. The panel says so, with a turn in each direction past every jump,
+ * to the page that it goes to. [onTurn]: +1 or -1.
  */
 @Composable
 private fun JumpTarget(onTurn: (Int) -> Unit, onCancel: () -> Unit, modifier: Modifier) {
@@ -356,7 +356,7 @@ internal fun DrawScope.drawStamp(tool: Tool, center: Offset, size: Float, ink: C
     if (tool is Tool.Stamp) drawSymbol(tool.symbol, center, size, ink) else drawJumpEnd(true, null, center, size, ink)
 }
 
-/** The symbols to stamp, and the jump, on paper, so a black one shows on a dark surround too. One row, scrolling: low. */
+/** The symbols to stamp, and the jump, on paper: a black one shows on a dark surround too. One scroll row: low. */
 @Composable
 private fun StampChooser(picked: Tool, ink: Color, onPick: (Tool) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
@@ -383,7 +383,7 @@ private fun StampChooser(picked: Tool, ink: Color, onPick: (Tool) -> Unit, modif
     }
 }
 
-/** Marks can't be saved: what is drawn now is gone when the part closes. Until a mark is saved again. */
+/** Volti cannot save marks. What I draw now is gone when the part closes. This stays until Volti saves a mark again. */
 @Composable
 private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
     Text(
@@ -394,9 +394,9 @@ private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
 }
 
 /**
- * A toolbar button as a drawn icon: found at a glance mid-rehearsal, where a word has to be read. The word is its
- * label for TalkBack and shows on a long press, above the toolbar. [selected]: a tool that stays on
- * (symbols, rubber) has a thick ring, as a picked colour does; null for a button that only acts. Drawn: no icon library.
+ * A toolbar button as a drawn icon. I find it at a glance during a rehearsal, but I must read a word. The word is its
+ * label for TalkBack, and shows above the toolbar on a long press. [selected]: a tool that stays on
+ * (symbols, rubber) has a thick ring, as a picked colour does. Null for a button that only acts. No icon library.
  */
 @OptIn(ExperimentalMaterial3Api::class) // The long-press hint.
 @Composable
@@ -451,7 +451,7 @@ private val BELOW_CORNER_BUTTONS = Space.s3 + TouchTarget + Space.s3
 /** Between a swatch's ring and its colour: a 24 dp dot in the 36 dp circle. */
 private val SWATCH_RING = 6.dp
 
-/** Which row of choices is out above the toolbar: at most one. */
+/** Which row of choices shows above the toolbar: at most one. */
 internal enum class Choosing { Nothing, Symbol, Colour }
 
 /** A colour as a 36 dp circle in its 48 dp target; the picked one with a thick ring. */
@@ -476,7 +476,7 @@ internal fun Swatch(pen: PenColor, picked: Boolean) {
 @Composable
 internal fun ToolbarPreview() = PreviewSurface {
     Column(modifier = Modifier.background(LocalReaderColors.current.surround).padding(Space.s2)) {
-        // Onto a second line where it doesn't fit, as the toolbar does on a phone.
+        // Onto a second line where it does not fit, as the toolbar does on a phone.
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,

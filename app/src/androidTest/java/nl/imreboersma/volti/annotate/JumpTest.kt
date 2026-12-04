@@ -103,7 +103,7 @@ class JumpTest {
     private fun forward() = compose.onRoot().performTouchInput { click(Offset(width * 0.75f, height * 0.5f)) }
     private fun back() = compose.onRoot().performTouchInput { click(Offset(width * 0.25f, height * 0.5f)) }
 
-    /** On until [description] shows: a page takes two turns with half turns on. */
+    /** Turns on until [description] shows. A page takes two turns when half turns are on. */
     private fun forwardTo(description: String) {
         repeat(2 * PAGES) {
             if (showing(description)) return
@@ -154,7 +154,7 @@ class JumpTest {
             compose.waitForIdle()
         }
         compose.onNodeWithContentDescription("Symbols").performClick()
-        // The last in the row of symbols: on a phone, scrolled to.
+        // The last in the row of symbols. On a phone, the test scrolls to it.
         compose.onNodeWithContentDescription("Jump").performScrollTo().performClick()
         penTap(0.6f, 0.45f)
         repeat(3) { compose.onNodeWithText("Previous page").performClick() }

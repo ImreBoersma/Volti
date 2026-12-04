@@ -29,7 +29,7 @@ class VoltiColourTest {
     fun aColourAnEnsembleCantHaveIsTheNextInLineInstead() =
         assertEquals(VoltiColour.Blue, ensemble(1, "Red").shownColour)
 
-    /** Marks store their colour as ARGB: a pen colour's value may never change, or old marks lose their name. */
+    /** Marks store their colour as ARGB. A pen colour's value must never change, or old marks lose their name. */
     @Test
     fun thePensKeepTheirValues() {
         assertEquals(

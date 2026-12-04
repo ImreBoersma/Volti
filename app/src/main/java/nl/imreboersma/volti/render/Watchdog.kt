@@ -5,11 +5,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Watches guarded calls from its own thread, so it keeps running while a call is stuck in native code.
+ * Watches guarded calls from its own thread, so it continues to run while a call is stuck in native code.
  * [onTrip] runs when a call takes longer than [timeoutMillis], or when [memoryUsed] grows by more than
- * [memoryGrowthLimitBytes] during a call (checked every [memoryCheckMillis]). Growth, not the total: a
- * long-lived process creeps up between calls (freed memory returns lazily, open documents stay), and a
- * normal page on top of that must not trip it.
+ * [memoryGrowthLimitBytes] during a call (checked every [memoryCheckMillis]). It checks the growth, not the total. A
+ * long-lived process grows slowly between calls (freed memory returns lazily, open documents stay). A normal page
+ * on top of that must not trip it.
  */
 class Watchdog(
     private val timeoutMillis: Long,
@@ -25,10 +25,10 @@ class Watchdog(
         ).apply { isDaemon = true }
     }
 
-    /** The call being watched. A check that was already running when its call ended sees a newer id and does nothing. */
+    /** The call that is watched. A check that already ran when its call ended sees a newer id and does nothing. */
     private val current = AtomicLong()
 
-    /** Runs [block], tripping after [timeoutMillis]: by default the limit for every call. */
+    /** Runs [block], and trips after [timeoutMillis]. By default, this is the limit for every call. */
     fun <T> guard(timeoutMillis: Long = this.timeoutMillis, block: () -> T): T {
         val call = current.incrementAndGet()
         val before = memoryUsed()

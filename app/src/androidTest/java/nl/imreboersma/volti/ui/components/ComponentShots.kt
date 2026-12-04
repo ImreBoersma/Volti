@@ -31,9 +31,9 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Every component's previews, as the app draws them: rendered in light, dark and at font scale 2.0, so a preview that
- * no longer draws fails here. With `-Pandroid.testInstrumentationRunnerArguments.writeShots=1` they are also saved as
- * pictures, for the design system (`scripts/component-shots.sh`).
+ * Every component's previews, as the app draws them. They render in light, in dark and at font scale 2.0, so a preview
+ * that no longer draws fails here. With `-Pandroid.testInstrumentationRunnerArguments.writeShots=1`, the test also
+ * saves them as pictures, for the design system (`scripts/component-shots.sh`).
  */
 @RunWith(AndroidJUnit4::class)
 class ComponentShots {

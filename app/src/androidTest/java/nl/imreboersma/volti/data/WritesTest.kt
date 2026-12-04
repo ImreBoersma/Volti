@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** A full device: what I change isn't saved, and Volti goes on rather than crashing. */
+/** A full device: Volti does not save what I change, and continues without a crash. */
 @RunWith(AndroidJUnit4::class)
 class WritesTest {
     @get:Rule

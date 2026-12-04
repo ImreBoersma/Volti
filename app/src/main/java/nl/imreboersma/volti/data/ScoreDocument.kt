@@ -34,16 +34,16 @@ internal fun fitInside(pageWidth: Int, pageHeight: Int, max: PixelSize): PixelSi
 /** The PDF needs a password. The renderers throw SecurityException for that, as does a lost folder grant. */
 class PasswordProtectedException(cause: Throwable) : IOException("Password-protected PDF", cause)
 
-/** The page isn't in the file, though its page tree counts it: the score ends before it. */
+/** The page is not in the file, but its page tree counts it. The score ends before it. */
 class PageNotThereException(cause: Throwable? = null) : IOException("Page not in the file", cause)
 
-/** An open PDF. Not thread-safe, and only one page may be open at a time: use from one thread. */
+/** An open PDF. Not thread-safe, and only one page can be open at a time. Use it from one thread. */
 interface ScoreDocument : Closeable {
     val pageCount: Int
 
     /**
      * Renders [area] of page [index] on white, as large as fits inside [max] with that area's aspect ratio.
-     * Draws into [reuse] instead of allocating when it has exactly the right size. A smaller area than the whole
+     * Draws into [reuse] when it has exactly the right size, and then allocates nothing. A smaller area than the whole
      * page crops the margins, so the music fills more of the view.
      */
     fun renderPage(index: Int, max: PixelSize, reuse: Bitmap? = null, area: PageArea = PageArea.WHOLE): Bitmap

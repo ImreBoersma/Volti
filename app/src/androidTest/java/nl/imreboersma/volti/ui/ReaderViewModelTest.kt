@@ -57,9 +57,9 @@ class ReaderViewModelTest {
     private lateinit var vm: ReaderViewModel
 
     /**
-     * The stand-in UI's own record, independent of the ViewModel's: every state it saw, the bitmap on
-     * screen, bitmaps in recorded frames not yet presented, and when each bitmap left the screen.
-     * Guarded by [screenLock].
+     * The stand-in UI's own record, independent of the ViewModel's. It holds every state that it saw, the bitmap
+     * on screen, the bitmaps in recorded frames that are not presented yet, and when each bitmap left the screen.
+     * [screenLock] guards it.
      */
     private val screenLock = Any()
     private val states = mutableListOf<ReaderState>()
@@ -74,7 +74,7 @@ class ReaderViewModelTest {
         private val scanMillis: Long = 0,
         /** Fewer pages than [pageCount] says: a page tree that lies. */
         private val realPages: Int = pageCount,
-        /** Pages in the middle that can't be loaded. */
+        /** Pages in the middle that the renderer cannot load. */
         private val holes: Set<Int> = emptySet(),
     ) : ScoreDocument {
         override fun scanPage(index: Int): PageScan {
@@ -121,7 +121,7 @@ class ReaderViewModelTest {
 
     /**
      * The stand-in UI. Once per [frameMillis] (a long one is a busy main thread) it records a frame with the
-     * latest state and reports onDrawn; [presentMillis] later (a long one is a busy render thread) that frame
+     * latest state and reports onDrawn. [presentMillis] later (a long one is a busy render thread), that frame
      * reaches the screen, and it reports onPresented, as ReaderScreen does.
      */
     private fun viewModel(
@@ -149,7 +149,7 @@ class ReaderViewModelTest {
         }
         vm = ViewModelProvider.create(store, factory)[ReaderViewModel::class]
         if (!standInUi) return vm
-        // Recorded frames, in order, for the presenter: like a real render thread, it shows them in that order.
+        // Recorded frames, in order, for the presenter. Like a real render thread, it shows them in that order.
         val frames = Channel<Pair<List<Bitmap>, Long>>(Channel.UNLIMITED)
         collector.launch {
             var hadPage = false
@@ -158,8 +158,8 @@ class ReaderViewModelTest {
                 val state = vm.state.value
                 val bitmaps = (state as? ReaderState.Page)?.bitmaps.orEmpty()
                 synchronized(screenLock) { if (states.lastOrNull() != state) states += state }
-                // As ReaderScreen: frames with pages report themselves; a frame without one only when the pages
-                // just went away (PageView disposed). Loading frames before the first page report nothing.
+                // As in ReaderScreen, frames with pages report themselves. A frame without pages reports only when
+                // the pages just disappeared (PageView disposed). Loading frames before the first page report nothing.
                 if (bitmaps.isEmpty() && !hadPage) continue
                 hadPage = bitmaps.isNotEmpty()
                 synchronized(screenLock) {
@@ -216,8 +216,8 @@ class ReaderViewModelTest {
         awaitPage(1)
         onMain { vm.next() }
         awaitPage(2)
-        onMain {} // The page is saved on the main thread, after the turn.
-        store.clear() // Android stops Volti; its saved state is all that is left.
+        onMain {} // The ViewModel saves the page on the main thread, after the turn.
+        store.clear() // Android stops Volti. Only its saved state is left.
 
         viewModel(handle = handle, standInUi = false) { FakeDocument(pageCount = 5) }
         vm.render(size)
@@ -234,8 +234,8 @@ class ReaderViewModelTest {
 
     @Test
     fun aScoreWithFewerPagesThanItSaysOpensFromItsRealEnd() {
-        // Back from the next piece into a part that says 100,000 pages and has 3: its last real page, in a few
-        // renders, not one for each page it lacks.
+        // Back from the next piece into a part that says 100,000 pages and has 3. Its last real page comes in a few
+        // renders, not one for each page that it does not have.
         viewModel(handle = cameBackTo()) { FakeDocument(pageCount = 100_000, realPages = 3) }
         vm.render(size)
         val page = awaitPage(2)
@@ -269,7 +269,7 @@ class ReaderViewModelTest {
         )
     }
 
-    /** Back from the next piece into one without jumps: a D.C. I set there now is there to take. */
+    /** Back from the next piece into one without jumps. A D.C. that I set there now is ready to take. */
     @Test
     fun aJumpISetOnAScoreCameBackToIsThereToTake() {
         viewModel(handle = cameBackTo()) { FakeDocument(pageCount = 3) }
@@ -281,7 +281,7 @@ class ReaderViewModelTest {
         awaitPage(0)
     }
 
-    /** The jumps taken as I came back stay taken after Android stopped Volti. */
+    /** The jumps that I took as I came back stay taken after Android stopped Volti. */
     @Test
     fun theJumpsTakenComingBackAreSaved() {
         val handle = cameBackTo()
@@ -326,7 +326,7 @@ class ReaderViewModelTest {
         viewModel { FakeDocument(renderMillis = 300) }
 
         vm.render(size)
-        assertTrue("a render started", renderStarted.await(5, TimeUnit.SECONDS)) // Running on the PDF thread now.
+        assertTrue("a render started", renderStarted.await(5, TimeUnit.SECONDS)) // It runs on the PDF thread now.
         store.clear()
 
         assertTrue("document was not closed", closed.await(5, TimeUnit.SECONDS))
@@ -365,7 +365,7 @@ class ReaderViewModelTest {
         awaitEvents(4)
         Thread.sleep(100) // Room for renders beyond the new neighbour, if any were made.
 
-        // Page 1 was ready before the turn; the turn only renders the new neighbour, page 2.
+        // Page 1 was ready before the turn. The turn only renders the new neighbour, page 2.
         assertEquals(
             "only the new neighbour rendered on the turn",
             listOf("render 0", "render 1", "render 2"),
@@ -397,7 +397,7 @@ class ReaderViewModelTest {
         vm.render(size)
         awaitPage(0)
         for (page in 1..6) {
-            Thread.sleep(REUSE_DELAY_MS + 20) // A reader's pace: older bitmaps are free again.
+            Thread.sleep(REUSE_DELAY_MS + 20) // At the pace of a reader, older bitmaps are free again.
             vm.next()
             awaitPage(page)
         }
@@ -454,7 +454,7 @@ class ReaderViewModelTest {
         awaitPage(0)
         vm.next()
         awaitPage(1)
-        // Page 2 fails while prefetching.
+        // Page 2 fails in the prefetch.
         runBlocking { withTimeout(10.seconds) { while ("broken 2" !in events) delay(10.milliseconds) } }
         assertTrue("a broken neighbour leaves my page on screen", vm.state.value is ReaderState.Page)
 
@@ -513,8 +513,8 @@ class ReaderViewModelTest {
 
     @Test
     fun slowPagesInTheCropSampleDontMakeTheScoreTooSlow() {
-        // Six sampled pages of 500 ms each would take 3 s, past the 1.2 s a first page may take: the sample stops
-        // early, and the crop comes from the pages looked at so far.
+        // Six sampled pages of 500 ms each would take 3 s, more than the 1.2 s that a first page may take.
+        // The sample stops early, and the crop comes from the pages that it examined until then.
         viewModel(openTimeoutMs = 1_200, settings = ReaderSettings(cropMargins = true)) {
             FakeDocument(pageCount = 8, scanMillis = 500)
         }
@@ -524,8 +524,8 @@ class ReaderViewModelTest {
 
     @Test
     fun aBusyMainThreadNeverGetsItsPageDrawnOver() {
-        // The UI draws only every 200 ms, while pages turn every 60 ms: a page stays on screen long
-        // after the state moved on. This failed on the CI emulator when reuse only looked at the state.
+        // The UI draws only every 200 ms, while pages turn every 60 ms. A page stays on screen long
+        // after the state changed. This failed on the CI emulator when reuse only examined the state.
         viewModel(frameMillis = 200) { FakeDocument(pageCount = 30) }
 
         vm.render(size)
@@ -542,8 +542,8 @@ class ReaderViewModelTest {
 
     @Test
     fun aBusyRenderThreadNeverGetsItsPageDrawnOver() {
-        // Each frame reaches the screen 120 ms after it was recorded: the old page is still on screen after
-        // the new one was drawn. Counting from onDrawn instead of onPresented would draw into it.
+        // Each frame reaches the screen 120 ms after the UI recorded it. The old page is still on screen after
+        // the UI drew the new one. A count from onDrawn instead of onPresented would draw into it.
         viewModel(frameMillis = 30, presentMillis = 120) { FakeDocument(pageCount = 30) }
 
         vm.render(size)
@@ -558,7 +558,7 @@ class ReaderViewModelTest {
         assertEquals("never drawn into a page on screen", listOf<String>(), events.filter { it.startsWith("drew") })
     }
 
-    /** Taps arrive on the main thread; so do turns in these tests. */
+    /** Taps arrive on the main thread. In these tests, turns do too. */
     private fun onMain(block: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(block)
 
     @Test
@@ -624,7 +624,7 @@ class ReaderViewModelTest {
 
     @Test
     fun rotatingDuringAHalfTurnKeepsBothHalves() {
-        // A new size empties the window: both halves must be rendered again, not just the page underneath.
+        // A new size empties the window. The ViewModel must render both halves again, not only the page underneath.
         viewModel(settings = ReaderSettings(cropMargins = false, halfPageTurns = true)) { FakeDocument(pageCount = 4) }
 
         vm.render(size)
@@ -652,8 +652,8 @@ class ReaderViewModelTest {
 
     @Test
     fun aLateFrameWithoutAPageDoesNotReleaseThePagesDrawnAfterIt() {
-        // Found by aBusyRenderThreadNeverGetsItsPageDrawnOver, in about 3 of 10 runs: the loading frame (no page)
-        // was reported presented after page 1 was drawn, and released page 1 with it. Here in a fixed order.
+        // aBusyRenderThreadNeverGetsItsPageDrawnOver found this in about 3 of 10 runs. The UI reported the loading
+        // frame (no page) as presented after it drew page 1, and that released page 1. Here in a fixed order.
         viewModel(standInUi = false) { FakeDocument(pageCount = 6) }
         vm.render(size)
         val first = awaitPage(0).bitmap!!
@@ -661,11 +661,11 @@ class ReaderViewModelTest {
         onMain {
             vm.onDrawn(emptyList()) // The loading frame,
             vm.onDrawn(listOf(first)) // then page 1.
-            vm.onPresented(emptyList()) // The loading frame reaches the screen late: page 1 is still coming.
+            vm.onPresented(emptyList()) // The loading frame reaches the screen late. Page 1 is still on its way.
         }
         repeat(3) {
             Thread.sleep(REUSE_DELAY_MS + 20)
-            onMain(vm::next) // Page 1 falls out of the window; its bitmap must not be drawn into.
+            onMain(vm::next) // Page 1 falls out of the window. Nothing must draw into its bitmap.
             awaitPage(it + 1)
         }
         awaitEvents(1 + 5)

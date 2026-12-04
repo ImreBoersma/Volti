@@ -39,9 +39,9 @@ import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /**
- * [count] PDFs another app shared with Volti: which ensemble do they go into? In the ensemble I then pick the folder,
- * or a new ensemble is made for them. [notReceived] couldn't be copied in; [dropped] were past the most one share
- * brings in.
+ * [count] PDFs that another app shared with Volti. Which ensemble do they go into? In the ensemble, I then pick the
+ * folder, or Volti makes a new ensemble for them. Volti could not copy [notReceived]. [dropped] were more than the
+ * maximum for one share.
  */
 @Composable
 fun ImportIntoScreen(
@@ -72,7 +72,7 @@ fun ImportIntoScreen(
                     modifier = Modifier.padding(top = Space.s4),
                 )
             }
-            if (count == 0) return@Column // Nothing came in: only why.
+            if (count == 0) return@Column // Nothing came in: show only the reason.
             Text(stringResource(R.string.into_which_ensemble), modifier = Modifier.padding(vertical = Space.s4))
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 val shown = ensembles.orEmpty()
@@ -91,7 +91,7 @@ fun ImportIntoScreen(
     }
 }
 
-/** Back, and how many PDFs came in to be imported, or that nothing did. */
+/** Back, and how many PDFs came in for the import, or that none did. */
 @Composable
 private fun ImportIntoHeader(count: Int, onCancel: () -> Unit) {
     val res = LocalResources.current

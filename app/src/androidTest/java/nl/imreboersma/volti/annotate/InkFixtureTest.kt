@@ -20,10 +20,11 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * My marks are stored as `androidx.ink`'s encoded inputs. Every version of ink Volti has shipped with left a fixture in
- * `assets/ink/`: the same stroke, encoded by that version. Each must still decode to that stroke, or an ink update
- * would lose every mark on the tablet. Before merging an ink bump (Renovate's too), run this; after it, add the new
- * version's fixture with [writeTheFixtureForThisVersion] and keep the old ones.
+ * Volti stores my marks as the encoded inputs of `androidx.ink`. Every version of ink that Volti shipped with left a
+ * fixture in `assets/ink/`: the same stroke, encoded by that version. Each fixture must still decode to that stroke. If
+ * not, an ink update would lose every mark on the tablet. Run this test before you merge an ink bump (also one from
+ * Renovate). After the merge, add the fixture of the new version with [writeTheFixtureForThisVersion] and keep the old
+ * ones.
  */
 @RunWith(AndroidJUnit4::class)
 class InkFixtureTest {
@@ -55,7 +56,7 @@ class InkFixtureTest {
                 decoded.populate(i, input)
                 assertEquals("$name x $i", expected.x, input.x, 0.01f)
                 assertEquals("$name y $i", expected.y, input.y, 0.01f)
-                // Ink keeps time compressed: a millisecond either way is its own precision, not a broken decode.
+                // Ink compresses time. A difference of a millisecond is its own precision, not a broken decode.
                 assertEquals(
                     "$name time $i",
                     expected.elapsedTimeMillis.toDouble(),
@@ -76,7 +77,7 @@ class InkFixtureTest {
     }
 
     /**
-     * Writes this ink version's fixture, only when asked:
+     * Writes the fixture of this ink version, only when I ask for it:
      * `-Pandroid.testInstrumentationRunnerArguments.writeInkFixture=1`. Then
      * `adb shell run-as nl.imreboersma.volti.debug cat files/ink-fixture.bin > app/src/androidTest/assets/ink/stroke-<version>.bin`.
      */

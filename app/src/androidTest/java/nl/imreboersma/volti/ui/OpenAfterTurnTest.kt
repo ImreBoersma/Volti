@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 
-/** I tap a part and turn the tablet before it opens: it still opens, in the screen made again. */
+/** I tap a part and turn the tablet before it opens. It still opens, in the screen made again. */
 @RunWith(AndroidJUnit4::class)
 class OpenAfterTurnTest {
     @get:Rule
@@ -57,7 +57,7 @@ class OpenAfterTurnTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Turn test").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Turn test").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Turn part").fetchSemanticsNodes().isNotEmpty() }
-        // A busy storage: the part opens only after the tablet turned.
+        // A busy storage. The part opens only after the tablet turned.
         val busy = Thread { db.runInTransaction { Thread.sleep(BUSY_MS) } }.apply { start() }
         compose.onNodeWithText("Turn part").performClick()
         compose.activityRule.scenario.recreate()

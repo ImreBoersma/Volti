@@ -50,10 +50,10 @@ import nl.imreboersma.volti.ui.skippedText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import kotlin.time.Duration.Companion.seconds
 
-/** How long reaching one piece may take: on a weak connection, better to skip it than to keep me waiting. */
+/** The maximum time to reach one piece. On a weak connection, it is better to skip it than to make me wait. */
 private val REACH_TIMEOUT = 20.seconds
 
-/** Why a setlist piece was passed over: what went wrong reaching it. Worded in the reader, by [skippedText]. */
+/** Why Volti skipped a setlist piece: what went wrong on the way to it. The reader words it, with [skippedText]. */
 enum class SkipReason {
     Unreachable,
     SignedOut,
@@ -66,7 +66,7 @@ enum class SkipReason {
     NoSpace,
 }
 
-/** A piece passed over: its name (null when its file is gone), why, and Google Drive's answer for a [SkipReason.DriveError]. */
+/** A skipped piece: its name (null when its file is gone), why, and Google Drive's answer for a [SkipReason.DriveError]. */
 @Serializable
 data class Skip(val name: String?, val why: SkipReason, val status: Int = 0)
 
@@ -81,9 +81,9 @@ internal fun DriveProblem.skipReason(): Pair<SkipReason, Int> = when (this) {
 }
 
 /**
- * From piece [from] of setlist [setlistId], the first piece in direction [step] that can be opened: on the device, or
- * downloaded now. One that can't (gone from Drive, offline, too slow) is skipped, and the reader's route says why.
- * Recorded as opened, as from the ensemble.
+ * From piece [from] of setlist [setlistId], the first piece in direction [step] that Volti can open: on the device, or
+ * downloaded now. Volti skips a piece that it cannot open (gone from Drive, offline, too slow). The route says why.
+ * Volti records it as opened, as from the ensemble.
  */
 suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): Reached {
     val db = VoltiDatabase.get(app)
@@ -96,7 +96,7 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
         val piece = pieces[position]
         var problem: Pair<SkipReason, Int>? = SkipReason.Gone to 0
         if (piece.file != null) {
-            // In a list: none in it is reached, no list at all is too slow.
+            // In a list. An empty list means that the piece is reached. No list at all means too slow.
             val reached = withTimeoutOrNull(REACH_TIMEOUT) {
                 listOfNotNull(syncer.fetch(piece.ensembleId, piece.fileId, open = true)?.skipReason())
             }
@@ -128,19 +128,19 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
     return Reached(null, skipped)
 }
 
-/** The piece to open, null when the setlist ends; and why the pieces on the way were skipped, if any were. */
+/** The piece to open, null when the setlist ends. Also why Volti skipped pieces on the way, if it skipped any. */
 class Reached(val reader: Reader?, val skipped: List<Skip>)
 
-/** What the setlist line says, worded by [SetlistLine]. One that [fades] is only where I am; the others stay until I turn a page. */
+/** What the setlist line says, worded by [SetlistLine]. One that [fades] is only where I am. The others stay until I turn a page. */
 sealed interface Line {
     val fades: Boolean
 
-    /** Piece [position] (from 0) of [size], called [name]; after the pieces [skipped] on the way to it. */
+    /** Piece [position] (from 0) of [size], called [name]. It comes after the pieces [skipped] on the way to it. */
     data class Here(val position: Int, val size: Int, val name: String?, val skipped: List<Skip>) : Line {
         override val fades get() = skipped.isEmpty()
     }
 
-    /** Going on to the next piece ([step] +1) or the previous one (-1). */
+    /** Volti goes to the next piece ([step] +1) or the previous piece (-1). */
     data class Opening(val step: Int) : Line {
         override val fades get() = false
     }
@@ -152,15 +152,15 @@ sealed interface Line {
 }
 
 /**
- * The setlist around the score in the reader: which piece this is, and going on to the next or the previous one
- * when I turn past this one's ends. Only for a reader opened from a setlist.
+ * The setlist around the score in the reader: which piece this is, and the move to the next or the previous piece
+ * when I turn past the ends of this piece. Only for a reader opened from a setlist.
  */
 class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
     private val route = handle.toRoute<Reader>(ReaderTypes)
 
     private val _line = MutableStateFlow<Line?>(null)
 
-    /** Which piece this is, why pieces were skipped, that the next one is coming or that the setlist ends here. */
+    /** Which piece this is, why Volti skipped pieces, that the next piece comes, or that the setlist ends here. */
     val line: StateFlow<Line?> = _line.asStateFlow()
 
     private var going: Job? = null
@@ -177,11 +177,11 @@ class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : Andro
         }
     }
 
-    /** On to the piece [step] away (+1 next, -1 previous), in place of this one; or say the setlist ends here. */
+    /** Go to the piece [step] away (+1 next, -1 previous), in place of this one. Or say that the setlist ends here. */
     fun go(step: Int, onOpen: suspend (Reader) -> Unit) {
         val setlistId = route.setlistId ?: return
         if (going?.isActive == true) {
-            if (step == goingStep) return // A second turn while the piece is being found.
+            if (step == goingStep) return // A second turn while Volti finds the piece.
             // The other way: stay in this piece after all, as a turn within it does.
             turned()
             return
@@ -199,7 +199,7 @@ class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : Andro
         }
     }
 
-    /** I turned a page in this piece: whatever was said is past, and a piece still being found isn't wanted any more. */
+    /** I turned a page in this piece. The last message is old, and I no longer want a piece that Volti still finds. */
     fun turned() {
         going?.cancel()
         if (_line.value?.fades == false) _line.value = null
@@ -210,7 +210,7 @@ class SetlistPlayerViewModel(app: Application, handle: SavedStateHandle) : Andro
     }
 }
 
-/** The setlist line, at the bottom: which piece this is for a few seconds; a message until I turn a page. */
+/** The setlist line, at the bottom. It shows which piece this is for a few seconds, a message until I turn a page. */
 @Composable
 fun BoxScope.SetlistLine(viewModel: SetlistPlayerViewModel) {
     val line by viewModel.line.collectAsStateWithLifecycle()

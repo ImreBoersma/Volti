@@ -67,7 +67,7 @@ class EnsembleFileDaoTest {
     fun aDownloadCountsOnlyForTheVersionItWasFor() = runBlocking {
         val id = ensemble()
         files.save(listOf(file(id, "a")))
-        files.downloaded(id, "a", v2) // A version Drive has since replaced: ignored.
+        files.downloaded(id, "a", v2) // Drive replaced this version after that, so it is ignored.
         assertEquals("a download of an old version doesn't count", null, files.all(id).single().localMd5)
         files.downloaded(id, "a", v1)
         assertEquals("the download of the current version counts", v1, files.all(id).single().localMd5)
@@ -89,7 +89,7 @@ class EnsembleFileDaoTest {
         val first = ensemble()
         files.replace(first) { listOf(file(first, "x")) }
         files.rename("x", "Bizet - Farandole - F Horn 1")
-        // The same Drive file, synced into a second ensemble (a subfolder added on its own): it has my name there too.
+        // The same Drive file, synced into a second ensemble (a subfolder added alone). It has my name there too.
         val second = db.ensembles().add(Ensemble(name = "Concert", instrument = "Horn", folderId = "folderBBBBBB"))
         files.replace(second) { listOf(file(second, "x")) }
         assertEquals(
@@ -97,7 +97,7 @@ class EnsembleFileDaoTest {
             "Bizet - Farandole - F Horn 1",
             files.all(second).single().displayName,
         )
-        // The first ensemble removed and added again: its first sync brings the name back.
+        // I remove the first ensemble and add it again. Its first sync returns the name.
         db.ensembles().remove(db.ensembles().get(first)!!)
         val again = ensemble()
         files.replace(again) { listOf(file(again, "x")) }
@@ -106,7 +106,7 @@ class EnsembleFileDaoTest {
             "Bizet - Farandole - F Horn 1",
             files.all(again).single().displayName,
         )
-        // Back to the file name: everywhere.
+        // Back to the file name, everywhere.
         files.rename("x", null)
         files.replace(again) { it }
         assertEquals(
@@ -134,7 +134,7 @@ class EnsembleFileDaoTest {
             "never looked: both added files are new",
             2,
             db.ensembles().newFiles().first().single().count,
-        ) // Never looked: all added ones.
+        ) // I never looked, so all added files.
         db.ensembles().looked(id, 200)
         assertEquals(
             "looked in between: only the later file is new",
@@ -234,7 +234,7 @@ class EnsembleFileDaoTest {
         ) // The first time there is nothing before it.
         files.opened(id, "a", v2)
         assertEquals("the version I saw before, kept to compare", v1, files.previousOf("a"))
-        files.opened(id, "a", v2) // Opening it again keeps what there is to compare.
+        files.opened(id, "a", v2) // When I open it again, it keeps what there is to compare.
         assertEquals("still the version before, after opening it again", v1, files.previousOf("a"))
         assertTrue("the version before is kept on the device", v1 in files.versionsInUse())
         files.checked("a")
@@ -255,7 +255,7 @@ class EnsembleFileDaoTest {
         assertEquals("no change left in the second ensemble once checked", null, files.previousOf("x"))
     }
 
-    /** Seen and marked only in the first ensemble, the new version opened in the second first: still a change. */
+    /** Seen and marked only in the first ensemble. The new version opened first in the second. It is still a change. */
     @Test
     fun aChangeOpenedFirstInTheOtherEnsembleIsStillAChange() = runBlocking {
         val a = ensemble()
@@ -311,7 +311,7 @@ class EnsembleFileDaoTest {
         }
     }
 
-    /** One row from a query, its columns as text: what the migrations left of something I made. */
+    /** One row from a query, with its columns as text. This is what the migrations kept of something that I made. */
     private fun SupportSQLiteDatabase.row(sql: String, vararg args: Any): List<String?> = query(sql, args).use { c ->
         assertTrue("no row for $sql", c.moveToFirst())
         (0 until c.columnCount).map { c.getString(it) }
@@ -336,7 +336,7 @@ class EnsembleFileDaoTest {
         }
         try {
             migrations.runMigrationsAndValidate(name, LATEST, true).use {
-                // The ensemble table is rebuilt at 9: its files (ON DELETE CASCADE) stay.
+                // Version 9 rebuilds the ensemble table. Its files (ON DELETE CASCADE) stay.
                 assertEquals(
                     "my part, its versions and that it's mine",
                     listOf("Bolero.pdf", "md5new", "md5here", "md5seen", "md5before", "1", "1"),
@@ -472,7 +472,7 @@ class EnsembleFileDaoTest {
     }
 
     /**
-     * Version 14 kept a half-turn line by its bottom page only, and only ran in tests: its lines go, my other marks
+     * Version 14 kept a half-turn line only by its bottom page, and only ran in tests. Its lines go, but my other marks
      * stay.
      */
     @Test
@@ -499,7 +499,7 @@ class EnsembleFileDaoTest {
         }
     }
 
-    /** A setlist from before setlists were their own: its pieces get its ensemble, and it keeps where it was made. */
+    /** A setlist from before setlists were their own. Its pieces get its ensemble, and it keeps where I made it. */
     @Test
     fun aSetlistsPiecesKnowTheirEnsembleAfterTheMigration() {
         val name = "migration-setlists"

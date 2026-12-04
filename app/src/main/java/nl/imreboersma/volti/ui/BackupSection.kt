@@ -51,16 +51,16 @@ sealed interface BackupState {
 
     data class Working(val restoring: Boolean) : BackupState
 
-    /** Read and checked: waiting for me to say Restore. */
+    /** Read and checked. It waits for me to say Restore. */
     data class Confirm(val pending: PendingRestore) : BackupState
 
     data class Done(val summary: BackupSummary, val restored: Boolean) : BackupState
 
-    /** [problem] null: the file couldn't be written or read, and another try may work. */
+    /** [problem] null: Volti could not write or read the file, and another try may work. */
     data class Problem(val problem: BackupProblem?, val restoring: Boolean) : BackupState
 }
 
-/** Backing up to a file I choose, and restoring from one. The work outlives the screen: a backup isn't cut short. */
+/** A backup to a file that I choose, and a restore from one. The work outlives the screen: no backup stops early. */
 class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private val backups = Syncer.get(app).backups()
     private val resolver = app.contentResolver
@@ -68,7 +68,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<BackupState> = _state.asStateFlow()
 
     fun backUp(uri: Uri) = work(restoring = false, onProblem = { removeIfEmpty(uri) }) {
-        // "wt": a file chosen again is written over, not added to.
+        // "wt": Volti writes over a file that I choose again, and does not add to it.
         val summary = backups.write { resolver.openOutputStream(uri, "wt") ?: throw IOException("No file to write to") }
         BackupState.Done(summary, restored = false)
     }
@@ -81,8 +81,8 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The backup failed before anything was written: the empty file the picker made goes, so I don't take it for a
-     * backup. A backup I chose to write over isn't empty, and stays.
+     * The backup failed before Volti wrote anything. Volti deletes the empty file that the picker made, so I do not
+     * think it is a backup. A backup that I chose to write over is not empty, and stays.
      */
     private suspend fun removeIfEmpty(uri: Uri) = withContext(Dispatchers.IO) {
         try {
@@ -96,7 +96,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             Log.w("Volti", "Can't remove the empty backup file", e)
         } catch (e: IllegalArgumentException) { // Not a document.
             Log.w("Volti", "Can't remove the empty backup file", e)
-        } catch (e: UnsupportedOperationException) { // A provider that can't remove files.
+        } catch (e: UnsupportedOperationException) { // A provider that cannot remove files.
             Log.w("Volti", "Can't remove the empty backup file", e)
         } catch (e: IllegalStateException) { // The provider's own failure, across processes.
             Log.w("Volti", "Can't remove the empty backup file", e)
@@ -143,7 +143,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: SecurityException) {
                 Log.w("Volti", "Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
-            } catch (e: IllegalArgumentException) { // A file the provider doesn't know (any more).
+            } catch (e: IllegalArgumentException) { // A file that the provider does not know (any more).
                 Log.w("Volti", "Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
             }
@@ -154,7 +154,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** The file name the picker offers: the day it was made, so a second backup doesn't take the first one's place. */
+/** The file name the picker offers: the day it was made, so a second backup does not take the first one's place. */
 private fun backupFileName() = "Volti ${LocalDate.now()}.volti"
 
 /** The Backup section: what it holds, its two buttons, and how the last one went. */
@@ -189,7 +189,7 @@ internal fun rememberBackupActions(backup: BackupViewModel): BackupActions {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
         uri?.let(backup::backUp)
     }
-    // Any file: a .volti file has no type of its own, and some providers call it anything. Reading checks it.
+    // Any file: a .volti file has no type of its own, and some providers call it anything. The read checks it.
     val open = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(backup::read) }

@@ -24,7 +24,7 @@ class PageGeometryTest {
 
     @Test
     fun aCroppedPageKeepsThePointOnThePage() {
-        // The middle 80% of the same page, rendered larger: what was at the crop's corner is still there.
+        // The middle 80% of the same page, rendered larger. What was at the corner of the crop is still there.
         val cropped = PageGeometry(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 707, 1000, 707f, 1000f)
         assertEquals("the whole page's height", 1414f, cropped.pageHeight, 1f)
         near("the crop's corner", Point(100f, 141.4f), cropped.toPage(Point(0f, 0f)))
@@ -59,19 +59,19 @@ class PageGeometryTest {
 
     @Test
     fun zoomedInThePagePointUnderThePenIsTheSame() {
-        // Two times, the page moved so the box's middle (353.5, 500) shows the page's (353.5, 500) still.
+        // Two times, the page moved so that the middle of the box (353.5, 500) still shows the page's (353.5, 500).
         val zoomed = whole.copy(zoom = 2f, panX = -353.5f, panY = -500f)
         val pen = Point(353.5f, 500f)
         near("the same point under the pen", whole.toPage(pen), zoomed.toPage(pen))
         near("and back", pen, zoomed.toScreen(zoomed.toPage(pen))) // And back.
-        // A quarter of the box left of the middle is only an eighth of the page left of it: the page is larger.
+        // A quarter of the box left of the middle is only an eighth of the page left of it. The page is larger.
         near("an eighth of the page left", Point(500f - 125f, whole.toPage(pen).y), zoomed.toPage(Point(176.75f, 500f)))
         assertEquals("twice the scale", whole.scale * 2, zoomed.scale, 0.0001f)
     }
 
     @Test
     fun theSharpPartLandsWhereTheMarksSeeThePage() {
-        // The reader's sharp part and annotate's geometry share one fit: the part's corner is where the marks put it.
+        // The reader's sharp part and annotate's geometry share one fit. The part's corner is where the marks put it.
         val cropped = PageArea(0.1f, 0.05f, 0.9f, 0.95f)
         val geometry = PageGeometry(cropped, 800, 1350, 1000f, 1600f, zoom = 3f, panX = -1200f, panY = -900f)
         val part = sharpPart(Enlarged(3f, -1200f, -900f), cropped, 800, 1350, 1000f, 1600f)!!

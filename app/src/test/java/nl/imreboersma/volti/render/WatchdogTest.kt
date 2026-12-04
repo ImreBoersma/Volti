@@ -13,7 +13,7 @@ class WatchdogTest {
         val fired = CountDownLatch(1)
         val watchdog = Watchdog(timeoutMillis = 50) { fired.countDown() }
 
-        // The call is still running when the alarm goes off, as with a native render that never returns.
+        // The call still runs when the alarm fires, as with a native render that never returns.
         watchdog.guard { assertTrue("watchdog did not fire", fired.await(2, TimeUnit.SECONDS)) }
     }
 
@@ -22,7 +22,7 @@ class WatchdogTest {
         val fired = CountDownLatch(1)
         val watchdog = Watchdog(timeoutMillis = 10_000) { fired.countDown() }
 
-        // A look at a sampled page: far quicker than a full render, so it is given up on far sooner.
+        // A look at a sampled page: far quicker than a full render, so the watchdog stops it far sooner.
         watchdog.guard(timeoutMillis = 50) {
             assertTrue("watchdog did not fire within the shorter limit", fired.await(2, TimeUnit.SECONDS))
         }
@@ -92,7 +92,7 @@ class WatchdogTest {
 
     @Test
     fun aHighStartingPointIsNotGrowth() {
-        // Between calls the process creeps up; a normal call on top of that must not trip.
+        // Between calls, the process grows slowly. A normal call on top of that must not trip.
         val used = java.util.concurrent.atomic.AtomicLong(1_000)
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
         val watchdog = Watchdog(
@@ -114,7 +114,7 @@ class WatchdogTest {
 
     @Test
     fun aCheckStillRunningWhenTheCallEndsDoesNothing() {
-        // The memory reading is slow; by the time it sees a high value, the call is over.
+        // The memory reading is slow. When it sees a high value, the call is already over.
         val reasons = java.util.Collections.synchronizedList(mutableListOf<String>())
         val reading = CountDownLatch(1)
         var calls = 0

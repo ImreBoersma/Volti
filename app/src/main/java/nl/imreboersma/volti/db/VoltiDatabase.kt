@@ -39,7 +39,7 @@ import nl.imreboersma.volti.setlist.SetlistPiecesKnowTheirEnsemble
 
 /**
  * An orchestra, and what I play in it. Its files come from its shared Drive folder ([folderId]), from imports, or
- * both; without a folder, only from imports.
+ * from both. Without a folder, they come only from imports.
  */
 @Entity(tableName = "ensemble", indices = [Index(value = ["folderId"], unique = true)])
 data class Ensemble(
@@ -48,24 +48,24 @@ data class Ensemble(
     val instrument: String,
     val folderId: String? = null,
     val resourceKey: String? = null,
-    /** When the last sync finished; null until the first. */
+    /** When the last sync finished. Null until the first sync. */
     val lastSynced: Long? = null,
-    /** When I last left the ensemble's screen: files added after that are new. */
+    /** When I last left the ensemble's screen. The files added after that are new. */
     val lookedAt: Long? = null,
-    /** The colour I chose for it, a [VoltiColour]'s name; null: the next in line when it was added. */
+    /** The colour I chose for it, a [VoltiColour] name. Null means the next colour in line when I added it. */
     @ColumnInfo(defaultValue = "NULL") val colour: String? = null,
 )
 
-/** The colour I chose, to tell my ensembles apart at a glance; else the next in line by when it was added. */
+/** The colour I chose, so I know my ensembles at a glance. Else the next colour in the order that I added them. */
 val Ensemble.shownColour: VoltiColour
     get() = EnsembleColours.firstOrNull { it.name == colour } ?: EnsembleColours[(id - 1).mod(EnsembleColours.size)]
 
-/** How many files are new in an ensemble: added since I last looked. */
+/** How many files are new in an ensemble. A new file came after I last looked. */
 data class NewFiles(val ensembleId: Long, val count: Int)
 
 /**
- * A PDF in an ensemble, from its Drive folder or imported, and which versions of it are on the tablet. The PDFs themselves are stored by
- * checksum (see PdfStore), so a version is its md5. Kept on the tablet: [localMd5], and [seenMd5] until I open the
+ * A PDF in an ensemble, from its Drive folder or imported, and the versions of it that are on the tablet. PdfStore
+ * keeps the PDFs by checksum, so a version is its md5. The tablet keeps [localMd5], and [seenMd5] until I open the
  * newer one.
  */
 @Entity(
@@ -85,48 +85,48 @@ data class EnsembleFile(
     val fileId: String,
     val resourceKey: String? = null,
     val name: String,
-    /** The subfolders on the way to it, from the ensemble's folder down; empty at the top. */
+    /** The subfolders on the path to it, from the ensemble's folder down. Empty at the top. */
     val folders: List<String>,
     /** The version in Drive. */
     val md5: String,
     val size: Long,
-    /** The newest version on the tablet; null until the first download. Behind [md5] until the new one is in. */
+    /** The newest version on the tablet. Null until the first download. Older than [md5] until the new one is here. */
     val localMd5: String? = null,
-    /** The version I last opened; null if I never did. When it isn't [localMd5], the score changed since. */
+    /** The version I last opened. Null if I never opened it. When it is not [localMd5], the part changed after that. */
     val seenMd5: String? = null,
-    /** Gone from Drive, but I had opened it or marked it mine: kept, so it can still be played from. */
+    /** Gone from Drive, but I opened it or marked it as mine. Volti keeps it, so I can still play from it. */
     val removed: Boolean = false,
-    /** When a sync added it; null for what the first sync of the ensemble found, which is not new. */
+    /** When a sync added it. Null for what the first sync of the ensemble found, because that is not new. */
     val addedAt: Long? = null,
     /** I play this one. */
     @ColumnInfo(defaultValue = "0") val mine: Boolean = false,
-    /** I said whether it is mine (marked it, or turned down the suggestion): it isn't suggested again. */
+    /** I said whether it is mine (I marked it, or I refused the suggestion). Volti does not suggest it again. */
     @ColumnInfo(defaultValue = "0") val decided: Boolean = false,
     /**
-     * The version I had seen before I opened a newer one: kept, to compare my marks against, until I say they are
-     * checked. Null when there is nothing to check.
+     * The version I saw before I opened a newer one. Volti keeps it to compare my marks with, until I say that
+     * they are checked. Null when there is nothing to check.
      */
     val previousMd5: String? = null,
-    /** Imported from the device or another app, not from Drive: [fileId] is Volti's own, and a sync leaves it alone. */
+    /** Imported from the device or another app, not from Drive. [fileId] is Volti's own. A sync does not change it. */
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
     /**
-     * My own name for it ("Bizet - Farandole - F Horn 1"); null: its file name. The file in Drive keeps its name. A
-     * copy of the [FileName] for this file, which outlives this row.
+     * My own name for it ("Bizet - Farandole - F Horn 1"). Null means its file name. The file in Drive keeps its
+     * name. This is a copy of the [FileName] for this file, which outlives this row.
      */
     val displayName: String? = null,
 ) {
-    /** The name it shows by: mine, else the file's without ".pdf" (every part is a PDF; it says nothing). */
+    /** The name that it shows: mine, else the file name without ".pdf" (every part is a PDF, so it tells nothing). */
     val shownName get() = displayName ?: name.replace(PDF_SUFFIX, "")
 
     val changed get() = seenMd5 != null && localMd5 != null && seenMd5 != localMd5
 
-    /** What its annotations belong to: the file, so they stay with it through new versions. */
+    /** What its annotations belong to. This is the file, so that they stay with it through new versions. */
     val scoreKey get() = fileKey(fileId)
 }
 
 /**
- * My name for a file, by its [fileKey] as its marks are: it outlives the ensemble's rows, so the same Drive file in
- * another ensemble, or in this one added again, has it too.
+ * My name for a file, by its [fileKey], as its marks are. It outlives the rows of the ensemble. Thus the same Drive
+ * file in another ensemble, or in this ensemble when I add it again, has the name too.
  */
 @Entity(tableName = "file_name")
 data class FileName(@PrimaryKey val fileKey: String, val name: String)
@@ -136,22 +136,22 @@ private val PDF_SUFFIX = Regex("""\.pdf$""", RegexOption.IGNORE_CASE)
 /** The annotation key of an ensemble's file [fileId]. */
 fun fileKey(fileId: String) = "file:$fileId"
 
-/** The annotation key of a local file with content [md5]: a rename keeps its marks, an edited PDF starts clean. */
+/** The annotation key of a local file with content [md5]. A rename keeps its marks. An edited PDF starts clean. */
 fun localKey(md5: String) = "local:$md5"
 
-/** The ensemble file an annotation key [key] belongs to; null for a local score's. */
+/** The ensemble file that an annotation key [key] belongs to. Null for the key of a local score. */
 fun fileIdOf(key: String): String? = key.removePrefix("file:").takeIf { key.startsWith("file:") }
 
 /**
- * The line of a half turn is kept by both pages, not only the bottom one. Version 14 only ran in tests (2026-12-03), so
- * what it kept goes.
+ * Both pages keep the line of a half turn, not only the bottom page. Version 14 ran only in tests (2026-12-03), so
+ * the data that it kept goes.
  */
 @DeleteTable(tableName = "annotation_split")
 class HalfTurnLinesByBothPages : AutoMigrationSpec
 
 /**
- * Annotation keys said `drive:` while every ensemble file came from Drive; now that imports are ensemble files too,
- * `file:`.
+ * Annotation keys said `drive:` while every ensemble file came from Drive. Now imports are ensemble files too, so
+ * the keys say `file:`.
  */
 class DriveKeysToFileKeys : AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
@@ -212,11 +212,11 @@ interface EnsembleFileDao {
     @Query("SELECT * FROM ensemble_file WHERE ensembleId = :ensembleId")
     fun shown(ensembleId: Long): Flow<List<EnsembleFile>>
 
-    /** The ensembles holding parts I imported: removing one deletes those for good. */
+    /** The ensembles that hold parts I imported. When I remove one, Volti deletes those parts for good. */
     @Query("SELECT DISTINCT ensembleId FROM ensemble_file WHERE imported = 1")
     fun withImports(): Flow<List<Long>>
 
-    /** The files of every ensemble: to search them all, and for my parts from all of them. */
+    /** The files of every ensemble, to search them all and to show my parts from all of them. */
     @Query("SELECT * FROM ensemble_file")
     fun everywhere(): Flow<List<EnsembleFile>>
 
@@ -229,15 +229,15 @@ interface EnsembleFileDao {
     @Query("DELETE FROM ensemble_file WHERE ensembleId = :ensembleId")
     suspend fun clear(ensembleId: Long)
 
-    /** Marks [fileIds] as mine or not, and as decided: they aren't suggested again. */
+    /** Marks [fileIds] as mine or not, and as decided. Volti does not suggest them again. */
     @Query("UPDATE ensemble_file SET mine = :mine, decided = 1 WHERE ensembleId = :ensembleId AND fileId IN (:fileIds)")
     suspend fun setMine(ensembleId: Long, fileIds: List<String>, mine: Boolean)
 
     /**
-     * I opened version [md5]: it is kept until I open a newer one. Opening a newer one keeps the one I saw as
-     * [EnsembleFile.previousMd5]; opening it again, or after a change I haven't checked, keeps the one already there.
-     * The same Drive file in two ensembles shares its marks, so it shares what I saw: never opened here, the version I
-     * saw through the other is the one before; a version I already saw through the other is no change.
+     * I opened version [md5]. Volti keeps it until I open a newer one. Then the one I saw becomes
+     * [EnsembleFile.previousMd5]. When I open it again, or after a change I did not check, the one already there stays.
+     * The same Drive file in two ensembles shares its marks, so it shares what I saw. If I never opened it here, the
+     * version I saw through the other is the one before. A version I already saw through the other is no change.
      */
     @Query(
         "UPDATE ensemble_file SET previousMd5 = CASE WHEN previousMd5 IS NULL " +
@@ -252,7 +252,7 @@ interface EnsembleFileDao {
     @Query("SELECT previousMd5 FROM ensemble_file WHERE fileId = :fileId AND previousMd5 IS NOT NULL LIMIT 1")
     suspend fun previousOf(fileId: String): String?
 
-    /** Nothing to compare any more: the previous version can go. */
+    /** There is nothing to compare any more, so the previous version can go. */
     @Query("UPDATE ensemble_file SET previousMd5 = NULL WHERE fileId = :fileId")
     suspend fun checked(fileId: String)
 
@@ -261,13 +261,13 @@ interface EnsembleFileDao {
     )
     suspend fun downloaded(ensembleId: Long, fileId: String, md5: String): Int
 
-    /** An imported file gets a new version: only that changes, not what I changed on it meanwhile. */
+    /** An imported file gets a new version. Only the version changes, not what I changed on it in the meantime. */
     @Query(
         "UPDATE ensemble_file SET md5 = :md5, localMd5 = :md5, size = :size WHERE ensembleId = :ensembleId AND fileId = :fileId",
     )
     suspend fun replaceVersion(ensembleId: Long, fileId: String, md5: String, size: Long): Int
 
-    /** From Drive, neither mine nor opened: not kept on the device. It is downloaded again when I open it. */
+    /** From Drive, not mine and not opened, so the device does not keep it. Volti downloads it again when I open it. */
     @Query(
         "UPDATE ensemble_file SET localMd5 = NULL WHERE ensembleId = :ensembleId AND mine = 0 AND seenMd5 IS NULL AND imported = 0",
     )
@@ -285,7 +285,7 @@ interface EnsembleFileDao {
     @Query("DELETE FROM file_name WHERE fileKey = :fileKey")
     suspend fun forgetName(fileKey: String)
 
-    /** Every row of ensemble [ensembleId] with my name for its file: rows a sync just made too. */
+    /** Every row of ensemble [ensembleId] with my name for its file. This includes the rows that a sync just made. */
     @Query(
         "UPDATE ensemble_file SET displayName = (SELECT name FROM file_name WHERE fileKey = 'file:' " +
             "|| ensemble_file.fileId) " +
@@ -293,14 +293,14 @@ interface EnsembleFileDao {
     )
     suspend fun applyNames(ensembleId: Long)
 
-    /** My name for file [fileId], in every ensemble it is in, as its marks are; null goes back to its file name. */
+    /** My name for file [fileId], in every ensemble it is in, as its marks are. Null goes back to its file name. */
     @Transaction
     suspend fun rename(fileId: String, name: String?) {
         if (name == null) forgetName(fileKey(fileId)) else keepName(FileName(fileKey(fileId), name))
         showName(fileId, name)
     }
 
-    /** Every version some row still needs on the tablet. */
+    /** Every version that a row still needs on the tablet. */
     @Query(
         "SELECT localMd5 FROM ensemble_file WHERE localMd5 IS NOT NULL UNION SELECT seenMd5 FROM " +
             "ensemble_file WHERE seenMd5 IS NOT NULL " +
@@ -308,7 +308,7 @@ interface EnsembleFileDao {
     )
     suspend fun versionsInUse(): List<String>
 
-    /** One sync's result in one go, rows it drops included: a half-written list would lose files. */
+    /** The result of one sync in one go, with the rows that it drops. A list that is half written would lose files. */
     @Transaction
     suspend fun replace(ensembleId: Long, update: (List<EnsembleFile>) -> List<EnsembleFile>) {
         val updated = update(all(ensembleId))
@@ -319,8 +319,8 @@ interface EnsembleFileDao {
     }
 
     /**
-     * Pieces of an ensemble that was removed, whose Drive file is in [ensembleId] now: the folder was added again, and
-     * they are its pieces again, in their places. A Drive file id is the same in every ensemble it is in.
+     * Pieces of a removed ensemble whose Drive file is in [ensembleId] now. I added the folder again, so they are its
+     * pieces again, in their places. A Drive file id is the same in every ensemble that it is in.
      */
     @Query(
         "UPDATE OR IGNORE setlist_entry SET ensembleId = :ensembleId WHERE ensembleId NOT IN (SELECT " +
@@ -366,18 +366,18 @@ abstract class VoltiDatabase : RoomDatabase() {
     abstract fun backups(): BackupDao
 
     /**
-     * An imported file's row, with the marks I made on the same PDF before (on score [marksFrom]), in one go: the
-     * part never shows without them, also when the process ends halfway.
+     * The row of an imported file, with the marks I made on the same PDF before (on score [marksFrom]), in one go.
+     * The part never shows without them, also when the process stops halfway.
      */
     suspend fun saveImported(file: EnsembleFile, marksFrom: String, replacing: Boolean = false) = withTransaction {
-        // I deleted the file it replaces while the import ran: it comes back, as it would imported again.
+        // I deleted the file that it replaces while the import ran. It comes back, as it would after a new import.
         if (!replacing || files().replaceVersion(file.ensembleId, file.fileId, file.md5, file.size) == 0) {
             files().save(listOf(file))
         }
         annotations().moveScore(from = marksFrom, to = file.scoreKey)
     }
 
-    /** An imported file, with its places in setlists and its marks, in one go: nothing of it is left half. */
+    /** An imported file, with its places in setlists and its marks, in one go. Nothing of it stays half done. */
     suspend fun deleteImported(file: EnsembleFile) = withTransaction {
         files().remove(file.ensembleId, file.fileId)
         setlists().removeEverywhere(file.ensembleId, file.fileId)
@@ -386,11 +386,11 @@ abstract class VoltiDatabase : RoomDatabase() {
     }
 
     /**
-     * An ensemble goes, with its files. Its imports can't come back (imported again, a PDF gets a new id), so their
-     * marks and names go too; a Drive part's stay, for when its folder is added again.
+     * An ensemble goes, with its files. Its imports cannot come back (a PDF I import again gets a new id), so their
+     * marks and names go too. Those of a Drive part stay, for when I add its folder again.
      */
     suspend fun removeEnsemble(ensemble: Ensemble) = withTransaction {
-        setlists().removeImportsOf(ensemble.id) // Before its rows go: they say which parts were imported.
+        setlists().removeImportsOf(ensemble.id) // Before its rows go, because they tell which parts I imported.
         files().all(ensemble.id).filter { it.imported }.forEach {
             annotations().removeScore(it.scoreKey)
             files().forgetName(it.scoreKey)

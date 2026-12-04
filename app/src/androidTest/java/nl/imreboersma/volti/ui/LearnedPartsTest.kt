@@ -30,7 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** Parts I marked teach Volti a word for my part: it suggests by it, Settings shows it, and Forget undoes it. */
+/** Parts I marked teach Volti a word for my part. It suggests by it, Settings shows it, and Forget undoes it. */
 @RunWith(AndroidJUnit4::class)
 class LearnedPartsTest {
     @get:Rule
@@ -87,7 +87,7 @@ class LearnedPartsTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("waldhoorn"))
         compose.waitUntil(10_000) { shows("waldhoorn") }
         compose.onNodeWithContentDescription("Forget waldhoorn").performClick()
-        compose.waitUntil(10_000) { exists("Bring back waldhoorn") } // Listed as forgotten: nothing lost by a tap.
+        compose.waitUntil(10_000) { exists("Bring back waldhoorn") } // Listed as forgotten, so a tap loses nothing.
 
         compose.runOnUiThread { nav.popBackStack() } // Back in the ensemble: no longer suggested.
         compose.waitUntil(10_000) { !shows("1 part looks like yours ($instrument).") }

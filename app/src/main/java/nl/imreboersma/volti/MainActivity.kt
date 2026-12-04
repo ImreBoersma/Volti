@@ -95,8 +95,8 @@ object Home
 data class AddEnsemble(val importing: String? = null)
 
 /**
- * PDFs copied in already (a share, or the folder Volti used to read in place) as [batch], waiting for me to pick the
- * ensemble they go into. [dropped]: past the most one share brings in.
+ * PDFs that Volti already copied (from a share, or the folder that Volti read in place before) as [batch]. They wait
+ * for me to pick their ensemble. [dropped]: the PDFs over the maximum that one share brings in.
  */
 @Serializable
 data class ImportInto(val batch: String, val dropped: Int = 0)
@@ -104,13 +104,13 @@ data class ImportInto(val batch: String, val dropped: Int = 0)
 @Serializable
 object Settings
 
-/** My parts from every ensemble. [search]: opened to search through every part, with the keyboard up. */
+/** My parts from every ensemble. [search]: it opens to search through every part, with the keyboard shown. */
 @Serializable
 data class Parts(val search: Boolean = false)
 
 /**
- * One ensemble's files; [id] is its row in the database. [importing]: a batch of copied-in PDFs to import here, into
- * the folder I go to.
+ * One ensemble's files. [id] is its row in the database. [importing]: a batch of copied PDFs to import here, into
+ * the folder that I go to.
  */
 @Serializable
 data class EnsembleFiles(val id: Long, val importing: String? = null)
@@ -120,11 +120,11 @@ data class EnsembleFiles(val id: Long, val importing: String? = null)
 data class SetlistPieces(val setlistId: Long)
 
 /**
- * [uri] is the document URI of the score, as a string. [scoreKey] is what its annotations belong to when the opener
- * knows (`file:<file id>` for an ensemble's score); without it, the file's content decides. [previous]: this is the
- * version before a change, opened to compare my marks against. [fromEnd]: open at the last page. [setlistId] and
- * [position]: the score is piece [position] of that setlist, so turning past its ends goes on to the next or previous
- * piece (the reader itself doesn't know; see `setlist/`). [skipped]: why the pieces before this one were passed over.
+ * [uri] is the document URI of the score, as a string. [scoreKey] is the key of its annotations, when the opener
+ * knows it (`file:<file id>` for an ensemble's score). Without it, the content of the file decides. [previous]: the
+ * version before a change, which I open to compare my marks with. [fromEnd]: open at the last page. [setlistId] and
+ * [position]: the score is piece [position] of that setlist. A turn past its ends opens the next or previous piece
+ * (the reader itself does not know this; see `setlist/`). [skipped]: why Volti skipped the pieces before this one.
  */
 @Serializable
 data class Reader(
@@ -137,7 +137,7 @@ data class Reader(
     val skipped: List<Skip> = emptyList(),
 )
 
-/** How [Reader.skipped] travels in the route: as JSON. Given to every `toRoute<Reader>` on a SavedStateHandle. */
+/** [Reader.skipped] goes in the route as JSON. Every `toRoute<Reader>` on a SavedStateHandle gets this. */
 val ReaderTypes: Map<KType, NavType<*>> = mapOf(
     typeOf<List<Skip>>() to object : NavType<List<Skip>>(isNullableAllowed = false) {
         override fun put(bundle: Bundle, key: String, value: List<Skip>) = bundle.putString(
@@ -154,18 +154,18 @@ val ReaderTypes: Map<KType, NavType<*>> = mapOf(
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Debug builds log disk or network on the main thread, and leaks: each one is a bug (quality.md).
+        // Debug builds log disk or network on the main thread, and leaks. Each one is a bug (quality.md).
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build())
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectAll().penaltyLog().build())
         }
         super.onCreate(savedInstanceState)
-        // Transparent system bars, also in the light theme: the default light scrim would put a whitish strip over
-        // the cream. Icons still follow light or dark.
+        // Transparent system bars, also in the light theme. The default light scrim would put a whitish strip over
+        // the cream. The icons still follow light or dark.
         enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
-        // Shared with Volti: only on the first start, a recreated activity has them in its back stack already, and
-        // a start from Recents replays an old share whose files can't be read any more.
+        // Shared with Volti: only on the first start. A recreated activity already has them in its back stack. A start
+        // from Recents replays an old share, and Volti cannot read its files any more.
         if (savedInstanceState == null) share(intent)
         setContent {
             VoltiTheme {
@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
 
     private val shared = Channel<List<Uri>>(Channel.UNLIMITED)
 
-    /** Shared while Volti is open: one Volti, so it comes here. */
+    /** Shared while Volti is open. There is only one Volti, so the share comes here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
         val uris = try {
             sharedPdfs(intent).filter { fromAnotherApp(this, it) }
         } catch (e: BadParcelableException) {
-            // Another app sent what Android can't read: I'm told the share couldn't be read, Volti stays open.
+            // Another app sent what Android cannot read. Volti tells me that it cannot read the share, and stays open.
             Log.w("Volti", "Can't read a share", e)
             shared.trySend(UNREADABLE_SHARE)
             return
@@ -196,7 +196,7 @@ class MainActivity : ComponentActivity() {
         if (uris.isNotEmpty()) shared.trySend(uris)
     }
 
-    /** Esc does what Back does, on every screen: a keyboard user has no Back key. Only an Esc nothing else took. */
+    /** Esc does what Back does, on every screen. A keyboard user has no Back key. Only an Esc nothing else took. */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_ESCAPE) return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0) onBackPressedDispatcher.onBackPressed()
@@ -205,13 +205,13 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Only files another app offers through its provider: never a path, and never one of Volti's own files, which Volti
- * could read but the other app couldn't.
+ * Only files that another app offers through its provider. Never a path, and never one of Volti's own files. Volti
+ * could read those, but the other app could not.
  */
 fun fromAnotherApp(context: Context, uri: Uri): Boolean = uri.scheme == ContentResolver.SCHEME_CONTENT &&
     context.packageManager.resolveContentProvider(uri.authority.orEmpty(), 0)?.packageName != context.packageName
 
-/** The PDFs an Open with or a Share hands Volti; none for an ordinary start. */
+/** The PDFs that an Open with or a Share gives to Volti. None for an ordinary start. */
 fun sharedPdfs(intent: Intent): List<Uri> = when (intent.action) {
     Intent.ACTION_VIEW -> listOfNotNull(intent.data)
     Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
@@ -220,8 +220,8 @@ fun sharedPdfs(intent: Intent): List<Uri> = when (intent.action) {
 }
 
 /**
- * [block], only while this screen is the resumed one and has been for [SETTLE_MS]: screens change at once, so a quick
- * second tap on Back would land on the next screen's Back, in the same corner, and go back a screen too far.
+ * [block], only while this screen is the resumed one, and was for [SETTLE_MS] or more. Screens change at once. A quick
+ * second tap on Back would thus land on the next screen's Back, in the same corner, and go back one screen too far.
  */
 @Composable
 private fun dropUnlessSettled(block: () -> Unit): () -> Unit {
@@ -234,16 +234,16 @@ private fun dropUnlessSettled(block: () -> Unit): () -> Unit {
     }
 }
 
-/** How long a screen just shown ignores Back: longer than a double tap, shorter than a deliberate second Back. */
+/** How long a new screen ignores Back. This is longer than a double tap, and shorter than a deliberate second Back. */
 private const val SETTLE_MS = 300L
 
-/** A share that couldn't be read: none of its files are known, not even how many. */
+/** A share that Volti could not read. Volti knows none of its files, not even how many. */
 private val UNREADABLE_SHARE = emptyList<Uri>()
 
-/** The most PDFs one share brings in: a route carries them, and its saved state has a size limit. */
+/** The maximum number of PDFs that one share brings in. A route carries them, and its saved state has a size limit. */
 const val MAX_SHARED = 50
 
-/** [shared]: PDFs shared with Volti, to import: copied in at once, then I'm asked which ensemble they go into. */
+/** [shared]: PDFs shared with Volti, to import. Volti copies them at once, then asks me which ensemble they go into. */
 @Composable
 fun VoltiApp(navController: NavHostController = rememberNavController(), shared: Flow<List<Uri>> = emptyFlow()) {
     val context = LocalContext.current
@@ -256,7 +256,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
             Syncer.get(context).imports.share(uris.take(MAX_SHARED), dropped, unreadable)
         }
     }
-    // Copied in: which ensemble? Also a share copied while the tablet turned, or this screen was made again.
+    // Copied: which ensemble? Also a share that Volti copied while the tablet turned, or this screen was made again.
     LaunchedEffect(Unit) {
         val imports = Syncer.get(context).imports
         imports.shared.collect { waiting ->
@@ -266,22 +266,22 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
             }
         }
     }
-    // Stage mode follows the current destination, not the reader screen's own lifetime: the outgoing
-    // screen can outlive the switch by a frame, and its clean-up would switch off the next reader.
+    // Stage mode follows the current destination, not the lifetime of the reader screen. The old screen can stay
+    // one frame after the switch, and its clean-up would then stop stage mode in the next reader.
     val entry by navController.currentBackStackEntryAsState()
     val readerEntry = entry?.takeIf { it.destination.hasRoute<Reader>() }
     if (readerEntry != null) {
-        // The same ViewModel instance ReaderScreen uses: scoped to this back stack entry.
+        // The same ViewModel instance that ReaderScreen uses, scoped to this back stack entry.
         val reader = viewModel<ReaderViewModel>(viewModelStoreOwner = readerEntry)
         val state by reader.state.collectAsStateWithLifecycle()
-        // A file that can't be opened doesn't need the screen on.
+        // A file that Volti cannot open does not need the screen on.
         if (state !is ReaderState.Failed) StageMode()
     }
     NavHost(
         navController = navController,
         startDestination = Home,
         modifier = Modifier.fillMaxSize(),
-        // Screens change at once: a crossfade is decoration, and it held up every score I opened by 700 ms.
+        // Screens change at once. A crossfade is decoration, and it delayed every score that I opened by 700 ms.
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
@@ -315,8 +315,8 @@ private fun NavGraphBuilder.home(navController: NavHostController) {
         HomeScreen(
             onOpenEnsemble = { id -> go(EnsembleFiles(id)) },
             onAddEnsemble = { go(AddEnsemble()) },
-            // From the copy finishing, not a tap: no second tap to guard against, and it may come while Home
-            // is only starting again.
+            // From the end of the copy, not a tap. There is no second tap to guard against, and it can come before Home
+            // has fully started again.
             onImportOldFolder = { batch -> navController.navigate(ImportInto(batch)) },
             onOpenSettings = { go(Settings) },
             onOpenParts = { search -> go(Parts(search)) },
@@ -333,7 +333,7 @@ private fun NavGraphBuilder.home(navController: NavHostController) {
     }
 }
 
-/** My parts from every ensemble, each opening its score. */
+/** My parts from every ensemble. Each one opens its score. */
 private fun NavGraphBuilder.parts(navController: NavHostController) {
     composable<Parts> { entry ->
         PartsScreen(
@@ -351,7 +351,7 @@ private fun NavGraphBuilder.parts(navController: NavHostController) {
     }
 }
 
-/** The form for a new ensemble; once it is added, its files take the form's place. */
+/** The form for a new ensemble. When I add the ensemble, its files take the place of the form. */
 private fun NavGraphBuilder.addEnsemble(navController: NavHostController) {
     composable<AddEnsemble> { entry ->
         AddEnsembleScreen(
@@ -373,7 +373,7 @@ private fun NavGraphBuilder.addEnsemble(navController: NavHostController) {
 private fun NavGraphBuilder.importInto(navController: NavHostController, context: Context) {
     composable<ImportInto> { entry ->
         val route = entry.toRoute<ImportInto>()
-        // Read once: null while reading, then what came in (none once it was imported or cleaned up).
+        // Read once. Null during the read, then what came in (none after the import or the clean-up).
         val received by produceState<Received?>(null, route.batch) {
             value = Syncer.get(context).imports.received(route.batch) ?: Received(route.batch, emptyList(), emptyList())
         }
@@ -427,14 +427,14 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
 }
 
 /**
- * The jumps I set go to the reader's turns, as I set or erase them; not on the [previous] version, to look at only:
- * they are the new version's. While I set where one goes, turns pass them.
+ * The jumps that I set go to the reader's turns when I set or erase them. Not on the [previous] version, which is only
+ * to look at, because the jumps belong to the new version. While I set the target of a jump, turns pass them.
  */
 @Composable
 private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewModel, previous: Boolean) {
     LaunchedEffect(reader, annotations) {
         if (!previous) {
-            // Once loaded: the reader takes the first list as the jumps there when the score opened.
+            // After the load, the reader takes the first list as the jumps that were there when the score opened.
             annotations.ready.first { it }
             annotations.jumps.collect { jumps ->
                 reader.setJumps(
@@ -449,14 +449,14 @@ private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewMode
 /** The reader with my annotations over it and, for a piece of a setlist, the way on to the next piece. */
 @Composable
 private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostController) {
-    // Annotations go over the reader through its slots; the reader itself doesn't know about them.
+    // Annotations go over the reader through its slots. The reader itself does not know about them.
     val annotations: AnnotationViewModel = viewModel()
-    // So does a setlist: past a piece's ends, the next or previous piece takes this one's place, so Back
-    // still goes to the setlist.
+    // A setlist does too. Past the ends of a piece, the next or previous piece takes the place of this one. Back
+    // thus still goes to the setlist.
     val inSetlist = entry.toRoute<Reader>().setlistId != null
     val setlist: SetlistPlayerViewModel? = if (inSetlist) viewModel() else null
-    // The reader's own ViewModel, for its turns: heard here, by the setlist and the annotations, not by the
-    // reader. A notice over the music goes at the first turn: I'm playing on.
+    // The reader's own ViewModel, for its turns. The setlist and the annotations hear them here, not the reader.
+    // A notice over the music goes at the first turn, because I continue to play.
     val reader: ReaderViewModel = viewModel()
     LaunchedEffect(reader, setlist, annotations) {
         reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
@@ -469,15 +469,15 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
     val annotating by annotations.annotating.collectAsStateWithLifecycle()
     val splits by annotations.splits.collectAsStateWithLifecycle()
     val marksReady by annotations.ready.collectAsStateWithLifecycle()
-    // Two fingers zoom in, while annotating: the reader only shows its page image enlarged.
+    // Two fingers zoom in when I annotate. The reader only shows its page image enlarged.
     val zoom = remember { PageZoom() }
     ReaderScreen(
         modifier = Modifier.zoomToAnnotate(zoom, enabled = annotating),
         enlarged = { Enlarged(zoom.scale, zoom.offset.x, zoom.offset.y) },
         splits = splits,
-        // Once a line can be kept: not on the previous version, to look at only, nor while the marks load.
+        // Only when Volti can keep a line. Not on the previous version, only to look at, nor while the marks load.
         onSplit = remember(annotations, marksReady) { annotations::setSplit.takeIf { marksReady } },
-        // Only while the reader is the resumed screen: a second tap during the crossfade would also pop the
+        // Only while the reader is the resumed screen. A second tap during the crossfade would also pop the
         // library and leave nothing on screen.
         onBack = dropUnlessSettled { navController.popBackStack() },
         overlay = { page -> PageAnnotations(page, annotations, zoom) },
@@ -505,7 +505,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         },
         onEdge = setlist?.let { player ->
             { step ->
-                // Found while the screen was off: opened once I'm back, not dropped.
+                // Found while the screen was off. It opens when I am back, and Volti does not drop it.
                 player.go(
                     step,
                 ) { next ->

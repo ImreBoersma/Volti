@@ -6,8 +6,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 /**
- * [onLeft] when I leave the screen: another screen, another app, the screen off. Not when the tablet turns: the
- * screen is only made again then, and what it does (a sync, a part opening) goes on.
+ * [onLeft] when I leave the screen: another screen, another app, the screen off. Not when the tablet turns. Then
+ * Volti only makes the screen again, and what it does (a sync, a part that opens) continues.
  */
 @Composable
 fun LeftEffect(onLeft: () -> Unit) {

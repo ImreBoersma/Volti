@@ -24,7 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Pulling down is a gesture: TalkBack offers Check Google Drive now on a part of the screen it can land on. */
+/** The pull down is a gesture. TalkBack offers Check Google Drive now on an area of the screen that it can land on. */
 @RunWith(AndroidJUnit4::class)
 class CheckDriveActionTest {
     @get:Rule
@@ -42,7 +42,7 @@ class CheckDriveActionTest {
         node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Check Google Drive now" }
     }
 
-    /** A node TalkBack lands on says something: a text or a description. */
+    /** A node that TalkBack lands on says something, a text or a description. */
     private fun landsOnIt() = compose.onAllNodes(hasCheckNow, useUnmergedTree = true).fetchSemanticsNodes().any {
         it.config.getOrNull(SemanticsProperties.Text) != null ||
             it.config.getOrNull(SemanticsProperties.ContentDescription) != null

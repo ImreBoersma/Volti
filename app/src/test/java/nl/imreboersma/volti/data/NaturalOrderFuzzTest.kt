@@ -5,7 +5,7 @@ import java.text.Collator
 import java.util.Locale
 import kotlin.math.sign
 
-/** Random names with hostile characters: the order must stay consistent, or sorting a folder throws. */
+/** Random names with hostile characters. The order must stay consistent, or the sort of a folder throws. */
 class NaturalOrderFuzzTest {
     @Test
     fun consistentOnHostileNames() = checkNaturalOrderIsConsistent(NaturalOrder())
@@ -18,7 +18,7 @@ class NaturalOrderFuzzTest {
 
     @Test
     fun noCycleWithNonAsciiDigits() {
-        // Found by fuzzing the first version: a fullwidth and an Arabic-Indic digit made these a cycle.
+        // Fuzzing found this in the first version. A fullwidth and an Arabic-Indic digit made these a cycle.
         val order = NaturalOrder(Collator.getInstance(Locale.forLanguageTag("nl-NL")))
         val (a, b, c) = listOf("٣ ５", " ５91", "５a")
         val ab = order.compare(a, b)

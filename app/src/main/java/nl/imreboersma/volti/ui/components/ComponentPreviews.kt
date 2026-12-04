@@ -13,7 +13,7 @@ import nl.imreboersma.volti.ui.theme.VoltiTheme
 
 /**
  * Each component as the guidelines check it: light and dark, and at font scale 2.0, where nothing may be cut off.
- * In Android Studio's Design view; the same states are rendered to pictures for the design system (ComponentShots).
+ * In Android Studio's Design view. ComponentShots renders the same states to pictures for the design system.
  */
 @Preview(name = "Light", widthDp = PREVIEW_WIDTH)
 @Preview(name = "Dark", widthDp = PREVIEW_WIDTH, uiMode = Configuration.UI_MODE_NIGHT_YES)

@@ -3,7 +3,7 @@ package nl.imreboersma.volti.ui
 import android.content.res.Resources
 import nl.imreboersma.volti.R
 
-/** Deleting an imported part: it, its places in setlists and my marks on it go for good. */
+/** The delete of an imported part. The part, its places in setlists and my marks on it go for good. */
 fun deleteImportedText(res: Resources, device: Device): String = res.getString(
     device.pick(
         R.string.delete_imported_text_tablet,
@@ -13,8 +13,8 @@ fun deleteImportedText(res: Resources, device: Device): String = res.getString(
 )
 
 /**
- * Removing an ensemble: what goes, and what stays to come back. Marks on its Drive parts come back with the folder
- * ([hasFolder]); imported parts can't, so they are said too when it has any, or has no folder at all.
+ * The removal of an ensemble: what goes, and what stays to come back. Marks on its Drive parts come back with the
+ * folder ([hasFolder]). Imported parts cannot, so the text names them too when it has any, or has no folder at all.
  */
 fun removeEnsembleText(res: Resources, hasFolder: Boolean, hasImports: Boolean, device: Device): String = listOfNotNull(
     res.getString(

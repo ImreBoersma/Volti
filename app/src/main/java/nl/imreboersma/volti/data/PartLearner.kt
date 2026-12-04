@@ -24,29 +24,29 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import kotlin.math.exp
 
 /*
- * Learning which files are my part, from what I decided: a small logistic regression, trained on the tablet on the
- * parts I marked as mine and the suggestions I turned down. It reads a file as features: the words in its name and
- * folders, and what the rules in PartMatch see, relative to what I play in that ensemble (so Hoorn 1 in one ensemble
- * and Hoorn 2 in another don't contradict). It starts out as the rules and only moves away from them with evidence.
+ * Part learning finds which files are my part, from what I decided. It is a small logistic regression that the tablet
+ * trains on the parts I marked as mine and the suggestions I refused. It reads a file as features: the words in its
+ * name and folders, and what the rules in PartMatch see. These are relative to what I play in that ensemble, so Hoorn 1
+ * in one ensemble and Hoorn 2 in another do not contradict. It starts as the rules and moves from them only with proof.
  */
 
 /**
- * Which instruments learn together: the family the rules know ("horn" for Hoorn 1 and F Horn 2), else the first word
- * I typed. A horn word learned in one ensemble helps every ensemble where I play horn.
+ * Which instruments learn together. This is the family that the rules know ("horn" for Hoorn 1 and F Horn 2), else
+ * the first word I typed. A horn word that Volti learns in one ensemble helps every ensemble where I play horn.
  */
 fun instrumentGroup(instrument: String): String {
     val me = parseInstrument(instrument)
     return me.family ?: me.words.firstOrNull() ?: searchable(instrument)
 }
 
-/** What was learned for one instrument group: a weight per feature, and how sure it is of a file. */
+/** What Volti learned for one instrument group: a weight per feature, and how sure it is of a file. */
 class PartModel internal constructor(private val bias: Double, private val weights: Map<String, Double>) {
     /** How likely [features] are my part: 0 to 1. */
     internal fun chance(features: Set<String>): Double = sigmoid(bias + features.sumOf { weights[it] ?: 0.0 })
 
     /**
-     * The words that count most, for and against: what Settings shows, to forget. Only words that changed the
-     * outcome noticeably, strongest first.
+     * The words that count most, for and against. Settings shows them, so that I can forget them. Only the words
+     * that changed the outcome noticeably, the strongest first.
      */
     val learned: Learned
         get() {
@@ -60,7 +60,7 @@ class PartModel internal constructor(private val bias: Double, private val weigh
         }
 
     companion object {
-        /** Before anything is learned: the rules, sure enough to suggest what they match and nothing else. */
+        /** Before Volti learns anything. The rules are sure enough to suggest what they match, and nothing else. */
         val RULES = PartModel(PRIOR_BIAS, mapOf(MATCH to PRIOR_MATCH))
     }
 }
@@ -71,13 +71,13 @@ data class Learned(val yes: List<String>, val no: List<String>)
 private const val PRIOR_BIAS = -2.0
 private const val PRIOR_MATCH = 4.0
 
-/** A word counts only once it is in this many of my decisions: one odd file teaches nothing. */
+/** A word counts only when it is in this many of my decisions. One odd file teaches nothing. */
 private const val SUPPORT = 2
 
-/** How strongly a word's weight is pulled back to nothing: two decisions with it are enough to learn it. */
+/** How strongly Volti pulls the weight of a word back to zero. Two decisions with the word are enough to learn it. */
 private const val PULL = 0.02
 
-/** What the rules see counts as this many decisions: one or two of mine don't outweigh it, a handful do. */
+/** What the rules see counts as this many decisions. One or two of mine do not outweigh it, but a handful do. */
 private const val RULES_WEIGHT = 3.0
 
 private const val STEPS = 400
@@ -91,13 +91,13 @@ private fun sigmoid(x: Double) = 1.0 / (1.0 + exp(-x))
 internal class Example(val features: Set<String>, val mine: Boolean)
 
 /**
- * Trains on [examples]: full-batch gradient descent, so the same decisions always give the same model. Words in fewer
- * than [SUPPORT] decisions, and [forgotten] words, are left out.
+ * Trains on [examples] with full-batch gradient descent, so the same decisions always give the same model. It ignores
+ * words in fewer than [SUPPORT] decisions, and [forgotten] words.
  */
 internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet()): PartModel {
     if (examples.isEmpty()) return PartModel.RULES
     val counts = examples.flatMap { it.features }.groupingBy { it }.eachCount()
-    // What the rules match is always there: decisions only on parts they missed don't turn the rules off.
+    // What the rules match is always there. Decisions only on parts that the rules missed do not disable the rules.
     val kept = (counts.keys + MATCH).filter { f ->
         val word = f.removePrefix(WORD).removePrefix(OTHER).takeIf { f.startsWith(WORD) || f.startsWith(OTHER) }
         word == null || (counts.getValue(f) >= SUPPORT && word !in forgotten)
@@ -106,8 +106,8 @@ internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet())
     val rows = examples.map { e -> e.features.mapNotNull { index[it] }.toIntArray() to if (e.mine) 1.0 else 0.0 }
     val prior = DoubleArray(kept.size) { if (kept[it] == MATCH) PRIOR_MATCH else 0.0 }
     val w = prior.copyOf()
-    // The bias stays the rules': with only parts I marked and none turned down, it would drift up until every file
-    // looked like mine. Only what a file has moves its chance.
+    // The bias stays the bias of the rules. With only parts I marked and none that I refused, it would increase until
+    // every file looked like mine. Only what a file has changes its chance.
     val bias = PRIOR_BIAS
     val n = examples.size.toDouble()
     val pull = DoubleArray(kept.size) { if (kept[it].startsWith(RULE)) RULES_WEIGHT / n else PULL }
@@ -117,16 +117,16 @@ internal fun train(examples: List<Example>, forgotten: Set<String> = emptySet())
             val error = sigmoid(bias + row.sumOf { w[it] }) - label
             row.forEach { grad[it] += error }
         }
-        // The pull back to the rules taken exactly, not as a step: with one decision it is three times the rest, and a
-        // step that large would overshoot and grow without end.
+        // Volti calculates the pull back to the rules exactly, not as a step. With one decision it is three times the
+        // rest, and a step that large would overshoot and grow without end.
         for (i in w.indices) w[i] = (w[i] - RATE * grad[i] / n + RATE * pull[i] * prior[i]) / (1 + RATE * pull[i])
     }
     return PartModel(bias, kept.withIndex().associate { (i, f) -> f to w[i] })
 }
 
 /**
- * A model per instrument group, from every decision in every ensemble: what I marked mine, or turned down. [forgotten]:
- * per group, words I told Volti to forget.
+ * A model per instrument group, from every decision in every ensemble: what I marked as mine, or refused.
+ * [forgotten] has, per group, the words that I told Volti to forget.
  */
 fun learnParts(
     ensembles: List<Ensemble>,
@@ -146,12 +146,12 @@ fun learnParts(
         .mapValues { (group, examples) -> train(examples, forgotten[group].orEmpty()) }
 }
 
-// A file is suggested as mine when the model thinks it more likely than not.
+// Volti suggests a file as mine when the model thinks that it is more likely than not.
 private const val SUGGEST_ABOVE = 0.5
 
 /**
- * Whether a file looks like my part, to [model] (the rules, before anything is learned). [common]: its ensemble's
- * [commonWords]. A suggestion only: I decide.
+ * Whether a file looks like my part, to [model] (the rules, before Volti learns anything). [common] is the
+ * [commonWords] of its ensemble. This is only a suggestion. I decide.
  */
 fun suggested(model: PartModel?, instrument: String, file: EnsembleFile, common: Set<String> = emptySet()): Boolean =
     (model ?: PartModel.RULES).chance(
@@ -160,7 +160,7 @@ fun suggested(model: PartModel?, instrument: String, file: EnsembleFile, common:
 
 internal val FORGOTTEN = stringSetPreferencesKey("forgotten_part_words")
 
-/** Words I told Volti to forget, per instrument group: a wrong lesson undone. A setting: it changes no row. */
+/** Words I told Volti to forget, per instrument group, to undo a wrong lesson. A setting: it changes no row. */
 class ForgottenWords(
     context: Context,
     private val store: DataStore<Preferences> = context.applicationContext.dataStore,
@@ -174,7 +174,7 @@ class ForgottenWords(
         store.edit { it[FORGOTTEN] = it[FORGOTTEN].orEmpty() + (group + SEPARATOR + word) }
     }
 
-    /** Forgotten by mistake: [word] counts again for [group]. */
+    /** I told Volti to forget it by mistake. Now [word] counts again for [group]. */
     suspend fun remember(group: String, word: String) {
         store.edit { it[FORGOTTEN] = it[FORGOTTEN].orEmpty() - (group + SEPARATOR + word) }
     }
@@ -185,9 +185,9 @@ class ForgottenWords(
 }
 
 /**
- * What was learned from every decision in every ensemble, per instrument group: one for the whole app, shared by the
- * screens that show it. Learned again only when a name, folder or decision changes (not for a download), and once a
- * burst of changes (an import, a sync) is over.
+ * What Volti learned from every decision in every ensemble, per instrument group. There is one for the whole app, and
+ * the screens that show it share it. Volti learns again only when a name, folder or decision changes (not for a
+ * download), and only after a burst of changes (an import, a sync) ends.
  */
 class PartLearning private constructor(context: Context) {
     val forgotten = ForgottenWords(context)
@@ -216,6 +216,6 @@ class PartLearning private constructor(context: Context) {
     }
 }
 
-/** Only what learning reads: a download, an opened version or a rename of mine changes nothing it learns. */
+/** Only what part learning reads. A download, an opened version or a rename of mine changes nothing that it learns. */
 private fun EnsembleFile.forLearning() =
     EnsembleFile(ensembleId, fileId, null, name, folders, "", 0, mine = mine, decided = decided)

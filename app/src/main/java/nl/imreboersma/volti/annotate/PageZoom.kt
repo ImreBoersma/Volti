@@ -13,12 +13,13 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 
-/** The most the page is enlarged while annotating: a note head about the size of the pen's tip. */
+/** The maximum enlargement of the page when I annotate. A note head is then about the size of the tip of the pen. */
 const val MAX_ZOOM = 4f
 
 /**
- * How much the page is enlarged, and where: a point at x on the page shows at x * [scale] + [offset]. At 1, the whole
- * page, as the reader shows it. Kept so the page always covers the screen: no empty space beside it when zoomed in.
+ * How much the page is enlarged, and where. A point at x on the page shows at x * [scale] + [offset]. At 1, the whole
+ * page shows, as the reader shows it. Volti keeps the page over the whole screen, so there is no empty space next to it
+ * when it is zoomed in.
  */
 @Stable
 class PageZoom {
@@ -30,8 +31,8 @@ class PageZoom {
     val zoomed get() = scale > 1f
 
     /**
-     * Only a whole page zooms: in a half turn, two pages share the screen and neither takes marks. Set by the page
-     * shown; off, it shows unzoomed.
+     * Only a whole page zooms. In a half turn, two pages share the screen and neither takes marks. The page on screen
+     * sets this. When it is off, the page shows unzoomed.
      */
     var allowed by mutableStateOf(true)
         private set
@@ -42,7 +43,7 @@ class PageZoom {
     }
 
     /**
-     * Two fingers moved: the page is enlarged by [zoom] around [centroid] (on screen) and moved by [pan], in a box of
+     * Two fingers moved. The page enlarges by [zoom] around [centroid] (on screen) and moves by [pan], in a box of
      * [width] x [height]. The point under the fingers stays under them.
      */
     fun transform(centroid: Offset, pan: Offset, zoom: Float, width: Float, height: Float) {
@@ -61,8 +62,9 @@ class PageZoom {
 }
 
 /**
- * While [enabled] (annotating), two fingers enlarge and move the page: taken before the page and its marks see them,
- * so they neither draw nor turn a page. Not with a pen on the glass: a resting hand mustn't move the music under it.
+ * While [enabled] (when I annotate), two fingers enlarge and move the page. This takes the fingers before the page and
+ * its marks see them, so they do not draw or turn a page. Not with a pen on the glass, because a hand that rests on the
+ * glass must not move the music under it.
  */
 fun Modifier.zoomToAnnotate(zoom: PageZoom, enabled: Boolean) = pointerInput(enabled) {
     if (!enabled) return@pointerInput

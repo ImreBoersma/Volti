@@ -35,7 +35,7 @@ class EraserTest {
     @Test
     fun aStoredSymbolIsReadByNameAndAnUnknownOneIsLeftOut() {
         assertEquals("read by its name", Symbol.Fermata, Symbol.named("Fermata"))
-        assertNull("an unknown one left out", Symbol.named("Coda")) // From a later version, say.
+        assertNull("an unknown one left out", Symbol.named("Coda")) // For example, from a later version.
         assertTrue("mf is a dynamic", Symbol.MF.dynamic)
         assertFalse("a sharp is no dynamic", Symbol.Sharp.dynamic)
     }

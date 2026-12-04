@@ -20,7 +20,7 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.Syncer
 
-/** Why part [fileId] of ensemble [ensembleId] couldn't be opened: said on its row, where I tapped. */
+/** Why part [fileId] of ensemble [ensembleId] did not open. Its row, where I tapped, shows it. */
 data class OpenProblem(val ensembleId: Long, val fileId: String, val problem: DriveProblem) {
     fun isFor(file: EnsembleFile) = file.ensembleId == ensembleId && file.fileId == fileId
 }
@@ -29,8 +29,8 @@ data class OpenProblem(val ensembleId: Long, val fileId: String, val problem: Dr
 data class ToOpen(val uri: String, val scoreKey: String)
 
 /**
- * Opens an ensemble's part for a screen that lists parts: an ensemble's own, or my parts from every ensemble. Tells
- * [onProblem] why it didn't open, and null as a new open starts.
+ * Opens a part of an ensemble for a screen that lists parts: the parts of one ensemble, or my parts from every
+ * ensemble. Tells [onProblem] why it did not open, and null when a new open starts.
  */
 class PartOpener(
     private val scope: CoroutineScope,
@@ -39,10 +39,10 @@ class PartOpener(
     private val onProblem: (OpenProblem?) -> Unit,
 ) {
     /**
-     * Opens the newest version on the device, once it is recorded as the one I saw: from then on it is kept, also
-     * while a later sync brings a newer one. One that isn't here is downloaded first, beside any other download: a
-     * file that is here opens meanwhile. One still downloading when another opened opens nothing when it's done (the
-     * screen isn't showing any more). The sync has stopped by the time the reader shows: none runs while reading.
+     * Opens the newest version on the device, after it is recorded as the one I saw. From then on it is kept, also
+     * when a later sync brings a newer one. A file that is not here downloads first, beside any other download. A
+     * file that is here opens in the meantime. A download not done when another file opened opens nothing at its end
+     * (the screen is not shown any more). The sync stops before the reader shows. No sync runs while I read.
      */
     fun open(file: EnsembleFile) {
         val key = file.ensembleId to file.fileId
@@ -50,7 +50,7 @@ class PartOpener(
         if (key in fetching) return // A second tap on the same file waits for the first.
         onProblem(null)
         opening[key] = scope.launch {
-            // Through the store's lock also when it is here, so a sync can't delete it between the tap and the reader.
+            // Through the store's lock also when it is here, so a sync cannot delete it between the tap and the reader.
             if (file.localMd5 == null) fetching += key
             val problem = try {
                 syncer.fetch(file.ensembleId, file.fileId, open = true)
@@ -58,7 +58,7 @@ class PartOpener(
                 fetching -= key
             }
             opening.remove(key)
-            if (key != latest) return@launch // I tapped another meanwhile: that one opens, this one is here now.
+            if (key != latest) return@launch // I tapped another in the meantime. That one opens. This one is here now.
             val here = db.files().all(file.ensembleId).firstOrNull { it.fileId == file.fileId }?.seenMd5
             when {
                 problem != null -> onProblem(OpenProblem(file.ensembleId, file.fileId, problem))
@@ -67,7 +67,7 @@ class PartOpener(
         }
     }
 
-    /** Downloads pause while reading: one still going to open a file stops too (its copy is cleaned up). */
+    /** Downloads pause while I read. A download to open a file stops too (Volti deletes its copy). */
     fun stop() {
         opening.values.toList().forEach { it.cancel() }
         opening.clear()
@@ -78,8 +78,8 @@ class PartOpener(
     private val _toOpen = MutableStateFlow<ToOpen?>(null)
 
     /**
-     * The part to open, once it is here: kept until a screen opens it, so one made again as the tablet turned
-     * opens it too. Not a call into the screen that tapped: that one can be gone by then.
+     * The part to open, after it is here. It is kept until a screen opens it, so a screen made again after the tablet
+     * turned opens it too. It is not a call into the screen that I tapped, because that screen can be gone by then.
      */
     val toOpen: StateFlow<ToOpen?> = _toOpen.asStateFlow()
 
@@ -90,10 +90,10 @@ class PartOpener(
 
     private val fetching = mutableSetOf<Pair<Long, String>>()
 
-    /** The file I tapped last: only it opens, also when another one I tapped finishes downloading first. */
+    /** The file that I tapped last. Only it opens, also when the download of another file that I tapped ends first. */
     private var latest: Pair<Long, String>? = null
 
-    /** Downloads to open a file: they stop with the screen, as the sync does. */
+    /** Downloads to open a file. They stop with the screen, as the sync does. */
     private val opening = mutableMapOf<Pair<Long, String>, Job>()
 }
 

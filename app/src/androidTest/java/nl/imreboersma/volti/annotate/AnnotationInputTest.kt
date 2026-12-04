@@ -50,7 +50,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
 
-/** A pen writing with a hand resting on the glass, as on a stand: the pen draws, the hand turns nothing. */
+/** A pen writes while a hand rests on the glass, as on a stand. The pen draws, and the hand turns nothing. */
 @RunWith(AndroidJUnit4::class)
 class AnnotationInputTest {
     @get:Rule
@@ -176,7 +176,7 @@ class AnnotationInputTest {
         assertEquals("the hand didn't turn the page", "Page 1 of 2", shown())
     }
 
-    /** Which page shows: the page's own state, not the toolbar's ("Colours hidden"). */
+    /** Which page shows. This is the state of the page itself, not of the toolbar ("Colours hidden"). */
     private fun shown() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
         .fetchSemanticsNodes().map { it.config[SemanticsProperties.StateDescription] }.filter {
             it.startsWith(
@@ -193,14 +193,14 @@ class AnnotationInputTest {
             it.getInt(0)
         }
 
-    /** Where the stored symbols are, in page units, in the order they were placed. */
+    /** Where the stored symbols are, in page units, in the order that I placed them. */
     private fun symbolPlaces(): List<Pair<Float, Float>> = db.openHelper.readableDatabase.query(
         "SELECT x, y FROM annotation_symbol WHERE scoreKey = ? ORDER BY rowid",
         arrayOf(scoreKey),
     )
         .use { c -> generateSequence { if (c.moveToNext()) c.getFloat(0) to c.getFloat(1) else null }.toList() }
 
-    /** [touch] lands somewhere else and is dragged to [x], [y], where it lifts. */
+    /** [touch] lands at a different point, moves to [x], [y], and lifts there. */
     private fun dragTo(touch: Touch, x: Float, y: Float) {
         send(MotionEvent.ACTION_DOWN, touch)
         repeat(4) { i ->
@@ -233,7 +233,7 @@ class AnnotationInputTest {
 
     @Test
     fun aTapBetweenToolbarButtonsPlacesNothing() {
-        // The toolbar out, a symbol picked: then a tap that just misses a button.
+        // The toolbar is open and a symbol is selected. Then a tap just misses a button.
         while (compose.onAllNodesWithContentDescription("Done").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithContentDescription("Annotate").performClick()
             compose.waitForIdle()
@@ -249,7 +249,7 @@ class AnnotationInputTest {
             click(Offset(-4.dp.toPx(), centerY))
         } // In the gap before it.
         compose.waitForIdle()
-        Thread.sleep(300) // Room for a symbol to be stored or a page turned, if the tap did either.
+        Thread.sleep(300) // Time for the tap to store a symbol or turn a page, if it does either.
         assertEquals("the tap in the gap stamped nothing", 0, symbols())
         assertEquals("the tap in the gap turned no page", "Page 1 of 2", shown())
     }
@@ -290,8 +290,8 @@ class AnnotationInputTest {
     @Test
     fun aStrokeJustLiftedAsIGoIsKept() {
         val pen = pen()
-        // The pen draws and lifts, and in the same moment the reader goes: before ink hands the stroke on, a frame
-        // later. All in one go on the main thread, so nothing else comes between.
+        // The pen draws and lifts, and at the same time the reader goes. This is before ink sends the stroke, a frame
+        // later. All of it is one block on the main thread, so nothing else comes between.
         compose.runOnUiThread {
             val view = compose.activity.window.decorView
             listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP).forEach { action ->
@@ -305,7 +305,7 @@ class AnnotationInputTest {
         assertFalse("kept once", more)
     }
 
-    /** While annotating a finger draws, but not the hand that rested while the pen wrote and stays as it lifts. */
+    /** In Annotate, a finger draws. A hand that rested while the pen wrote, and stays as the pen lifts, does not. */
     @Test
     fun aHandLeftOnTheGlassAfterThePenDrawsNothing() {
         startAnnotating()
@@ -355,7 +355,7 @@ class AnnotationInputTest {
         }
     }
 
-    /** Two fingers from the middle of the screen, moving apart. */
+    /** Two fingers move apart from the middle of the screen. */
     private fun pinch(vararg others: Touch) {
         val (x, y) = spot(0.5f, 0.6f)
         val left = Touch(5, MotionEvent.TOOL_TYPE_FINGER, x - 60f, y)
@@ -390,7 +390,7 @@ class AnnotationInputTest {
     @Test
     fun twoFingersZoomInWhileAnnotatingAndNeitherDrawNorTurn() {
         startAnnotating()
-        pinch() // While annotating one finger draws: the first starts a stroke, and the second makes it a zoom.
+        pinch() // In Annotate, one finger draws. The first finger starts a stroke, and the second makes it a zoom.
         compose.waitForIdle()
         assertTrue("zoomed in", zoomedIn())
         assertEquals("the fingers drew nothing", 0, strokes())
@@ -413,14 +413,14 @@ class AnnotationInputTest {
         startAnnotating()
         val pen = pen()
         send(MotionEvent.ACTION_DOWN, pen)
-        pinch(pen) // Two touches of the hand while the pen is down: no zoom, the page stays under the pen.
+        pinch(pen) // Two touches of the hand while the pen is down. No zoom, and the page stays under the pen.
         send(MotionEvent.ACTION_UP, pen)
         finished()
         assertTrue("not zoomed", !zoomedIn())
         assertEquals("one stroke, the pen's", 1, strokes())
     }
 
-    /** From a symbol, the pen's colour is the way back to the pen: it opens the colours, a second tap closes them. */
+    /** From a symbol, the pen colour returns me to the pen. It opens the colours, and a second tap closes them. */
     @Test
     fun theColourAfterASymbolIsThePen() {
         pickFermata()
@@ -429,13 +429,13 @@ class AnnotationInputTest {
         assertThePenDraws()
     }
 
-    /** The symbols button toggles, as the rubber does: a second tap is the pen again. */
+    /** The symbols button toggles, as the rubber does. A second tap selects the pen again. */
     @Test
     fun theSymbolsTappedAgainIsThePen() {
         pickFermata()
         compose.onNodeWithContentDescription("Symbols").performClick()
         assertThePenDraws()
-        compose.onNodeWithContentDescription("Symbols").performClick() // Symbols again: the last one, not the first.
+        compose.onNodeWithContentDescription("Symbols").performClick() // Symbols again. The last symbol, not the first.
         compose.onNode(hasContentDescription("Symbols") and hasStateDescription("Fermata")).assertIsSelected()
     }
 
@@ -458,7 +458,7 @@ class AnnotationInputTest {
         assertEquals("no symbol", 0, symbols())
     }
 
-    /** The eraser chip toggles: a second tap is the pen again, and the pen draws. */
+    /** The eraser chip toggles. A second tap selects the pen again, and the pen draws. */
     @Test
     fun theEraserTappedAgainIsThePen() {
         startAnnotating()
@@ -475,7 +475,7 @@ class AnnotationInputTest {
         assertEquals("the pen drew", 1, strokes())
     }
 
-    /** The pen writes without Annotate too: marks that can't be saved are said then as well. */
+    /** The pen writes without Annotate too. Then the message that marks cannot be saved also shows. */
     @Test
     fun marksThatCantBeSavedAreSaidAlsoWithoutAnnotate() = runBlocking {
         MarkWrites.write { throw SQLiteFullException("full") }
@@ -489,7 +489,7 @@ class AnnotationInputTest {
         }
     }
 
-    /** In a half view nothing takes the pen's ink: still, the pen writes, a finger turns. */
+    /** In a half view, nothing takes the ink of the pen. But the pen writes, and a finger turns. */
     @Test
     fun thePenNeverTurnsThePageInAHalfView() {
         val settings = ReaderSettingsStore(compose.activity)
@@ -511,7 +511,7 @@ class AnnotationInputTest {
             pen.y += 40f
             send(MotionEvent.ACTION_MOVE, pen)
             send(MotionEvent.ACTION_UP, pen)
-            // A turn goes through the render thread: one would show within this.
+            // A turn goes through the render thread. A turn would show in this time.
             val turned = runCatching { compose.waitUntil(2_000) { showing("Page 2 of 2") } }.isSuccess
             assertFalse("still the half view", turned)
         } finally {
@@ -519,7 +519,7 @@ class AnnotationInputTest {
         }
     }
 
-    /** A stroke the system cancels (palm rejection) was no mark: only the next one is kept. */
+    /** A stroke that the system cancels (palm rejection) is not a mark. Volti keeps only the next stroke. */
     @Test
     fun aCancelledStrokeIsNoMark() {
         val pen = pen()
@@ -533,7 +533,7 @@ class AnnotationInputTest {
         send(MotionEvent.ACTION_MOVE, next)
         send(MotionEvent.ACTION_UP, next)
         finished()
-        // Ink hands strokes over a moment after they end: one more would come within this.
+        // Ink sends strokes a moment after they end. One more stroke would come in this time.
         val more = runCatching { compose.waitUntil(2_000) { strokes() > 1 } }.isSuccess
         assertFalse("the next stroke only", more)
     }

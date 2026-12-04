@@ -53,7 +53,7 @@ import nl.imreboersma.volti.ui.theme.CreamFaded
 import nl.imreboersma.volti.ui.theme.InkFaded
 
 /**
- * A PDF, with what changed about it and whether it is mine. One that isn't on the device yet is downloaded when I
+ * A PDF, with what changed about it and whether it is mine. Volti downloads one that is not on the device yet when I
  * open it.
  */
 @Composable
@@ -79,7 +79,7 @@ fun PartRow(
             .padding(vertical = if (folders == null) Space.s4 else Space.s3),
     ) {
         // Not on the device yet: a cloud in front, and faded, so it shows at a glance and not by colour alone. TalkBack
-        // reads the cloud as words; no text for it at the end, where it took the name's room on a phone.
+        // reads the cloud as words. There is no text for it at the end, where it took the room of the name on a phone.
         val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
         val notHere = stringResource(
             device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
@@ -95,7 +95,7 @@ fun PartRow(
             stringResource(R.string.your_part),
             Modifier.padding(start = Space.s3),
         )
-        // A Drive file comes and goes with the folder; only what I imported is mine to delete.
+        // A Drive file comes and goes with the folder. Only what I imported is mine to delete.
         MoreMenu(
             stringResource(R.string.more_for, file.shownName),
             listOfNotNull(
@@ -134,7 +134,7 @@ fun UpRow(parent: String, onUp: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * A row that opens something: an ensemble, a setlist, my parts. [title] in bold, [subtitle] (what I play, where it
- * is from) under it, [detail] smaller below that (how it synced, when it was made); [trailing] at the end.
+ * is from) under it, [detail] smaller below that (how it synced, when it was made). [trailing] at the end.
  */
 @Composable
 fun ListItemRow(
@@ -184,7 +184,7 @@ fun ListItemRow(
     }
 }
 
-/** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it isn't here yet. */
+/** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it is not here yet. */
 @Composable
 private fun RowScope.PartText(
     file: EnsembleFile,
@@ -217,7 +217,7 @@ private fun RowScope.PartText(
                 )
             }
         }
-        // Why it didn't open when I tapped it: here, by the part, not above the list.
+        // Why it did not open when I tapped it: here, by the part, not above the list.
         problem?.let {
             Text(
                 it,
@@ -225,7 +225,7 @@ private fun RowScope.PartText(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        // Under the name, not after it: at the end, a long status took the name's room on a phone.
+        // Under the name, not after it. At the end, a long status took the room of the name on a phone.
         if (file.localMd5 != null && file.removed) {
             Text(
                 stringResource(R.string.removed_from_drive),
@@ -236,11 +236,11 @@ private fun RowScope.PartText(
     }
 }
 
-/** What is going on with a part, after its name: downloading, waiting to, changed, or new. */
+/** What happens with a part, after its name: downloading, waiting to download, changed, or new. */
 @Composable
 private fun PartStatus(file: EnsembleFile, new: Boolean, download: Download?) {
     when {
-        // The turning circle says it; in words for TalkBack. A word here took the name's room on a phone.
+        // The spinner says it, in words for TalkBack. A word here took the room of the name on a phone.
         download == Download.Now -> {
             val downloading = stringResource(R.string.downloading)
             CircularProgressIndicator(
@@ -249,7 +249,7 @@ private fun PartStatus(file: EnsembleFile, new: Boolean, download: Download?) {
             )
         }
 
-        // Quiet: it comes later in this sync. Only for one not here yet: one that is opens already.
+        // Quiet: it comes later in this sync. Only for a part that is not here yet. A part that is here opens already.
         file.localMd5 == null && download == Download.Waiting ->
             Icon(
                 VoltiIcons.Download,
@@ -270,7 +270,7 @@ private fun PartStatus(file: EnsembleFile, new: Boolean, download: Download?) {
 }
 
 /**
- * A short list on its own card: a lighter paper than the screen, with a line around it, so the list stands out from
+ * A short list on its own card: a lighter paper than the screen, with a line around it, so the list is clear against
  * the background. Rows go in [content], a divider between them.
  */
 @Composable
@@ -288,9 +288,9 @@ fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 }
 
 /**
- * One row of a long, lazy list drawn as one [ListCard]: each row draws its piece of the card, the rounded top on the
- * [first], the rounded bottom on the [last], the sides on all. A lazy list can't sit in one card without giving up
- * being lazy, and a list of parts runs to hundreds.
+ * One row of a long, lazy list, drawn as one [ListCard]. Each row draws its section of the card: the rounded top on the
+ * [first], the rounded bottom on the [last], the sides on all. A lazy list in one card is not lazy any more, and a
+ * list of parts can be hundreds long.
  */
 @Composable
 fun Modifier.cardRow(first: Boolean, last: Boolean): Modifier {
@@ -299,7 +299,7 @@ fun Modifier.cardRow(first: Boolean, last: Boolean): Modifier {
     val corner = with(LocalDensity.current) { CARD_CORNER.toPx() }
     return drawBehind {
         val stroke = 1.dp.toPx()
-        // The card's rounded rectangle, run on past this row where the card goes on, and cut to this row.
+        // The rounded rectangle of the card, longer than this row where the card continues, and cut to this row.
         val top = if (first) stroke / 2 else -2 * corner
         val bottom = if (last) size.height - stroke / 2 else size.height + 2 * corner
         clipRect {
@@ -344,8 +344,8 @@ fun SwitchRow(
 }
 
 /**
- * A part to tick, with where it is under its name ([detail]; none at an ensemble's top): the whole row toggles, and is
- * at least a touch target high, also without the second line.
+ * A part to tick, with its location under its name ([detail], none at the top of an ensemble). The whole row toggles.
+ * It is at least a touch target high, also without the second line.
  */
 @Composable
 fun CheckRow(

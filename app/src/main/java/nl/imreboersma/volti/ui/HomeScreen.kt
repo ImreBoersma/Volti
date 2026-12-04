@@ -89,7 +89,7 @@ import nl.imreboersma.volti.ui.theme.MaxContentWidth
 sealed interface LocalFolder {
     data object None : LocalFolder
 
-    /** [name]: null when it can't be read. */
+    /** [name] is null when Volti cannot read it. */
     data class Chosen(val name: String?) : LocalFolder
 }
 
@@ -109,12 +109,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val syncStates: StateFlow<Map<Long, SyncState>> = syncer.states
     val consent: StateFlow<PendingIntent?> = syncer.consent
 
-    /** The library shows: sync every ensemble, skipping those synced a minute ago unless [force]d (pulled). */
+    /** The library shows. Sync every ensemble, but not those that synced a minute ago, unless [force]d (pulled). */
     fun syncAll(force: Boolean = false) {
         shown = true
         viewModelScope.launch {
             val ids = dao.all().first().map { it.id }
-            if (shown) syncer.sync(ids, owner = this@HomeViewModel, force = force) // Not if I left meanwhile.
+            if (shown) syncer.sync(ids, owner = this@HomeViewModel, force = force) // Not if I left in the meantime.
         }
     }
 
@@ -130,8 +130,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val folders = FolderStore(app)
 
     /**
-     * The folder Volti read in place before milestone 6, by name, while it still holds it: offered once, to import.
-     * [LocalFolder.None] once it is imported or let go.
+     * The folder Volti read in place before milestone 6, by name, while it still holds it. Volti offers it once, to
+     * import. [LocalFolder.None] after I import it or let it go.
      */
     @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
     val localFolder: StateFlow<LocalFolder?> = folders.folder
@@ -139,8 +139,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             if (uri == null) {
                 LocalFolder.None
             } else {
-                // A folder that can't be read any more (deleted, card removed) still shows, by a plain name: the
-                // import says what's wrong. Providers throw all sorts for that; none may stop the app.
+                // A folder that Volti cannot read any more (deleted, card removed) still shows, by a plain name. The
+                // import says what is wrong. Providers throw all types of errors for that. None may stop the app.
                 val name = try {
                     withContext(Dispatchers.IO) { folderName(app.contentResolver, uri) }
                 } catch (e: CancellationException) {
@@ -156,25 +156,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _copying = MutableStateFlow<ImportProgress?>(null)
 
-    /** How far copying the old folder in is ("Copying 12 of 300…"; a total of 0 while still counting); null when it isn't. */
+    /** How far the copy of the old folder is ("Copying 12 of 300…", total 0 while Volti counts). Null if none runs. */
     val copying: StateFlow<ImportProgress?> = _copying.asStateFlow()
 
     private val _copied = MutableStateFlow<String?>(null)
 
     /**
-     * The old folder, copied in as this batch: the screen goes on to pick its ensemble. A state, not a callback, so
+     * The old folder, copied in as this batch. Next, the screen picks its ensemble. It is a state, not a callback, so
      * it waits for the screen when I left it during the copy.
      */
     val copied: StateFlow<String?> = _copied.asStateFlow()
 
     private val _folderProblem = MutableStateFlow<OldFolderProblem?>(null)
 
-    /** Why the old folder couldn't be copied in. The offer stays. */
+    /** Why Volti could not copy the old folder in. The offer stays. */
     val folderProblem: StateFlow<OldFolderProblem?> = _folderProblem.asStateFlow()
 
     /**
-     * Copies the old folder in, its subfolders as folders. It is let go only once its batch is imported: until then,
-     * cancelled or failed, the offer stays.
+     * Copies the old folder in, with its subfolders as folders. Volti lets it go only after it imports its batch.
+     * Until then, the offer stays, also when I cancel or the copy fails.
      */
     @Suppress("TooGenericExceptionCaught") // Another app's folder can fail in any way.
     fun importOldFolder() {
@@ -188,7 +188,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 _folderProblem.value = when {
                     !found.complete -> OldFolderProblem.TooLarge
 
-                    // Imported, the folder would go with the PDFs in what couldn't be read: it stays, for another try.
+                    // Imported, the folder would go with the PDFs Volti could not read. It stays, for another try.
                     found.unreadable > 0 -> OldFolderProblem.PartlyUnreadable
 
                     found.uris.isEmpty() -> OldFolderProblem.NoPdfs
@@ -215,23 +215,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The screen went on with [copied]. */
+    /** The screen continued with [copied]. */
     fun wentOn() {
         _copied.value = null
     }
 
-    /** I don't want the old folder in Volti: let go also when I leave right after, and a full device is no crash. */
+    /** I do not want the old folder in Volti. Let it go also when I leave right after. A full device is no crash. */
     fun letGoOldFolder() {
         Writes.launch { folders.forget() }
     }
 }
 
-/** Why the old folder couldn't be copied in: more than [WALK_LIMIT] entries, no PDFs, or it can't be read any more. */
+/** Why Volti could not copy the old folder in: more than [WALK_LIMIT] entries, no PDFs, or it is not readable now. */
 enum class OldFolderProblem { TooLarge, NoPdfs, Unreadable, PartlyUnreadable }
 
 /**
- * Where the app opens: my ensembles, then what is on the tablet itself; settings one tap away. Back here leaves the
- * app, so there is no back button.
+ * Where the app opens: my ensembles, then what is on the tablet itself, with settings one tap away. Back here leaves
+ * the app, so there is no back button.
  */
 @Composable
 fun HomeScreen(
@@ -260,12 +260,12 @@ fun HomeScreen(
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         viewModel.consented(it.data)
     }
-    // Tells Android when the home screen is really there: logged as "Fully drawn" at cold start.
+    // Tells Android when the home screen is really there. Android logs it as "Fully drawn" at cold start.
     ReportDrawnWhen { ensembles != null && local != null }
     // Syncs every ensemble while the library shows, and only then.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.syncAll() }
     LeftEffect { viewModel.left() }
-    // Only while Google Drive is asked what changed: the downloads after that show on the ensembles, not here.
+    // Only while Volti asks Google Drive what changed. The downloads after that show on the ensembles, not here.
     val syncing = syncStates.values.any { it is SyncState.Listing }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
@@ -276,8 +276,8 @@ fun HomeScreen(
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(Space.s4)) {
                 item { HomeHeader(onOpenParts, onOpenSettings, onCheck = { viewModel.syncAll(force = true) }) }
-                // Setlists are their own thing, above the ensembles their parts come from; from setlist/, given room here.
-                // Also with no ensemble left (setlists outlive them); without either, there is nothing to show yet.
+                // Setlists are separate, above the ensembles of their parts. They come from setlist/ and get room here.
+                // Also with no ensemble left (setlists outlive them). Without either, there is nothing to show yet.
                 item(
                     key = "setlists",
                 ) { Column(modifier = Modifier.padding(top = Space.s6)) { setlists(!ensembles.isNullOrEmpty()) } }
@@ -293,7 +293,7 @@ fun HomeScreen(
                     onOpenEnsemble = onOpenEnsemble,
                     onAddEnsemble = onAddEnsemble,
                 )
-                // The folder Volti read in place before every PDF became an ensemble's: once, the offer to import it.
+                // The folder Volti read in place before every PDF went in an ensemble. Volti offers once to import it.
                 (local as? LocalFolder.Chosen)?.let { folder ->
                     oldFolderItems(
                         folder,
@@ -308,7 +308,7 @@ fun HomeScreen(
     }
 }
 
-/** Pulled down, the library checks Google Drive now; [syncing] while Drive is asked. The title offers the same. */
+/** Pulled down, the library checks Google Drive now. [syncing] while Volti asks Drive. The title offers the same. */
 @Composable
 private fun PullToCheckDrive(
     syncing: Boolean,
@@ -317,7 +317,7 @@ private fun PullToCheckDrive(
     content: @Composable BoxScope.() -> Unit,
 ) = PullToRefreshBox(isRefreshing = syncing, onRefresh = onCheck, modifier = modifier, content = content)
 
-/** Google Drive wants me to sign in again before it syncs; one tap to do so. */
+/** Google Drive wants me to sign in again before it syncs. One tap does it. */
 @Composable
 private fun DriveSignedOut(onSignIn: () -> Unit) {
     StatusLine(
@@ -328,7 +328,7 @@ private fun DriveSignedOut(onSignIn: () -> Unit) {
     }
 }
 
-/** My parts from all my ensembles, each ensemble with what is new and when it synced, and adding one. */
+/** My parts from all my ensembles, each ensemble with what is new and when it synced, and the way to add one. */
 private fun LazyListScope.ensembleItems(
     ensembles: List<Ensemble>,
     newFiles: Map<Long, Int>,
@@ -396,8 +396,8 @@ private fun HomeHeader(onOpenParts: (search: Boolean) -> Unit, onOpenSettings: (
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.weight(1f).checkDriveNow(onCheck = onCheck),
         )
-        // Through every part in every ensemble: the search an ensemble has, for all of them.
-        // Only the icon: with two labelled buttons the title runs out of room on a phone, in Dutch, at large text.
+        // Through every part in every ensemble. It is the search of an ensemble, for all of them.
+        // Only the icon. With two labelled buttons, the title has no room on a phone, in Dutch, at large text.
         IconButton(onClick = { onOpenParts(true) }, modifier = Modifier.padding(end = Space.s2)) {
             Icon(VoltiIcons.Search, contentDescription = stringResource(R.string.search))
         }
@@ -439,7 +439,7 @@ private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOp
     )
 }
 
-/** The old [folder], offered once to import or let go; while it copies, how far it is, and if it failed, why. */
+/** The old [folder], offered once to import or let go. While it copies, how far it is. If the copy failed, why. */
 @Composable
 private fun OldFolderOffer(
     folder: LocalFolder.Chosen,

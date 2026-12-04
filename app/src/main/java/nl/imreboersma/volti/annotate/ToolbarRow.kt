@@ -28,7 +28,7 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.iconGlyph
 
-/** The six pen colours, out above the toolbar while I choose one. */
+/** The six pen colours, open above the toolbar when I choose one. */
 @Composable
 internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier: Modifier) {
     Row(
@@ -66,14 +66,14 @@ internal fun Toolbar(
 ) {
     val stamp = tool.takeIf { it is Tool.Stamp || it == Tool.Jump }
     val choosingColor = open == Choosing.Colour
-    // Onto a second line where it doesn't fit, as on a phone.
+    // On a second line where it does not fit, as on a phone.
     FlowRow(
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
         modifier = modifier.padding(horizontal = Space.s3, vertical = Space.s1),
     ) {
-        // The pen, and its colour; its six choices open above, as the symbols do: few things at a time on the music.
-        // From a symbol or the rubber, back to the pen.
+        // The pen, and its colour. Its six choices open above, as the symbols do, so there are few things on the music
+        // at a time. From a symbol or the rubber, back to the pen.
         PenColourButton(color, choosingColor, picked = tool == Tool.Pen) {
             viewModel.pick(Tool.Pen)
             onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
@@ -82,7 +82,7 @@ internal fun Toolbar(
         ToolButton(
             stringResource(R.string.eraser),
             selected = tool == Tool.Eraser,
-            // Again: back to the pen, as the symbols button does.
+            // A second tap goes back to the pen, as the symbols button does.
             onClick = {
                 viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
                 onOpen(Choosing.Nothing)
@@ -102,7 +102,7 @@ internal fun Toolbar(
     }
 }
 
-/** The pen's colour as a swatch; a tap opens or closes the six to choose from. */
+/** The colour of the pen as a swatch. A tap opens or closes the six colours to choose from. */
 @Composable
 private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boolean, onClick: () -> Unit) {
     val penColour = stringResource(R.string.pen_colour, stringResource(color.label))
@@ -121,15 +121,15 @@ private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boo
 }
 
 /**
- * The symbols button: the first tap picks the [last] symbol (or the jump) again and opens the choice, the next goes back
- * to the pen. [stamp]: the symbol or the jump picked now.
+ * The symbols button. The first tap picks the [last] symbol (or the jump) again and opens the choice. The next tap goes
+ * back to the pen. [stamp] is the symbol or the jump that I picked now.
  */
 @Composable
 private fun SymbolsButton(stamp: Tool?, last: Tool, onPick: (Tool) -> Unit, onOpen: (Choosing) -> Unit) {
     ToolButton(
         stringResource(R.string.symbols),
         selected = stamp != null,
-        // Once one is picked, it says which, and shows it.
+        // When I pick one, the button says which, and shows it.
         state = stamp?.let { stringResource(stampLabel(it)) },
         onClick = {
             when {
@@ -138,7 +138,8 @@ private fun SymbolsButton(stamp: Tool?, last: Tool, onPick: (Tool) -> Unit, onOp
                     onOpen(Choosing.Symbol)
                 }
 
-                // Again: back to the pen, as the rubber does. Another symbol: tap once more, it opens at this one.
+                // A second tap goes back to the pen, as the rubber does. For a different symbol, tap once more. The
+                // choice opens at this one.
                 else -> {
                     onPick(Tool.Pen)
                     onOpen(Choosing.Nothing)

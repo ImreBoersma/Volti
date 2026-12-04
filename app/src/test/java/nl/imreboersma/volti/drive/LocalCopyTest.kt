@@ -26,7 +26,7 @@ class LocalCopyTest {
     private fun row(id: String, md5: String, local: String? = md5, seen: String? = null, removed: Boolean = false) =
         EnsembleFile(1, id, null, "$id.pdf", emptyList(), md5, 100, local, seen, removed)
 
-    /** After a power cut the row can say the file is here when it isn't: it is downloaded again. */
+    /** After a power cut, the row can say that the file is here when it is not. Volti downloads it again. */
     @Test
     fun aPartWhoseFileIsGoneIsDownloadedAgain() {
         val here = row("a", v2, seen = v2)
@@ -40,7 +40,7 @@ class LocalCopyTest {
     @Test
     fun anImportedFileIsLeftExactlyAsItIs() {
         val imported = row("mine", v3).copy(imported = true, folders = listOf("Emailed"))
-        // Not in Drive, and Drive has nothing by its id: it stays, not marked removed.
+        // Not in Drive, and Drive has nothing with its id. It stays, and it does not show as removed.
         val rows = reconcile(1, listOf(imported, row("a", v1)), listOf(found("a", v2)))
         assertEquals("my import, untouched", listOf(imported), rows.filter { it.imported })
         assertEquals("Drive's file, still there", listOf("a"), rows.filter { !it.imported }.map { it.fileId })
@@ -87,7 +87,7 @@ class LocalCopyTest {
         assertTrue("nothing left half", tmp.root.resolve("tight-incoming").list()!!.isEmpty())
         try {
             PdfStore(tmp.newFolder("tightDrive")) { KEEP_FREE_BYTES + 50 }
-                .download(md5(pdf), size = 0, input = pdf.inputStream()) // Drive didn't say its size.
+                .download(md5(pdf), size = 0, input = pdf.inputStream()) // Drive did not say its size.
             fail("downloaded")
         } catch (e: DownloadRejected) {
             assertEquals("a download of unknown size stops short too", Rejection.NoSpace, e.reason)
@@ -95,7 +95,7 @@ class LocalCopyTest {
         PdfStore(tmp.newFolder("roomy")) { KEEP_FREE_BYTES + 500 }.receive(pdf.inputStream())
     }
 
-    /** Drive says how large a part is: one too large isn't fetched at every sync only to be thrown away. */
+    /** Drive says the size of a part. Volti does not fetch a too large part at every sync, only to discard it. */
     @Test
     fun aPartTooLargeIsRefusedBeforeItIsRead() {
         val read = object : java.io.InputStream() {
@@ -111,7 +111,7 @@ class LocalCopyTest {
 
     @Test
     fun twoDownloadsAtOnceKeepTheSpaceFreeTogether() {
-        // 220 MB free: a 60 MB part and a 70 MB score each fit alone, but together they'd leave 90 MB.
+        // 220 MB free: a 60 MB part and a 70 MB score each fit alone, but together they would leave 90 MB.
         val store = PdfStore(tmp.newFolder("both")) { 220 * BYTES_PER_MB }
         val pdf = "%PDF-1.4 part".toByteArray()
         var second: Rejection? = null
@@ -127,7 +127,7 @@ class LocalCopyTest {
         }
         assertEquals("the second download counts the first one's space", Rejection.NoSpace, second)
         val score = "%PDF-1.4 score".toByteArray()
-        store.download(md5(score), 70 * BYTES_PER_MB, score.inputStream()) // The first one done: room again.
+        store.download(md5(score), 70 * BYTES_PER_MB, score.inputStream()) // The first one is done: room again.
     }
 
     @Test
@@ -201,7 +201,7 @@ class LocalCopyTest {
             "only the added one new",
             listOf("a" to null, "b" to 500L),
             later.map { it.fileId to it.addedAt },
-        ) // A change isn't new.
+        ) // A change is not new.
     }
 
     @Test
@@ -210,7 +210,7 @@ class LocalCopyTest {
         assertEquals("Drive's new version", v2, rows.single().md5)
         assertEquals("the old one still on the tablet", v1, rows.single().localMd5) // Until the new one is downloaded.
         assertEquals("the version I saw", v1, rows.single().seenMd5)
-        assertFalse("not changed yet", rows.single().changed) // Not yet: the new version isn't here.
+        assertFalse("not changed yet", rows.single().changed) // Not yet. The new version is not here.
         assertTrue("changed once the new one is here", rows.single().copy(localMd5 = v2).changed)
     }
 
@@ -292,8 +292,8 @@ class LocalCopyTest {
         val store = PdfStore(tmp.newFolder("drive")) { Long.MAX_VALUE }
         val copy = store.download(md5(pdf), pdf.size.toLong(), pdf.inputStream())
         assertFalse("not in the store yet", store.has(md5(pdf))) // Not in the store while it transfers,
-        store.keepOnly(emptySet()) // so a clean-up meanwhile,
-        assertTrue("the download survived the clean-up", copy.exists()) // doesn't touch it.
+        store.keepOnly(emptySet()) // so a clean-up in the meantime
+        assertTrue("the download survived the clean-up", copy.exists()) // does not touch it.
         store.keep(copy, md5(pdf))
         assertTrue("in the store once taken in", store.has(md5(pdf)))
         assertEquals("the PDF as downloaded", pdf.toList(), store.fileFor(md5(pdf)).readBytes().toList())
@@ -351,7 +351,7 @@ class LocalCopyTest {
         assertEquals("only the one in use", listOf("$v2.pdf"), dir.list()!!.toList())
     }
 
-    /** A share that couldn't be read copies nothing: its list (of what couldn't be read) is still written. */
+    /** A share that Volti could not read copies nothing. Volti still writes its list of what it could not read. */
     @Test
     fun anImportsListCanBeWrittenBeforeAnythingWasCopied() {
         val store = PdfStore(tmp.newFolder("fresh")) { Long.MAX_VALUE }

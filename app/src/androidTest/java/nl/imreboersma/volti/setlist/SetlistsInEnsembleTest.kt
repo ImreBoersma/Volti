@@ -32,7 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** An ensemble's setlists in its own screen, the newest three first, gone while searching. */
+/** The setlists of an ensemble in its own screen: the newest three first, and gone during a search. */
 @RunWith(AndroidJUnit4::class)
 class SetlistsInEnsembleTest {
     @get:Rule
@@ -44,7 +44,7 @@ class SetlistsInEnsembleTest {
     @After
     fun clean() = runBlocking {
         db.ensembles().all().first().filter { it.name == "Setlists in ensemble" }.forEach { ensemble ->
-            // Setlists outlive their ensemble now: this test's go with it.
+            // Setlists outlive their ensemble now. Thus this test deletes its setlists with the ensemble.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
             db.ensembles().remove(ensemble)
         }
@@ -133,7 +133,7 @@ class SetlistsInEnsembleTest {
         compose.onNodeWithText("Overture").assertIsDisplayed()
     }
 
-    /** With many parts, the ensemble still opens at its top: the setlists in view, not scrolled past. */
+    /** With many parts, the ensemble still opens at its top. The setlists are in view, not scrolled past. */
     @Test
     fun anEnsembleWithManyPartsOpensAtTheSetlists() {
         val ensemble = runBlocking {
@@ -159,7 +159,7 @@ class SetlistsInEnsembleTest {
         compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
         compose.waitUntil(10_000) { shows("Part 2") }
         compose.waitForIdle()
-        Thread.sleep(1_000) // Room for what loads later to push the setlists away, if it did.
+        Thread.sleep(1_000) // Time for content that loads later to push the setlists away, if it does.
         compose.onNodeWithText("Tonight").assertIsDisplayed()
     }
 }

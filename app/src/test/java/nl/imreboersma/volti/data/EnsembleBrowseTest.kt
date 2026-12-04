@@ -91,10 +91,10 @@ class EnsembleBrowseTest {
         assertEquals("by my name", listOf(renamed), searchEnsemble(listOf(renamed, other), "bizet")) // By my name,
         // and by its file name.
         assertEquals("by its file name", listOf(renamed), searchEnsemble(listOf(renamed, other), "farandole hoorn"))
-        // Sorted by the name it shows: "Arlésienne.pdf" before "Bizet - …", though "Farandole-…" would come after.
+        // Sorted by the name it shows: "Arlésienne.pdf" before "Bizet - …", although "Farandole-…" would be after it.
         assertEquals("sorted by the name it shows", listOf(other, renamed), sortedByPlace(listOf(renamed, other)))
         assertEquals("my name shown", "Bizet - Farandole - F Horn 1", renamed.shownName)
-        assertEquals("the file name shown", "Arlésienne", other.shownName) // Without ".pdf": every part is one.
+        assertEquals("the file name shown", "Arlésienne", other.shownName) // Without ".pdf": every part is a PDF.
     }
 
     @Test
@@ -113,14 +113,14 @@ class EnsembleBrowseTest {
         )
         assertEquals("no spaces at the ends", "Hymne", cleanName("  Hymne__.pdf"))
         assertEquals("a range kept", "Trompet 1-2", cleanName("Trompet_1-2.pdf")) // A range keeps its dash,
-        // so does a date; any case of .pdf goes.
+        // so does a date. Any case of .pdf goes.
         assertEquals("a date kept", "Kerst 2024-12 - Hoorn", cleanName("Kerst_2024-12-Hoorn.Pdf"))
     }
 
     @Test
     fun savingTheStartUnchangedKeepsFollowingTheFileName() {
         val file = pdf("Farandole-Hoorn_in_F.pdf")
-        // The cleaned start, saved as it is, is the name I chose: the list shows it (it looked unsaved otherwise).
+        // When I save the cleaned start as it is, it is the name I chose. The list shows it (else it looked unsaved).
         assertEquals(
             "the cleaned start, my name",
             "Farandole - Hoorn in F",
@@ -159,7 +159,7 @@ class EnsembleBrowseTest {
             listOf("Despacito - Trompet 1.pdf", "Despacito - Hoorn 2.pdf"),
             searchEverywhere(all, "despacito").map { it.file.name },
         )
-        // The ensemble's name narrows it down like a folder.
+        // The ensemble's name makes the search narrower, as a folder does.
         assertEquals(
             "only the Big Band's",
             listOf("Despacito - Trompet 1.pdf"),

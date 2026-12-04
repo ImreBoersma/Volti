@@ -14,9 +14,9 @@ import kotlinx.coroutines.delay
 private const val MINUTE_MS = 60_000L
 
 /**
- * The time now, read again as each minute [since] the last sync is full, while I can see the screen: "Synced 5 min
- * ago" counts on while the tablet stays on the stand, on time, and a sync that ends starts it again from "just now".
- * Out of sight, it doesn't wake up for nothing.
+ * The time now, read again at each full minute [since] the last sync, while I can see the screen. "Synced 5 min
+ * ago" counts on time while the tablet stays on the stand. A sync that ends starts it again from "just now".
+ * Out of sight, it does not wake for nothing.
  */
 @Composable
 fun minuteClock(since: Long?): Long {

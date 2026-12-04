@@ -28,7 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Back never discards work: a new name typed and not saved is saved as I leave Settings. */
+/** Back never discards work. A new name that I typed and did not save is saved when I leave Settings. */
 @RunWith(AndroidJUnit4::class)
 class SettingsDraftTest {
     @get:Rule
@@ -55,7 +55,7 @@ class SettingsDraftTest {
         }
     }
 
-    /** A restore renamed it while Settings showed, and I typed nothing: leaving keeps the restored name. */
+    /** A restore renamed it while Settings showed, and I typed nothing. When I leave, the restored name stays. */
     @Test
     fun aNameChangedElsewhereIsntPutBack() {
         val id = runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }

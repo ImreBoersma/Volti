@@ -29,7 +29,7 @@ class FolderStoreTest {
     private val ungranted =
         Uri.parse("content://com.android.externalstorage.documents/tree/primary%3AVoltiTestNotGranted")
 
-    // A fresh directory per test, so a DataStore still shutting down never shares a file with the next test.
+    // A new directory for each test, so a DataStore that still closes never shares a file with the next test.
     @get:Rule
     val tmp = TemporaryFolder()
 
@@ -68,7 +68,7 @@ class FolderStoreTest {
         prefs.edit { it[FOLDER_URI] = ungranted.toString() }
         store.forget()
         assertNull("the forgotten folder gone", prefs.data.first()[FOLDER_URI])
-        // Other grants aren't its to let go: on a tablet in use, the app's own stay.
+        // Other grants are not its grants to release. On a tablet in use, the grants of the app itself stay.
         assertEquals(
             "the app's other grants kept",
             grantsBefore,

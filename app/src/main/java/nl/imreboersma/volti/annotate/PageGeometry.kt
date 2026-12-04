@@ -12,7 +12,7 @@ data class Point(val x: Float, val y: Float)
 /**
  * Where a page sits on screen: [area] of the page (its margin crop) is shown as a bitmap of [bitmapWidth] x
  * [bitmapHeight] pixels, fitted and centred in a box of [boxWidth] x [boxHeight], then enlarged [zoom] times and moved
- * by [panX], [panY] while annotating. The one place that turns screen pixels into page units and back, so a crop
+ * by [panX], [panY] when I annotate. It is the one place that changes screen pixels into page units and back, so a crop
  * change, a half turn or a zoom never moves an annotation.
  */
 data class PageGeometry(

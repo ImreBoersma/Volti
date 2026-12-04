@@ -11,9 +11,9 @@ import androidx.room.Upsert
 import kotlin.math.hypot
 
 /**
- * One pen stroke on one page of a score. [scoreKey] says which score: `file:<file id>` for an ensemble's, so a new
- * version keeps it; `local:<md5>` for a local file, so a rename keeps it. [inputs] is the stroke's input points in
- * page units, in androidx.ink's own format; the stroke is drawn again from those, its [color] and [size].
+ * One pen stroke on one page of a score. [scoreKey] tells which score: `file:<file id>` for an ensemble's, so a new
+ * version keeps it. `local:<md5>` for a local file, so a rename keeps it. [inputs] are the input points of the stroke
+ * in page units, in the format of androidx.ink. The stroke is drawn again from those, its [color] and [size].
  */
 @Entity(tableName = "annotation_stroke", indices = [Index(value = ["scoreKey"])])
 data class AnnotationStroke(
@@ -24,7 +24,7 @@ data class AnnotationStroke(
     val size: Float,
     val inputs: ByteArray,
 ) {
-    // A ByteArray compares by identity; the id is what makes a stroke the same one.
+    // A ByteArray compares by identity. The id makes a stroke the same one.
     override fun equals(other: Any?) = other is AnnotationStroke && other.id == id
     override fun hashCode() = id.hashCode()
 }
@@ -42,9 +42,9 @@ data class AnnotationSymbol(
 )
 
 /**
- * A jump I set: a turn from [fromPage], where the D.S. (or D.C., repeat, To Coda) is, goes to [toPage], where it goes
- * to. Both ends are drawn where I placed them, in page units, in [color]. One row with both ends: a half-set jump
- * isn't kept.
+ * A jump that I set. A turn from [fromPage], where the D.S. (or D.C., repeat, To Coda) is, goes to [toPage], the
+ * target. Both ends show where I placed them, in page units, in [color]. One row holds both ends, so a half-set jump
+ * is not kept.
  */
 @Entity(tableName = "annotation_jump", indices = [Index(value = ["scoreKey"])])
 data class AnnotationJump(
@@ -60,14 +60,14 @@ data class AnnotationJump(
 )
 
 /**
- * Where the line falls in a half turn from page [page] with page [top] above it: [y] down [page], 0 to 1 of its whole
- * height, where I dragged it to, between two systems. By both pages: from a page with a D.S. the page above is the
- * segno's the first time, the next page's the second. Without one, the line is in the middle of the screen.
+ * Where the line falls in a half turn from page [page] with page [top] above it. It is [y] down [page], 0 to 1 of its
+ * whole height, where I dragged it, between two systems. By both pages: from a page with a D.S., the page above is
+ * the segno's the first time, the next page's the second time. Without one, the line is in the middle of the screen.
  */
 @Entity(tableName = "annotation_half_turn", primaryKeys = ["scoreKey", "page", "top"])
 data class AnnotationSplit(val scoreKey: String, val page: Int, val top: Int, val y: Float)
 
-/** The jumps in the order I read them, by where they start: their numbers on the page, and the order a turn takes them. */
+/** The jumps in the order I read them, by where they start. This gives their numbers on the page and the turn order. */
 fun inReadingOrder(jumps: Collection<AnnotationJump>): List<AnnotationJump> =
     jumps.sortedWith(compareBy({ it.fromPage }, { it.fromY }, { it.fromX }, { it.id }))
 
@@ -115,7 +115,7 @@ interface AnnotationDao {
     @Query("DELETE FROM annotation_half_turn WHERE scoreKey = :scoreKey")
     suspend fun removeSplitsOf(scoreKey: String)
 
-    /** The score [to] already has its own lines: a page's stays where it is. */
+    /** The score [to] already has its own lines. The line of a page stays where it is. */
     @Query("UPDATE OR IGNORE annotation_half_turn SET scoreKey = :to WHERE scoreKey = :from")
     suspend fun moveSplits(from: String, to: String)
 
@@ -131,7 +131,7 @@ interface AnnotationDao {
     @Query("UPDATE annotation_symbol SET scoreKey = :to WHERE scoreKey = :from")
     suspend fun moveSymbols(from: String, to: String)
 
-    /** Every mark on score [from] onto score [to]: a local file, imported, keeps what I wrote on it. */
+    /** Every mark on score [from] onto score [to]. A local file that I import keeps what I wrote on it. */
     @Transaction
     suspend fun moveScore(from: String, to: String) {
         moveStrokes(from, to)

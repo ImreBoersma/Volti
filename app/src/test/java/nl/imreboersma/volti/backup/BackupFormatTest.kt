@@ -36,7 +36,7 @@ class BackupFormatTest {
     @Test
     fun theWrongShapeIsNoBackup() = refused(BackupProblem.NotABackup, """{"format": 1, "made": 5, "ensembles": "x"}""")
 
-    /** Drive ids go into Drive's query and headers: anything but Drive's own characters isn't one of mine. */
+    /** Drive ids go into the query and headers of Drive. Anything but Drive's own characters is not one of mine. */
     @Test
     fun aDriveIdWithOtherCharactersIsNoBackup() {
         val ensemble = BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", resourceKey = "key\nX")

@@ -32,15 +32,15 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The line stays this far from the screen's top and bottom: both pages keep a system's worth in view. */
+/** The line stays this far from the top and bottom of the screen. Thus both pages keep one system in view. */
 private const val MIN_SPLIT = 0.15f
 private const val MAX_SPLIT = 0.85f
 private val ANYWHERE = MIN_SPLIT..MAX_SPLIT
 
-/** Where the line is without one dragged: the middle. */
+/** The position of the line when I did not drag one: the middle. */
 internal const val MIDDLE = 0.5f
 
-/** One step of the line moved without dragging (TalkBack), of the screen's height. */
+/** One step when I move the line without a drag (TalkBack), as a fraction of the screen height. */
 private const val SPLIT_STEP = 0.05f
 
 private const val PERCENT = 100
@@ -60,8 +60,8 @@ internal class PageFit(area: PageArea, bitmapWidth: Int, bitmapHeight: Int, priv
         (geometry.toPage(Point(0f, screen * box.height)).y / geometry.pageHeight).coerceIn(0f, 1f)
 
     /**
-     * Where the line can be: on the page (centred, so around the middle), and within [ANYWHERE]. The middle only, when
-     * that is nowhere: a box with no height for a moment, as a window resizes.
+     * Where the line can be: on the page (centred, so around the middle), and within [ANYWHERE]. Only the middle when
+     * that is nowhere, for example a box with no height for a moment while a window resizes.
      */
     val range = run {
         val low = max(MIN_SPLIT, toScreen(area.top))
@@ -71,8 +71,8 @@ internal class PageFit(area: PageArea, bitmapWidth: Int, bitmapHeight: Int, priv
 }
 
 /**
- * The line of a half turn from page [index] with page [top] above it, kept at [y] down [index] (null: the middle):
- * where it is on screen, also while I drag it. [fit]: null until the page is drawn.
+ * The line of a half turn from page [index] with page [top] above it, kept at [y] down [index] (null: the middle).
+ * Its position on screen, also while I drag it. [fit] is null until the page is drawn.
  */
 internal class HalfTurnLine(
     private val index: Int,
@@ -80,22 +80,22 @@ internal class HalfTurnLine(
     private val fit: PageFit?,
     private val y: Float?,
 ) {
-    /** While I drag it: where it is now, of the screen's height. */
+    /** While I drag it: its position now, as a fraction of the screen height. */
     private var dragged by mutableStateOf<Float?>(null)
 
-    /** It can be drawn where it is kept: not before the page is, rather than in the middle first. */
+    /** Volti can draw it at its kept position. Not before the page is drawn, and not in the middle first. */
     val placed get() = y == null || fit != null
 
-    /** Where it is kept, of the screen's height. */
+    /** Its kept position, as a fraction of the screen height. */
     private val kept = run {
         val there = y?.let { fit?.toScreen(it) }?.takeIf { it.isFinite() } // Not in a box with no height.
         (there ?: MIDDLE).coerceIn(fit?.range ?: ANYWHERE)
     }
 
-    /** Where it is now, of the screen's height: read while drawing, so a drag only draws again. */
+    /** Its position now, as a fraction of the screen height. Read in the draw phase, so a drag only draws again. */
     val split get() = dragged ?: kept
 
-    /** Over the page: the line dragged, [onSplit] once I let go. Not before the page is drawn. */
+    /** Over the page: I drag the line, and [onSplit] when I release it. Not before the page is drawn. */
     @Composable
     fun Drag(onSplit: (page: Int, top: Int, y: Float) -> Unit) {
         val fit = fit ?: return
@@ -107,7 +107,7 @@ internal class HalfTurnLine(
     }
 }
 
-/** A dragged line goes when the pages, their size or where the line is kept changes. */
+/** A dragged line goes when the pages, their size or the kept position of the line change. */
 @Composable
 internal fun rememberHalfTurnLine(page: ReaderState.Page, box: IntSize, y: Float?): HalfTurnLine {
     val bitmap = page.bitmap
@@ -118,9 +118,9 @@ internal fun rememberHalfTurnLine(page: ReaderState.Page, box: IntSize, y: Float
 }
 
 /**
- * Over a half turn: the line at [split] (of the screen's height) held and dragged up or down, to fall between two
- * systems. Held first, so a tap that slides a little mid-music still turns the page. [onMove] while it moves, [onDone]
- * once I let go. [kept]: where it is kept, for TalkBack.
+ * Over a half turn: I hold the line at [split] (of the screen height) and drag it up or down, between two
+ * systems. Hold first, so a tap that slides a little mid-music still turns the page. [onMove] while it moves, [onDone]
+ * when I release it. [kept]: its kept position, for TalkBack.
  */
 @Composable
 private fun HalfTurnLineDrag(split: () -> Float, kept: Float, onMove: (Float) -> Unit, onDone: () -> Unit) {
@@ -136,7 +136,7 @@ private fun HalfTurnLineDrag(split: () -> Float, kept: Float, onMove: (Float) ->
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (abs(down.position.y - at() * size.height) > reach) return@awaitEachGesture
                     awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-                    // Held: the touch is the line's from here, and letting go doesn't turn the page.
+                    // Held. From here the touch belongs to the line, and the release does not turn the page.
                     do {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
                         change?.consume()
@@ -151,7 +151,7 @@ private fun HalfTurnLineDrag(split: () -> Float, kept: Float, onMove: (Float) ->
 }
 
 /**
- * The drag isn't there for TalkBack: the line is, where it is [kept], with a step up and down. Placed while laid out,
+ * TalkBack cannot use the drag. The line is there, at its [kept] position, with a step up and down. Placed in layout,
  * at [split] of the screen.
  */
 @Composable

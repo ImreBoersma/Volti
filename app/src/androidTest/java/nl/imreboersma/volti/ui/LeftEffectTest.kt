@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Turning the tablet is not leaving: the sync and the part being opened go on. Leaving stops them. */
+/** When I turn the tablet, I do not leave. The sync and the part that Volti opens continue. When I leave, they stop. */
 @RunWith(AndroidJUnit4::class)
 class LeftEffectTest {
     @get:Rule

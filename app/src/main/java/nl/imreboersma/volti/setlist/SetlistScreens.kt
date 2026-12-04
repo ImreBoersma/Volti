@@ -94,13 +94,13 @@ import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import java.text.DateFormat
 import java.util.Date
 
-/** How many setlists show before "All 7 setlists": the newest, so the scores stay in view. */
+/** How many setlists show before "All 7 setlists". These are the newest, so the parts stay in view. */
 private const val SHOWN_SETLISTS = 3
 
 /**
- * Setlists, the newest first, and a way to make one: in the library all of them, in an ensemble's screen (above or
- * beside its parts) those made there or holding its parts. The three newest show; the rest unfold. A row opens its
- * setlist.
+ * Setlists, the newest first, and a way to make one. The library shows all of them. The screen of an ensemble
+ * (above or beside its parts) shows those made there or with its parts. The three newest show. The others unfold.
+ * A row opens its setlist.
  */
 @Composable
 fun ColumnScope.SetlistsSection(
@@ -112,9 +112,9 @@ fun ColumnScope.SetlistsSection(
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val all by viewModel.showAll.collectAsStateWithLifecycle()
     val list = setlists ?: return
-    if (list.isEmpty() && !showEmpty) return // An empty library: nothing to make a setlist from yet.
+    if (list.isEmpty() && !showEmpty) return // An empty library. There is nothing to make a setlist from yet.
     val locale = LocalConfiguration.current.locales[0]
-    // Where it opens a pane (beside the parts) or follows a title: little room above it, so the panes line up.
+    // Little room above it where it opens a pane (beside the parts) or follows a title, so the panes align.
     SectionHeading(stringResource(R.string.setlists), top = Space.s2)
     if (list.isEmpty()) {
         Text(
@@ -149,8 +149,8 @@ fun ColumnScope.SetlistsSection(
 }
 
 /**
- * The name of a new setlist, asked after New setlist. Not in [SetlistsSection]: that moves when the tablet turns, and
- * the dialogue would forget what I typed.
+ * The name of a new setlist, asked after New setlist. It is not in [SetlistsSection], because that moves when the
+ * tablet turns, and the dialogue would forget what I typed.
  */
 @Composable
 fun NewSetlist(onOpen: (Long) -> Unit, onClose: () -> Unit, viewModel: SetlistsViewModel = viewModel()) {
@@ -166,7 +166,7 @@ fun NewSetlist(onOpen: (Long) -> Unit, onClose: () -> Unit, viewModel: SetlistsV
     )
 }
 
-/** Under the setlists: "All 7 setlists" (or "Fewer") when there are more than show, and New setlist. */
+/** Under the setlists, "All 7 setlists" (or "Fewer") when more setlists exist than show, and New setlist. */
 @Composable
 private fun SetlistsButtons(size: Int, all: Boolean, onShowAll: () -> Unit, onNew: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s2)) {
@@ -193,12 +193,12 @@ private fun SetlistsButtons(size: Int, all: Boolean, onShowAll: () -> Unit, onNe
     }
 }
 
-/** The height of a piece's row: dragging moves a piece one place per row. */
+/** The height of the row of a piece. A drag moves a piece one place per row. */
 private val ROW = 64.dp
 
 /**
- * A setlist: its pieces in the order I play them. A piece is moved by dragging its handle (or, with TalkBack, by its
- * Move up and Move down actions); the order is saved when it is let go.
+ * A setlist, with its pieces in the order that I play them. I drag the handle of a piece to move it (or, with
+ * TalkBack, I use its Move up and Move down actions). The order is saved when I release the piece.
  */
 @Composable
 fun SetlistScreen(
@@ -246,7 +246,7 @@ fun SetlistScreen(
     )
 }
 
-/** The setlist on screen: its name and buttons, why Play didn't start, and its pieces, dragged into order. */
+/** The setlist on screen: its name and buttons, why Play did not start, and its pieces, which I drag into order. */
 @Composable
 private fun SetlistBody(
     name: String,
@@ -262,12 +262,12 @@ private fun SetlistBody(
     onRemove: (PieceKey) -> Unit,
     onRenameFile: (fileId: String) -> Unit,
 ) {
-    // The order on screen: one state for the screen's life, so a drag always works on the current list. It follows
-    // the stored order, except during a drag: an update then (a sync) mustn't move the piece under the finger. Not
-    // on the drop either: the order before it is still the stored one, and the piece would jump back for a moment.
+    // The order on screen. One state for the life of the screen, so a drag always works on the current list. It
+    // follows the stored order, except during a drag. An update then (a sync) must not move the piece under my
+    // finger. Not on the drop either. The order before it is still the stored one, so the piece would jump back.
     var order by remember { mutableStateOf(emptyList<SetlistPiece>()) }
     var dragging by remember { mutableStateOf<PieceKey?>(null) }
-    // The order I gave last, until it is stored: an update before that (a sync) mustn't put the old order back.
+    // The order that I gave last, until it is stored. An update before that (a sync) must not restore the old order.
     var saving by remember { mutableStateOf<List<PieceKey>?>(null) }
     LaunchedEffect(pieces) {
         if (dragging == null) order = ordered(pieces.orEmpty(), saving).also { if (it === pieces) saving = null }
@@ -279,7 +279,7 @@ private fun SetlistBody(
         saving = order.map { it.key }
         onOrder(order.map { it.key })
     }
-    // The ensemble on each piece only when they come from more than one: else it says the same on every row.
+    // The ensemble shows on each piece only when the pieces come from more than one. Else every row says the same.
     val mixed = order.map { it.ensembleId }.distinct().size > 1
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
@@ -309,7 +309,7 @@ private fun SetlistBody(
                     },
                     onDrag = { key, y ->
                         offset += y
-                        // Past half a row: the piece takes its neighbour's place.
+                        // Past half a row, the piece takes the place of its neighbour.
                         val at = order.indexOfFirst { it.key == key }
                         if (offset > rowPx / 2 && at < order.lastIndex) {
                             order = order.moved(at, at + 1)
@@ -322,8 +322,8 @@ private fun SetlistBody(
                     onDragStop = {
                         dragging = null
                         offset = 0f
-                        // What changed while I dragged comes in now, as the order is stored: gone pieces go, new ones
-                        // at the end. Dropped where it was, with no order of mine on its way: nothing to store.
+                        // What changed during my drag arrives now, when the order is stored. Gone pieces go, new ones
+                        // go at the end. Dropped where it was, with no order of mine pending: nothing to store.
                         val byKey = stored.associateBy { it.key }
                         val kept = order.mapNotNull { byKey[it.key] }
                         order = kept + stored.filter { piece -> kept.none { it.key == piece.key } }
@@ -336,8 +336,8 @@ private fun SetlistBody(
 }
 
 /**
- * The [stored] pieces in the order to show: [saving], the order I gave last, while the stored one is still the
- * old order of the same pieces (with the stored pieces' new names and the like); else [stored] itself.
+ * The [stored] pieces in the order to show. This is [saving], the order that I gave last, while the stored order is
+ * still the old order of the same pieces (with the new names of the stored pieces, and so on). Else it is [stored].
  */
 private fun ordered(stored: List<SetlistPiece>, saving: List<PieceKey>?): List<SetlistPiece> {
     val keys = stored.map { it.key }
@@ -346,7 +346,7 @@ private fun ordered(stored: List<SetlistPiece>, saving: List<PieceKey>?): List<S
     return saving.map { byKey.getValue(it) }
 }
 
-/** The dialogues the setlist opens: renaming a piece's file, adding pieces, renaming or deleting the setlist. */
+/** The dialogues that the setlist opens: rename the file of a piece, add pieces, rename or delete the setlist. */
 @Composable
 private fun SetlistDialogs(
     viewModel: SetlistViewModel,
@@ -363,7 +363,7 @@ private fun SetlistDialogs(
     onDeleted: () -> Unit,
 ) {
     renamingFile?.let { fileId ->
-        // Only once the pieces are in: back after the process ended, they are still loading.
+        // Only after the pieces are loaded. Back after the process ended, they are not loaded yet.
         pieces?.let { list ->
             val file = list.firstOrNull { it.fileId == fileId }?.file
             if (file == null) {
@@ -377,7 +377,7 @@ private fun SetlistDialogs(
         }
     }
     if (adding) {
-        // Only while choosing: every part of every ensemble, sorted, isn't worth keeping up to date during a sync.
+        // Only while I choose. Every part of every ensemble, sorted, is not worth an update during a sync.
         val candidates by viewModel.candidates.collectAsStateWithLifecycle()
         AddPieces(candidates, onAdd = { ids ->
             onCloseAdding()
@@ -439,7 +439,7 @@ private fun SetlistButtons(canPlay: Boolean, onPlay: () -> Unit, onAdd: () -> Un
         horizontalArrangement = Arrangement.spacedBy(Space.s2),
         modifier = Modifier.padding(vertical = Space.s3),
     ) {
-        // From the first piece on, turning straight into the next.
+        // From the first piece, and each turn goes straight into the next piece.
         if (canPlay) {
             PrimaryButton(
                 onClick = onPlay,
@@ -449,7 +449,7 @@ private fun SetlistButtons(canPlay: Boolean, onPlay: () -> Unit, onAdd: () -> Un
     }
 }
 
-/** Why Play didn't start, or which pieces it passed over. */
+/** Why Play did not start, or which pieces it skipped. */
 @Composable
 private fun PlayProblemText(problem: PlayProblem) {
     val text = when (problem) {
@@ -465,7 +465,7 @@ private fun PlayProblemText(problem: PlayProblem) {
     Text(text, color = MaterialTheme.colorScheme.error)
 }
 
-/** The pieces in [order], each moved by dragging its handle: the one under my finger follows it by [offset]. */
+/** The pieces in [order]. I drag the handle of a piece to move it. The piece under my finger follows it by [offset]. */
 @Composable
 private fun PieceRows(
     order: List<SetlistPiece>,
@@ -537,7 +537,7 @@ private fun PieceRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = ROW) // Taller with large text: a second line cut in half helps no one.
+            .heightIn(min = ROW) // Taller with large text. A second line that is cut in half helps no one.
             .semantics {
                 customActions = listOfNotNull(
                     CustomAccessibilityAction(moveUp) {
@@ -562,7 +562,7 @@ private fun PieceRow(
     }
 }
 
-/** The piece's name, and under it why it can't be played, or else its ensemble (when mixed) and folders. */
+/** The name of the piece. Under it, why it cannot be played, or else its ensemble (when mixed) and folders. */
 @Composable
 private fun PieceName(piece: SetlistPiece, downloading: Boolean, mixed: Boolean, modifier: Modifier = Modifier) {
     val file = piece.file
@@ -624,7 +624,7 @@ private fun PieceMenu(file: EnsembleFile?, onRemove: () -> Unit, onRename: () ->
     )
 }
 
-/** The handle: three lines, dragged to move the piece. */
+/** The handle: three lines. I drag it to move the piece. */
 @Composable
 private fun DragHandle(modifier: Modifier) {
     val dragToMove = stringResource(R.string.drag_to_move)
@@ -632,18 +632,18 @@ private fun DragHandle(modifier: Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier.size(TouchTarget).semantics { contentDescription = dragToMove },
     ) {
-        // Described on the box: the icon itself is for the eye only.
+        // The description is on the box. The icon itself is only for the eye.
         Icon(VoltiIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /**
- * The parts to add, from every ensemble, each with its ensemble (the one the setlist was made in first): my parts, or
- * everything, and a search through them. Ticked ones go at the end, in the order shown.
+ * The parts to add, from every ensemble, each with its ensemble (first the one where I made the setlist). It shows
+ * my parts or all parts, and a search through them. Ticked parts go at the end, in the order shown.
  */
 @Composable
 private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit, onCancel: () -> Unit) {
-    // My parts unless I have none; until I pick, also while they load.
+    // My parts, unless I have none. Until I pick, also while they load.
     var picked by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val all = picked ?: candidates.none { it.file.mine }
     var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) } // "ensembleId:fileId": saveable.
@@ -698,7 +698,7 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
             }
         },
         confirmButton = {
-            // In the order shown, also ones ticked before a search hid them.
+            // In the order shown, also parts that I ticked before a search hid them.
             val keys = candidates.filter { it.id() in ticked }.map { PieceKey(it.file.ensembleId, it.file.fileId) }
             TextButton(onClick = { onAdd(keys) }, enabled = keys.isNotEmpty()) {
                 Text(pluralStringResource(R.plurals.add_count, keys.size, count(LocalResources.current, keys.size)))

@@ -34,30 +34,30 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.UUID
 
-/** In page units, on a page 1000 wide: about half a millimetre on an A4 part. A finger draws this, evenly. */
+/** In page units, on a page 1000 wide. This is about half a millimetre on an A4 part. A finger draws it evenly. */
 private const val PEN_SIZE = 3f
 
-/** The pen's lightest line: thinner than a finger's, since pressing only adds to it (up to 1.5 times). */
+/** The lightest line of the pen. It is thinner than a finger's, because pressure only adds to it (up to 1.5 times). */
 private const val STYLUS_SIZE = 2.5f
 
-/** Where ink's stock pen starts to thicken a line: 80% pressure. */
+/** The stock pen of ink starts to thicken a line at 80% pressure. */
 private const val PEN_BAND_START = 0.8f
 
 /**
- * The pen's pressure as ink's stock pen should get it. That pen only thickens a line between 80% and 100% pressure,
- * which writing hardly reaches, so my light and hard strokes looked the same: the whole range goes into that band.
- * Stored as given, so a stroke drawn again has the weight I drew it with.
+ * The pressure of the pen, changed for the stock pen of ink. That pen thickens a line only between 80% and 100%
+ * pressure. Writing almost never reaches it, so my light and hard strokes looked the same. Thus the whole range goes
+ * into that band. It is stored as given, so a stroke drawn again has the weight that I drew it with.
  */
 internal fun penPressure(pressure: Float) = PEN_BAND_START + (1f - PEN_BAND_START) * pressure.coerceIn(0f, 1f)
 
 /** How close the rubber must come to a stroke, in page units. */
 private const val ERASER_RADIUS = 12f
 
-/** That the score changed under my marks, for the reader to say. */
+/** The score changed under my marks. The reader tells me. */
 sealed interface ScoreChange {
     /**
-     * A newer version than the one I made my marks on: [previousUri] is the one before, to compare. Null when its
-     * PDF isn't on this device (restored from a backup, which keeps no previous versions).
+     * A newer version than the one that I made my marks on. [previousUri] is the version before, to compare. It is
+     * null when its PDF is not on this device (after a restore from a backup, which keeps no previous versions).
      */
     data class Changed(val previousUri: String?) : ScoreChange
 
@@ -65,7 +65,7 @@ sealed interface ScoreChange {
     data object ShowingPrevious : ScoreChange
 }
 
-/** What a pen (or, while annotating, a finger) does on the page. */
+/** What a pen (or a finger, when I annotate) does on the page. */
 sealed interface Tool {
     data object Pen : Tool
     data object Eraser : Tool
@@ -73,20 +73,20 @@ sealed interface Tool {
     /** Each tap places [symbol]. */
     data class Stamp(val symbol: Symbol) : Tool
 
-    /** A tap places where a jump is, the next one where it goes: on this page, or another I turn to. */
+    /** One tap places where a jump is. The next tap places where it goes, on this page or a page I turn to. */
     data object Jump : Tool
 }
 
-/** Where a jump I'm setting is, until I tap where it goes. */
+/** Where the jump that I set is, until I tap where it goes. */
 data class JumpStart(val page: Int, val at: Point)
 
 /** A stroke on a page: what is stored, the ink stroke drawn from it, and its points for the rubber. */
 class Drawn(val row: AnnotationStroke, val stroke: Stroke, val points: List<Point>)
 
 /**
- * The annotations of the score in the reader: its strokes and symbols per page, the tools, and undo. Strokes are kept here and
- * written to the database behind them, so a finished stroke shows at once. The score is the reader's route: a Drive
- * file id it was opened with, or else the file's content.
+ * The annotations of the score in the reader: its strokes and symbols per page, the tools, and undo. This class
+ * keeps the strokes in memory and writes them to the database later, so a finished stroke shows at once. The route
+ * of the reader identifies the score: the Drive file id that opened it, or else the content of the file.
  */
 class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
     private val dao = VoltiDatabase.get(app).annotations()
@@ -105,17 +105,17 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     private val _jumps = MutableStateFlow<List<AnnotationJump>>(emptyList())
 
-    /** In reading order: their numbers on the page, and the order a turn takes them. */
+    /** In the order that I read them. This gives their numbers on the page and the order in which a turn takes them. */
     val jumps: StateFlow<List<AnnotationJump>> = _jumps.asStateFlow()
 
     private val _splits = MutableStateFlow<Map<Pair<Int, Int>, Float>>(emptyMap())
 
-    /** Per page and the page above it: where the line of that half turn falls, down the page (see [AnnotationSplit]). */
+    /** Per page and the page above it: where the line of that half turn falls on the page (see [AnnotationSplit]). */
     val splits: StateFlow<Map<Pair<Int, Int>, Float>> = _splits.asStateFlow()
 
     private val _jumpStart = MutableStateFlow<JumpStart?>(null)
 
-    /** A jump placed, waiting for where it goes. */
+    /** A jump that I placed. It waits for where it goes. */
     val jumpStart: StateFlow<JumpStart?> = _jumpStart.asStateFlow()
 
     private val _change = MutableStateFlow<ScoreChange?>(null)
@@ -123,13 +123,13 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     private val _ready = MutableStateFlow(false)
 
-    /** The score's identity is known and its stored strokes are loaded: from now on a stroke can be kept. */
+    /** The identity of the score is known and its stored strokes are loaded. From now on, a stroke can be kept. */
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
 
-    /** Still annotating after Android stopped Volti to free memory; not after I left the score myself. */
+    /** Annotate stays on after Android stopped Volti to free memory, but not after I left the score myself. */
     private val _annotating = handle.getMutableStateFlow("annotating", false)
 
-    /** The toolbar is out, and a finger draws instead of turning pages. A pen always draws. */
+    /** The toolbar shows, and a finger draws. It does not turn pages. A pen always draws. */
     val annotating: StateFlow<Boolean> = _annotating.asStateFlow()
 
     private val _tool = MutableStateFlow<Tool>(Tool.Pen)
@@ -139,10 +139,10 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private var picked = false
     private val _color = MutableStateFlow(PenColor.Black)
 
-    /** The pen's colour, and the symbols': the one I used last, until I pick another. */
+    /** The colour of the pen and the symbols. It is the colour that I used last, until I pick another. */
     val color: StateFlow<PenColor> = _color.asStateFlow()
 
-    /** What undo takes back: marks added, or marks erased in one go. */
+    /** What undo reverses: marks that I added, or marks that I erased in one action. */
     private class Change(
         val added: Boolean,
         val strokes: List<AnnotationStroke>,
@@ -154,7 +154,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
-    /** Erased by the rubber now down; one undo brings them all back. */
+    /** The marks that the rubber erases while it touches the page. One undo restores all of them. */
     private var erasing: Erased? = null
 
     private class Erased {
@@ -165,12 +165,12 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     init {
         val route = handle.toRoute<Reader>(ReaderTypes)
-        // Known at once, not after the marks are read: until then the previous version would offer Annotate.
+        // Known at once, not after the marks are read. Before that, the previous version would offer Annotate.
         if (route.previous) _change.value = ScoreChange.ShowingPrevious
-        // The colour used last; unless I picked one already while it was being read.
+        // The colour that I used last, unless I picked a colour while Volti read it.
         viewModelScope.launch { penColors.last().let { if (!picked) _color.value = it } }
         viewModelScope.launch {
-            // Marks of this score still on their way to the database (it was open a moment ago, in a setlist) first.
+            // First the marks of this score that are not in the database yet (it was open a moment ago, in a setlist).
             MarkWrites.flush()
             MarkWrites.forgetProblem()
             val key = route.scoreKey ?: contentKey(route.uri) ?: return@launch
@@ -181,15 +181,15 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             _symbols.value = dao.symbolsForScore(key).filter { Symbol.named(it.symbol) != null }.groupBy { it.page }
             _jumps.value = inReadingOrder(dao.jumpsForScore(key))
             _splits.value = dao.splitsForScore(key).associate { (it.page to it.top) to it.y }
-            // The previous version is to look at only: the marks are the new version's, and one written on the old
-            // layout would land on the new one in the wrong place.
+            // I can only look at the previous version. The marks belong to the new version. A mark written on the old
+            // layout would land on the new layout in the wrong place.
             _ready.value = !route.previous
             _change.value = if (route.previous) ScoreChange.ShowingPrevious else changeOf(key)
         }
     }
 
-    /** A local file's annotations belong to its content: a rename keeps them, an edited PDF starts clean. */
-    @Suppress("TooGenericExceptionCaught") // Reads another app's file: any failure is no annotations, not a crash.
+    /** The annotations of a local file belong to its content. A rename keeps them. An edited PDF starts clean. */
+    @Suppress("TooGenericExceptionCaught") // Reads the file of another app. Any failure gives no annotations, no crash.
     private suspend fun contentKey(uri: String): String? = withContext(Dispatchers.IO) {
         try {
             val digest = MessageDigest.getInstance("MD5")
@@ -206,13 +206,13 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             throw e
         } catch (e: Exception) {
             Log.w("Volti", "Can't read the score for its annotations", e)
-            null // The reader says what's wrong with the file; without a key it just has no annotations.
+            null // The reader tells what is wrong with the file. Without a key, it has no annotations.
         }
     }
 
     /**
-     * Whether a Drive score changed since I opened it last: only worth saying when I have marks on it. Without marks
-     * there is nothing to check, and the previous version is let go at once.
+     * Whether a Drive score changed since I opened it last. This is only important when I have marks on it. Without
+     * marks, there is nothing to check, and Volti releases the previous version at once.
      */
     private suspend fun changeOf(key: String): ScoreChange? {
         val fileId = fileIdOf(key) ?: return null
@@ -227,28 +227,28 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         return ScoreChange.Changed(Uri.fromFile(file).toString().takeIf { withContext(Dispatchers.IO) { file.isFile } })
     }
 
-    /** I dragged the line of a half turn from [page], [top] above it, to [y] down [page]: there from now on. */
+    /** I dragged the line of a half turn from [page], [top] above it, to [y] down [page]. It stays there now. */
     fun setSplit(page: Int, top: Int, y: Float) {
         val key = scoreKey ?: return // Only offered once ready (see MainActivity).
         _splits.update { it + ((page to top) to y) }
         MarkWrites.write { dao.setSplit(AnnotationSplit(key, page, top, y)) }
     }
 
-    /** The notice that the part changed since I made my marks: what I can do about it. */
+    /** The notice that the part changed since I made my marks, and what I can do about it. */
     val notice = Notice()
 
     inner class Notice {
-        /** I turned the page: playing on, so the notice that the part changed goes, as with Not now. */
+        /** I turned the page and I play on. Thus the notice that the part changed goes, as with Not now. */
         fun turned() {
             if (_change.value is ScoreChange.Changed) later()
         }
 
-        /** Not now: the notice goes for this opening; it comes back next time, and the previous version stays. */
+        /** Not now. The notice goes until I open the part again. Then it comes back, and the previous version stays. */
         fun later() {
             _change.value = null
         }
 
-        /** My marks fit the new version: the previous one can go. */
+        /** My marks fit the new version. The previous version can go. */
         fun marksChecked() {
             val key = scoreKey ?: return
             _change.value = null
@@ -267,7 +267,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         _jumpStart.value = null
     }
 
-    /** The colour of what comes next: the pen, or the symbol being stamped. From the rubber, back to the pen. Kept for the next score. */
+    /** The colour of the pen or of the symbol I stamp. It selects the pen after the rubber. Kept for the next score. */
     fun pickColor(color: PenColor) {
         picked = true
         _color.value = color
@@ -275,22 +275,22 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         if (_tool.value == Tool.Eraser) _tool.value = Tool.Pen
     }
 
-    /** The symbol (or jump) I stamped last: Symbols starts from it again. */
+    /** The symbol (or jump) that I stamped last. Symbols starts from it again. */
     var lastStamp: Tool = Tool.Stamp(Symbol.Breath)
         private set
 
     fun pick(tool: Tool) {
         _tool.value = tool
         if (tool is Tool.Stamp || tool == Tool.Jump) lastStamp = tool
-        if (tool != Tool.Jump) _jumpStart.value = null // A jump half set isn't kept.
+        if (tool != Tool.Jump) _jumpStart.value = null // A half-set jump is not kept.
     }
 
-    /** The jump I was setting, let go. */
+    /** Forgets the jump that I started to set. */
     fun cancelJump() {
         _jumpStart.value = null
     }
 
-    /** A tap with the jump on [page] at [at]: first where the jump is, then where it goes, in the pen's colour. */
+    /** A tap with the jump on [page] at [at]. First where the jump is, then where it goes, in the colour of the pen. */
     fun placeJump(page: Int, at: Point) {
         val key = scoreKey ?: return
         val start = _jumpStart.value
@@ -318,11 +318,11 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     fun brush(stylus: Boolean): Brush = brush(_color.value.argb, if (stylus) STYLUS_SIZE else PEN_SIZE)
 
     /**
-     * A stroke the pen finished on [page] (the page it was started on), in page units, with the brush it was drawn
-     * with. Shown at once, stored behind.
+     * A stroke that the pen finished on [page] (the page where it started), in page units, with the brush that drew
+     * it. It shows at once, and the database stores it after that.
      */
     fun finished(page: Int, stroke: Stroke) {
-        val key = scoreKey ?: return // Not reached: input only starts once the key is known.
+        val key = scoreKey ?: return // Not reached. Input starts only after the key is known.
         val row = AnnotationStroke(
             UUID.randomUUID().toString(),
             key,
@@ -331,7 +331,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             stroke.brush.size,
             encode(stroke),
         )
-        // The stroke ink handed over, as it is: not decoded again, in the frame that must not flicker.
+        // The stroke from ink, as it is. It is not decoded again, in the frame that must not flicker.
         add(listOf(Drawn(row, stroke, points(stroke.inputs))), emptyList())
         record(Change(added = true, listOf(row), emptyList()))
     }
@@ -348,12 +348,12 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     val eraser = Eraser()
 
     inner class Eraser {
-        /** The rubber touches the page: what it takes away until it lifts is one undo. */
+        /** The rubber touches the page. What it removes until it lifts is one undo. */
         fun start() {
             erasing = Erased()
         }
 
-        /** The rubber at [at] on [page], in page units: every stroke, symbol and jump (by either end) it touches goes. */
+        /** The rubber at [at] on [page], in page units. Each stroke, symbol and jump (either end) it touches goes. */
         fun at(page: Int, at: Point) {
             val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
             val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
@@ -384,7 +384,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     fun undo() {
         val change = changes.removeLastOrNull() ?: return
         _canUndo.value = changes.isNotEmpty()
-        // Erased strokes come back from their stored form; one that can't be read stays out, also of the database.
+        // Erased strokes come back from their stored form. One that cannot be read stays out, also of the database.
         if (change.added) {
             remove(change.strokes, change.symbols, change.jumps)
         } else {
@@ -392,7 +392,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         }
     }
 
-    /** Onto the pages at once, into the database behind (in order, also when I leave the reader at once). */
+    /** Onto the pages at once, and into the database after that (in order, also when I leave the reader at once). */
     private fun add(drawn: List<Drawn>, symbols: List<AnnotationSymbol>, jumps: List<AnnotationJump> = emptyList()) {
         val strokes = drawn.map { it.row }
         _strokes.update { pages ->
@@ -445,8 +445,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         )
     }.toByteArray()
 
-    /** A stored stroke drawn again; null if its data can't be read (it is then left out, not shown wrongly). */
-    @Suppress("TooGenericExceptionCaught") // Decodes ink's own bytes: whatever it throws, the stroke is left out.
+    /** A stored stroke, drawn again. Null if its data cannot be read. Then it is left out, not shown wrongly. */
+    @Suppress("TooGenericExceptionCaught") // Decodes the bytes of ink. Whatever it throws, the stroke is left out.
     private fun draw(row: AnnotationStroke): Drawn? = try {
         val inputs = StrokeInputBatch.decode(ByteArrayInputStream(row.inputs))
         Drawn(row, Stroke(brush(row.color, row.size), inputs), points(inputs))

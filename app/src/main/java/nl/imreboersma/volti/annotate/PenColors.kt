@@ -15,9 +15,9 @@ import nl.imreboersma.volti.data.dataStore
 import nl.imreboersma.volti.data.notSaved
 
 /**
- * The pen's colours, from Volti's one list, each with a name for TalkBack (android.md: colour is never the only
- * signal). Each is dark enough to read on white paper and on a cream scan. A mark stores its colour as ARGB, so a
- * colour taken out of this list later still draws as it was, and a colour's value never changes.
+ * The colours of the pen, from the one list of Volti, each with a name for TalkBack (android.md: colour is never the
+ * only signal). Each is dark enough to read on white paper and on a cream scan. A mark stores its colour as ARGB. Thus
+ * a colour that is later removed from this list still draws as it was, and the value of a colour never changes.
  */
 enum class PenColor(val colour: VoltiColour) {
     Black(VoltiColour.Black),
@@ -41,13 +41,15 @@ enum class PenColor(val colour: VoltiColour) {
 
 internal val PEN_COLOR = intPreferencesKey("pen_color")
 
-/** The colour the pen had last: the next score starts with it, also after a restart. A setting of the pen's, kept in DataStore. */
+/**
+ * The last colour of the pen. The next score starts with it, also after a restart. A pen setting, kept in DataStore.
+ */
 class PenColorStore(context: Context) {
     private val store = context.applicationContext.dataStore
 
     suspend fun last(): PenColor = PenColor.of(store.data.first()[PEN_COLOR] ?: PenColor.Black.argb) ?: PenColor.Black
 
-    /** Kept also when the reader closes right after: in a scope of its own. */
+    /** Kept also when the reader closes immediately after, because it is in its own scope. */
     fun keep(color: PenColor) {
         scope.launch { store.edit { it[PEN_COLOR] = color.argb } }
     }

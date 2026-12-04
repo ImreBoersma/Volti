@@ -149,7 +149,7 @@ class SetlistPlayTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** The next piece still being found, I turn back to stay: this piece stays, the previous one isn't opened. */
+    /** Volti still looks for the next piece, and I turn back to stay. This piece stays. The previous one stays shut. */
     @Test
     fun turningBackWhileTheNextPieceIsFoundStaysInThisPiece() = runBlocking {
         val ensemble = db.ensembles().add(

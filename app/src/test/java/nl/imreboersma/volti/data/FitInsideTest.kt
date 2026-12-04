@@ -9,7 +9,7 @@ class FitInsideTest {
 
     @Test
     fun a4FitsTheWidthOfAPortraitTablet() {
-        // A4 is 595 x 842 points; width is the limit.
+        // A4 is 595 x 842 points. The width is the limit.
         assertEquals("A4 as wide as the tablet", PixelSize(1600, 2264), fitInside(595, 842, portraitTablet))
     }
 

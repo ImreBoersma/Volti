@@ -23,13 +23,13 @@ class SharpPartTest {
             "the screen's size",
             1000 to 1600,
             part.width to part.height,
-        ) // Rendered at the screen's size, so as sharp as it.
+        ) // Rendered at the size of the screen, so it is as sharp as the screen.
         near("on screen from the left edge", 0f, part.left)
     }
 
     @Test
     fun aCroppedPageGivesItsPartOfTheWholePage() {
-        // The crop shows 0.1..0.9 of the page across; twice enlarged, moved to its right half.
+        // The crop shows 0.1..0.9 of the page across. It is enlarged two times and moved to its right half.
         val part = sharpPart(Enlarged(2f, -1000f, 0f), PageArea(0.1f, 0f, 0.9f, 1f), 800, 1600, 1000f, 1600f)!!
         // The bitmap is 800 wide in a 1000 box: it starts at 100. The box's right half (500..1000) shows 500..900 of it.
         near("from the middle of the crop", 0.1f + 0.8f * (400f / 800f), part.area.left)
@@ -40,8 +40,8 @@ class SharpPartTest {
 
     @Test
     fun aSliverAtThePagesEdgeStaysSoft() {
-        // The page is 800 wide in a 1000 box (100..900). Four times enlarged, the screen shows 896..1146 of the box:
-        // half a hundredth of the page, too thin to render. Not the whole page squeezed into that strip.
+        // The page is 800 wide in a 1000 box (100..900). Enlarged four times, the screen shows 896..1146 of the box.
+        // That is half a hundredth of the page, too thin to render. Not the whole page, squeezed into that strip.
         assertNull(
             "stays enlarged, softer",
             sharpPart(Enlarged(4f, -3584f, 0f), PageArea.WHOLE, 800, 1600, 1000f, 1600f),

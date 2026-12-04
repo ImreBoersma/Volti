@@ -16,9 +16,9 @@ import org.junit.runner.RunWith
 
 /**
  * Against the real storage provider, with the folder grant this debug build holds on the tablet. A grant can
- * only come from the system picker, so where there is none (CI) these tests are skipped, unless the run asks
- * for a grant: on the tablet, run with -Pandroid.testInstrumentationRunnerArguments.requireGrant=true, and a
- * missing grant fails instead of passing quietly.
+ * only come from the system picker. Where there is none (CI), these tests are skipped, unless the run asks
+ * for a grant. On the tablet, run with -Pandroid.testInstrumentationRunnerArguments.requireGrant=true. Then a
+ * missing grant fails, and does not pass quietly.
  */
 @RunWith(AndroidJUnit4::class)
 class GrantedTreeTest {
@@ -69,7 +69,7 @@ class GrantedTreeTest {
                 SecurityException::class.java,
             ) { listFolder(resolver, tree, id) }
         }
-        // These may not exist on a device: refused, or reported missing, both mean nothing is listed. On the
+        // These may not exist on a device. A refusal and a missing report both mean that nothing is listed. On the
         // tablet the sibling exists (Documents/VoltiTest2), so there it is the refusal that is tested.
         for (id in listOf(volume + "Download", sibling, "$top/../${sibling.substringAfterLast('/')}")) {
             val e = assertThrows("listing $id should fail", Exception::class.java) { listFolder(resolver, tree, id) }
@@ -92,7 +92,7 @@ class GrantedTreeTest {
         val found = all.firstOrNull { it.parents.isNotEmpty() }
         assumeTrue("the granted folder has no subfolders", found != null)
         val nested = found!!
-        // The parents are a real chain: listing the last one contains the entry.
+        // The parents are a real chain. The list of the last one contains the entry.
         assertTrue(
             "the entry is in its last parent",
             nested.entry in listFolder(resolver, tree, nested.parents.last().documentId)!!,

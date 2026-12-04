@@ -58,7 +58,7 @@ class PartMatchTest {
         assertTrue("Hn. is a horn", mine("March - Hn. 1.pdf"))
     }
 
-    /** A date and time in a file name ("Hoorn_1_20231205143022") is too long to be a part number: it is none. */
+    /** A date and time in a file name ("Hoorn_1_20231205143022") is too long to be a part number. It is not one. */
     @Test
     fun aNumberTooLongForAPartIsNone() {
         assertEquals("part 1, the date after it none", setOf(1), parseInstrument("Hoorn_1_20231205143022").parts)
@@ -67,7 +67,7 @@ class PartMatchTest {
         assertEquals("nor without an instrument", emptySet<Int>(), parseInstrument("Solo 99999999999").parts)
     }
 
-    /** After a dash, only a part number ends a range: a year or a date there is the title. */
+    /** After a dash, only a part number ends a range. A year or a date there belongs to the title. */
     @Test
     fun aRangeEndsAtAPartNumber() {
         assertEquals("1 to 3", setOf(1, 2, 3), parseInstrument("Hoorn 1-3").parts)
@@ -118,7 +118,7 @@ class PartMatchTest {
     fun aVersionAfterThePartNumberIsNoPart() {
         assertEquals("Hoorn 1 v2: part 1 only", setOf(1), signals(horn1, "Bolero - Hoorn 1 v2.pdf", emptyList())?.parts)
         assertEquals("Hoorn V is still part 5", setOf(5), signals(horn1, "Bolero - Hoorn V.pdf", emptyList())?.parts)
-        // A Roman part, then a number of the title: still that part.
+        // A Roman part number, then a number in the title. It is still that part.
         assertTrue("corno I is mine", mine("Bolero - Corno I 2. Allegro.pdf"))
         assertFalse("hoorn II isn't", mine("Bolero - Hoorn II 2024.pdf"))
     }

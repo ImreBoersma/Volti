@@ -89,8 +89,9 @@ import nl.imreboersma.volti.ui.theme.readerColorsOn
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Where a page is on screen, for whatever is drawn over it (annotations): page [index], showing [area] of it as a
- * [bitmapWidth] x [bitmapHeight] bitmap fitted in the box, seen in [region]. Only a [Region.Whole] page takes input.
+ * Where a page is on screen, for what Volti draws over it (annotations). Page [index] shows [area] of it as a
+ * [bitmapWidth] x [bitmapHeight] bitmap, fitted in the box and seen in [region]. Only a [Region.Whole] page takes
+ * input.
  */
 data class PageOverlay(
     val index: Int,
@@ -101,13 +102,13 @@ data class PageOverlay(
 )
 
 /**
- * The reader. [overlay] is drawn over each page and [controls] over the reader, for what the reader itself doesn't
- * know about (annotations): it only says where the page is. [onEdge] hears of a turn past the last page (+1) or before
- * the first (-1), for a score that has a next one (a setlist). [enlarged]: the page shows enlarged (while annotating);
- * the reader draws its image so and renders the part on screen sharp. The overlays draw themselves to match. A
- * function, read while drawing: a pinch doesn't compose the reader again for every frame. [splits]: per page and the
- * page above it, where the line of that half turn falls, down the page; [onSplit] hears where I dragged one, null if
- * I can't.
+ * The reader. It draws [overlay] over each page and [controls] over the reader, for what the reader itself does not
+ * know about (annotations). The reader only says where the page is. [onEdge] gets a turn past the last page (+1) or
+ * before the first page (-1), for a score that has a next score (a setlist). [enlarged] tells if the page shows
+ * enlarged (when I annotate). Then the reader draws its image enlarged and renders the visible area sharp. The overlays
+ * draw themselves to match. It is a function that the reader reads when it draws, so a pinch does not compose the
+ * reader again for every frame. [splits] gives, for each page and the page above it, where the line of that half turn
+ * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag.
  */
 @Composable
 fun ReaderScreen(
@@ -122,11 +123,13 @@ fun ReaderScreen(
     viewModel: ReaderViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // A turn past the score's last page, or before its first: for [onEdge] to go on to the next or previous score.
+    // A turn past the last page of the score, or before its first page. [onEdge] then goes to the next or the previous
+    // score.
     val edge by rememberUpdatedState(onEdge)
     LaunchedEffect(viewModel) { viewModel.edge.collect { edge?.invoke(it) } }
     val paper by viewModel.paper.collectAsStateWithLifecycle()
-    // Once the score's paper colour is known, the reader takes it around the page; until then, the theme's.
+    // When Volti knows the paper colour of the score, the reader uses it around the page. Until then, it uses the
+    // colour of the theme.
     val colors = paper?.let { readerColorsOn(Color(it)) } ?: LocalReaderColors.current
     // The reader holds the keyboard focus, for the pedal.
     val focus = remember { FocusRequester() }
@@ -137,13 +140,13 @@ fun ReaderScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                // Around the page: the score's paper colour, or until it's known the theme's surround.
+                // Around the page, the paper colour of the score. Until Volti knows it, the surround of the theme.
                 .background(LocalReaderColors.current.surround)
                 .onSizeChanged { viewModel.render(PixelSize(it.width, it.height)) }
                 .tapToTurn(viewModel)
-                // Before any focused control: Space on a pedal turns the page, it doesn't press a toolbar button.
+                // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
                 .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
-                // On the node TalkBack focuses (the focusable one): the tap halves aren't reachable with TalkBack.
+                // On the node that TalkBack focuses (the focusable one). TalkBack cannot reach the tap halves.
                 .semantics {
                     customActions = listOf(
                         CustomAccessibilityAction(nextPage) {
@@ -185,9 +188,9 @@ fun ReaderScreen(
 }
 
 /**
- * A page-turn pedal is a keyboard: forward on Page Down, right, down and space, back on Page Up, left and up. One
- * press is one turn: a pedal held down doesn't skip pages. Its repeats are still taken, so they don't move the focus.
- * Anything else is left alone: Esc goes Back (see `MainActivity`).
+ * A page-turn pedal is a keyboard. It goes forward on Page Down, right, down and space, and back on Page Up, left and
+ * up. One press is one turn, so a pedal that I hold down does not skip pages. The reader still takes its repeats, so
+ * they do not move the focus. The reader ignores all other keys, so Esc goes Back (see `MainActivity`).
  */
 private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
     val forward = when (event.key) {
@@ -202,9 +205,9 @@ private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
 }
 
 /**
- * Back to where I opened it from (an ensemble, my parts, a setlist), for when the back gesture is awkward on a stand.
- * Faint: on a cropped score the clef and key signature sit right in that corner. The corner takes its own taps, so
- * it doesn't turn the page back.
+ * Back to where I opened the score (an ensemble, my parts, a setlist), for when the back gesture is difficult on a
+ * stand. It is faint, because on a cropped score the clef and key signature are in that corner. The corner takes its
+ * own taps, so it does not turn the page back.
  */
 @Composable
 private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = CornerButton(
@@ -214,7 +217,7 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) = Corn
     glyph = iconGlyph(VoltiIcons.ReaderBack),
 )
 
-/** A score that takes a while to open says so, after 400 ms: one that opens at once shows nothing in between. */
+/** A score that is slow to open says so after 400 ms. A score that opens at once shows nothing in between. */
 @Composable
 internal fun Opening() {
     var shown by remember { mutableStateOf(false) }
@@ -228,9 +231,9 @@ internal fun Opening() {
 private const val OPENING_SHOWN_AFTER_MS = 400L
 
 /**
- * A round button in a corner of the reader, over the music, always there but [FAINT]: I see where it is and still read
- * the notes under it. [glyph] (a Material Symbol, [iconGlyph]) is drawn in the reader's ink (or cream, whichever reads
- * on this paper), on a disc of the paper itself with a ring.
+ * A round button in a corner of the reader, over the music. It is always there but [FAINT]. I see where it is and I can
+ * still read the notes under it. The button draws [glyph] (a Material Symbol, [iconGlyph]) in the ink of the reader, or
+ * in cream if I can read that better on this paper. The glyph is on a disc of the paper itself, with a ring.
  */
 @Composable
 fun CornerButton(
@@ -242,7 +245,7 @@ fun CornerButton(
     val colors = LocalReaderColors.current
     Box(
         modifier = modifier
-            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
+            // Clear of the camera cutout and the gesture edges of the system, also when the bars are hidden on stage.
             .windowInsetsPadding(WindowInsets.safeContent)
             .padding(Space.s3)
             .size(TouchTarget)
@@ -259,12 +262,13 @@ fun CornerButton(
     }
 }
 
-/** How much of a corner button shows: enough to find it at a glance, not enough to hide a clef. */
+/** How much of a corner button shows. It is enough to find it at a glance, but not enough to hide a clef. */
 private const val FAINT = 0.4f
 
 /**
- * The page on screen. In a half turn, the top of the screen already shows the next page's top, over this page, with a
- * line between them; below the line still the end of this page. The line is where I dragged it on this page.
+ * The page on screen. In a half turn, the top of the screen already shows the top of the next page, over this page,
+ * with a line between them. Below the line, the end of this page still shows. The line is where I dragged it on this
+ * page.
  */
 @Composable
 private fun PageView(
@@ -279,8 +283,8 @@ private fun PageView(
     var box by remember { mutableStateOf(IntSize.Zero) }
     val halfTurnLine = if (page.half) rememberHalfTurnLine(page, box, splitY) else null
     val split = { halfTurnLine?.split ?: MIDDLE }
-    // The part rendered sharp, once the fingers rest; null while they move or at the whole page. Composition sees a
-    // pinch twice: as it starts, and at rest.
+    // The visible area, rendered sharp when the fingers rest. It is null when they move, or at the whole page.
+    // Composition sees a pinch twice, at its start and at rest.
     var resting by remember { mutableStateOf<SharpPart?>(null) }
     LaunchedEffect(page.index, page.bitmap, page.area, page.half, box) {
         snapshotFlow { enlarged() }.collectLatest { now ->
@@ -300,8 +304,8 @@ private fun PageView(
     val shownSharp = sharp?.takeIf { it.index == page.index && it.part == resting && resting != null }
     val view = LocalView.current
     val shownPage = shownPageText(page)
-    // Once no page is drawn any more (an error message, leaving the reader), say so when that frame is on
-    // screen, so the last bitmaps can be reused.
+    // When the reader draws no page any more (an error message, or I leave the reader), say so when that frame is on
+    // screen. Then Volti can use the last bitmaps again.
     DisposableEffect(view) {
         onDispose {
             viewModel.onDrawn(emptyList())
@@ -312,13 +316,13 @@ private fun PageView(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { box = it }
-            // Which page is showing, for accessibility services, and for tests.
+            // Which page shows, for accessibility services and for tests.
             .semantics {
                 stateDescription = shownPage
             }
-            // Tells the ViewModel what is really on screen, so it never draws into those bitmaps: drawn when this
-            // frame is recorded, presented once the render thread has committed it. Runs when the page changes,
-            // not every frame.
+            // Tells the ViewModel what is really on screen, so that it never draws into those bitmaps. Compose draws
+            // them when it records this frame. The screen shows them after the render thread commits the frame. This
+            // runs when the page changes, not every frame.
             .drawWithContent {
                 drawContent()
                 val shown = page.bitmaps + listOfNotNull(shownSharp?.bitmap)
@@ -330,7 +334,8 @@ private fun PageView(
         PageImage(page.bitmap, page.index, region, pageModifier, split)
         shownSharp?.let { shown ->
             val image = remember(shown) { shown.bitmap.asImageBitmap() }
-            // At its own size, 1:1: it was rendered at the screen's scale, so it lines up with the page and the marks.
+            // At its own size, 1:1. Volti rendered it at the scale of the screen, so it aligns with the page and the
+            // marks.
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawImage(image, topLeft = Offset(shown.part.left, shown.part.top))
             }
@@ -344,8 +349,8 @@ private fun PageView(
 }
 
 /**
- * Left half turns back, right half turns forward: a finger's tap. The pen writes and never turns, also where no ink
- * can go (a half view).
+ * A tap of a finger on the left half turns back, and on the right half turns forward. The pen writes and never turns,
+ * also where no ink can go (a half view).
  */
 private fun Modifier.tapToTurn(viewModel: ReaderViewModel) = pointerInput(viewModel) {
     awaitEachGesture {
@@ -357,7 +362,7 @@ private fun Modifier.tapToTurn(viewModel: ReaderViewModel) = pointerInput(viewMo
     }
 }
 
-/** Enlarged: the image as it is, stretched, at once (read while drawing); the part on screen sharp at rest. */
+/** Enlarged. At once, the image as it is, stretched (read in the draw phase). At rest, the visible area, sharp. */
 private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {
     val now = enlarged()
     transformOrigin = TransformOrigin(0f, 0f)
@@ -367,7 +372,7 @@ private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {
     translationY = now.y
 }
 
-/** Which page is showing, in words: "Page 3 of 12", or in a half turn the next page's top as well. */
+/** Which page shows, in words: "Page 3 of 12". In a half turn, also the top of the next page. */
 @Composable
 private fun shownPageText(page: ReaderState.Page): String {
     val res = LocalResources.current
@@ -384,8 +389,8 @@ private fun shownPageText(page: ReaderState.Page): String {
 }
 
 /**
- * In a half turn: the next page's top, down to [split] of the screen, over this page's, with a line below it once
- * it is [placed] where it is kept.
+ * In a half turn, the top of the next page, down to [split] of the screen, over the top of this page. A line shows
+ * below it when it is [placed] where Volti keeps it.
  */
 @Composable
 private fun NextPageTop(
@@ -403,7 +408,7 @@ private fun NextPageTop(
             .drawWithContent {
                 val y = size.height * split()
                 clipRect(bottom = y) {
-                    drawRect(background) // Covers this page's top half, also beside a narrower next page.
+                    drawRect(background) // Covers the top half of this page, also next to a narrower next page.
                     this@drawWithContent.drawContent()
                 }
                 if (placed) drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
@@ -414,13 +419,13 @@ private fun NextPageTop(
     }
 }
 
-/** Where on screen a page is seen: in a half turn, each page only shows on its side of the line. */
+/** Where on screen a page is seen. In a half turn, each page only shows on its side of the line. */
 enum class Region { Whole, Top, Bottom }
 
 /**
- * A rendered page, or a message if it couldn't be rendered, centred in the [region] where it is seen; in a half turn
- * the line is at [split] of the screen's height. The bitmap is rendered to fit this box, so Fit draws it 1:1; during a
- * rotation, Fit shrinks the old page until the new render lands, instead of clipping it.
+ * A rendered page, or a message if Volti could not render it, centred in the [region] where it is seen. In a half turn,
+ * the line is at [split] of the height of the screen. Volti renders the bitmap to fit this box, so Fit draws it 1:1.
+ * During a rotation, Fit shrinks the old page until the new render arrives, and does not clip it.
  */
 @Composable
 private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Modifier, split: () -> Float) {
@@ -455,7 +460,10 @@ private fun PageImage(bitmap: Bitmap?, index: Int, region: Region, modifier: Mod
     }
 }
 
-/** How long the fingers rest before the part on screen is rendered sharp: no render for every step of a pinch. */
+/**
+ * How long the fingers rest before Volti renders the visible area sharp. This prevents a render for every step of a
+ * pinch.
+ */
 private val SHARPEN_AFTER = 150.milliseconds
 
 /** The reader's corner button, on the reader's surround. */

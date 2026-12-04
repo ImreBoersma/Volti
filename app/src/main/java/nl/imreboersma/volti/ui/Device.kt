@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 
 /**
- * What to call the device in the app's text. Each has its own phrase in strings.xml, not a word put into a sentence:
- * Dutch says "deze tablet" and "deze telefoon", but "dit apparaat".
+ * What to call the device in the app's text. Each has its own phrase in strings.xml, not a word put into a sentence,
+ * because Dutch says "deze tablet" and "deze telefoon", but "dit apparaat".
  */
 enum class Device {
     Tablet,

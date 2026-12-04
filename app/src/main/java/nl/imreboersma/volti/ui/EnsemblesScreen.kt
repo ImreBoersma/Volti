@@ -119,7 +119,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 onValueChange = { link = it },
                 label = { Text(stringResource(R.string.add_ensemble_link)) },
                 singleLine = true,
-                // Enter goes on to the next field, and on the last one adds: a keyboard on the stand works too.
+                // Enter moves to the next field, and on the last field it adds. A keyboard on the stand also works.
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().padding(top = Space.s4),
             )
@@ -152,7 +152,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
     }
 }
 
-/** Why the ensemble wasn't added, under the fields. */
+/** Why the ensemble was not added, below the fields. */
 @Composable
 private fun AddError(problem: AddProblem) {
     val text = when (problem) {
@@ -167,9 +167,9 @@ private fun AddError(problem: AddProblem) {
 }
 
 /**
- * One ensemble, browsed like the library: its Drive folders as folders, search across all of it. The files are the
- * ones on the tablet; the sync with Drive runs above them while this screen shows. [setlists] gets room above the
- * scores, or beside them on a wide screen; not while searching.
+ * One ensemble, which I browse as the library. Its Drive folders show as folders, and the search covers all of it.
+ * The files are the files on the tablet. The sync with Drive runs above them while this screen shows. [setlists] gets
+ * space above the scores, or next to them on a wide screen. It gets no space while I search.
  */
 @Composable
 fun EnsembleScreen(
@@ -183,15 +183,15 @@ fun EnsembleScreen(
     val view by viewModel.rows.collectAsStateWithLifecycle()
     var choosingImport by rememberSaveable { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) } // The file id: kept across a rotation.
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) } // The file id. It stays across a rotation.
     var renaming by rememberSaveable { mutableStateOf<String?>(null) } // The file id.
-    // Into the folder I'm in; from my parts or a search, into the ensemble's top.
+    // Into the folder I am in. From my parts or a search, into the top of the ensemble.
     val into = if (view is EnsembleView.Folder) path else emptyList()
     val pickers = rememberImportPickers(viewModel, into)
-    // The suggestions as they were when I tapped Review: a sync may change the list meanwhile, and only what I saw is
-    // decided. A suggestion that arrives during the review waits for the next one.
+    // The suggestions as they were when I tapped Review. A sync can change the list meanwhile, and I decide only what
+    // I saw. A suggestion that arrives during the review waits for the next review.
     var reviewing by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    // Syncs while this screen shows, and only then. The consent screen also stops it; coming back syncs again.
+    // Syncs while this screen shows, and only then. The consent screen also stops it. When I return, it syncs again.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.sync() }
     LeftEffect { viewModel.left() }
     OpenWhenReady(viewModel.opener, onOpenScore)
@@ -218,8 +218,8 @@ fun EnsembleScreen(
                 onBack = onBack,
             )
             SyncStatus(viewModel)
-            // Everything about the scores: the search, the chips and the list. With the setlists beside or above it.
-            // [top]: what goes first in the list and scrolls away with it (the setlists, on a narrow window).
+            // Everything about the scores: the search, the chips and the list. The setlists are next to it or above it.
+            // [top] goes first in the list and moves out of view with it (the setlists, in a narrow window).
             val scores: @Composable ColumnScope.(top: (@Composable ColumnScope.() -> Unit)?) -> Unit = { top ->
                 Scores(
                     viewModel,
@@ -232,8 +232,8 @@ fun EnsembleScreen(
                 )
             }
             ScoresBesideSetlists(query, searching, setlists, scores)
-            // Here and not in the scores: those move when the tablet turns, and a dialogue there would forget what I
-            // ticked or typed.
+            // Here and not in the scores. The scores move when the tablet turns, and a dialogue there would forget what
+            // I ticked or typed.
             val files by viewModel.files.collectAsStateWithLifecycle()
             FileDialogs(viewModel, files, renaming, { renaming = it }, deleting, { deleting = it })
             Review(viewModel, files, reviewing) { reviewing = it }
@@ -242,9 +242,9 @@ fun EnsembleScreen(
 }
 
 /**
- * Back clears the search first, then goes up a folder, then back to the library: the button does the same. Only
- * while this is the active screen: on the way into the reader, back must close the score. Gives whether this is the
- * active screen, and whether I'm in a folder.
+ * Back clears the search first. Then it goes up one folder, then it returns to the library. The button does the same.
+ * This applies only while this is the active screen, because on the way into the reader, back must close the score.
+ * Gives whether this is the active screen, and whether I am in a folder.
  */
 @Composable
 private fun ensembleBack(
@@ -255,14 +255,14 @@ private fun ensembleBack(
 ): Pair<Boolean, Boolean> {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
-    // Up a folder only while browsing folders: my parts and search results aren't in one.
+    // Up one folder only while I browse folders. My parts and the search results are not in a folder.
     val inFolder = path.isNotEmpty() && view is EnsembleView.Folder
     BackHandler(enabled = active && inFolder) { viewModel.browse.up() }
     BackHandler(enabled = active && query.isNotEmpty()) { viewModel.browse.setQuery("") }
     return active to inFolder
 }
 
-/** Back, the ensemble's name with my instrument and the folder I'm in, and Import. */
+/** Back, the ensemble's name with my instrument and the folder I am in, and Import. */
 @Composable
 private fun EnsembleHeader(
     viewModel: EnsembleViewModel,
@@ -312,7 +312,7 @@ private fun EnsembleHeader(
                     onChoosingImport(false)
                     onPickPdfs()
                 })
-                // Its subfolders come along as folders.
+                // Its subfolders also become folders.
                 DropdownMenuItem(text = { Text(stringResource(R.string.import_folder_menu)) }, onClick = {
                     onChoosingImport(false)
                     onPickFolder()
@@ -331,9 +331,9 @@ private fun SyncStatus(viewModel: EnsembleViewModel) {
     val ensemble by viewModel.ensemble.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val needsConsent by viewModel.consent.collectAsStateWithLifecycle()
-    // Only imports: nothing to sync.
+    // Only imports. There is nothing to sync.
     if (ensemble?.folderId != null) {
-        // Signed out: still say how old the copy here is.
+        // Signed out. The line still says how old the copy here is.
         val text = syncText(
             LocalResources.current,
             if (needsConsent != null) SyncState.Failed(DriveProblem.SignedOut) else sync,
@@ -365,8 +365,8 @@ private fun SyncStatus(viewModel: EnsembleViewModel) {
 }
 
 /**
- * An expanded window (the tablet in landscape) by its width class, never by the device: the setlists in a narrow pane
- * beside the scores. Else they are the top of the scores' list, and scroll away with it.
+ * An expanded window (the tablet in landscape), by its width class and never by the device, puts the setlists in a
+ * narrow pane next to the scores. Else they are the top of the list of scores, and move out of view with it.
  */
 @Composable
 private fun ScoresBesideSetlists(
@@ -377,9 +377,10 @@ private fun ScoresBesideSetlists(
 ) {
     val window = LocalWindowInfo.current.containerSize
     val expanded = with(LocalDensity.current) { window.width.toDp() } >= EXPANDED_WIDTH
-    // The scores in the same place in both: what they keep (where the list is, an open menu) stays as the tablet turns.
+    // The scores are in the same place in both. What they keep (the list position, an open menu) stays when the
+    // tablet turns.
     Row(modifier = Modifier.fillMaxSize()) {
-        // Not while searching: a search shows only what it found.
+        // Not while I search. A search shows only what it found.
         if (expanded && query.isBlank()) {
             Column(
                 modifier = Modifier.width(
@@ -389,7 +390,7 @@ private fun ScoresBesideSetlists(
                 setlists()
             }
         }
-        // Narrow: not while searching, nor while the search field has the keyboard: room for what is being found.
+        // Narrow: not while I search, and not while the search field has the keyboard. The results need the space.
         Column(modifier = Modifier.weight(1f)) {
             scores(setlists.takeIf { !expanded && query.isBlank() && !searching })
         }
@@ -397,8 +398,8 @@ private fun ScoresBesideSetlists(
 }
 
 /**
- * The search, what an import says, the chips and suggestions, and the list. [top]: what goes first in
- * the list and scrolls away with it.
+ * The search, what an import says, the chips and suggestions, and the list. [top] goes first in
+ * the list and moves out of view with it.
  */
 @Composable
 private fun Scores(
@@ -426,7 +427,7 @@ private fun Scores(
     ScoresList(viewModel, top, onRenaming, onDeleting)
 }
 
-/** The ensemble's name, with what I play and the folder I'm in below it ([where]). */
+/** The ensemble's name, with what I play and the folder I am in below it ([where]). */
 @Composable
 private fun EnsembleTitle(ensemble: Ensemble?, where: List<String>, onCheck: () -> Unit, modifier: Modifier) {
     Column(modifier = modifier) {
@@ -440,21 +441,21 @@ private fun EnsembleTitle(ensemble: Ensemble?, where: List<String>, onCheck: () 
         Text(
             where.joinToString(" / "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            // Cut from the front: the folder I'm in is the end of the path.
+            // Cut from the front, because the folder I am in is the end of the path.
             maxLines = 1,
             overflow = TextOverflow.StartEllipsis,
         )
     }
 }
 
-/** PDFs shared from another app, waiting for me to say they go in the folder I'm in. */
+/** PDFs that another app shared. They wait until I say that they go in the folder I am in. */
 @Composable
 private fun SharedToImport(viewModel: EnsembleViewModel, into: List<String>) {
     val ensemble by viewModel.ensemble.collectAsStateWithLifecycle()
     val placing by viewModel.placing.collectAsStateWithLifecycle()
     val shared = placing?.incoming.orEmpty()
     if (shared.isNotEmpty()) {
-        // Shared from another app: I go to the folder it belongs in, then say so.
+        // Shared from another app. I go to the folder where it belongs, then I say so.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
@@ -478,7 +479,7 @@ private fun SharedToImport(viewModel: EnsembleViewModel, into: List<String>) {
     }
 }
 
-/** How far an import is, why a folder brought nothing in, and which PDFs weren't imported. */
+/** How far an import is, why a folder gave nothing, and which PDFs were not imported. */
 @Composable
 private fun ImportStatus(viewModel: EnsembleViewModel) {
     val importing by viewModel.importing.collectAsStateWithLifecycle()
@@ -526,7 +527,7 @@ private fun ImportStatus(viewModel: EnsembleViewModel) {
     }
 }
 
-/** Whether picked PDFs replace imported ones, and renaming or deleting a file, each while I'm asked. */
+/** Whether picked PDFs replace imported ones, and the rename or delete of a file. Each shows while I am asked. */
 @Composable
 private fun FileDialogs(
     viewModel: EnsembleViewModel,
@@ -546,8 +547,8 @@ private fun FileDialogs(
         )
     }
     renaming?.let { fileId ->
-        // The file as it is now: a sync meanwhile may have renamed it in Drive. Only once the list is in: back
-        // after the process ended, it is still loading, and the dialogue (with what I typed) must wait for it.
+        // The file as it is now, because a sync can rename it in Drive meanwhile. Only when the list is in. When I
+        // return after the process ended, the list still loads, and the dialogue (with what I typed) must wait for it.
         files?.let { list ->
             val file = list.firstOrNull { it.fileId == fileId }
             if (file == null) {
@@ -613,7 +614,7 @@ private fun MineAndSuggestions(
     }
 }
 
-/** The review of the suggestions I tapped Review for. */
+/** The review of the suggestions for which I tapped Review. */
 @Composable
 private fun Review(
     viewModel: EnsembleViewModel,
@@ -621,13 +622,13 @@ private fun Review(
     reviewing: List<String>?,
     onReviewing: (List<String>?) -> Unit,
 ) {
-    // Only once the list is in: back after the process ended, it is still loading, and the review must wait for it.
+    // Only when the list is in. When I return after the process ended, the list still loads, and the review waits.
     val list = files ?: return
     reviewing?.let { ids ->
         val byId = list.associateBy { it.fileId }
         val shown = ids.mapNotNull { byId[it] }
         if (shown.isEmpty()) {
-            LaunchedEffect(ids) { onReviewing(null) } // Gone meanwhile: nothing left to decide.
+            LaunchedEffect(ids) { onReviewing(null) } // Gone meanwhile. There is nothing left to decide.
         } else {
             ReviewSuggestions(
                 shown,
@@ -641,7 +642,7 @@ private fun Review(
     }
 }
 
-/** The folder, my parts or what a search found, pulled down to check Drive now. */
+/** The folder, my parts or what a search found. I pull it down to check Drive now. */
 @Composable
 private fun ScoresList(
     viewModel: EnsembleViewModel,
@@ -673,9 +674,9 @@ private fun ScoresList(
             onDelete = { onDelete(file.fileId) },
         )
     }
-    // Pulled: sync now, also if it just did. The title offers the same.
+    // Pulled: sync now, also if it synced a moment ago. The title gives the same action.
     PullToRefreshBox(
-        // Only while Google Drive is asked what changed: the downloads after that show on the sheets.
+        // Only while Volti asks Google Drive what changed. The downloads after that show on the sheets.
         isRefreshing = sync is SyncState.Listing,
         onRefresh = { viewModel.sync(force = true) },
         modifier = Modifier.fillMaxSize(),
@@ -699,7 +700,7 @@ private fun ScoresList(
     }
 }
 
-/** The folder I'm in: the way up and its rows, or what to do while it has nothing. */
+/** The folder I am in: the way up and its rows, or what to do while it is empty. */
 @Composable
 private fun FolderList(
     viewModel: EnsembleViewModel,
@@ -710,7 +711,7 @@ private fun FolderList(
     val ensemble by viewModel.ensemble.collectAsStateWithLifecycle()
     val path by viewModel.path.collectAsStateWithLifecycle()
     if (rows.isEmpty()) {
-        // Before the first sync has brought anything in, or a folder without PDFs.
+        // Before the first sync adds anything, or a folder without PDFs.
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(
                 rememberScrollState(),
@@ -763,8 +764,8 @@ private fun RowList(
     file: @Composable (EnsembleFile) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
-        // list would open at the first part, with the setlists above it out of view once they come in.
+        // Never zero high, also while the setlists load. The list does not start at a row without height. Then the
+        // list would open at the first part, and the setlists above it would be out of view when they arrive.
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         up?.let { parent ->
             item(key = "up") {
@@ -798,8 +799,8 @@ private fun FoundList(
     file: @Composable (EnsembleFile) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        // Never zero high, also while the setlists still load: a row without height isn't where the list starts, and the
-        // list would open at the first part, with the setlists above it out of view once they come in.
+        // Never zero high, also while the setlists load. The list does not start at a row without height. Then the
+        // list would open at the first part, and the setlists above it would be out of view when they arrive.
         top?.let { item(key = "top") { Column(modifier = Modifier.heightIn(min = 1.dp), content = it) } }
         itemsIndexed(files, key = { _, item -> item.fileId }) { i, f ->
             Column(Modifier.cardRow(first = i == 0, last = i == files.lastIndex)) {
@@ -856,11 +857,11 @@ internal fun DeleteImported(file: EnsembleFile, onDelete: () -> Unit, onCancel: 
     )
 }
 
-/** The suggested parts, all ticked: I untick what isn't mine. What I leave unticked isn't suggested again. */
+/** The suggested parts are all ticked. I untick what is not mine. Volti does not suggest an unticked part again. */
 @Composable
 private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<String>) -> Unit, onCancel: () -> Unit) {
     var ticked by rememberSaveable { mutableStateOf(suggestions.map { it.fileId }.toSet()) }
-    val chosen = ticked intersect suggestions.map { it.fileId }.toSet() // A file that went meanwhile can't be chosen.
+    val chosen = ticked intersect suggestions.map { it.fileId }.toSet() // I cannot choose a file that went meanwhile.
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.review_title)) },
@@ -896,12 +897,12 @@ private val EXPANDED_WIDTH = 840.dp
 
 private val SETLISTS_WIDTH = 320.dp
 
-/** The system's pickers for PDFs and for a folder, importing into [into]. */
+/** The system's pickers for PDFs and for a folder. They import into [into]. */
 private class ImportPickers(val pdfs: () -> Unit, val folder: () -> Unit)
 
 @Composable
 private fun rememberImportPickers(viewModel: EnsembleViewModel, into: List<String>): ImportPickers {
-    // The folder as I picked: Android may end Volti while the picker is open, and the folder isn't read back yet
+    // The folder as I picked it. Android can end Volti while the picker is open, and the folder is not read back yet
     // when its answer comes.
     var pickedInto by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->

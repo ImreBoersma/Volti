@@ -11,7 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Esc on an external keyboard does what Back does. In the app's own activity: that is where Esc is handled. */
+/** Esc on an external keyboard does what Back does. In the app's own activity, because Volti handles Esc there. */
 @RunWith(AndroidJUnit4::class)
 class EscapeKeyTest {
     @get:Rule

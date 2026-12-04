@@ -60,7 +60,7 @@ class SetlistTest {
             )
             assertEquals("the first piece, its file", "b.pdf", pieces[0].file?.name)
             assertNull("the gone piece has no file", pieces[1].file)
-            db.removeEnsemble(db.ensembles().get(ensemble)!!) // The setlist stays, its Drive pieces too, gone for now.
+            db.removeEnsemble(db.ensembles().get(ensemble)!!) // The setlist stays, its Drive pieces too. Gone for now.
             val kept = db.setlists().observe(setlist).first()!!
             assertEquals("the setlist kept, without an ensemble", null, kept.ensembleId)
             assertEquals("every piece kept in its place", listOf("b", "gone", "a"), db.setlists().fileIds(setlist))
@@ -70,7 +70,7 @@ class SetlistTest {
                 db.setlists().pieces(setlist).first().map { it.file },
             )
 
-            // The folder added again and synced: they are its pieces again, in their places.
+            // I add the folder again and it syncs. They are its pieces again, in their places.
             val again = db.ensembles().add(Ensemble(name = "E", instrument = "Horn", folderId = "folderAAAAAA"))
             db.files().replace(again) { listOf(file(again, "a"), file(again, "b")) }
             assertEquals(
@@ -98,7 +98,7 @@ class SetlistTest {
             dao.addPieces(setlist, listOf("a", "b").map { PieceKey(ensemble, it) })
             dao.addPieces(setlist, listOf("c").map { PieceKey(ensemble, it) })
             dao.removePiece(setlist, PieceKey(ensemble, "a"))
-            dao.removePiece(setlist, PieceKey(ensemble, "b")) // Right after: from what is stored, so "a" stays gone.
+            dao.removePiece(setlist, PieceKey(ensemble, "b")) // Right after, from what is stored, so "a" stays gone.
             assertEquals("both removed, from what is stored", listOf("c"), dao.fileIds(setlist))
             dao.addPieces(setlist, listOf("d", "e").map { PieceKey(ensemble, it) })
             dao.reorder(
@@ -106,7 +106,7 @@ class SetlistTest {
                 listOf("e", "a", "c").map {
                     PieceKey(ensemble, it)
                 },
-            ) // An old order: "a" isn't brought back, "d" isn't dropped.
+            ) // An old order. It does not restore "a", and it does not drop "d".
             assertEquals(
                 "an old order brings nothing back and drops nothing",
                 listOf("e", "c", "d"),
@@ -130,7 +130,7 @@ class SetlistTest {
                 "only the piece from Drive kept",
                 listOf("drive"),
                 db.setlists().fileIds(setlist),
-            ) // It can't come back; one from Drive can.
+            ) // It cannot come back. One from Drive can.
         } finally {
             db.close()
         }
@@ -187,7 +187,7 @@ class SetlistTest {
     fun clean() = runBlocking {
         val db = VoltiDatabase.get(context)
         db.ensembles().all().first().filter { it.name == "Setlist test" }.forEach { ensemble ->
-            // Setlists outlive their ensemble now: this test's go with it.
+            // Setlists outlive their ensemble now. The setlists of this test go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
             db.ensembles().remove(ensemble)
         }
@@ -260,7 +260,7 @@ class SetlistTest {
         }
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
-        // The first piece's handle, dragged down a little over two rows (a row is 64 dp).
+        // The handle of the first piece, dragged down a little more than two rows (a row is 64 dp).
         compose.onAllNodesWithContentDescription("Drag to move")[0].performTouchInput {
             swipe(center, center.copy(y = center.y + 140.dp.toPx()), durationMillis = 600)
         }
@@ -277,7 +277,7 @@ class SetlistTest {
         assertEquals("the first piece moved down two places", listOf("two", "three", "one", "four"), order)
     }
 
-    /** Dropped, the piece stays where I put it: it doesn't jump back for a moment before the new order is stored. */
+    /** Dropped, the piece stays where I put it. It does not jump back for a moment before Volti stores the order. */
     @Test
     fun aDroppedPieceDoesntJumpBack() {
         val db = VoltiDatabase.get(context)
@@ -301,7 +301,7 @@ class SetlistTest {
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("one").fetchSemanticsNodes().isNotEmpty() }
         fun top(name: String) = compose.onAllNodesWithText(name).fetchSemanticsNodes().single().boundsInRoot.top
-        // A slow storage: the new order is stored only after a while, as on a busy tablet.
+        // A slow storage. It stores the new order only after a while, as on a busy tablet.
         val busy = Thread { db.runInTransaction { Thread.sleep(BUSY_MS) } }.apply { start() }
         val handle = compose.onAllNodesWithContentDescription("Drag to move")[0]
         handle.performTouchInput {
@@ -316,7 +316,7 @@ class SetlistTest {
         busy.join()
     }
 
-    /** Moved down and back up before the first move was stored: it ends where I left it, on screen and stored. */
+    /** Moved down and up again before Volti stored the first move. It ends where I left it, on screen and stored. */
     @Test
     fun twoQuickDragsEndWhereILeftThePiece() {
         val db = VoltiDatabase.get(context)
@@ -355,7 +355,7 @@ class SetlistTest {
         drag(1, -80) // And back up: one, two, three.
         busy.join()
         val stored = runBlocking {
-            kotlinx.coroutines.delay(500) // Room for both writes to land.
+            kotlinx.coroutines.delay(500) // Time for the two writes to complete.
             db.setlists().fileIds(setlist)
         }
         assertEquals("stored where I left it", listOf("one", "two", "three"), stored)
@@ -392,7 +392,7 @@ class SetlistTest {
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Add pieces").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Add pieces").performClick()
-        // Found by its name: on a device with ensembles of its own, it may be far down the list.
+        // Find it by its name. On a device with ensembles of its own, it can be far down the list.
         compose.onNode(hasSetTextAction()).performTextInput("Bigband")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Bigband-solo").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Bigband-solo").performClick()
@@ -404,7 +404,7 @@ class SetlistTest {
     }
 
     private companion object {
-        /** Longer than the drag: the drop comes while the storage is still busy. */
+        /** Longer than the drag, so the drop comes while the storage is still busy. */
         const val BUSY_MS = 1_500L
     }
 }

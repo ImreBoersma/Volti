@@ -64,4 +64,4 @@ A comment says why, from the musician's side, as in `CLAUDE.md`. The rules above
 
 ## Not yet following this
 
-- Most code comments do not follow these rules yet. Change a comment to STE when you change the code near it.
+Nothing known.

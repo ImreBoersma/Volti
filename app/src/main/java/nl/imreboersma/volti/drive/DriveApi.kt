@@ -17,19 +17,19 @@ import javax.net.ssl.HttpsURLConnection
 /** Volti's tag on its Google Drive traffic. */
 private const val DRIVE_TRAFFIC_TAG = 0x766F6C74 // "volt"
 
-// A request gives up when Drive doesn't answer: a stage with bad Wi-Fi shouldn't wait on it for minutes.
+// A request stops when Drive does not answer. On a stage with bad Wi-Fi, I must not wait minutes for it.
 private const val CONNECT_TIMEOUT_MS = 15_000
 private const val READ_TIMEOUT_MS = 30_000
 
-/** The most Volti reads of one answer from Drive (not a download): far past a full page, short of filling memory. */
+/** The most Volti reads of one answer from Drive (not a download). Much more than a full page, less than memory. */
 private const val MAX_ANSWER_BYTES = 8 * 1024 * 1024
 
-/** Drive said no. [status] is the HTTP status: 401 means the access token ran out, 403 and 404 no access. */
+/** Drive refused. [status] is the HTTP status. 401 means that the access token expired, 403 and 404 mean no access. */
 class DriveException(val status: Int, message: String) : IOException(message)
 
 /**
- * The read-only calls Volti makes to Drive's REST API, over plain HTTPS: no client library, so nothing more
- * than this can be reached. [token] is the access token from the Authorization API.
+ * The read-only calls that Volti makes to the REST API of Drive, over plain HTTPS. There is no client library, so
+ * Volti can reach nothing more than this. [token] is the access token from the Authorization API.
  */
 class DriveApi(private val token: String) {
 
@@ -37,7 +37,7 @@ class DriveApi(private val token: String) {
         parseFolderInfo(get("files/${folder.id}?fields=name,mimeType&supportsAllDrives=true", folder))
 
     suspend fun listPage(folder: DriveFolderLink, pageToken: String?): DrivePage {
-        // Ids are checked: parseFolderLink, walkDriveFolder.
+        // parseFolderLink and walkDriveFolder check the IDs.
         val query = "'${folder.id}' in parents and trashed = false"
         val params = buildString {
             append("files?q=").append(encode(query))
@@ -48,7 +48,7 @@ class DriveApi(private val token: String) {
         return parsePage(get(params, folder))
     }
 
-    /** The file's content, handed to [read] as it arrives. */
+    /** The content of the file, given to [read] as it arrives. */
     suspend fun <T> download(file: DriveFolderLink, read: (InputStream) -> T): T =
         request("files/${file.id}?alt=media&supportsAllDrives=true", file, read)
 
@@ -61,11 +61,11 @@ class DriveApi(private val token: String) {
 
     private suspend fun <T> request(path: String, item: DriveFolderLink, read: (InputStream) -> T): T =
         withContext(Dispatchers.IO) {
-            // Tagged, so data use is counted as Volti's Drive traffic (and StrictMode sees no untagged socket).
+            // Tagged, so Android counts the data use as Volti's Drive traffic (and StrictMode sees no untagged socket).
             TrafficStats.setThreadStatsTag(DRIVE_TRAFFIC_TAG)
             val connection = URL("https://www.googleapis.com/drive/v3/$path").openConnection() as HttpsURLConnection
-            // A connect or read blocks, and doesn't notice that it is no longer wanted (a setlist's time limit, the
-            // sync stopped): the connection is closed under it, and it ends there.
+            // A connect or read blocks, and does not see that Volti no longer wants it (a setlist's time limit, the
+            // sync stopped). Volti closes the connection under it, and it ends there.
             val closer = launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     awaitCancellation()
@@ -82,7 +82,7 @@ class DriveApi(private val token: String) {
                 if (status != HttpURLConnection.HTTP_OK) throw DriveException(status, "Drive answered $status")
                 connection.inputStream.use(read)
             } catch (e: IOException) {
-                // Closed under it because it is no longer wanted: that is no network problem, say it was stopped.
+                // Closed because Volti no longer wants it. That is not a network problem, so say that it was stopped.
                 ensureActive()
                 throw e
             } finally {

@@ -13,13 +13,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Another app shares what Android can't read back: Volti stays open and says the share couldn't be read. */
+/** Another app shares what Android cannot read back. Volti stays open and says that it could not read the share. */
 @RunWith(AndroidJUnit4::class)
 class MalformedShareTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    /** Only this test knows the class: Volti reading it back finds no such class, as with a broken share. */
+    /** Only this test knows the class. When Volti reads it back, it finds no such class, as with a broken share. */
     class Unknown : Parcelable {
         override fun describeContents() = 0
         override fun writeToParcel(dest: Parcel, flags: Int) = Unit
@@ -36,8 +36,8 @@ class MalformedShareTest {
         val share = Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_SEND)
             .putExtra(Intent.EXTRA_STREAM, Unknown())
-        // As it arrives from another app, but naming a class Android can't find: in the parcel, Unknown becomes
-        // Unknowx, a class no one has.
+        // As it arrives from another app, but it names a class that Android cannot find. In the parcel, Unknown becomes
+        // Unknowx, a class that does not exist.
         val parcel = Parcel.obtain()
         val arrived = try {
             share.writeToParcel(parcel, 0)

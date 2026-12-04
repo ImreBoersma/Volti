@@ -24,8 +24,8 @@ import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.ui.components.fieldColors
 
 /**
- * My name for [file], one line in my own convention, starting from the one it has or its cleaned file name. Saving
- * it empty, or "Use the file name", goes back to the file's name: [onSave] gets null then.
+ * My name for [file], on one line in my own convention. It starts from the name the file has, or its cleaned file name.
+ * If I save it empty, or tap "Use the file name", it returns to the name of the file, and [onSave] gets null.
  */
 @Composable
 fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Unit) {
@@ -35,7 +35,7 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.rename)) },
         text = {
-            // Scrolls: a file name of thousands of characters mustn't push the buttons below out of reach.
+            // Scrolls, because a file name of thousands of characters must not push the buttons below out of reach.
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     colors = fieldColors(),
@@ -47,7 +47,7 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
-                // What it is called in Google Drive or where it came from: that stays as it is.
+                // The name in Google Drive or in the place it came from. That name stays as it is.
                 Text(
                     stringResource(R.string.file_name, file.name),
                     style = MaterialTheme.typography.bodySmall,
@@ -66,8 +66,9 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
 }
 
 /**
- * The name [typed] for [file] means: null (its file name, following renames in Drive) when empty or when it is the
- * file name itself. The cleaned name the dialogue starts from, saved as it is, is a name I chose: the list shows it.
+ * What the name [typed] for [file] means. It is null (its file name, which follows renames in Drive) when it is empty
+ * or when it is the file name itself. The cleaned name that the dialogue starts from is a name I chose if I save it as
+ * it is. The list shows it.
  */
 fun chosenName(file: EnsembleFile, typed: String): String? {
     val name = typed.trim()

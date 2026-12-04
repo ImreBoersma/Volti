@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 /**
  * The page shown enlarged: a point at x in the page's box shows at x * [scale] + [x], and likewise for y. Given to the
- * reader by whatever enlarges it (zooming in to annotate); the reader draws it, and renders what is on screen sharp.
+ * reader by the code that enlarges it (a zoom to annotate). The reader draws it, and renders what is on screen sharp.
  */
 @Immutable
 data class Enlarged(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f) {
@@ -26,8 +26,8 @@ data class Fitted(val left: Float, val top: Float, val width: Float, val height:
 
 /**
  * A [bitmapWidth] x [bitmapHeight] bitmap fitted (ContentScale.Fit) and centred in a box of [boxWidth] x
- * [boxHeight], as the reader draws a page. The one place for this: the marks (PageGeometry) and the sharp part use
- * it, so they can't drift apart.
+ * [boxHeight], as the reader draws a page. The one place for this: the marks (PageGeometry) and the sharp render use
+ * it, so they cannot drift apart.
  */
 fun fitted(bitmapWidth: Int, bitmapHeight: Int, boxWidth: Float, boxHeight: Float): Fitted {
     val fit = min(boxWidth / bitmapWidth, boxHeight / bitmapHeight)
@@ -36,7 +36,7 @@ fun fitted(bitmapWidth: Int, bitmapHeight: Int, boxWidth: Float, boxHeight: Floa
     return Fitted((boxWidth - width) / 2, (boxHeight - height) / 2, width, height)
 }
 
-/** The part [area] of a page (fractions of the whole page) that shows on screen at [left], [top], [width]x[height]. */
+/** The area [area] of a page (fractions of the whole page) that shows on screen at [left], [top], [width]x[height]. */
 @Immutable
 data class SharpPart(val area: PageArea, val left: Float, val top: Float, val width: Int, val height: Int)
 
@@ -55,7 +55,7 @@ fun sharpPart(
     if (!enlarged.isEnlarged) return null
     val (bitmapLeft, bitmapTop, shownWidth, shownHeight) = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
     val s = enlarged.scale
-    // The box's part on screen, in the box's own coordinates, cut to where the page is (not the space beside it).
+    // The box's area on screen, in the box's own coordinates, cut to where the page is (not the space beside it).
     val left = max(-enlarged.x / s, bitmapLeft)
     val right = min((boxWidth - enlarged.x) / s, bitmapLeft + shownWidth)
     val top = max(-enlarged.y / s, bitmapTop)

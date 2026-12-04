@@ -116,8 +116,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val learning = PartLearning.get(app)
 
     /**
-     * What was learned about my parts, per instrument, named by what I typed for it ("Hoorn 1, F Horn 2"), with the
-     * words I told it to forget. Null while loading.
+     * What Volti learned about my parts, for each instrument, named by what I typed for it ("Hoorn 1, F Horn 2"). It
+     * includes the words that I told it to forget. Null until the words load.
      */
     val learned: StateFlow<List<LearnedFor>?> = combine(
         dao.all(),
@@ -138,17 +138,17 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }.sortedBy { it.instruments }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** A wrong lesson undone: [word] no longer counts for [group]. */
+    /** Undoes a wrong lesson. [word] no longer counts for [group]. */
     fun forget(group: String, word: String) {
         Writes.launch { learning.forgotten.forget(group, word) }
     }
 
-    /** Forgotten by mistake: [word] counts again. */
+    /** For a word that I forgot by mistake. [word] counts again. */
     fun remember(group: String, word: String) {
         Writes.launch { learning.forgotten.remember(group, word) }
     }
 
-    /** The ensembles holding parts I imported: removing one says those go for good. */
+    /** The ensembles that hold parts I imported. When I remove one, Volti says that those parts go permanently. */
     val withImports: StateFlow<Set<Long>> = VoltiDatabase.get(app).files().withImports().map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
@@ -160,7 +160,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { readerSettings.setHalfPageTurns(on) }
     }
 
-    /** A new instrument changes what is suggested as my part; what I already decided stays. */
+    /** A new instrument changes which parts Volti suggests as mine. What I already decided stays. */
     fun rename(ensemble: Ensemble, name: String, instrument: String) {
         if (name.isBlank() || instrument.isBlank()) return
         Writes.launch { dao.rename(ensemble.id, name.trim(), instrument.trim()) }
@@ -170,7 +170,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { dao.setColour(ensemble.id, colour.name) }
     }
 
-    /** The ensemble and the PDFs only it needed go; Drive is not touched. */
+    /** The ensemble goes, and the PDFs that only it needed. Volti does not change Drive. */
     fun remove(ensemble: Ensemble) {
         Writes.launch { syncer.remove(ensemble) }
     }
@@ -179,7 +179,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 /** The words learned for one instrument [group], shown under [instruments], and those I told it to [forgotten]. */
 data class LearnedFor(val group: String, val instruments: String, val words: Learned, val forgotten: List<String>)
 
-/** How scores open, and my ensembles: their names, what I play in each, and removing one. */
+/** How scores open, and my ensembles with their names, what I play in each, and how to remove one. */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -272,15 +272,15 @@ private fun LazyListScope.readingItems(
     }
 }
 
-/** What was learned about my parts, per instrument, each word to forget or bring back. */
+/** What Volti learned about my parts, for each instrument. I can forget each word, or make it count again. */
 private fun LazyListScope.learnedItems(
     learned: List<LearnedFor>?,
     onForget: (group: String, word: String) -> Unit,
     onRemember: (group: String, word: String) -> Unit,
 ) {
-    // Where suggestions come from, so a wrong lesson can be seen and undone.
+    // Where suggestions come from, so that I can see and undo a wrong lesson.
     item { SectionHeading(stringResource(R.string.learned_heading)) }
-    // Null while the words load: "nothing learned yet" only once that is so.
+    // Null until the words load. Show "nothing learned yet" only when that is true.
     if (learned == null) return
     if (learned.isEmpty()) {
         item {
@@ -303,8 +303,9 @@ private fun LazyListScope.learnedItems(
 }
 
 /**
- * For one instrument: the words that make Volti suggest a part, and those that stop it, each to forget; and the words
- * forgotten, each to bring back. Nothing is lost by a tap: a forgotten word stays here until I bring it back.
+ * For one instrument, the words that make Volti suggest a part and the words that stop it. I can forget each of them.
+ * The forgotten words are here too, and I can make each count again. A tap loses nothing. A forgotten word stays here
+ * until I make it count again.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -334,7 +335,8 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
                         selected = false,
                         onClick = { if (forgotten) onRemember(word) else onForget(word) },
                         label = { Text(word) },
-                        // What a tap does, said once: the mark beside the word isn't read out as a sign of its own.
+                        // Says once what a tap does. TalkBack does not read the mark next to the word as a separate
+                        // sign.
                         trailingIcon = {
                             Text(
                                 if (forgotten) "+" else "×",
@@ -350,9 +352,9 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
 }
 
 /**
- * I leave with a name or what I play typed and not saved: Back never discards it, so it is saved then. The drafts
- * themselves, not a composition's copy: the last key can come in the same frame as Back. Only what I changed from
- * where the draft started: a name a restore gave meanwhile isn't put back.
+ * I leave with a name or what I play typed but not saved. Back never discards it, so Volti saves it then. This reads
+ * the drafts themselves, not a copy of a composition, because the last key can come in the same frame as Back. It saves
+ * only my changes from the start of the draft. Thus it does not put back a name that a restore gave in the meantime.
  */
 @Composable
 private fun SaveDraftOnLeave(
@@ -400,7 +402,7 @@ private fun EnsembleSettings(
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.ensemble_label)) },
                 singleLine = true,
-                // Enter goes on to the next field, and on the last one saves, when there is something to save.
+                // Enter goes to the next field. On the last field, it saves when there is something to save.
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.weight(1f),
             )
@@ -437,7 +439,7 @@ private fun EnsembleSettings(
     }
 }
 
-/** The colours an ensemble can have, each by its name: a tap gives it that colour at once, as a switch does. */
+/** The colours that an ensemble can have, each with its name. A tap gives it that colour at once, as a switch does. */
 @Composable
 private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -455,9 +457,10 @@ private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> U
                     selected = picked,
                     onClick = { onPick(colour) },
                     label = { Text(stringResource(colour.label)) },
-                    // One colour of several: a choice of one, not the checkbox a filter chip says it is.
+                    // One colour of several. It is a choice of one, not the checkbox that a filter chip says it is.
                     modifier = Modifier.semantics { role = Role.RadioButton },
-                    // The colour itself in front, with a check on the one it has: not by the chip's fill alone.
+                    // The colour itself in front, with a check on the current colour. The fill of the chip is not the
+                    // only sign.
                     leadingIcon = {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -486,7 +489,7 @@ private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> U
 
 private val SWATCH = 20.dp
 
-/** Asked before an ensemble goes: what goes with it, and what stays. */
+/** The question before an ensemble goes. It says what goes with it, and what stays. */
 @Composable
 private fun RemoveEnsembleDialog(
     ensemble: Ensemble,
@@ -521,13 +524,13 @@ private fun RemoveEnsembleDialog(
 }
 
 /**
- * Volti's language: the system's, English or Dutch. The row says which; a dialogue picks another, and the screens
- * show it at once.
+ * The language of Volti: the language of the system, English or Dutch. The row says which. A dialogue picks a different
+ * one, and the screens show it at once.
  */
 @Composable
 private fun LanguageRow() {
     val context = LocalContext.current
-    // Read again when the language changes: the activity stays, and is only told.
+    // Read again when the language changes. The activity stays, and only gets the change.
     val locales = LocalConfiguration.current.locales
     val current = remember(locales) { appLanguage(context) }
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -562,7 +565,7 @@ private fun LanguageRow() {
                     }
                 }
             },
-            // Picking one is the choice: the only button is the way out.
+            // A tap on one makes the choice. The only button is the way out.
             confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }

@@ -29,13 +29,13 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 
 /**
- * Setlists, and making a new one: in the library, all of them; in an ensemble's screen, those made there or holding
- * its parts. The ensemble's route says which ensemble (its `id`); the library's has none.
+ * Setlists, and how to make a new one. In the library, all of them. In the screen of an ensemble, the setlists made
+ * there or with its parts. The route of the ensemble gives the ensemble (its `id`). The route of the library has none.
  */
 class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
     private val ensembleId: Long? = handle.get<Long>(ENSEMBLE_ID)
 
-    /** All setlists unfolded, not only the newest: kept while a search hides them, and across process death. */
+    /** All setlists unfolded, not only the newest. This stays while a search hides them, and across process death. */
     val showAll: StateFlow<Boolean> = handle.getStateFlow(SHOW_ALL, false)
 
     fun showAll(all: Boolean) {
@@ -53,17 +53,17 @@ class SetlistsViewModel(app: Application, private val handle: SavedStateHandle) 
                 Setlist(ensembleId = ensembleId, name = name.trim(), createdAt = System.currentTimeMillis()),
             )
         }
-        viewModelScope.launch { added.savedOrNull()?.let(onCreated) } // Opened only while this screen is still there.
+        viewModelScope.launch { added.savedOrNull()?.let(onCreated) } // Open it only while this screen is still there.
     }
 }
 
-/** Why Play didn't start, worded by the setlist's screen: no pieces, or every piece was [Skipped]. */
+/** Why Play did not start, in the words of the setlist screen: no pieces, or every piece was [Skipped]. */
 sealed interface PlayProblem {
     data object NoPieces : PlayProblem
     data class Skipped(val skipped: List<Skip>) : PlayProblem
 }
 
-/** One setlist: its pieces in order, adding, removing, reordering, renaming. */
+/** One setlist: its pieces in order. It adds, removes, reorders and renames. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
     private val setlistId = handle.toRoute<SetlistPieces>().setlistId
@@ -75,7 +75,7 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
         setlistId,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The files downloading right now (marked mine, say): a piece not here yet says it is coming. */
+    /** The files that download now (for example, marked mine). A piece that is not here yet says that it comes. */
     val downloading: StateFlow<Set<String>> = Syncer.get(app).downloading
 
     val pieces: StateFlow<List<SetlistPiece>?> = dao.pieces(
@@ -83,8 +83,8 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * What can be added: the files of every ensemble not in the setlist yet, each with its ensemble. The ensemble the
-     * setlist was made in first, by place; then the others, by ensemble name and place.
+     * What I can add: the files of every ensemble that are not in the setlist yet, each with its ensemble. First the
+     * ensemble of the setlist, by place. Then the others, by ensemble name and place.
      */
     val candidates: StateFlow<List<PartIn>> = combine(
         setlist.filterNotNull(),
@@ -118,19 +118,19 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
         Writes.launch { dao.removePiece(setlistId, key) }
     }
 
-    /** The pieces in this order, as dragged into it. */
+    /** The pieces in this order, as I dragged them into it. */
     fun order(keys: List<PieceKey>) {
         Writes.launch { dao.reorder(setlistId, keys) }
     }
 
     private val _problem = MutableStateFlow<PlayProblem?>(null)
 
-    /** Why Play didn't start: no piece could be opened. */
+    /** Why Play did not start: Volti could not open a piece. */
     val problem: StateFlow<PlayProblem?> = _problem.asStateFlow()
 
     private var starting = false
 
-    /** The first piece that can be opened, from the top; once at a time. */
+    /** Opens the first piece that Volti can open, from the top. Only one start at a time. */
     fun play(onPlay: suspend (Reader) -> Unit) {
         if (starting) return
         starting = true
@@ -155,7 +155,7 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
         }
     }
 
-    /** My name for the piece's file, wherever it shows; null: its file name again. */
+    /** My name for the file of the piece, wherever it shows. Null gives its file name again. */
     fun renameFile(fileId: String, name: String?) {
         Writes.launch { files.rename(fileId, name) }
     }
@@ -167,13 +167,13 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 
     private var deleted = false
 
-    /** Once: a second tap, or one during the crossfade out, must not go back a second screen. */
+    /** Only once. A second tap, or a tap during the crossfade out, must not go back a second screen. */
     fun delete(onDeleted: () -> Unit) {
         if (deleted) return
         deleted = true
         val removed = Writes.async { dao.remove(setlistId) }
         viewModelScope.launch {
-            // Back only while this screen is still there; not deleted, it stays, and can be deleted again.
+            // Go back only while this screen is still there. If not deleted, it stays, and I can delete it again.
             if (removed.savedOrNull() != null) onDeleted() else deleted = false
         }
     }
@@ -181,5 +181,5 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 
 private const val SHOW_ALL = "showAllSetlists"
 
-/** The ensemble's id in its route ([EnsembleFiles.id]); the library's route has none. */
+/** The id of the ensemble in its route ([EnsembleFiles.id]). The route of the library has none. */
 private const val ENSEMBLE_ID = "id"

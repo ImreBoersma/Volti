@@ -54,7 +54,7 @@ class HostileInputTest {
 
     private fun open(name: String): ReaderViewModel {
         val handle = SavedStateHandle(mapOf("uri" to Uri.fromFile(fixture(name)).toString()))
-        // The default reader settings, not whatever the device has: half-page turns would change what next() does.
+        // The default reader settings, not whatever the device has. Half-page turns would change what next() does.
         val factory = viewModelFactory {
             initializer {
                 ReaderViewModel(
@@ -169,15 +169,15 @@ class HostileInputTest {
                 10.seconds,
             ) { vm.state.first { it is ReaderState.Page && it.index == 2 } }
         }
-        // PDFium doesn't throw on a broken content stream: it draws what it can. So "Can't show page N."
-        // is never reached with the real renderer; ReaderViewModelTest covers it with a fake.
+        // PDFium does not throw on a broken content stream. It draws what it can. So "Can't show page N."
+        // never shows with the real renderer. ReaderViewModelTest covers it with a fake.
         assertNotNull("the broken page draws what it can", (second as ReaderState.Page).bitmap)
         assertNotNull("the page after it reads", (third as ReaderState.Page).bitmap)
     }
 
     @Test
     fun aFileThatCrashesPdfiumLeavesTheAppAndOtherScoresWorking() {
-        // form-bomb.pdf opens fine; rendering its page makes PDFium abort. In the isolated renderer that kills
+        // form-bomb.pdf opens correctly. A render of its page makes PDFium abort. In the isolated renderer, that kills
         // only the service process: the page shows as "Can't show page 1." and the test process lives on.
         val bomb = open("form-bomb.pdf").settled()
         assertEquals(
@@ -193,7 +193,7 @@ class HostileInputTest {
 
     @Test
     fun aPageThatCrashesPdfiumLeavesTheOtherPagesOfTheScoreReadable() {
-        // Page 2 aborts PDFium, every time. The document is reopened in a fresh renderer after each crash.
+        // Page 2 aborts PDFium, every time. Volti opens the document again in a new renderer after each crash.
         val vm = open("bomb-on-page-2.pdf")
         assertNotNull("the first page reads", (vm.settled() as ReaderState.Page).bitmap)
 

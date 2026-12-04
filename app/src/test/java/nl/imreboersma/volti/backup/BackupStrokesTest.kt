@@ -10,7 +10,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 class BackupStrokesTest {
-    /** One stroke's bytes shared by all of them: the total counts, not the memory. */
+    /** All of them share the bytes of one stroke. The total counts, not the memory. */
     private val largest = ByteArray(MAX_STROKE_BYTES)
 
     private fun strokes(count: Int, inputs: ByteArray = largest) =
@@ -30,7 +30,10 @@ class BackupStrokesTest {
     @Test
     fun aStrokeTooLargeForARowDoesNotFit() = assertFalse(strokesFit(strokes(1, ByteArray(MAX_STROKE_BYTES + 1))))
 
-    /** Each id as long as a record allows: packed, a small file that would fill the memory as it is read. */
+    /**
+     * Each id is as long as a record allows. Packed, this is a small file that would fill the memory when Volti reads
+     * it.
+     */
     @Test
     fun aStrokeWithALongIdIsNoBackup() {
         val bytes = ByteArrayOutputStream().also {

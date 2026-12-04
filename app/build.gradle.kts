@@ -1,5 +1,5 @@
-// The Compose BOM is declared again for androidTest, a separate classpath that needs it for its own versions, and the
-// test manifest once per build type the tests can run against.
+// The Compose BOM is declared again for androidTest, a separate classpath that needs it for its own versions.
+// The test manifest is declared one time for each build type that the tests can run against.
 @file:Suppress("AvoidDuplicateDependencies")
 
 plugins {
@@ -29,25 +29,25 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Ours: the tests read English whatever the device language.
+        // Ours. The tests read English in every device language.
         testInstrumentationRunner = "nl.imreboersma.volti.VoltiTestRunner"
     }
 
     buildTypes {
-        // Separate app ID, so debug builds and tests never touch the rehearsal build's folder grant.
+        // Separate app ID, so debug builds and tests never touch the folder grant of the rehearsal build.
         debug {
             applicationIdSuffix = ".debug"
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Project rules, if any are ever needed, go in src/main/keepRules/; AGP picks them up from there.
+            // Project rules, if we ever need them, go in src/main/keepRules/. AGP finds them there.
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
-        // The instrumented tests run against this: R8 as in release, so a missing keep rule fails a test instead
-        // of a rehearsal. Debug's app ID and signing, so it uses the debug build's folder grant on the tablet. Not
-        // debuggable: R8 only optimises (merges, inlines, strips Log.d) when the build isn't, as in release.
-        // What only the tests use is kept in src/minified/keepRules/, traced by scripts/trace-test-references.sh.
+        // The instrumented tests run against this. R8 runs as in release, so a missing keep rule fails a test, not
+        // a rehearsal. It has the app ID and signing of debug, so it uses the folder grant of debug on the tablet. Not
+        // debuggable, because R8 only optimises (merges, inlines, strips Log.d) a build that is not, as in release.
+        // Keep rules for what only the tests use are in src/minified/keepRules/, from scripts/trace-test-references.sh.
         create("minified") {
             initWith(getByName("debug"))
             isDebuggable = false
@@ -60,8 +60,8 @@ android {
     }
     // Minified by default, also on CI. For a quicker local run: -Pvolti.testBuildType=debug (connectedDebugAndroidTest).
     testBuildType = providers.gradleProperty("volti.testBuildType").getOrElse("minified")
-    // The only native libraries are AndroidX's, which come stripped already: without an NDK, AGP would only warn
-    // that it can't strip them again.
+    // The only native libraries are from AndroidX, and they are already stripped. Without an NDK, AGP would only warn
+    // that it cannot strip them again.
     packaging {
         jniLibs {
             keepDebugSymbols += "**/*.so"
@@ -114,18 +114,18 @@ dependencies {
     "minifiedImplementation"(libs.androidx.compose.ui.test.manifest)
 }
 
-// Static analysis and formatting (docs/guidelines/code.md): detekt's own rules on top of its defaults, ktlint's through
-// its wrapper. Every finding fails the build: there is no baseline, and a finding kept on purpose is suppressed where it
-// is, with why.
+// Static analysis and formatting (docs/guidelines/code.md): detekt's own rules on top of its defaults, and ktlint's
+// rules through its wrapper. Every finding fails the build. There is no baseline. A finding kept on purpose gets a
+// suppression where it is, with the reason.
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    // Paths in the reports from the repository's root, as code scanning needs them.
+    // Paths in the reports start at the root of the repository, because code scanning needs them so.
     basePath = rootProject.layout.projectDirectory
     source.setFrom("src/main/java", "src/test/java", "src/androidTest/java")
 }
 
-// ktlint reads .editorconfig: a change there (a column width, a rule) must run the check again, not come from the cache.
+// ktlint reads .editorconfig. A change there (a column width, a rule) must run the check again, not use the cache.
 tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
     inputs.file(rootProject.file(".editorconfig")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

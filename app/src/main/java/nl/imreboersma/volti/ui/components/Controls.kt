@@ -33,8 +33,8 @@ import nl.imreboersma.volti.ui.theme.YellowLight
 
 /**
  * What is new about a part, or how many parts are ("New", "Changed", "2 new"): a word, outlined. Blue for new, ochre
- * (yellow on ink) for changed: red is for errors only. Not filled: a filled chip right beside it ("Your part") is a
- * control that is switched on, and this is none.
+ * (yellow on ink) for changed. Red is for errors only. Not filled, because a filled chip next to it ("Your part") is
+ * a control that is on, and this is not a control.
  */
 @Composable
 fun StatusLabel(text: String, modifier: Modifier = Modifier, status: Status = Status.New) {
@@ -53,7 +53,7 @@ fun StatusLabel(text: String, modifier: Modifier = Modifier, status: Status = St
     )
 }
 
-/** A search over a list, with Clear once something is typed. [modifier]: focus and the like, from the screen. */
+/** A search over a list, with Clear when I have typed something. [modifier]: focus and similar, from the screen. */
 @Composable
 fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     OutlinedTextField(
@@ -91,7 +91,7 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier, top: Dp = Space.
 
 /**
  * A line that says how something stands ("Signed out of Google Drive.", "Synced 4 min ago") and, if there is one, the
- * one thing to do about it: [action] filled when it is what I'm expected to do (sign in), else outlined (try again).
+ * one thing to do about it. [action] is filled when Volti expects me to do it (sign in), else outlined (try again).
  */
 @Composable
 fun StatusLine(
@@ -172,8 +172,8 @@ fun ToggleChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: 
 }
 
 /**
- * A text field's colours: filled as the lists' cards, with a dark outline, so where to type stands out from the screen
- * around it. Not white: too stark on the cream.
+ * A text field's colours: filled as the lists' cards, with a dark outline, so the place to type is clear against the
+ * screen around it. Not white, because white is too stark on the cream.
  */
 @Composable
 fun fieldColors(): TextFieldColors {

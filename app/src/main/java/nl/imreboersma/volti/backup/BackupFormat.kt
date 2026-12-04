@@ -5,9 +5,10 @@ import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.drive.isDriveId
 
 /**
- * The format of a backup's [BACKUP_JSON]: one higher with every change an older Volti can't read. An older file is
- * read as it is; a newer one is refused whole, never half read. 2: jumps (2026-12-03), which a Volti of format 1
- * would leave out without a word. 3: where the line of a half turn falls per page (2026-12-03), the same.
+ * The format of the [BACKUP_JSON] of a backup. It goes one higher with every change that an older Volti cannot read.
+ * Volti reads an older file as it is. It refuses a newer file whole, and never reads half of it. 2: jumps (2026-12-03),
+ * which a Volti of format 1 would ignore without a word. 3: where the line of a half turn falls on each page
+ * (2026-12-03), the same.
  */
 const val BACKUP_FORMAT = 3
 
@@ -17,15 +18,15 @@ const val BACKUP_JSON = "backup.json"
 /** In the .volti zip: the pen strokes, androidx.ink's bytes as they are (see [writeStrokes]). */
 const val BACKUP_STROKES = "strokes.bin"
 
-/** In the .volti zip: a PDF that isn't in Drive, by its md5. Nothing is ever written by a name from the zip. */
+/** In the .volti zip: a PDF that is not in Drive, by its md5. Volti never writes a file by a name from the zip. */
 val BACKUP_PDF = Regex("""pdfs/([0-9a-f]{32})\.pdf""")
 
-/** A version's name, as the PDF store names files: anything else in a backup refuses it. */
+/** The name of a version, as the PDF store names files. Volti refuses a backup with any other name. */
 private val MD5 = Regex("[0-9a-f]{32}")
 
 /**
- * Everything I made but the strokes, which go beside it in [BACKUP_STROKES]. Ensembles are referred to by
- * [BackupEnsemble.key], this file's own.
+ * Everything I made except the strokes, which go next to it in [BACKUP_STROKES]. This file refers to ensembles by
+ * [BackupEnsemble.key], its own key.
  */
 @Serializable
 data class BackupContent(
@@ -41,7 +42,7 @@ data class BackupContent(
     val settings: BackupSettings = BackupSettings(),
 )
 
-/** An ensemble; [colour] is the one it shows, so it looks the same after a restore that gives it another id. */
+/** An ensemble. [colour] is the colour it shows, so it looks the same after a restore that gives it a different id. */
 @Serializable
 data class BackupEnsemble(
     val key: Long,
@@ -54,8 +55,8 @@ data class BackupEnsemble(
 )
 
 /**
- * A part and what I decided about it. An imported one's PDF is in the zip, under its [md5]; so is one gone from Drive
- * that I kept, under [localMd5]: Drive can't give it again.
+ * A part and what I decided about it. The zip holds the PDF of an imported part, under its [md5]. It also holds a part
+ * that I kept after it went from Drive, under [localMd5], because Drive cannot give it again.
  */
 @Serializable
 data class BackupFile(
@@ -120,7 +121,10 @@ data class BackupSetlist(
 @Serializable
 data class BackupPiece(val ensemble: Long, val fileId: String)
 
-/** The settings that are mine to keep: the reading switches, the last pen colour, the words I told Volti to forget. */
+/**
+ * The settings that are mine to keep: the switches of the reader, the last pen colour, the words I told Volti to
+ * forget.
+ */
 @Serializable
 data class BackupSettings(
     val cropMargins: Boolean? = null,
@@ -129,7 +133,7 @@ data class BackupSettings(
     val forgotten: Set<String> = emptySet(),
 )
 
-/** Why a file can't be restored, or a backup can't be written. */
+/** Why Volti cannot restore a file or write a backup. */
 enum class BackupProblem { NotABackup, Newer, NoSpace, TooLarge }
 
 class BackupRejected(val problem: BackupProblem, message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -138,7 +142,7 @@ private val json = Json { ignoreUnknownKeys = true }
 
 fun encodeBackup(content: BackupContent): String = json.encodeToString(content)
 
-/** [text] as a backup: its format first, so a newer one is refused before anything else is read. */
+/** [text] as a backup. It reads the format first, so that it refuses a newer one before it reads anything else. */
 fun decodeBackup(text: String): BackupContent {
     val format = formatOf(text)
     if (format > BACKUP_FORMAT) throw BackupRejected(BackupProblem.Newer, "Format $format")
@@ -149,7 +153,7 @@ fun decodeBackup(text: String): BackupContent {
     }
 }
 
-/** Only the format, read without keeping the rest: a newer file is refused before its content is parsed. */
+/** Reads only the format and does not keep the rest. Volti refuses a newer file before it parses the content. */
 @Serializable
 private data class FormatOnly(val format: Int? = null)
 
@@ -162,13 +166,14 @@ private fun formatOf(text: String): Int {
     return format ?: throw BackupRejected(BackupProblem.NotABackup, "No format")
 }
 
-/** The longest text a backup may hold in one field: names, ids, folders. Longer, and it isn't one of mine. */
+/** The longest text that a backup can hold in one field: names, ids, folders. A longer text is not from my backups. */
 private const val MAX_TEXT = 4096
 private const val MAX_FOLDERS = 64
 
 /**
- * Every field within bounds before anything is written: md5s name files, so they must look like one; texts and lists
- * stay short enough for a database row; a Drive folder is one ensemble. A file that fails isn't restored at all.
+ * Every field is within bounds before Volti writes anything. Md5s name files, so they must look like one. Texts and
+ * lists stay short enough for a database row. A Drive folder is one ensemble. Volti restores nothing from a file that
+ * fails.
  */
 internal fun BackupContent.check() {
     val ok = files.all { it.fits() } &&
@@ -192,7 +197,7 @@ private fun BackupFile.fits() = listOfNotNull(md5, seenMd5, localMd5).all(MD5::m
     folders.size <= MAX_FOLDERS &&
     folders.all { text(it) }
 
-/** Ids that go to Drive, in its query and headers: only Drive's own characters. */
+/** Ids that go to Drive, in its query and headers, use only the characters of Drive. */
 private fun driveIds(vararg values: String?) = values.all { it == null || isDriveId(it) }
 
 private fun text(vararg values: String?) = values.all { it == null || it.length <= MAX_TEXT }

@@ -29,7 +29,7 @@ class PageFitTest {
     @Test
     fun theLineOutsideThePageIsItsEdge() = assertEquals("the page's top", 0f, whole.toPage(0.05f), 0f)
 
-    /** A wide page, with space above and below it: the line stays on the page, not in the space beside it. */
+    /** A wide page, with space above and below it. The line stays on the page, not in the space beside it. */
     @Test
     fun theLineStaysOnThePage() {
         val wide = PageFit(PageArea.WHOLE, 1000, 500, IntSize(1000, 2000))
@@ -39,7 +39,7 @@ class PageFitTest {
 
     @Test
     fun aBoxWithNoHeightStillHasAPlaceForTheLine() {
-        // Laid out with no height for a moment, as a window resizes: the line in the middle, not a crash.
+        // No height for a moment in the layout, as a window resizes. The line is in the middle, and nothing crashes.
         val flat = PageFit(PageArea.WHOLE, 1000, 1400, IntSize(1000, 0))
         assertEquals("the middle", MIDDLE, HalfTurnLine(1, 0, flat, y = 0.3f).split, 0f)
     }

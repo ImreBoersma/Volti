@@ -13,9 +13,9 @@ class NaturalOrderDeviceTest {
 }
 
 /**
- * Copy of the check in NaturalOrderFuzzTest (unit tests). Keep them the same, seed parameter included, except the
- * rounds: the unit test runs all 200 on every build; here the point is the device's own ICU, and 50 rounds of the same
- * names find a difference in it as well, in a quarter of the time (22 s on the tablet).
+ * Copy of the check in NaturalOrderFuzzTest (unit tests). Keep them the same, with the seed parameter, but not the
+ * rounds. The unit test runs all 200 on every build. Here the goal is the ICU of the device, and 50 rounds of the
+ * same names also find a difference in it, in a quarter of the time (22 s on the tablet).
  */
 @Suppress("SameParameterValue")
 private fun checkNaturalOrderIsConsistent(order: NaturalOrder, seed: Long = 1) {

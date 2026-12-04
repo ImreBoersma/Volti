@@ -7,9 +7,9 @@ import androidx.test.runner.AndroidJUnitRunner
 import java.io.File
 
 /**
- * The tests match on English text, so Volti runs in English whatever the device's language; the language picked
- * before (none, or one picked on the device) is back once they are done, also after a run that crashed. The one
- * from before is kept in a file until a run puts it back: a run after a killed one still knows it.
+ * The tests match on English text, so Volti runs in English for every device language. The language picked before
+ * (none, or one picked on the device) comes back when they are done, also after a run that crashed. A file keeps the
+ * language from before until a run restores it. Thus a run after a killed run still knows it.
  */
 class VoltiTestRunner : AndroidJUnitRunner() {
     private val locales get() = targetContext.getSystemService(LocaleManager::class.java)

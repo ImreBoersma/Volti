@@ -16,7 +16,7 @@ import nl.imreboersma.volti.setlist.SkipReason
 import nl.imreboersma.volti.ui.components.inSentence
 import java.text.NumberFormat
 
-/** Why a score couldn't be shown, in the reader. */
+/** Why the reader could not show a score. */
 fun readerProblemText(res: Resources, problem: ReaderState.Problem): String = res.getString(
     when (problem) {
         ReaderState.Problem.PasswordProtected -> R.string.pdf_password_protected

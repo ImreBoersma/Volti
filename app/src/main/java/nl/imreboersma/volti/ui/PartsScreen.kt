@@ -92,15 +92,15 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     }
 
     /**
-     * By ensemble and file id, whether a part I ticked or unticked on this visit was mine before: it keeps its place
-     * until I leave, so a slip of the finger is undone where it happened.
+     * By ensemble and file id, whether a part I ticked or unticked on this visit was mine before. It keeps its place
+     * until I leave, so that I can undo a slip of the finger where it happened.
      */
     private val asShown = MutableStateFlow<Map<Pair<Long, String>, Boolean>>(emptyMap())
 
-    /** The parts I ticked on this visit: in my parts straight away, and kept there if I untick one by a slip. */
+    /** The parts I ticked on this visit. They are in my parts immediately, and stay there if I untick one by a slip. */
     private val ticked = MutableStateFlow<Set<Pair<Long, String>>>(emptySet())
 
-    /** While searching, what it found in every ensemble; else my parts, or all of them. Null while loading. */
+    /** During a search, what it found in every ensemble. Else my parts, or all of them. Null while the list loads. */
     val rows: StateFlow<List<PartIn>?> = combine(
         db.ensembles().all(),
         db.files().everywhere(),
@@ -116,7 +116,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 
             all -> allParts(parts)
 
-            // One I just ticked shows straight away; one I just unticked keeps its place until I leave.
+            // A part I just ticked shows immediately. A part I just unticked keeps its place until I leave.
             else -> myParts(parts) { it.mine || mine(it) || (it.ensembleId to it.fileId) in ticked }
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -126,12 +126,12 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     /** Google wants me to pick an account or agree first, to download a part I tapped. */
     val consent: StateFlow<PendingIntent?> = syncer.consent
 
-    /** The files downloading right now, whatever for. */
+    /** The files that download now, for any reason. */
     val downloading: StateFlow<Set<String>> = syncer.downloading
 
     private val _problem = MutableStateFlow<OpenProblem?>(null)
 
-    /** Why the last part I tapped didn't open. */
+    /** Why the last part I tapped did not open. */
     val problem: StateFlow<OpenProblem?> = _problem.asStateFlow()
 
     val opener = PartOpener(viewModelScope, db, syncer) { _problem.value = it }
@@ -142,7 +142,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 
     fun open(file: EnsembleFile) = opener.open(file)
 
-    /** Marked mine: downloaded now. Unmarked: off my parts, and off the device at the next sync if I never opened it. */
+    /** Marked mine: it downloads now. Unmarked: off my parts, and off the device at the next sync if never opened. */
     fun setMine(file: EnsembleFile, mine: Boolean) {
         asShown.update { it + ((file.ensembleId to file.fileId) to (it[file.ensembleId to file.fileId] ?: file.mine)) }
         if (mine) ticked.update { it + (file.ensembleId to file.fileId) }
@@ -161,8 +161,8 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
     }
 
     /**
-     * The screen went away: a download to open a part stops, and the parts I ticked or unticked take their places.
-     * No sync of its own: that is the library's and an ensemble's (plan.md, Battery).
+     * The screen closed. A download to open a part stops, and the parts I ticked or unticked take their places.
+     * It has no sync of its own. The library and an ensemble do that (plan.md, Battery).
      */
     fun left() {
         opener.stop()
@@ -174,8 +174,8 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 }
 
 /**
- * My parts from every ensemble, by name, each with its ensemble; the search above them goes through every part in
- * every ensemble. [search]: opened to search, so the keyboard is up at once.
+ * My parts from every ensemble, by name, each with its ensemble. The search above them goes through every part in
+ * every ensemble. [search]: opened for a search, so the keyboard shows immediately.
  */
 @Composable
 fun PartsScreen(
@@ -196,7 +196,7 @@ fun PartsScreen(
     LeftEffect { viewModel.left() }
     OpenWhenReady(viewModel.opener, onOpenScore)
 
-    // The keyboard only the first time: back from a part, the results are what I want to see.
+    // The keyboard only the first time. When I come back from a part, I want to see the results.
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -219,11 +219,11 @@ fun PartsScreen(
                 .padding(Space.s4),
         ) {
             PartsHeader(query, active, focus, onQuery = viewModel::setQuery, onBack = onBack)
-            // As in an ensemble: my parts, or every part; not while searching, which goes through all of them.
+            // As in an ensemble: my parts, or every part. Not during a search, which goes through all of them.
             if (query.isBlank()) {
                 MineOrAllChips(showAll, viewModel::showAll, Modifier.padding(bottom = Space.s2))
             }
-            // A part that isn't here needs Google Drive: the way to sign in, where it was asked for.
+            // A part that is not here needs Google Drive. The way to sign in shows where Drive asked for it.
             needsConsent?.let { intent ->
                 StatusLine(
                     stringResource(R.string.drive_signed_out),
@@ -246,7 +246,7 @@ fun PartsScreen(
     }
 }
 
-/** Back, or out of the search first; the title; and the search through every ensemble. */
+/** Back (or out of the search first), the title, and the search through every ensemble. */
 @Composable
 private fun PartsHeader(
     query: String,
@@ -268,7 +268,7 @@ private fun PartsHeader(
                 if (query.isNotEmpty()) R.string.clear_the_search else R.string.back_to_library,
             ),
         )
-        // My parts or all of them, as the chips below say: the title is what both are from.
+        // My parts or all of them, as the chips below say. The title is what both come from.
         Text(stringResource(R.string.all_ensembles), style = MaterialTheme.typography.headlineLarge)
     }
     SearchField(
@@ -279,7 +279,7 @@ private fun PartsHeader(
     )
 }
 
-/** Renaming or deleting a part while I'm asked, the part found by its ensemble id and file id. */
+/** The rename or delete of a part while Volti asks me. Volti finds the part by its ensemble id and file id. */
 @Composable
 private fun PartDialogs(
     viewModel: PartsViewModel,
@@ -290,11 +290,11 @@ private fun PartDialogs(
     onDeleting: (String?) -> Unit,
 ) {
     renaming?.let { key ->
-        // The file as it is now; once the list is in (back after the process ended, it is still loading).
+        // The file as it is now, after the list is in. Back after the process ended, the list still loads.
         rows?.let { list ->
             val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
             if (file == null) {
-                LaunchedEffect(key) { onRenaming(null) } // Gone meanwhile, or no longer found.
+                LaunchedEffect(key) { onRenaming(null) } // Gone in the meantime, or not found now.
             } else {
                 RenameFile(file, onSave = { name ->
                     viewModel.rename(file, name)
@@ -307,7 +307,7 @@ private fun PartDialogs(
         rows?.let { list ->
             val file = list.firstOrNull { "${it.file.ensembleId}:${it.file.fileId}" == key }?.file
             if (file == null) {
-                LaunchedEffect(key) { onDeleting(null) } // Gone meanwhile.
+                LaunchedEffect(key) { onDeleting(null) } // Gone in the meantime.
             } else {
                 DeleteImported(file, onDelete = {
                     viewModel.delete(file)
@@ -318,7 +318,7 @@ private fun PartDialogs(
     }
 }
 
-/** The parts, each with its ensemble, or why there are none; nothing while they load. */
+/** The parts, each with its ensemble, or why there are none. Nothing while they load. */
 @Composable
 private fun PartsList(
     viewModel: PartsViewModel,

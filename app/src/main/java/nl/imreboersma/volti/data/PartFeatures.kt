@@ -25,7 +25,7 @@ import kotlin.math.exp
 
 /**
  * A file, as the learner sees it for what I play in its ensemble. [common]: the ensemble's words that are in most of
- * its files ([commonWords]), left out.
+ * its files ([commonWords]). The learner ignores them.
  */
 internal fun features(
     me: Instrument,
@@ -55,16 +55,16 @@ private fun ruleFeatures(me: Instrument, seen: Signals): Set<String> = buildSet 
 }
 
 /**
- * The words in a file's [name], as features. A word followed by a part number that isn't mine is other evidence
- * than the word alone: for a Hoorn 1 player, "Waldhorn 1" teaches that waldhorn is my part, "Waldhorn 2" that it
- * isn't.
+ * The words in a file's [name], as features. A word with a part number after it that is not mine is different
+ * evidence from the word alone. For a Hoorn 1 player, "Waldhorn 1" teaches that waldhorn is my part, and "Waldhorn 2"
+ * that it is not.
  */
 private fun nameFeatures(me: Instrument, name: String, common: Set<String>): Set<String> = buildSet {
     val words = partWords(name.removeSuffix(".pdf").removeSuffix(".PDF"))
     words.forEachIndexed { i, word ->
         // Read as the rules read them: past a key ("Wh in F 2"), a range ("1-4"), in Roman numerals ("Wh II").
         val parts = if (isWord(word)) partsOf(words, i) else emptySet()
-        // Common, but with a part number after it ("Waldhorn 2" in a horn ensemble): that still tells parts apart.
+        // Common, but with a part number after it ("Waldhorn 2" in a horn ensemble). That still separates parts.
         if (isWord(word) && (word !in common || parts.isNotEmpty())) {
             val notMine = parts.isNotEmpty() && me.parts.isNotEmpty() && parts.none { it in me.parts }
             add(if (notMine) OTHER + word else WORD + word)
@@ -75,10 +75,10 @@ private fun nameFeatures(me: Instrument, name: String, common: Set<String>): Set
 internal fun isWord(word: String) = word.length >= 2 && word.all(Char::isLetter) && !knownToRules(word)
 
 /**
- * The words in more than half of an ensemble's files: a folder everything is in ("Stemmen"), the ensemble's own prefix.
- * They can't tell my part from the others, and as only my decisions are learned from, nothing would keep them from
- * looking like mine. Left out unless a part number follows them. Only from four files: fewer say nothing about what
- * is common.
+ * The words in more than half of an ensemble's files: a folder that everything is in ("Stemmen"), the ensemble's own
+ * prefix. They do not separate my part from the others. The learner learns only from my decisions, so nothing would
+ * stop them from looking like mine. Not used unless a part number follows them. Only from four files, because fewer
+ * files say nothing about what is common.
  */
 fun commonWords(files: List<EnsembleFile>): Set<String> {
     if (files.size < MIN_FILES_FOR_COMMON) return emptySet()
@@ -92,7 +92,7 @@ fun commonWords(files: List<EnsembleFile>): Set<String> {
     return inFiles.groupingBy { it }.eachCount().filterValues { it * 2 > files.size }.keys
 }
 
-// Fewer files than this, and a word in most of them says nothing about the ensemble.
+// With fewer files than this, a word in most of them says nothing about the ensemble.
 private const val MIN_FILES_FOR_COMMON = 4
 
 /** What the rules see, as features: they are pulled back to what the rules say. */

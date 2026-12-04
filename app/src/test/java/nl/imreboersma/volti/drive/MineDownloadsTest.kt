@@ -19,7 +19,7 @@ class MineDownloadsTest {
         done.getOrPut(fileId) { CompletableDeferred() }.await().also { done.remove(fileId) }
     }
 
-    /** All that can happen on the test's one thread has happened: nothing else is waiting to run. */
+    /** All that can happen on the one thread of the test happened. Nothing else waits to run. */
     private suspend fun settle() = repeat(5) { yield() }
 
     @Test

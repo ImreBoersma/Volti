@@ -4,7 +4,7 @@ import java.text.BreakIterator
 
 /**
  * The most lines a name from outside Volti takes (a Drive file or folder, a shared PDF): one with line breaks or
- * thousands of characters mustn't push the parts I need off the stand. The Rename dialogue shows the whole file name.
+ * thousands of characters must not push the parts I need off the stand. The Rename dialogue shows the whole file name.
  */
 const val NAME_LINES = 2
 
@@ -12,9 +12,9 @@ const val NAME_LINES = 2
 const val NAME_CHARS = 80
 
 /**
- * A name from outside as part of a sentence: on one line, and cut off after [NAME_CHARS], between characters. Its
- * direction kept to itself: a right-to-left override in it would turn the rest of the sentence around, and
- * right-to-left text would move the words beside it.
+ * A name from outside in a sentence: on one line, and cut after [NAME_CHARS], between characters. Its direction
+ * stays inside it. A right-to-left override in it would reverse the rest of the sentence, and right-to-left text
+ * would move the words next to it.
  */
 fun inSentence(name: String): String {
     val one = name.replace(BIDI_CONTROLS, "").replace(Regex("""\s+"""), " ").trim()

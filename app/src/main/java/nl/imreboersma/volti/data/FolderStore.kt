@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-/** Settings that can't be read any more start over, rather than stopping Volti at every start. */
+/** Settings that Volti cannot read any more start again, so they do not stop Volti at every start. */
 internal val settingsCorrupted = ReplaceFileCorruptionHandler { e ->
     Log.w("Volti", "Settings unreadable, starting over", e)
     emptyPreferences()
@@ -38,13 +38,13 @@ class FolderStore(context: Context, private val store: DataStore<Preferences> = 
         .flowOn(Dispatchers.IO)
 
     /**
-     * Lets the folder go: its grant and the stored address. Since milestone 6 a folder is imported, not read in
-     * place; this one was granted before that.
+     * Releases the folder: its grant and the stored address. Since milestone 6, Volti imports a folder and does not
+     * read it in place. I granted this one before that.
      */
     suspend fun forget() = withContext(NonCancellable + Dispatchers.IO) {
         val resolver = appContext.contentResolver
         val stored = store.data.first()[FOLDER_URI]?.let(Uri::parse)
-        // Only that folder's grant: nothing else of the app's is this one's to let go.
+        // Only that folder's grant: nothing else of the app's is this one's to release.
         resolver.persistedUriPermissions.filter { it.uri == stored }.forEach {
             resolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

@@ -1,8 +1,8 @@
 package nl.imreboersma.volti.data
 
 /**
- * Instruments by the names they go by in Dutch and English parts, abbreviations included. A file's words are matched
- * whole, so "flugelhorn" is not a horn and "clarinetto" is not "clarinet" unless listed.
+ * Instruments by their names in Dutch and English parts, with abbreviations. The match uses the whole words of a
+ * file, so "flugelhorn" is not a horn, and "clarinetto" is not "clarinet" unless the list has it.
  */
 private val FAMILIES: Map<String, Set<String>> = mapOf(
     "horn" to setOf("horn", "hoorn", "hn", "cor", "corno", "corni", "horns", "hoorns"),
@@ -49,7 +49,7 @@ private val KEYS: Map<String, String> = mapOf(
     "c" to "c",
 )
 
-/** Words, made searchable, with letters and digits apart: "hoorn13" is "hoorn", "13"; "1-2" is "1", "-", "2". */
+/** Words, made searchable, with letters and digits apart: "hoorn13" is "hoorn", "13". "1-2" is "1", "-", "2". */
 internal fun partWords(text: String): List<String> =
     Regex("[\\p{L}]+|[0-9]+|-").findAll(searchable(text)).map { it.value }.toList()
 
@@ -63,8 +63,8 @@ private fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.valu
 
 /**
  * The words that say something about the instrument at [at]: itself, the word before it, and the word after it
- * (past an "in"). Dashes don't count as words here: "F-hoorn" is "f", "hoorn". Keys and voices are read only from
- * these, so a title's "Alto" doesn't make a tenor part an alto one.
+ * (past an "in"). Here, dashes are not words: "F-hoorn" is "f", "hoorn". The rules read keys and voices only from
+ * these words, so "Alto" in a title does not make a tenor part an alto part.
  */
 private fun around(words: List<String>, at: Int): List<String> {
     val before = words.subList(0, at).lastOrNull { it != "-" }
@@ -74,7 +74,7 @@ private fun around(words: List<String>, at: Int): List<String> {
     return listOfNotNull(words[at], before, after)
 }
 
-/** What I play, read from what I typed: "F Horn 1" is horn in F, part 1; "Alto sax" is saxophone, alto, any part. */
+/** What I play, read from what I typed: "F Horn 1" is horn in F, part 1. "Alto sax" is saxophone, alto, any part. */
 data class Instrument(
     val family: String?,
     val voice: String?,
@@ -98,20 +98,20 @@ fun parseInstrument(text: String): Instrument {
 }
 
 /**
- * What the rules see in a file for what I play: where my instrument is named ([inName]: in the file name, else a
- * folder on the way), whether another voice or key stands next to it, and its part numbers there. Null when my
- * instrument isn't named at all.
+ * What the rules see in a file for what I play. Where my instrument is named ([inName]: in the file name, else in a
+ * folder on the path), whether another voice or key is next to it, and its part numbers there. Null when the file
+ * does not name my instrument.
  */
 data class Signals(val inName: Boolean, val otherVoice: Boolean, val otherKey: Boolean, val parts: Set<Int>)
 
 fun signals(me: Instrument, name: String, folders: List<String>): Signals? {
     if (me.family == null && me.words.isEmpty()) return null
-    // The file name first: its part number counts; a folder only says the instrument.
+    // The file name first, because its part number counts. A folder only gives the instrument.
     val texts = listOf(name.removeSuffix(".pdf").removeSuffix(".PDF")) + folders.reversed()
     return texts.withIndex().firstNotNullOfOrNull { (i, text) -> signalsIn(me, partWords(text), inName = i == 0) }
 }
 
-/** [signals] in one name's [words]; null when my instrument isn't named in them. */
+/** [signals] in the [words] of one name. Null when they do not name my instrument. */
 private fun signalsIn(me: Instrument, words: List<String>, inName: Boolean): Signals? {
     val at = words.indexOfFirst { word -> if (me.family != null) familyOf(word) == me.family else word in me.words }
     if (at < 0) return null
@@ -127,9 +127,9 @@ private fun signalsIn(me: Instrument, words: List<String>, inName: Boolean): Sig
 }
 
 /**
- * Whether a file looks like my part: my instrument is named in its name or a folder on the way; next to it, no
- * other key than mine and no other voice than mine (none if I named none: a bass clarinet is not my clarinet); and
- * its part numbers, if it has any, include mine. A suggestion only: I decide.
+ * Whether a file looks like my part. Its name or a folder on the path names my instrument. Next to it, there is no
+ * other key than mine and no other voice than mine (none if I named none: a bass clarinet is not my clarinet). Its
+ * part numbers, if it has any, include mine. This is only a suggestion. I decide.
  */
 fun looksLikeMyPart(me: Instrument, name: String, folders: List<String>): Boolean {
     val seen = signals(me, name, folders) ?: return false

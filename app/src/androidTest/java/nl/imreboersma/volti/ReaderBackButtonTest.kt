@@ -49,7 +49,7 @@ class ReaderBackButtonTest {
 
     @Before
     fun setUp() {
-        // Whole-page turns for these tests, whatever is set on the device; put back afterwards.
+        // Whole-page turns for these tests, whatever is set on the device. Restored afterwards.
         before = runBlocking { settings.settings.first() }
         runBlocking { settings.setHalfPageTurns(false) }
         compose.setContent {
@@ -110,7 +110,7 @@ class ReaderBackButtonTest {
         assertTrue("the library is still there", inLibrary())
     }
 
-    /** A screen just shown ignores Back for 300 ms (a double tap goes back once): tests wait that out first. */
+    /** A screen just shown ignores Back for 300 ms (a double tap goes back once). Tests wait for that first. */
     private fun settle() = Thread.sleep(350)
 
     private fun showing(description: String) = compose.onAllNodes(

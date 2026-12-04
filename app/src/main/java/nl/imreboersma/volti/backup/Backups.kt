@@ -40,10 +40,10 @@ import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** What a backup holds, counted: said before a restore, and after a backup or a restore. */
+/** The count of what a backup holds. Volti shows it before a restore, and after a backup or a restore. */
 data class BackupSummary(val ensembles: Int, val marks: Int, val setlists: Int)
 
-/** A backup read and checked, its PDFs copied in beside the store, until I say Restore or not. */
+/** A backup that Volti read and checked, with its PDFs copied beside the store, until I choose Restore or not. */
 class PendingRestore internal constructor(
     internal val content: BackupContent,
     internal val strokes: List<AnnotationStroke>,
@@ -53,9 +53,9 @@ class PendingRestore internal constructor(
 }
 
 /**
- * Backs up everything I made into one .volti file, and restores one by merging it into what is here: where both have
- * the same thing, the backup's wins. A backup file is untrusted input, like a PDF: read within limits, every field
- * checked, every PDF in it checked as an import is, and nothing written by a name it gives.
+ * Backs up everything that I made into one .volti file. Restores one and merges it into what is here. Where both
+ * have the same thing, the backup wins. A backup file is untrusted input, like a PDF. Volti reads it within limits,
+ * checks every field, checks every PDF in it as for an import, and writes nothing by a name that it gives.
  */
 class Backups(
     private val db: VoltiDatabase,
@@ -63,13 +63,13 @@ class Backups(
     private val storeLock: Mutex,
     private val prefs: DataStore<Preferences>,
 ) {
-    /** Writes the backup to what [open] opens, once everything is read: a failure before leaves the file alone. */
+    /** Writes the backup to what [open] opens, after all is read. A failure before that does not change the file. */
     suspend fun write(open: () -> OutputStream): BackupSummary = withContext(Dispatchers.IO) {
         MarkWrites.flush() // A mark made just now is in it.
         val (content, strokes) = snapshot()
         val text = encodeBackup(content).encodeToByteArray()
         val pdfs = notInDrive(content).associateWith(store::fileFor).filterValues(File::isFile)
-        // A backup that Restore would refuse is worse than none: I'd find out on the day I need it.
+        // A backup that Restore would refuse is worse than none. I would see it only on the day that I need it.
         if (text.size > MAX_JSON_BYTES || !strokesFit(strokes) || pdfs.size + 2 > MAX_ENTRIES) {
             throw BackupRejected(
                 BackupProblem.TooLarge,
@@ -84,7 +84,7 @@ class Backups(
             writeStrokes(zip, strokes)
             zip.closeEntry()
             for ((md5, pdf) in pdfs) {
-                // Swept away by a clean-up since: its part is gone, and the rest is still backed up.
+                // A clean-up removed it since then. Its part is gone, and the rest is still in the backup.
                 val input = opened(pdf) ?: continue
                 zip.putNextEntry(ZipEntry("pdfs/$md5.pdf"))
                 input.use { it.copyTo(zip) }
@@ -94,7 +94,7 @@ class Backups(
         summary(content, strokes.size)
     }
 
-    /** Reads and checks the backup in [input]; nothing changes here until [restore]. */
+    /** Reads and checks the backup in [input]. Nothing changes here until [restore]. */
     suspend fun read(input: InputStream): PendingRestore = withContext(Dispatchers.IO) {
         val pdfs = mutableMapOf<String, File>()
         var read = false
@@ -102,18 +102,18 @@ class Backups(
             readZip(input, pdfs).also { read = true }
         } catch (e: ZipException) {
             throw BackupRejected(BackupProblem.NotABackup, "Not a zip", e)
-        } catch (e: IllegalArgumentException) { // A zip entry's name that isn't text, among others.
+        } catch (e: IllegalArgumentException) { // For example, the name of a zip entry that is not text.
             throw BackupRejected(BackupProblem.NotABackup, "Can't read the zip", e)
         } finally {
             if (!read) pdfs.values.forEach(File::delete) // Also when the memory ran out.
         }
     }
 
-    /** Merges [pending] into what is here, in one go; then its settings. */
+    /** Merges [pending] into what is here, in one step. Then it merges its settings. */
     suspend fun restore(pending: PendingRestore): BackupSummary = withContext(Dispatchers.IO) {
         val content = pending.content
         try {
-            // Under the store's lock, PDFs and rows together: a clean-up can't come between and sweep a PDF away.
+            // PDFs and rows together, under the lock of the store. A clean-up cannot come between and remove a PDF.
             storeLock.withLock {
                 val wanted = notInDrive(content)
                 pending.pdfs.forEach { (md5, copy) -> if (md5 in wanted) store.keep(copy, md5) else copy.delete() }
@@ -121,13 +121,13 @@ class Backups(
                 db.withTransaction { merge(content, pending.strokes, here = wanted.filterTo(HashSet(), store::has)) }
             }
         } finally {
-            pending.pdfs.values.forEach(File::delete) // What was kept is in the store by now; the rest goes.
+            pending.pdfs.values.forEach(File::delete) // What was kept is in the store now. The rest goes.
         }
         restoreSettings(content.settings)
         pending.summary
     }
 
-    /** I didn't restore it: its copies go. */
+    /** I did not restore it, so its copies go. */
     fun discard(pending: PendingRestore) {
         pending.pdfs.values.forEach(File::delete)
     }
@@ -142,7 +142,7 @@ class Backups(
                 if (++entries > MAX_ENTRIES) throw BackupRejected(BackupProblem.NotABackup, "Too many entries")
                 val md5 = BACKUP_PDF.matchEntire(entry.name)?.groupValues?.get(1)
                 when {
-                    // First in the file: one from a newer Volti is refused here, before its PDFs are copied in.
+                    // First in the file. A backup from a newer Volti is refused here, before its PDFs are copied.
                     entry.name == BACKUP_JSON -> content = decodeBackup(readText(zip))
 
                     entry.name == BACKUP_STROKES -> strokes = readStrokes(zip)
@@ -211,12 +211,12 @@ class Backups(
         }
     }
 
-    /** The backup into the database; a part whose PDF Drive can't give is taken in only with its PDF [here]. */
+    /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
     private suspend fun merge(content: BackupContent, strokes: List<AnnotationStroke>, here: Set<String>) {
         val dao = db.backups()
         val before = dao.files()
         val ids = mergeEnsembles(content, before)
-        // An imported part is in one ensemble: never a second copy, whose deletion would take the marks with it.
+        // An imported part is in one ensemble. Never a second copy, because its deletion would delete the marks too.
         val importedIn = before.filter { it.imported }.associate { it.fileId to it.ensembleId }
         val old = before.associateBy { it.ensembleId to it.fileId }
         dao.upsertFiles(
@@ -227,7 +227,7 @@ class Backups(
             },
         )
         dao.upsertNames(content.names.map { FileName(it.fileKey, it.name) })
-        dao.ensembles().forEach { db.files().applyNames(it.id) } // A name is the file's, in every ensemble.
+        dao.ensembles().forEach { db.files().applyNames(it.id) } // A name belongs to the file, in every ensemble.
         dao.upsertStrokes(strokes)
         dao.upsertSymbols(
             content.symbols.map { AnnotationSymbol(it.id, it.scoreKey, it.page, it.symbol, it.x, it.y, it.color) },
@@ -242,8 +242,8 @@ class Backups(
     }
 
     /**
-     * Each of the backup's ensembles onto the one here that reads the same Drive folder; with only imported parts, the
-     * one that holds them, else one of the same name; else added. Never two onto one. Its key in the backup to its id.
+     * Each ensemble of the backup onto the one here that reads the same Drive folder. With only imported parts, onto
+     * the one that holds them, else one with the same name, else added. Never two onto one. Its backup key to its id.
      */
     private suspend fun mergeEnsembles(content: BackupContent, files: List<EnsembleFile>): Map<Long, Long> {
         val dao = db.backups()
@@ -286,9 +286,9 @@ class Backups(
     }
 
     /**
-     * A setlist is the same one with the same name, made at the same time: its pieces become the backup's. A piece of
-     * a removed ensemble stays, waiting for its folder to be added again: here, and from the backup, where it gets
-     * [NO_ENSEMBLE] (shown as gone, taken back by `relinkPieces`).
+     * A setlist with the same name, made at the same time, is the same setlist. Its pieces become those of the backup.
+     * A piece of a removed ensemble stays and waits until its folder is added again. This applies here and from the
+     * backup, where it gets [NO_ENSEMBLE] (shown as gone, restored by `relinkPieces`).
      */
     private suspend fun mergeSetlists(setlists: List<BackupSetlist>, ids: Map<Long, Long>) {
         val dao = db.backups()
@@ -312,7 +312,7 @@ class Backups(
         }
     }
 
-    /** The backup's switches and pen colour win; the words I told Volti to forget add to those forgotten here. */
+    /** The switches and pen colour of the backup win. The words I told Volti to forget add to those forgotten here. */
     private suspend fun restoreSettings(settings: BackupSettings) {
         prefs.edit { p ->
             settings.cropMargins?.let { p[CROP_MARGINS] = it }
@@ -322,7 +322,7 @@ class Backups(
         }
     }
 
-    /** A PDF from the zip, copied in as an import is: its md5 must be the one its name says. */
+    /** A PDF from the zip, copied as an import is. Its md5 must be the one that its name gives. */
     private fun receive(zip: InputStream, md5: String): File {
         val (copy, got) = try {
             store.receive(zip)
@@ -337,7 +337,7 @@ class Backups(
         return copy
     }
 
-    /** The JSON, at most [MAX_JSON_BYTES]: a file made to fill the memory is refused. */
+    /** The JSON, at most [MAX_JSON_BYTES]. Volti refuses a file made to fill the memory. */
     private fun readText(zip: InputStream): String {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(READ_BUFFER)
@@ -354,16 +354,16 @@ class Backups(
         /** The JSON, the strokes and the PDFs. */
         const val MAX_ENTRIES = 10_000
 
-        /** Everything but the strokes: names, parts, setlists. Mine are a few hundred kB; this leaves room to parse. */
+        /** Everything but the strokes: names, parts, setlists. Mine are a few hundred kB. This leaves room to parse. */
         const val MAX_JSON_BYTES = 16 * 1024 * 1024
         const val READ_BUFFER = 64 * 1024
 
-        /** No ensemble id is 0: a piece with it waits for its ensemble, as one of a removed ensemble does. */
+        /** No ensemble id is 0. A piece with it waits for its ensemble, as a piece of a removed ensemble does. */
         const val NO_ENSEMBLE = 0L
     }
 }
 
-/** [pdf] opened, or null when it is gone. One that is still there but can't be read breaks the backup off. */
+/** [pdf] opened, or null when it is gone. A PDF that is still there but cannot be read stops the backup. */
 private fun opened(pdf: File): InputStream? = try {
     pdf.inputStream()
 } catch (e: FileNotFoundException) {
@@ -375,11 +375,11 @@ private fun opened(pdf: File): InputStream? = try {
 private fun summary(content: BackupContent, strokes: Int) =
     BackupSummary(content.ensembles.size, strokes + content.symbols.size + content.jumps.size, content.setlists.size)
 
-/** The PDFs Drive can't give again, so they go into the backup: imported parts', and those of parts gone from Drive. */
+/** The PDFs Drive cannot give again, so they go into the backup: those of imported parts and parts gone from Drive. */
 private fun notInDrive(content: BackupContent): Set<String> =
     content.files.mapNotNullTo(LinkedHashSet()) { if (it.imported) it.md5 else it.localMd5 }
 
-/** An imported part's version is the one on the tablet; a part gone from Drive takes the version I kept. */
+/** The version of an imported part is the one on the tablet. A part gone from Drive takes the version I kept. */
 private fun EnsembleFile.toBackup() = BackupFile(
     ensembleId, fileId, resourceKey, name, folders,
     md5 = if (imported) localMd5 ?: md5 else md5,
@@ -388,13 +388,13 @@ private fun EnsembleFile.toBackup() = BackupFile(
 )
 
 /**
- * This part after the restore, from [old] (null: not here yet), in ensemble [ensembleId]: what I decided comes from the
- * backup, what the tablet has stays. A PDF Drive can't give comes along when it is [here]; an imported part without
- * one isn't taken in, as it couldn't be played.
+ * This part after the restore, from [old] (null: not here yet), in ensemble [ensembleId]. What I decided comes from
+ * the backup, and what the tablet has stays. A PDF that Drive cannot give comes too when it is [here]. Volti does not
+ * accept an imported part without one, because I could not play it.
  */
 private fun BackupFile.merged(old: EnsembleFile?, ensembleId: Long, here: Set<String>): EnsembleFile? {
     val row = when {
-        // Here already: the version on the tablet stays, also when it is newer than the backup's.
+        // Here already. The version on the tablet stays, also when it is newer than the one in the backup.
         imported -> old ?: toRow(ensembleId).copy(localMd5 = md5).takeIf { md5 in here }
 
         else -> (
@@ -406,7 +406,7 @@ private fun BackupFile.merged(old: EnsembleFile?, ensembleId: Long, here: Set<St
     return row?.copy(mine = mine, decided = decided, displayName = displayName)
 }
 
-/** A part that isn't here yet: a Drive one is downloaded when it is wanted. */
+/** A part that is not here yet. Volti downloads a Drive part when it is necessary. */
 private fun BackupFile.toRow(ensembleId: Long) = EnsembleFile(
     ensembleId, fileId, resourceKey, name, folders, md5, size,
     seenMd5 = seenMd5,

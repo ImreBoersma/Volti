@@ -28,10 +28,10 @@ import java.io.IOException
 import kotlin.math.roundToInt
 
 /**
- * Opens [fd], taking it over, in this process: only PdfRenderService calls it, in its isolated one. On Android 14
- * this uses [PdfRendererPreV] when available: it lives in the MediaProvider module, which Google Play keeps
- * patched. The platform [PdfRenderer] on Android 14 uses the system PDFium, which only firmware updates patch. From
- * Android 15 the platform class comes from that same module.
+ * Opens [fd] and takes ownership of it, in this process. Only PdfRenderService calls it, in its isolated process. On
+ * Android 14, this uses [PdfRendererPreV] when it is available. It lives in the MediaProvider module, which Google Play
+ * keeps patched. The platform [PdfRenderer] on Android 14 uses the system PDFium, which only firmware updates patch.
+ * From Android 15, the platform class comes from that same module.
  */
 fun openPdf(fd: ParcelFileDescriptor): ScoreDocument {
     val doc = openRenderer(fd)
@@ -45,8 +45,8 @@ fun openPdf(fd: ParcelFileDescriptor): ScoreDocument {
 /** The S extension level that brought [PdfRendererPreV] to Android 13 and 14. */
 private const val PDF_RENDERER_PRE_V_EXTENSION = 13
 
-/** The renderer for [fd]; the descriptor closed again if it can't be opened. */
-@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
+/** The renderer for [fd]. If the renderer cannot open it, this closes the descriptor again. */
+@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrow. The caller still gets what went wrong.
 private fun openRenderer(fd: ParcelFileDescriptor): ScoreDocument = try {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= PDF_RENDERER_PRE_V_EXTENSION
@@ -69,7 +69,7 @@ private fun blankBitmap(size: PixelSize, reuse: Bitmap?): Bitmap {
     return bitmap.apply { eraseColor(Color.WHITE) }
 }
 
-/** One open page of either renderer, with what cropping needs. */
+/** One open page of either renderer, with what the crop needs. */
 private interface OpenPage {
     val width: Int
     val height: Int
@@ -79,8 +79,8 @@ private interface OpenPage {
 }
 
 /**
- * [open]'s page. One PDFium can't load is not there: some builds say so this way, others open it with no size. Only
- * where a page is opened: a page that fails to draw is a broken page, not a missing one.
+ * The page from [open]. A page that PDFium cannot load is not there. Some builds say so in this way, and others open it
+ * with no size. This check is only where a page opens. A page that fails to draw is a broken page, not a missing one.
  */
 private inline fun <P> opened(open: () -> P): P = try {
     open()
@@ -88,7 +88,7 @@ private inline fun <P> opened(open: () -> P): P = try {
     throw PageNotThereException(e)
 }
 
-/** The rendering both renderers share; they differ only in how a page is opened and drawn. */
+/** The render code that both renderers share. They differ only in how they open and draw a page. */
 private abstract class PdfiumDocument : ScoreDocument {
     protected abstract fun <T> withPage(index: Int, block: (OpenPage) -> T): T
 
@@ -101,8 +101,8 @@ private abstract class PdfiumDocument : ScoreDocument {
         val cropHeight = page.height * (area.bottom - area.top)
         require(cropWidth > 0 && cropHeight > 0) { "Nothing of the page to render: $area" }
         require(max.width > 0 && max.height > 0) { "No room to render: $max" }
-        // Fitted in exact numbers, at the scale of the side that limits it: a small area at a large size (zoomed
-        // in) keeps its exact shape, so the render lines up with the page and the marks to the pixel.
+        // Fitted in exact numbers, at the scale of the side that limits it. A small area at a large size (zoomed in)
+        // keeps its exact shape. Thus the render aligns with the page and the marks to the pixel.
         val scale = minOf(max.width / cropWidth, max.height / cropHeight)
         val size = PixelSize(
             (cropWidth * scale).roundToInt().coerceIn(1, max.width),
@@ -140,7 +140,8 @@ private class PlatformDocument(private val renderer: PdfRenderer) : PdfiumDocume
     override val pageCount get() = renderer.pageCount
 
     override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = opened { renderer.openPage(index) }.use { page ->
-        // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
+        // Not there. PDFium believes the count of the page tree, and opens the pages that it does not have with no
+        // size.
         if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {
             override val width = page.width
@@ -158,7 +159,8 @@ private class PreVDocument(private val renderer: PdfRendererPreV) : PdfiumDocume
     override val pageCount get() = renderer.pageCount
 
     override fun <T> withPage(index: Int, block: (OpenPage) -> T): T = opened { renderer.openPage(index) }.use { page ->
-        // Not there: PDFium believes the page tree's count, and opens the pages it lacks with no size.
+        // Not there. PDFium believes the count of the page tree, and opens the pages that it does not have with no
+        // size.
         if (page.width <= 0 || page.height <= 0) throw PageNotThereException()
         block(object : OpenPage {
             override val width = page.width

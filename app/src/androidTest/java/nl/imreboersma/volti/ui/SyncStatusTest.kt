@@ -205,7 +205,7 @@ class SyncStatusTest {
         file.forEach { (problem, text) -> assertEquals("file: $problem", text, fileProblemText(res, problem)) }
     }
 
-    /** A download refused on the device is said as such, not as no connection. */
+    /** A download that the device refused shows as such, not as no connection. */
     @Test
     fun aRefusedDownloadIsSaidForWhatItIs() {
         assertEquals(DriveProblem.Unreachable, downloadProblem(IOException("offline")))

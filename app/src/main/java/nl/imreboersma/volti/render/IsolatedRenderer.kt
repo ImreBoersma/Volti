@@ -26,8 +26,8 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Opens [uri] in the isolated PdfRenderService. The app opens the file (it holds the folder grant) and hands
- * the service only the descriptor. Blocking: call off the main thread, which delivers the connection.
+ * Opens [uri] in the isolated PdfRenderService. The app opens the file (it holds the folder grant) and gives
+ * the service only the descriptor. It blocks: do not call it on the main thread, which delivers the connection.
  */
 fun openIsolated(context: Context, uri: Uri): ScoreDocument = RemoteDocument(context.applicationContext, uri)
 
@@ -36,7 +36,7 @@ private const val BYTES_PER_PIXEL = 4
 
 /**
  * What came back from the renderer must fit what was asked for. The renderer parses untrusted files and may
- * be compromised: an absurd size would make the app allocate itself to death.
+ * be compromised. An absurd size would make the app allocate itself to death.
  */
 
 internal fun checkRenderedSize(size: IntArray?, max: PixelSize, sharedBytes: Int): PixelSize {
@@ -48,7 +48,7 @@ internal fun checkRenderedSize(size: IntArray?, max: PixelSize, sharedBytes: Int
     return PixelSize(width, height)
 }
 
-/** Turns the service's failures into the exceptions the reader already understands. RemoteException passes. */
+/** Changes the service's failures into the exceptions that the reader already understands. RemoteException passes. */
 private fun <T> mapped(block: () -> T): T = try {
     block()
 } catch (e: SecurityException) {
@@ -61,16 +61,16 @@ private fun <T> mapped(block: () -> T): T = try {
 
 /**
  * A document open in the renderer. A renderer that died before a call (an earlier page crashed or hung it, or
- * Android reclaimed the idle process) is replaced first: the document is opened again in a fresh one. A
- * renderer that dies during a call was killed by that page: the call throws and the reader marks only that
- * page as broken, without trying it again.
+ * Android reclaimed the idle process) gets a replacement first, which opens the document again. When a
+ * renderer dies during a call, that page killed it. The call throws, and the reader marks only that
+ * page as broken. It does not try the page again.
  */
 private class RemoteDocument(private val context: Context, private val uri: Uri) : ScoreDocument {
     private lateinit var service: IPdfRenderer
     private var id = 0
     override val pageCount: Int
 
-    /** The pixels come back through this, sized for the view. Used by one render at a time. */
+    /** The pixels return through this, sized for the view. One render at a time uses it. */
     private var pixels: SharedMemory? = null
 
     init {
@@ -81,7 +81,7 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
         }
     }
 
-    /** Opens the document in the current renderer, starting one if needed. Returns the page count. */
+    /** Opens the document in the current renderer, and starts one if necessary. Returns the page count. */
     private fun openInFreshService(): Int {
         service = RendererConnection.get(context)
         val fd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException(uri.toString())
@@ -93,7 +93,7 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
         }
     }
 
-    /** Runs [call] in a live renderer, reopening the document first if the last one died. */
+    /** Runs [call] in a live renderer. If the last one died, it opens the document again first. */
     private fun <T> surviving(call: () -> T): T {
         try {
             if (!service.asBinder().isBinderAlive) {
@@ -143,13 +143,13 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
 }
 
 /**
- * One binding for the whole app. Holds only the application context, which lives as long as the process:
- * not a leak.
+ * One binding for the whole app. It holds only the application context, which lives as long as the process.
+ * Thus it is not a leak.
  *
- * After the service crashes, the system restarts it with a backoff that grew to 19 s on the tablet under
- * the memory pressure a crash causes. Binding again doesn't help while a restart is pending; unbinding
- * first drops the service record and its pending restart, so the next bind starts a fresh process at once.
- * A dead binder is the signal, not onServiceDisconnected: that arrives later, posted to the main thread.
+ * After the service crashes, the system restarts it with a backoff. That backoff grew to 19 s on the tablet, under
+ * the memory pressure that a crash causes. A new bind does not help while a restart is pending. An unbind first
+ * drops the service record and its pending restart, so the next bind starts a fresh process at once.
+ * A dead binder is the signal, not onServiceDisconnected. That arrives later, posted to the main thread.
  */
 @SuppressLint("StaticFieldLeak")
 private object RendererConnection : ServiceConnection {
@@ -188,12 +188,12 @@ private object RendererConnection : ServiceConnection {
     }
 
     override fun onServiceDisconnected(name: ComponentName) = lock.withLock {
-        // The binder is already dead, and get() rebinds on that. Wake anyone waiting so they do.
+        // The binder is already dead, and get() rebinds on that. Wake every thread that waits, so that they do.
         changed.signalAll()
     }
 
     override fun onBindingDied(name: ComponentName) = lock.withLock {
-        // The system gave up on this binding: drop it, so get() binds afresh.
+        // The system abandoned this binding. Drop it, so that get() binds again.
         app?.unbindService(this)
         bound = false
         service = null

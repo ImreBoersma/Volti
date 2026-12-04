@@ -39,7 +39,7 @@ class MarginsTest {
     fun dustOnAScanIsNotContent() {
         val pixels = page {
             it.block(10, 12, 90, 88)
-            it[2 * 100 + 2] = black // A speck in each corner, outside the cap: counted, they'd keep the whole page.
+            it[2 * 100 + 2] = black // A speck in each corner, outside the cap. Counted, they would keep the whole page.
             it[97 * 100 + 97] = black
         }
         assertArea(PageArea(0.08f, 0.10f, 0.92f, 0.90f), contentArea(pixels, 100, 100, minDarkShare = 0.02f))
@@ -47,7 +47,7 @@ class MarginsTest {
 
     @Test
     fun neverCutsMoreThanTheCapFromASide() {
-        // One short line in the middle: without the cap this would zoom far up.
+        // One short line in the middle. Without the cap, this would zoom in very far.
         val pixels = page { it.block(45, 49, 55, 51) }
         assertArea(PageArea(0.15f, 0.15f, 0.85f, 0.85f), contentArea(pixels, 100, 100))
     }
@@ -67,7 +67,7 @@ class MarginsTest {
 
     @Test
     fun thinStaffLinesShrunkToLightGreyStillCount() {
-        // A scan's 1-px staff lines, shrunk for detection, end up light grey (218) on an off-white page (250).
+        // The 1-px staff lines of a scan, shrunk for detection, become light grey (218) on an off-white page (250).
         // A fixed threshold for "dark" missed them all and showed the page whole, margins included.
         val paper = 0xfffafafa.toInt()
         val line = 0xffdadada.toInt()
@@ -78,7 +78,7 @@ class MarginsTest {
 
     @Test
     fun scanNoiseIsNotContent() {
-        // Speckle of +-12 around the paper colour all over the page: no content anywhere.
+        // Speckle of +-12 around the paper colour on all of the page. There is no content anywhere.
         val random = java.util.Random(1)
         val pixels = IntArray(100 * 100) {
             val v = 238 + random.nextInt(25) - 12
@@ -122,7 +122,8 @@ class MarginsTest {
 
     @Test
     fun aSmallPartToRenderSharpIsKept() {
-        // Enlarged at the page's edge, little of the page may show: that part, not the whole page shrunk into it.
+        // Enlarged at the edge of the page, only a small area of the page can show. Render that area, not the whole
+        // page shrunk into it.
         val sliver = floatArrayOf(0.5f, 0.95f, 0.75f, 1f)
         assertEquals("the part kept", PageArea(0.5f, 0.95f, 0.75f, 1f), checkArea(sliver, min = MIN_RENDER_AREA))
         assertEquals(
@@ -149,7 +150,7 @@ class MarginsTest {
             checkScan(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f, 238f, 226f, 190f)),
         )
         assertEquals("nothing: the page whole on white", PageScan(PageArea.WHOLE, white), checkScan(null))
-        // No colour: the area stands, the paper falls back to white.
+        // No colour: the area stays, and the paper reverts to white.
         assertEquals(
             "no colour: the area kept, on white",
             PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), white),

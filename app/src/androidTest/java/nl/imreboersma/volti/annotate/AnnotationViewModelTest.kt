@@ -28,7 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** Stamps and strokes through the ViewModel: placing, erasing, undo, and what reaches the database. */
+/** Stamps and strokes through the ViewModel: place, erase, undo, and what reaches the database. */
 @RunWith(AndroidJUnit4::class)
 class AnnotationViewModelTest {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
@@ -58,7 +58,7 @@ class AnnotationViewModelTest {
         return Stroke(Brush.createWithColorIntArgb(StockBrushes.pressurePen(), PenColor.Black.argb, 3f, 0.1f), inputs)
     }
 
-    /** Until the writes behind the screen have landed. */
+    /** Until the writes behind the screen are done. */
     private suspend fun stored(strokes: Int, symbols: Int) {
         repeat(100) {
             if (db.annotations().forScore(
@@ -163,7 +163,7 @@ class AnnotationViewModelTest {
             withTimeout(2_000) { next.color.first { it == PenColor.Green } }
         } finally {
             PenColorStore(app).keep(was) // As it was: on a device I play from, my own pen.
-            // Stored before the next test: a slow write of green mustn't land after it.
+            // Stored before the next test: a slow write of green must not land after it.
             withTimeout(2_000) { while (PenColorStore(app).last() != was) kotlinx.coroutines.delay(20) }
         }
     }
@@ -172,15 +172,15 @@ class AnnotationViewModelTest {
     fun aMarkMadeRightBeforeLeavingTheReaderIsKept() = runBlocking {
         val fileId = "file" + UUID.randomUUID().toString().take(8)
         val vm = openDrive(fileId)
-        // The queue held, so the mark's write is surely still waiting when the reader goes.
+        // The queue is held, so the mark's write surely still waits when the reader goes.
         val gate = CompletableDeferred<Unit>()
         MarkWrites.write { gate.await() }
         try {
             try {
                 main { vm.place(0, Point(100f, 100f), Symbol.entries.first()) }
-                main { vm.viewModelScope.cancel() } // Leaving the reader: its scope goes.
+                main { vm.viewModelScope.cancel() } // I leave the reader, and its scope goes.
             } finally {
-                gate.complete(Unit) // Also when this fails: held, every later write and flush would wait for ever.
+                gate.complete(Unit) // Also when this fails. Held, every later write and flush would wait for ever.
             }
             MarkWrites.flush()
             assertEquals(
@@ -207,7 +207,7 @@ class AnnotationViewModelTest {
                     vm.undo()
                 }
             } finally {
-                gate.complete(Unit) // Also when this fails: held, every later write and flush would wait for ever.
+                gate.complete(Unit) // Also when this fails. Held, every later write and flush would wait for ever.
             }
             MarkWrites.flush()
             assertTrue("the mark and its undo cancel out", db.annotations().symbolsForScore(fileKey(fileId)).isEmpty())
@@ -217,7 +217,7 @@ class AnnotationViewModelTest {
         }
     }
 
-    /** Dragged per page, kept for the next time; an imported file keeps those it had, not the ones on its way in. */
+    /** Dragged per page, kept for the next time. An imported file keeps those it had, not the ones on its way in. */
     @Test
     fun theLineOfAHalfTurnIsKeptPerPage() = runBlocking {
         val imported = "local:" + UUID.randomUUID()

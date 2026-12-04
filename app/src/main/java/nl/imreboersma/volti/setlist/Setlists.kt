@@ -17,9 +17,9 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 
 /**
- * A concert or a rehearsal: pieces in the order I play them, from any of my ensembles. [ensembleId]: the ensemble it
- * was made in, whose parts come first when I add pieces; null when made in the library, or once that ensemble is gone
- * (the setlist stays).
+ * A concert or a rehearsal: pieces in the order I play them, from any of my ensembles. [ensembleId]: the ensemble
+ * where I made it. Its parts come first when I add pieces. Null when I made it in the library, or when that ensemble
+ * is gone (the setlist stays).
  */
 @Entity(
     tableName = "setlist",
@@ -42,7 +42,7 @@ data class Setlist(
 
 /**
  * A piece in a setlist: file [fileId] of ensemble [ensembleId], at [position] (0 first). A piece is in a setlist once.
- * No foreign key to the file: a sync replaces an ensemble's rows, and that mustn't take pieces out of setlists.
+ * No foreign key to the file: a sync replaces an ensemble's rows, and that must not remove pieces from setlists.
  */
 @Entity(
     tableName = "setlist_entry",
@@ -69,8 +69,8 @@ data class SetlistEntry(
 data class PieceKey(val ensembleId: Long, val fileId: String)
 
 /**
- * A setlist's piece with its file as it is now, and its ensemble's name; [file] is null once the file is gone from the
- * ensemble, [ensembleName] once the ensemble is.
+ * A setlist's piece with its file as it is now, and its ensemble's name. [file] is null when the file is gone from the
+ * ensemble, and [ensembleName] when the ensemble is gone.
  */
 data class SetlistPiece(
     val ensembleId: Long,
@@ -82,7 +82,7 @@ data class SetlistPiece(
     val key get() = PieceKey(ensembleId, fileId)
 }
 
-/** Setlists were an ensemble's, so were their pieces: each piece now says its ensemble, the one its setlist had. */
+/** Setlists belonged to an ensemble, and so did their pieces. Each piece now says its ensemble, from its setlist. */
 class SetlistPiecesKnowTheirEnsemble : AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -97,7 +97,7 @@ interface SetlistDao {
     @Query("SELECT * FROM setlist ORDER BY createdAt DESC")
     fun all(): Flow<List<Setlist>>
 
-    /** The setlists made in ensemble [ensembleId] or holding any of its parts, the newest first. */
+    /** The setlists made in ensemble [ensembleId] or that hold any of its parts, the newest first. */
     @Query(
         "SELECT * FROM setlist WHERE ensembleId = :ensembleId OR id IN (SELECT setlistId FROM " +
             "setlist_entry WHERE ensembleId = :ensembleId) " +
@@ -134,20 +134,20 @@ interface SetlistDao {
     @Query("SELECT ensembleId, fileId FROM setlist_entry WHERE setlistId = :setlistId ORDER BY position")
     suspend fun keys(setlistId: Long): List<PieceKey>
 
-    /** The pieces' file ids, in order: for a check that doesn't care which ensemble. */
+    /** The pieces' file ids, in order. For a check where the ensemble is not important. */
     @Query("SELECT fileId FROM setlist_entry WHERE setlistId = :setlistId ORDER BY position")
     suspend fun fileIds(setlistId: Long): List<String>
 
     @Query("DELETE FROM setlist_entry WHERE setlistId = :setlistId")
     suspend fun clear(setlistId: Long)
 
-    /** [fileId] of ensemble [ensembleId] out of every setlist: it was deleted. */
+    /** Removes [fileId] of ensemble [ensembleId] from every setlist, because it was deleted. */
     @Query("DELETE FROM setlist_entry WHERE ensembleId = :ensembleId AND fileId = :fileId")
     suspend fun removeEverywhere(ensembleId: Long, fileId: String)
 
     /**
-     * The parts of ensemble [ensembleId] I imported out of every setlist: the ensemble goes, and they can't come back.
-     * Its parts from Drive stay in their setlists, to come back with the folder (see `EnsembleFileDao.replace`).
+     * Removes the parts of ensemble [ensembleId] that I imported from every setlist. The ensemble goes, and they cannot
+     * return. Its parts from Drive stay in their setlists, to return with the folder (see `EnsembleFileDao.replace`).
      */
     @Query(
         "DELETE FROM setlist_entry WHERE ensembleId = :ensembleId " +
@@ -158,14 +158,14 @@ interface SetlistDao {
     @Insert
     suspend fun addEntries(entries: List<SetlistEntry>)
 
-    /** The setlist's pieces, in this order, in one go. */
+    /** The setlist's pieces, in this order, all at one time. */
     @Transaction
     suspend fun setPieces(setlistId: Long, keys: List<PieceKey>) {
         clear(setlistId)
         addEntries(keys.distinct().mapIndexed { i, key -> SetlistEntry(setlistId, key.ensembleId, key.fileId, i) })
     }
 
-    // Each change starts from the pieces as stored, inside one transaction: two quick changes can't undo each other.
+    // Each change starts from the stored pieces, in one transaction. Thus two quick changes cannot undo each other.
 
     /** [keys] at the end. */
     @Transaction
@@ -175,8 +175,8 @@ interface SetlistDao {
     suspend fun removePiece(setlistId: Long, key: PieceKey) = setPieces(setlistId, keys(setlistId) - key)
 
     /**
-     * The stored pieces put in [order]: only reordered, never added to or taken from. One not in [order] (added
-     * meanwhile) keeps its place at the end.
+     * The stored pieces in [order]. Volti only changes their order, and never adds or removes a piece. A piece not in
+     * [order] (added meanwhile) keeps its place at the end.
      */
     @Transaction
     suspend fun reorder(setlistId: Long, order: List<PieceKey>) {
@@ -185,7 +185,7 @@ interface SetlistDao {
     }
 }
 
-/** [items] with the one at [from] moved to [to], the rest keeping their order. Out of range: unchanged. */
+/** [items] with the one at [from] moved to [to], and the others keep their order. Out of range: unchanged. */
 fun <T> List<T>.moved(from: Int, to: Int): List<T> {
     if (from !in indices || to !in indices || from == to) return this
     return toMutableList().apply { add(to, removeAt(from)) }

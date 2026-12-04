@@ -10,9 +10,9 @@ sealed interface EnsembleRow {
 }
 
 /**
- * The rows at [path] (folder names from the ensemble's own folder down), the way the library lists a folder:
- * folders first, then PDFs, each in natural order. Folders only exist through the PDFs in them, so a folder
- * without PDFs anywhere below it isn't there.
+ * The rows at [path] (folder names down from the folder of the ensemble), as the library lists a folder. Folders
+ * come first, then PDFs, each in natural order. A folder exists only through the PDFs in it, so a folder
+ * without PDFs anywhere below it is not there.
  */
 fun ensembleRows(files: List<EnsembleFile>, path: List<String>): List<EnsembleRow> {
     val order = NaturalOrder()
@@ -24,8 +24,8 @@ fun ensembleRows(files: List<EnsembleFile>, path: List<String>): List<EnsembleRo
 }
 
 /**
- * [path], or as much of it as still has PDFs below it: a sync can remove or rename the folder I was in, and then I
- * land in the nearest folder that is still there instead of an empty one.
+ * [path], or as much of it as still has PDFs below it. A sync can remove or rename the folder that I was in. Then I
+ * go to the nearest folder that is still there, not to an empty one.
  */
 fun existingPath(files: List<EnsembleFile>, path: List<String>): List<String> {
     var n = path.size
@@ -34,8 +34,8 @@ fun existingPath(files: List<EnsembleFile>, path: List<String>): List<String> {
 }
 
 /**
- * The PDFs in the whole ensemble that match [query], as the library searches: every word in my name for it, its file
- * name or a folder on the way, case and accents aside. By folder, then name.
+ * The PDFs in the whole ensemble that match [query], as the library searches. Every word is in my name for it, its
+ * file name or a folder on the path, case and accents ignored. By folder, then name.
  */
 fun searchEnsemble(files: List<EnsembleFile>, query: String): List<EnsembleFile> {
     val words = searchWords(query)
@@ -59,7 +59,7 @@ fun sortedByPlace(files: List<EnsembleFile>): List<EnsembleFile> {
  */
 fun cleanName(fileName: String): String {
     val name = fileName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "").replace('_', ' ')
-    // A dash between digits is a range or a date ("1-2", "2024-12"): it stays.
+    // A dash between digits is a range or a date ("1-2", "2024-12"). It stays.
     val dashed = if (" - " in name) name else name.replace(Regex("""(?<!\d)\s*-\s*|\s*-\s*(?!\d)"""), " - ")
     return dashed.replace(Regex("""\s+"""), " ").trim()
 }
@@ -68,9 +68,9 @@ fun cleanName(fileName: String): String {
 data class PartIn(val file: EnsembleFile, val ensemble: String, val colour: VoltiColour? = null)
 
 /**
- * The parts in every ensemble that match [query], as an ensemble's own search does, its name counting as one more
- * folder on the way ("harmonie farandole"). Mine first: those are what I look for most. Then by name. [mine]: whether
- * a part counts as mine here (see [myParts]).
+ * The parts in every ensemble that match [query], as the search of an ensemble does. Its name counts as one more
+ * folder on the path ("harmonie farandole"). Mine come first, because I look for them most. Then by name. [mine]:
+ * whether a part counts as mine here (see [myParts]).
  */
 fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> {
     val words = searchWords(query)
@@ -88,8 +88,8 @@ fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) ->
 }
 
 /**
- * My parts from every ensemble, by name. [mine]: whether a part counts as mine here; the screen keeps one I untick
- * where it was until I leave, so a slip of the finger doesn't take it out from under me.
+ * My parts from every ensemble, by name. [mine]: whether a part counts as mine here. The screen keeps a part that I
+ * untick in its place until I leave, so a slip of the finger does not remove it from under me.
  */
 fun myParts(parts: List<PartIn>, mine: (EnsembleFile) -> Boolean = { it.mine }): List<PartIn> = byName(
     parts.filter { mine(it.file) },

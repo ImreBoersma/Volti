@@ -207,7 +207,7 @@ class BackupsTest {
         assertEquals("a mark only here stays", 2, here.db.annotations().forScore("file:driveFile1").size)
     }
 
-    /** Renamed since the backup: the ensemble that holds its imported parts is the same one, not a second copy. */
+    /** I renamed it after the backup. The ensemble that holds its imported parts is the same, not a second copy. */
     @Test
     fun anImportedPartComesBackInTheEnsembleThatHoldsIt() = runBlocking {
         val tablet = Tablet("renamed")
@@ -224,7 +224,7 @@ class BackupsTest {
         )
     }
 
-    /** A newer version imported since the backup stays: restoring for a lost setlist doesn't take it back to v1. */
+    /** A newer version that I imported after the backup stays. A restore for a lost setlist does not make it v1. */
     @Test
     fun aNewerImportedVersionStays() = runBlocking {
         val tablet = Tablet("newer")
@@ -240,7 +240,7 @@ class BackupsTest {
         assertTrue("still mine, from the backup", canon.mine)
     }
 
-    /** Gone from Drive but kept: Drive can't give it again, so its PDF is in the backup. */
+    /** Gone from Drive but kept. Drive cannot give it again, so its PDF is in the backup. */
     @Test
     fun aPartGoneFromDriveComesBackWithItsPdf() = runBlocking {
         val old = Tablet("old")
@@ -260,7 +260,7 @@ class BackupsTest {
         assertTrue("its PDF", fresh.store.has(pdfMd5))
     }
 
-    /** A piece of a removed ensemble waits for its folder to be added again; a restore doesn't take it away. */
+    /** A piece of a removed ensemble waits until I add its folder again. A restore does not remove it. */
     @Test
     fun aPieceWaitingForItsEnsembleStays() = runBlocking {
         val tablet = Tablet("waiting")
@@ -299,7 +299,7 @@ class BackupsTest {
         refused(BackupProblem.Newer, zip(BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray()))
     }
 
-    /** The clean-up swept a PDF away after the backup started: the rest is still backed up. */
+    /** The clean-up removed a PDF after the backup started. The backup still keeps the rest. */
     @Test
     fun aPdfGoneDuringTheBackupIsLeftOut() = runBlocking {
         val old = Tablet("old")
@@ -318,7 +318,7 @@ class BackupsTest {
     fun aNewerBackupIsRefusedBeforeItsPdfsAreRead() = runBlocking {
         val zip = zip(
             BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray(),
-            "pdfs/${"b".repeat(32)}.pdf" to pdf, // Not what its name says: read, it would be no backup at all.
+            "pdfs/${"b".repeat(32)}.pdf" to pdf, // Not what its name says. If Volti reads it, it is no backup at all.
         )
         refused(BackupProblem.Newer, zip)
     }

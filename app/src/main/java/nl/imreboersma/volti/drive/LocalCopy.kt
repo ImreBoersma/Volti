@@ -10,29 +10,30 @@ import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.UUID
 
-/** A megabyte, as Android counts storage: 1024 × 1024 bytes. */
+/** A megabyte, as Android counts storage, is 1024 × 1024 bytes. */
 const val BYTES_PER_MB = 1024L * 1024
 
-/** Largest PDF Volti downloads. A 200 dpi scan of a long part is tens of MB; this is well past that. */
+/** The largest PDF that Volti downloads. A 200 dpi scan of a long part is tens of MB. This limit is much larger. */
 const val MAX_PDF_BYTES = 200 * BYTES_PER_MB
 
 /**
- * Left free on the tablet after a download, so the copy never fills it up. On top of Android's own reserve, which
- * [PdfStore]'s free space already leaves out; 500 MB refused a 17 kB part on a tablet with 453 MB free.
+ * The space that stays free on the tablet after a download, so that the copy never fills the tablet. This space is in
+ * addition to the reserve of Android, which the free space of [PdfStore] already excludes. With 500 MB, Volti refused a
+ * 17 kB part on a tablet with 453 MB free.
  */
 const val KEEP_FREE_BYTES = 100 * BYTES_PER_MB
 
 /**
- * The ensemble's rows after a walk of its folder found [found]:
- * - new PDFs are added, not yet downloaded;
- * - names, folders and the version in Drive follow Drive; what is on the tablet, and what I saw, stay as they were
- *   (downloads and opening the score change those);
- * - what is no longer there is dropped, unless I opened it or marked it mine: then it stays, marked removed;
- * - unless the walk was not [complete]: then what it didn't reach is left as it is;
- * - new PDFs get [addedAt]: null on the ensemble's first sync, where nothing counts as new;
- * - imported files aren't Drive's: they stay exactly as they are.
- * PDFs without a well-formed checksum are left out (Drive gives one for every uploaded file; it becomes a file name),
- * and a PDF in two subfolders counts once, in the first.
+ * The rows of the ensemble after a walk of its folder found [found]:
+ * - Volti adds new PDFs, but does not download them yet.
+ * - Names, folders and the version in Drive follow Drive. What is on the tablet, and what I saw, stay as they were.
+ *   Downloads and the opening of the score change those.
+ * - Volti drops what is no longer there, unless I opened it or marked it mine. Then it stays, marked removed.
+ * - If the walk was not [complete], the rows that it did not reach stay as they are.
+ * - New PDFs get null as [addedAt] on the first sync of the ensemble, because nothing counts as new then.
+ * - Imported files are not from Drive. They stay exactly as they are.
+ * Volti excludes PDFs without a well-formed checksum. Drive gives a checksum for every uploaded file, and it becomes a
+ * file name. A PDF in two subfolders counts once, in the first.
  */
 fun reconcile(
     ensembleId: Long,
@@ -43,7 +44,8 @@ fun reconcile(
 ): List<EnsembleFile> {
     val (imported, fromDrive) = old.partition { it.imported }
     val before = fromDrive.associateBy { it.fileId }
-    // Only with a well-formed checksum: it names the file on the tablet. Kept beside the entry, checked.
+    // Only entries with a well-formed checksum, because the checksum names the file on the tablet. The checked checksum
+    // stays next to its entry.
     val checked = found.mapNotNull { entry -> entry.file.md5Checksum?.takeIf { it.matches(MD5) }?.let { entry to it } }
     val now = checked.distinctBy { (entry, _) -> entry.file.id }.map { (entry, md5) ->
         val file = entry.file
@@ -71,7 +73,7 @@ fun reconcile(
     return imported + now + when {
         !complete -> missing
 
-        // Mine but never downloaded: nothing to play from, so it goes like the rest.
+        // Mine, but never downloaded. There is nothing to play from, so it goes like the rest.
         else -> missing.filter { it.seenMd5 != null || (it.mine && it.localMd5 != null) }.map {
             it.copy(
                 removed = true,
@@ -82,12 +84,12 @@ fun reconcile(
 
 private val MD5 = Regex("[0-9a-f]{32}")
 
-/** Why a PDF wasn't taken in, downloaded or imported. */
+/** Why Volti did not accept, download or import a PDF. */
 enum class Rejection { TooLarge, NotAPdf, WrongChecksum, NoSpace, Unreadable }
 
 class DownloadRejected(val reason: Rejection, message: String) : IOException(message)
 
-/** [name], or with " (2)", " (3)"… before its extension when [taken] has it: two files in a folder never share a name. */
+/** [name], or with " (2)", " (3)"… before its extension when [taken] has it. Files in a folder never share a name. */
 fun freeName(name: String, taken: Set<String>): String {
     if (name !in taken) return name
     val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
@@ -95,12 +97,12 @@ fun freeName(name: String, taken: Set<String>): String {
 }
 
 /**
- * Copies [input] to [target]: at most [limit] bytes, starting like a PDF (`%PDF-` within the first 1024 bytes, as
- * the format allows), with md5 [expectedMd5] when given. Anything else is deleted and rejected: what lands on the
- * tablet is what Drive said it would be. [check] runs between buffers and may throw to stop (a cancelled sync).
- * Returns the md5.
+ * Copies [input] to [target]. The copy has a maximum of [limit] bytes, starts like a PDF (`%PDF-` within the first 1024
+ * bytes, as the format allows), and has md5 [expectedMd5] when given. Volti deletes and rejects any other copy. Thus
+ * what arrives on the tablet is what Drive said it would be. [check] runs between buffers and can throw to stop (a
+ * cancelled sync). Returns the md5.
  */
-@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrown: whatever went wrong still reaches the caller.
+@Suppress("TooGenericExceptionCaught") // Clean-up, then rethrow. The caller still gets what went wrong.
 fun copyChecked(
     input: InputStream,
     target: File,
@@ -113,7 +115,7 @@ fun copyChecked(
     try {
         target.outputStream().use { out ->
             requirePdf(copyCounted(input, out, digest, limit, check))
-            // On the disk before it can get its version's name: after a power cut, a file under that name is whole.
+            // On the disk before it gets the name of its version. After a power cut, a file with that name is whole.
             out.fd.sync()
         }
         val md5 = digest.digest().joinToString("") { "%02x".format(it) }
@@ -125,7 +127,7 @@ fun copyChecked(
     }
 }
 
-/** How much is read at a time, and how much of the start is kept: the format allows `%PDF-` within 1024 bytes. */
+/** How much Volti reads at a time, and how much of the start it keeps. The format allows `%PDF-` within 1024 bytes. */
 private const val COPY_BUFFER_BYTES = 64 * 1024
 private const val PDF_HEAD_BYTES = 1024
 
@@ -169,24 +171,25 @@ private fun requireMd5(md5: String, expected: String?) {
 }
 
 /**
- * Whether a sync downloads this part: one from Drive I play or opened, whose version there isn't [here]. Also when
- * the row says it is: after a power cut the row can be on the disk and its file not. Not one too large to keep: it
- * would be refused at every sync, and opening it says why.
+ * Whether a sync downloads this part. It downloads a part from Drive that I play or opened, when its version in Drive
+ * is not [here]. It also downloads the part when only the row says that the version is here. After a power cut, the row
+ * can be on the disk and its file not. It does not download a part that is too large to keep. Every sync would refuse
+ * it, and when I open it, Volti says why.
  */
 internal fun EnsembleFile.toDownload(here: Boolean) = !removed && !imported && size <= MAX_PDF_BYTES &&
     (localMd5 != md5 || !here) && (mine || seenMd5 != null)
 
 /**
- * A part Drive says is larger than [MAX_PDF_BYTES] is refused before its transfer: it would be thrown away at the
- * end, at every sync.
+ * Volti refuses a part before its transfer when Drive says that it is larger than [MAX_PDF_BYTES]. Otherwise Volti
+ * would discard it at the end, at every sync.
  */
 fun requireNotTooLarge(size: Long) {
     if (size > MAX_PDF_BYTES) throw DownloadRejected(Rejection.TooLarge, "Larger than $MAX_PDF_BYTES bytes")
 }
 
 /**
- * Where the PDFs live: one file per version, named by its md5. [freeBytes] is the space a download may use: on the
- * tablet, what Android can make free (cached data of other apps included).
+ * Where the PDFs live. There is one file for each version, named by its md5. [freeBytes] is the space that a download
+ * can use. On the tablet, that is what Android can make free, cached data of other apps included.
  */
 class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
     fun fileFor(md5: String): File = File(dir, "$md5.pdf")
@@ -194,18 +197,18 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
     fun has(md5: String) = fileFor(md5).isFile
 
     /**
-     * The sizes of the downloads on their way: a download beside them leaves room for them too. To be safe, what they
-     * wrote already counts twice.
+     * The sizes of the downloads in progress. A download next to them leaves room for them too. To be safe, what they
+     * already wrote counts twice.
      */
     private var reserved = 0L
 
-    /** The space a copy may use, besides [KEEP_FREE_BYTES] and the downloads on their way. */
+    /** The space that a copy can use. [KEEP_FREE_BYTES] and the downloads in progress are not part of it. */
     @Synchronized
     private fun room() = freeBytes() - reserved - KEEP_FREE_BYTES
 
     /**
-     * Downloads version [md5] next to the store, as an import is copied: a transfer can take a minute, and the store
-     * isn't held meanwhile. The copy passed [copyChecked]; [keep] takes it in.
+     * Downloads version [md5] next to the store, in the same way as an import copy. A transfer can take a minute, and
+     * Volti does not hold the store during that time. The copy passed [copyChecked]. [keep] then adds it to the store.
      */
     fun download(md5: String, size: Long, input: InputStream, check: () -> Unit = {}): File {
         requireNotTooLarge(size)
@@ -226,8 +229,8 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
     }
 
     /**
-     * [copyChecked], stopping where the copy would leave less than [KEEP_FREE_BYTES]: a share's size isn't known
-     * up front, and Drive's may be missing.
+     * [copyChecked], but it stops where the copy would leave less than [KEEP_FREE_BYTES]. Volti does not know the size
+     * of a share before the copy, and the size from Drive can be missing.
      */
     private fun copyWithinRoom(input: InputStream, target: File, md5: String?, room: Long, check: () -> Unit): String {
         try {
@@ -240,12 +243,12 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         }
     }
 
-    /** Where imports are copied first: outside the store, so a clean-up can't sweep one away mid-copy. */
+    /** Where Volti first copies imports. Outside the store, so a clean-up cannot remove one during the copy. */
     private val incoming = File(dir.parentFile, "${dir.name}-incoming")
 
     /**
-     * Copies a PDF from the device or another app next to the store, under the same limits as a download: the copy,
-     * and its md5. Slow input (a cloud provider) holds up nothing; [keep] then takes it in.
+     * Copies a PDF from the device or another app next to the store, with the same limits as a download. Returns the
+     * copy and its md5. Slow input (a cloud provider) blocks nothing. [keep] then adds it to the store.
      */
     fun receive(input: InputStream, check: () -> Unit = {}): Pair<File, String> {
         incoming.mkdirs()
@@ -255,7 +258,7 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         return temp to copyWithinRoom(input, temp, md5 = null, room, check)
     }
 
-    /** A [receive]d copy into the store, named by its [md5]; the same PDF twice is stored once. */
+    /** Moves a [receive]d copy into the store, named by its [md5]. The store keeps the same PDF only once. */
     fun keep(copy: File, md5: String) {
         dir.mkdirs()
         if (has(md5)) {
@@ -268,7 +271,7 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         }
     }
 
-    /** The new name on the disk too, before a row points at it: after a power cut, the file is there under it. */
+    /** Writes the new name to the disk too, before a row points at it. After a power cut, the file has that name. */
     private fun syncDir() {
         try {
             FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
@@ -278,15 +281,15 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
     }
 
     /**
-     * A [receive]d copy, or an import's list, by its file name. The folder is there also when nothing was copied: a
-     * share that couldn't be read still has a list, saying so.
+     * A [receive]d copy, or the list of an import, by its file name. The folder exists also when Volti copied nothing.
+     * A share that Volti could not read still has a list, which says so.
      */
     fun incoming(name: String): File {
         incoming.mkdirs()
         return File(incoming, File(name).name)
     }
 
-    /** Copies from before [olderThan]: never imported, never let go. */
+    /** Copies from before [olderThan]. Volti never imported them and never deleted them. */
     fun clearIncoming(olderThan: Long) {
         incoming.listFiles()?.forEach { if (it.lastModified() < olderThan) it.delete() }
     }

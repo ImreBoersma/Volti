@@ -20,8 +20,8 @@ private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
 /**
- * "Synced just now", "Synced 5 min ago", "Synced 2 hours ago", "Synced 3 days ago"; with a full stop as a [sentence]
- * after a problem, without as a label.
+ * "Synced just now", "Synced 5 min ago", "Synced 2 hours ago", "Synced 3 days ago". With a full stop as a [sentence]
+ * after a problem, and without a full stop as a label.
  */
 fun synced(res: Resources, time: Long, now: Long, sentence: Boolean): String {
     val minutes = (now - time).coerceAtLeast(0) / 60_000
@@ -47,13 +47,13 @@ fun synced(res: Resources, time: Long, now: Long, sentence: Boolean): String {
 }
 
 /**
- * What the sync is doing, or how fresh the copy on the tablet is. When it can't reach Drive, the copy that is here
- * still works: say from when it is.
+ * What the sync does now, or how fresh the copy on the tablet is. When the sync cannot reach Drive, the copy here still
+ * works. Say from when it is.
  */
 fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): String = when (state) {
     SyncState.Listing -> res.getString(R.string.sync_checking)
 
-    // Checked, waiting for the other ensembles' checks before its downloads start.
+    // Checked. It waits for the checks of the other ensembles before its downloads start.
     is SyncState.Downloading -> if (state.now == null) {
         res.getQuantityString(R.plurals.sync_to_download, state.total, count(res, state.total))
     } else {
@@ -77,7 +77,7 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
     }
 }
 
-/** A finished sync: up to date, and what it couldn't download or reach (a folder too big to list completely). */
+/** A finished sync: up to date, and what it could not download or reach (a folder too big to list completely). */
 private fun doneText(res: Resources, state: SyncState.Done): String = when {
     state.noSpace -> res.getQuantityString(R.plurals.sync_up_to_date_no_space, state.failed, count(res, state.failed))
 
@@ -95,7 +95,7 @@ private fun doneText(res: Resources, state: SyncState.Done): String = when {
     else -> res.getString(R.string.sync_up_to_date)
 }
 
-/** What went wrong syncing an ensemble, in the musician's terms: one wording per situation. */
+/** What went wrong in the sync of an ensemble, in the terms of the musician. One wording for each situation. */
 fun syncProblemText(res: Resources, problem: DriveProblem): String = when (problem) {
     DriveProblem.Unreachable -> res.getString(R.string.drive_unreachable)
 
@@ -107,11 +107,11 @@ fun syncProblemText(res: Resources, problem: DriveProblem): String = when (probl
 
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
 
-    // Not from a sync, which handles folders; worded as for a file.
+    // Not from a sync, which handles folders. The wording is for a file.
     DriveProblem.FileGone, DriveProblem.ImportGone, is DriveProblem.Rejected -> fileProblemText(res, problem)
 }
 
-/** Why a file I tapped (or a setlist reached) couldn't be opened. */
+/** Why Volti could not open a file that I tapped (or that a setlist reached). */
 fun fileProblemText(res: Resources, problem: DriveProblem): String = when (problem) {
     DriveProblem.Unreachable -> res.getString(R.string.file_unreachable)
 
@@ -134,8 +134,8 @@ fun fileProblemText(res: Resources, problem: DriveProblem): String = when (probl
 }
 
 /**
- * A setlist piece passed over, said in the reader while another piece shows: which piece, then why. "It", not "this
- * part", and nothing to do mid-concert.
+ * A setlist piece that Volti skipped, said in the reader when another piece shows. It says which piece, then why. It
+ * uses "It", not "this part", and gives me nothing to do during a concert.
  */
 fun skippedText(res: Resources, skip: Skip): String {
     val which = if (skip.name == null) {
@@ -159,7 +159,7 @@ fun skippedText(res: Resources, skip: Skip): String {
     return "$which $why" // Two sentences.
 }
 
-/** "Copying 12 of 1,300…"; "Copying…" while the total isn't known yet (0). */
+/** "Copying 12 of 1,300…"; "Copying…" when the total is not known yet (0). */
 fun importProgressText(res: Resources, progress: ImportProgress): String = when {
     progress.total == 0 && progress.step == ImportStep.Copying -> res.getString(R.string.copying)
 
@@ -175,8 +175,8 @@ fun importProgressText(res: Resources, progress: ImportProgress): String = when 
 }
 
 /**
- * Per PDF that an import couldn't take in, why, in my terms: one sentence each. A full device is said once, with how
- * many PDFs didn't fit.
+ * For each PDF that an import could not accept, why, in my terms, with one sentence each. Volti says a full device
+ * once, with how many PDFs did not fit.
  */
 fun notImportedText(res: Resources, problems: List<Pair<String, Rejection>>, device: Device): String {
     val (full, other) = problems.partition { it.second == Rejection.NoSpace }

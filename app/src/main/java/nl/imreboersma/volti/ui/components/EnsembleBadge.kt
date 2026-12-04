@@ -43,7 +43,7 @@ fun MyPartsBadge(modifier: Modifier = Modifier) {
     }
 }
 
-/** The badges' square; it grows with the letter at a large font size. Its name is beside it, so it says nothing itself. */
+/** The badges' square: it grows with the letter at a large font size. Its name is beside it, so it says nothing itself. */
 @Composable
 private fun Badge(fill: Color, modifier: Modifier, content: @Composable () -> Unit) {
     Box(

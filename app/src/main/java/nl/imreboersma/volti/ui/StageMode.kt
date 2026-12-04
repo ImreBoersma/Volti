@@ -10,8 +10,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * While this is in the composition: the screen stays on and the system bars are hidden.
- * A swipe from the edge shows the bars for a moment. Leaving restores both.
+ * While this is in the composition, the screen stays on and the system bars stay hidden.
+ * A swipe from the edge shows the bars for a moment. When it leaves the composition, it restores both.
  */
 @Composable
 fun StageMode() {

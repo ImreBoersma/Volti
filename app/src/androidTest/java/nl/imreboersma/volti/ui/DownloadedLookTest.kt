@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A part not on the device yet shows a cloud, said as words to TalkBack; one that is here shows none. */
+/** A part that is not on the device yet shows a cloud, which TalkBack says as words. A part that is here shows none. */
 @RunWith(AndroidJUnit4::class)
 class DownloadedLookTest {
     @get:Rule

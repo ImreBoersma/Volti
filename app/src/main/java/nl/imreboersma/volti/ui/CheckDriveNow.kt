@@ -9,9 +9,9 @@ import androidx.compose.ui.semantics.semantics
 import nl.imreboersma.volti.R
 
 /**
- * Pulling down to check Google Drive is a gesture: for TalkBack and a switch the same as an action, on the screen's
- * title, where TalkBack lands at the top of the list. Not on the list it pulls: that is no place TalkBack goes. Only
- * [inDrive]: with a folder in Drive to check.
+ * A pull down to check Google Drive is a gesture. For TalkBack and a switch, the same is an action on the title of
+ * the screen, where TalkBack lands at the top of the list. It is not on the list that it pulls, because TalkBack does
+ * not go there. Only [inDrive], with a folder in Drive to check.
  */
 @Composable
 fun Modifier.checkDriveNow(inDrive: Boolean = true, onCheck: () -> Unit): Modifier {

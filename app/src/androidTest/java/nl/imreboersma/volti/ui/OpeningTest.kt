@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A score that opens at once shows nothing in between; one that takes a while says it's opening. */
+/** A score that opens at once shows nothing in between. A score that is slow to open says that it is opening. */
 @RunWith(AndroidJUnit4::class)
 class OpeningTest {
     @get:Rule

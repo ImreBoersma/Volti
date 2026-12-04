@@ -6,17 +6,17 @@ import java.net.URLDecoder
 /** A Drive folder: its id, and the resource key that folders shared by link before 2021 also need. */
 data class DriveFolderLink(val id: String, val resourceKey: String? = null)
 
-/** Drive ids are URL-safe base64. Checked strictly: ids go into the API's query string and URLs. */
+/** Drive ids are URL-safe base64. Volti checks them strictly, because ids go into the API's query string and URLs. */
 private val DRIVE_ID = Regex("[A-Za-z0-9_-]{1,100}")
 
 internal fun isDriveId(id: String) = DRIVE_ID.matches(id)
 
-/** Pasted text taken as a bare id: long enough not to be a word. Real ids are 19 characters or more. */
+/** Pasted text that is a bare id must be long enough not to be a word. Real ids are 19 characters or more. */
 private val BARE_ID = Regex("[A-Za-z0-9_-]{10,100}")
 
 /**
  * The folder in a pasted link: `https://drive.google.com/drive/folders/<id>`, with or without `/u/0`, `?usp=sharing`
- * or `?resourcekey=`; the older `open?id=<id>`; or the bare id. Null for anything else, a link to a file included.
+ * or `?resourcekey=`. Also the older `open?id=<id>`, or the bare id. Null for anything else, a link to a file included.
  */
 fun parseFolderLink(text: String): DriveFolderLink? {
     val trimmed = text.trim()

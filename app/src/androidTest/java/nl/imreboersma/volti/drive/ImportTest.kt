@@ -46,7 +46,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 
-/** A PDF from the device is a score like a Drive file: listed, opened, a new version, deleted with what hangs off it. */
+/**
+ * A PDF from the device is a score like a Drive file. Volti lists it, opens it, takes a new version of it and deletes
+ * it with all that belongs to it.
+ */
 @RunWith(AndroidJUnit4::class)
 class ImportTest {
     @get:Rule
@@ -56,7 +59,7 @@ class ImportTest {
     private val db = VoltiDatabase.get(context)
     private val syncer = Syncer.get(context)
 
-    /** The PDFs as another app would have them, written for this test: they go with it. */
+    /** The PDFs as another app would have them, written for this test. They go with it. */
     private val sources = mutableListOf<java.io.File>()
 
     private fun pdf(pages: Int): ByteArray {
@@ -71,7 +74,7 @@ class ImportTest {
 
     private fun ensemble() = runBlocking { db.ensembles().add(Ensemble(name = "Import test", instrument = "Horn")) }
 
-    /** Copied in as from another app, then taken in: what wasn't, with why. */
+    /** Copied as from another app, then imported. Returns the PDFs that were not imported, with the reason. */
     private fun import(ensemble: Long, files: List<Pair<String, ByteArray>>, replace: Boolean = false) = runBlocking {
         val uris = files.map { (name, bytes) ->
             Uri.fromFile(
@@ -87,7 +90,7 @@ class ImportTest {
 
     private fun files(ensemble: Long) = runBlocking { db.files().all(ensemble) }
 
-    /** The name I gave the part with key [fileKey], as stored; null when there is none. */
+    /** The name that I gave the part with key [fileKey], as stored. Null when there is none. */
     private fun nameOf(fileKey: String): String? =
         db.openHelper.readableDatabase.query("SELECT name FROM file_name WHERE fileKey = ?", arrayOf(fileKey)).use {
             if (it.moveToFirst()) it.getString(0) else null
@@ -97,9 +100,9 @@ class ImportTest {
     fun clean() = runBlocking {
         sources.forEach { it.delete() }
         db.ensembles().all().first().filter { it.name == "Import test" }.forEach { ensemble ->
-            // Setlists outlive their ensemble now: this test's go with it.
+            // Setlists now stay after their ensemble goes. The setlists of this test go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
-            // As I remove an ensemble: its imports' marks, names and PDFs go too, not left on my tablet.
+            // As when I remove an ensemble. Its imports' marks, names and PDFs go too, and do not stay on my tablet.
             syncer.remove(ensemble)
         }
     }
@@ -151,11 +154,11 @@ class ImportTest {
         )
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Import here").fetchSemanticsNodes().isEmpty() }
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the library, not to the question.
-        // Its title: always in view, where Add an ensemble can be below the setlists on a low window.
+        // Its title is always in view. Add an ensemble can be below the setlists in a low window.
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Library").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** The tablet turned while a share copied: the screen that started it went, and still the question comes. */
+    /** The tablet turned while a share copied. The screen that started it went, but the question still comes. */
     @Test
     fun aShareCopiedWithoutAScreenStillAsks() {
         ensemble()
@@ -189,7 +192,7 @@ class ImportTest {
         ) { compose.onAllNodesWithText("Into which ensemble?").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Back on the question is no to all of it: the copies go, not only the screen. */
+    /** Back on the question says no to all of it. The copies go, not only the screen. */
     @Test
     fun backOnTheQuestionLetsTheCopiesGo() {
         ensemble()
@@ -214,7 +217,7 @@ class ImportTest {
             "another app's file is taken",
             fromAnotherApp(context, Uri.parse("content://nl.imreboersma.volti.test.sharing/a.pdf")),
         )
-        // A path, or Volti's own provider: files Volti could read but the sender couldn't.
+        // A path, or Volti's own provider. Volti could read these files, but the sender could not.
         assertFalse(
             "a path is not taken",
             fromAnotherApp(context, Uri.fromFile(java.io.File(context.filesDir, "drive/x.pdf"))),
@@ -293,7 +296,7 @@ class ImportTest {
         val received = syncer.imports.receive(emptyList()).await()
         val file = java.io.File(context.filesDir, "drive-incoming/${received.batch}")
         assertTrue("the batch written to the device", file.isFile)
-        file.writeText("{ half a batch") // A process that ended mid-write, before batches were written whole.
+        file.writeText("{ half a batch") // A process that ended mid-write, before Volti wrote batches whole.
         assertEquals("half a batch is no batch", null, syncer.imports.received(received.batch))
     }
 
@@ -332,7 +335,7 @@ class ImportTest {
             first.fileId,
             now.fileId,
         ) // The same score, so its marks and setlist places stay,
-        assertTrue("told it changed under them", now.changed) // and I'm told it changed under them.
+        assertTrue("told it changed under them", now.changed) // and Volti tells me that it changed under them.
 
         import(ensemble, "Part.pdf", pdf(pages = 3), replace = false) // Keep both: one more, under a name of its own.
         assertEquals(
@@ -342,7 +345,7 @@ class ImportTest {
         )
     }
 
-    /** I deleted the file while its new version was on its way in: the new version comes in, not nothing. */
+    /** I deleted the file while its new version was on its way. The new version arrives, not nothing. */
     @Test
     fun aFileDeletedWhileItsNewVersionImportsComesBack() {
         val ensemble = ensemble()
@@ -390,7 +393,7 @@ class ImportTest {
         assertTrue("the PDF went with it", !syncer.fileFor(file.md5).exists())
     }
 
-    /** An app that stalls holds up only its own PDF: it counts as unreadable, and the next one comes in. */
+    /** An app that stalls delays only its own PDF. That PDF counts as unreadable, and the next one arrives. */
     @Test
     fun aStalledAppHoldsUpOnlyItsOwnPdf() = runBlocking {
         val real = syncer.stallMs
@@ -414,13 +417,13 @@ class ImportTest {
         syncer.imports.discard(received)
     }
 
-    /** A full device stays full: the import stops at the first PDF that doesn't fit, and I'm told for each. */
+    /** A full device stays full. The import stops at the first PDF that does not fit, and Volti tells me for each. */
     @Test
     fun aFullDeviceStopsTheImportAtTheFirstPdfThatDoesntFit() {
         val ensemble = ensemble()
         val real = syncer.freeBytes
         var asked = 0
-        // Full for the first PDF only: an import that tried the rest would take them in.
+        // Full for the first PDF only. An import that tried the rest would import them.
         syncer.freeBytes = { if (asked++ == 0) KEEP_FREE_BYTES - 1 else Long.MAX_VALUE }
         val problems = try {
             import(ensemble, listOf("One.pdf" to pdf(1), "Two.pdf" to pdf(2), "Three.pdf" to pdf(3)))
@@ -435,7 +438,7 @@ class ImportTest {
         assertTrue("nothing taken in", files(ensemble).isEmpty())
     }
 
-    /** A removed ensemble's imports can't come back, so neither do their marks and names: they go, not linger. */
+    /** A removed ensemble's imports cannot come back, so their marks and names do not either. They go, not stay. */
     @Test
     fun aRemovedEnsembleTakesItsImportsMarksAndNamesButNotDrives() {
         val ensemble = ensemble()

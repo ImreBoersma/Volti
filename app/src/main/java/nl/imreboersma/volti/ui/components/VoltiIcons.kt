@@ -14,9 +14,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Volti's icons: Google's Material Symbols (Outlined), their paths copied in, one each: no icon library for fifteen
- * icons. The app's screens use weight 400, Material's own; the reader's buttons weight 600, read at arm's length on a
- * stand. Tinted where used. The musical symbols aren't here: Material has none, so Volti draws them (SymbolDrawing).
+ * Volti's icons: Google's Material Symbols (Outlined), with their paths copied in, one each. Fifteen icons do not
+ * need an icon library. The app's screens use weight 400, Material's own. The reader's buttons use weight 600,
+ * because I read them at arm's length on a stand. The tint comes where they are used. The musical symbols are not
+ * here. Material has none, so Volti draws them (SymbolDrawing).
  */
 object VoltiIcons {
     /** Material Symbols' "arrow back": back, in the app's screens. */
@@ -63,7 +64,7 @@ object VoltiIcons {
     /** "check": in front of a chip that is on, so it says so without colour. */
     val Check: ImageVector = symbol("Check", "M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z", size = 18.dp)
 
-    /** "drag handle": where a setlist's piece is held to move it. */
+    /** "drag handle": where I hold a setlist's piece to move it. */
     val DragHandle: ImageVector = symbol("DragHandle", "M160-360v-80h640v80H160Zm0-160v-80h640v80H160Z")
 
     /** "arrow back", heavier: the reader's corner button, read at arm's length. */
@@ -93,7 +94,7 @@ object VoltiIcons {
             "9 56.09h257.62ZM480-480Z",
     )
 
-    /** "undo": the last mark taken back. */
+    /** "undo": to undo the last mark. */
     val Undo: ImageVector = symbol(
         "Undo",
         "M286.78-180.78v-106h289.09q56.22 0 96.78-37.46 40.57-37.46 40.57-92.37 0-54.91-40.57-92.65Q632." +
@@ -103,7 +104,7 @@ object VoltiIcons {
         autoMirror = true,
     )
 
-    /** "check": done annotating. */
+    /** "check": I am done with the marks. */
     val Done: ImageVector = symbol(
         "Done",
         "M382-221.91 135.91-468l75.66-75.65L382-373.22l366.43-366.43L824.09-664 382-221.91Z",
@@ -111,8 +112,9 @@ object VoltiIcons {
 }
 
 /**
- * One Material Symbol from its [path]. Symbols are drawn in a 960-unit box whose y runs from -960 to 0: moved down by
- * its height, it fills the icon. [autoMirror]: one that points (back, undo) turns round in a right-to-left language.
+ * One Material Symbol from its [path]. Material draws a symbol in a 960-unit box where y goes from -960 to 0. Moved
+ * down by its height, it fills the icon. [autoMirror]: a symbol that points (back, undo) turns in a right-to-left
+ * language.
  */
 private fun symbol(name: String, path: String, size: Dp = 24.dp, autoMirror: Boolean = false): ImageVector =
     ImageVector.Builder(name, size, size, SYMBOL_BOX, SYMBOL_BOX, autoMirror = autoMirror)

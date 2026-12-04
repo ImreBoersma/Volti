@@ -43,7 +43,7 @@ class PartsScreenTest {
 
     private val db = VoltiDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext)
 
-    /** In every name, so other tests' ensembles on the device don't match. */
+    /** In every name, so the ensembles of other tests on the device do not match. */
     private val tag = "zq" + UUID.randomUUID().toString().take(6)
     private val hoorn = "Farandole $tag - Hoorn"
     private val bolero = "Bolero $tag - Hoorn"
@@ -51,7 +51,7 @@ class PartsScreenTest {
 
     @Before
     fun seed() = runBlocking {
-        // Only imports: no Drive folder, so the screens don't sync.
+        // Only imports. There is no Drive folder, so the screens do not sync.
         val harmonie = db.ensembles().add(Ensemble(name = "Parts test Harmonie", instrument = "Horn", folderId = null))
         val bigBand = db.ensembles().add(
             Ensemble(name = "Parts test Big Band", instrument = "Trumpet", folderId = null),
@@ -111,7 +111,7 @@ class PartsScreenTest {
         waitFor("From every ensemble")
         compose.onNodeWithText("Your parts").performClick()
         waitFor(hoorn)
-        // Its row's "Your part": the one beside the only part of mine with this tag.
+        // The "Your part" of its row: the one next to the only part of mine with this tag.
         val row = compose.onAllNodes(hasText("Your part") and hasClickAction())
         val index = (0 until row.fetchSemanticsNodes().size).first { i ->
             val chip = row[i].fetchSemanticsNode().boundsInRoot
@@ -166,7 +166,7 @@ class PartsScreenTest {
         waitFor(hoorn)
         compose.onNodeWithText("All parts").performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(bolero))
-        // Its row's "Your part": the one beside the bolero.
+        // The "Your part" of its row: the one next to the bolero.
         val row = compose.onAllNodes(hasText("Your part") and hasClickAction())
         val index = (0 until row.fetchSemanticsNodes().size).first { i ->
             val chip = row[i].fetchSemanticsNode().boundsInRoot
@@ -179,7 +179,7 @@ class PartsScreenTest {
         ) { runBlocking { db.files().everywhere().first().any { it.name == bolero && it.mine } } }
         compose.onNodeWithText("Your parts").performClick()
         waitFor(bolero)
-        // Unticked again by a slip: it stays where it is until I leave, as any part of mine does.
+        // I untick it again by a slip. It stays where it is until I leave, as any part of mine does.
         val chip = compose.onAllNodes(hasText("Your part") and hasClickAction())
         val at = (0 until chip.fetchSemanticsNodes().size).first { i ->
             val bounds = chip[i].fetchSemanticsNode().boundsInRoot
@@ -200,7 +200,7 @@ class PartsScreenTest {
         compose.onNodeWithText("Your parts").performClick()
         waitFor(hoorn)
         compose.onNodeWithText("All parts").performClick()
-        // Scrolled to: on a device with ensembles of its own, every part of every ensemble is a long list.
+        // Scroll to it. On a device with ensembles of its own, every part of every ensemble is a long list.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(bolero))
         // Not mine, from the other ensemble.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(trompet))

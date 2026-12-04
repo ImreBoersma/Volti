@@ -52,7 +52,7 @@ import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.drive.parseFolderLink
 
-/** What is wrong with the form to add an ensemble: one at a time, worded by the screen. */
+/** What is wrong with the form that adds an ensemble. One problem at a time, and the screen gives the words. */
 enum class AddProblem { NotALink, NoName, NoInstrument, AlreadyAdded, Full, Unwritable }
 
 class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
@@ -98,18 +98,18 @@ class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** What the ensemble's screen says above its list, worded there. */
+/** What the ensemble's screen says above its list. The screen gives the words. */
 sealed interface EnsembleMessage {
-    /** The folder picked to import can't be read. */
+    /** Volti cannot read the folder that I picked to import. */
     data object FolderUnreadable : EnsembleMessage
 
-    /** Folders in the folder picked to import can't be read: the rest is imported. */
+    /** Volti cannot read folders in the folder that I picked to import. It imports the rest. */
     data object FolderPartlyUnreadable : EnsembleMessage
 
-    /** The folder picked to import holds more than [WALK_LIMIT] files and folders. */
+    /** The folder that I picked to import holds more than [WALK_LIMIT] files and folders. */
     data object FolderTooLarge : EnsembleMessage
 
-    /** The folder picked to import holds no PDFs. */
+    /** The folder that I picked to import holds no PDFs. */
     data object NoPdfs : EnsembleMessage
 }
 
@@ -127,8 +127,8 @@ private const val ALL = "all"
 private const val TO_PLACE = "toPlace"
 
 /**
- * One ensemble: its files as on the tablet, browsed by folder or searched, and what is new since I last looked.
- * The sync itself is the [Syncer]'s; this screen asks for it while it shows.
+ * One ensemble: its files as on the tablet, by folder or in a search, and what is new since I last looked.
+ * The [Syncer] does the sync itself. This screen asks for it while it shows.
  */
 class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
     private val id = handle.toRoute<EnsembleFiles>().id
@@ -150,8 +150,8 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     private val _since = MutableStateFlow(Long.MAX_VALUE)
 
     /**
-     * Files added after this are new. When I last left the ensemble, as it was when this visit began: it stays that
-     * for the whole visit, reading included, so what was new stays marked until I leave.
+     * Files added after this are new. It is when I last left the ensemble, as it was when this visit started. It
+     * stays the same for the whole visit, also while I read, so what was new stays marked until I leave.
      */
     val since: StateFlow<Long> = _since.asStateFlow()
 
@@ -159,17 +159,17 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         viewModelScope.launch { _since.value = db.ensembles().get(id)?.lookedAt ?: Long.MIN_VALUE }
     }
 
-    /** The folder I'm in, from the ensemble's own folder down. Kept across process death, like the library's. */
+    /** The folder I am in, from the ensemble's own folder down. It stays across process death, as in the library. */
     val path: StateFlow<List<String>> = handle.getStateFlow(PATH, emptyList<String>())
 
     val query: StateFlow<String> = handle.getStateFlow(QUERY, "")
 
-    /** Everything, not just my parts. Only matters once I have marked some. */
+    /** Everything, not only my parts. It is important only when I have marked some. */
     val showAll: StateFlow<Boolean> = handle.getStateFlow(ALL, false)
 
     /**
-     * What the screen lists: while searching, what the search found in the whole ensemble; else my parts, once I have
-     * some, unless I asked for everything; else the folder I'm in.
+     * What the screen lists. While I search, what the search found in the whole ensemble. Else my parts, when I have
+     * some, unless I asked for everything. Else the folder I am in.
      */
     val rows: StateFlow<EnsembleView?> = combine(files, path, query, showAll) { files, path, query, all ->
         files?.let {
@@ -185,7 +185,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }.flowOn(Dispatchers.Default) // Not on the main thread: a sync changes the files at every download, mid-scroll.
         .map { listed ->
             listed?.let { (view, existing, builtFor) ->
-                // The folder is gone: up to what's left. Not if I went elsewhere while this list was built.
+                // The folder is gone: up to what is left. Not if I went elsewhere while Volti made this list.
                 if (existing != builtFor && path.value == builtFor) handle[PATH] = ArrayList(existing)
                 view
             }
@@ -193,8 +193,8 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * Files that look like my part and that I haven't decided on: matched against what I play in the ensemble, by
-     * what was learned from my decisions in every ensemble where I play that instrument (the rules, until then).
+     * Files that look like my part and that I have not decided on. Volti matches them to what I play in the ensemble.
+     * It uses what it learned from my decisions in every ensemble where I play that instrument (the rules, until then).
      */
     val suggestions: StateFlow<List<EnsembleFile>> = combine(
         files,
@@ -224,7 +224,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         }
     }
 
-    /** The suggestions I went through: [chosen] are mine, the rest are not, and none is suggested again. */
+    /** The suggestions that I examined. [chosen] are mine, the others are not, and Volti suggests none again. */
     fun decide(reviewed: List<EnsembleFile>, chosen: Set<String>) {
         Writes.launch {
             val (yes, no) = reviewed.map { it.fileId }.partition { it in chosen }
@@ -234,12 +234,12 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         }
     }
 
-    /** The files downloading right now, whatever for: the sync, to open one, or because I marked it mine. */
+    /** The files that download now, for any reason: the sync, to open one, or because I marked it mine. */
     val downloading: StateFlow<Set<String>> = syncer.downloading
 
     private val _message = MutableStateFlow<EnsembleMessage?>(null)
 
-    /** Why the last file I tapped didn't open, or what is wrong with the folder I picked to import. */
+    /** Why the last file I tapped did not open, or what is wrong with the folder I picked to import. */
     val message: StateFlow<EnsembleMessage?> = _message.asStateFlow()
 
     val opener = PartOpener(
@@ -250,15 +250,15 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     private val _openProblem = MutableStateFlow<OpenProblem?>(null)
 
-    /** The part I tapped that couldn't be opened, and why. */
+    /** The part I tapped that Volti could not open, and why. */
     val openProblem: StateFlow<OpenProblem?> = _openProblem.asStateFlow()
 
     /** See [PartOpener.open]. */
     fun open(file: EnsembleFile) = opener.open(file)
 
     /**
-     * PDFs another app shared, copied in already: the batch, to import into the folder I choose here. Kept until the
-     * import starts or I let it go, also across process death.
+     * PDFs that another app shared, already copied in: the batch to import into the folder I choose here. It stays
+     * until the import starts or I decline it, also across process death.
      */
     private val toPlace: StateFlow<String?> = handle.getStateFlow(TO_PLACE, handle.toRoute<EnsembleFiles>().importing)
 
@@ -267,7 +267,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     val placing: StateFlow<Received?> = toPlace.mapLatest { it?.let { batch -> syncer.imports.received(batch) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Copied-in PDFs for [into], waiting for me to say whether [replacing] are new versions. [shared]: the shared batch. */
+    /** Copied-in PDFs for [into]. They wait until I say if [replacing] are new versions. [shared]: the shared batch. */
     class PendingImport(
         val received: Received,
         val into: List<String>,
@@ -280,22 +280,22 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     private val _reading = MutableStateFlow(false)
 
-    /** A folder picked to import is being read, before its PDFs are copied in. */
+    /** Volti reads a folder that I picked to import, before it copies in its PDFs. */
     val reading: StateFlow<Boolean> = _reading.asStateFlow()
 
-    /** How far an import into this ensemble is ("Copying 12 of 300…"), also one started before I left; null when none runs. */
+    /** How far an import into this ensemble is ("Copying 12 of 300…"), also one started before I left. Null when none runs. */
     val importing: StateFlow<ImportProgress?> = syncer.importing.map { it[id] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _notImported = MutableStateFlow<List<Pair<String, Rejection>>>(emptyList())
 
-    /** What the last import couldn't take in, and why. */
+    /** The PDFs that the last import could not add, and why. */
     val notImported: StateFlow<List<Pair<String, Rejection>>> = _notImported.asStateFlow()
 
     private fun receiveThenAsk(into: List<String>, receive: suspend () -> Received?) {
         _message.value = null
         _notImported.value = emptyList()
-        // Not in this screen's scope: leaving it while the copy runs would lose the import, half done.
+        // Not in this screen's scope. If I leave it while the copy runs, Volti would lose the import, half done.
         Writes.launch {
             val received = receive() ?: return@launch
             _notImported.value = received.problems
@@ -304,8 +304,8 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }
 
     /**
-     * When some have the name of an imported file where they go, I'm asked first; else they go in. I left the screen
-     * while they copied: no one is there to ask, and they go in next to those, under names of their own.
+     * When some have the name of an imported file where they go, Volti asks me first. Else they go in. If I left the
+     * screen while they copied, nobody is there to ask. Then they go in next to those, with names of their own.
      */
     private suspend fun ask(received: Received, into: List<String>, shared: Boolean) {
         val replacing = syncer.imports.alreadyImported(id, into, received)
@@ -323,25 +323,25 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     private suspend fun take(received: Received, into: List<String>, replace: Boolean, shared: Boolean) {
         if (shared) handle[TO_PLACE] = null
-        // The import goes on when I leave the screen; only what it says about it is lost then.
+        // The import continues when I leave the screen. Only what it says about the import is lost then.
         val problems = syncer.imports.import(id, into, received, replace).await()
         _notImported.value += problems
     }
 
-    /** My name for [file]; null: its file name again. */
+    /** My name for [file]. Null: its file name again. */
     fun rename(file: EnsembleFile, name: String?) {
         Writes.launch { db.files().rename(file.fileId, name) }
     }
 
-    /** An imported file goes, from its setlists too, with its marks. */
+    /** Deletes an imported file, also from its setlists, with its marks. */
     fun delete(file: EnsembleFile) {
         Writes.launch { syncer.delete(file) }
     }
 
-    /** The screen shows: sync, unless it did a minute ago. [force]: pulled, sync anyway. */
+    /** The screen shows: sync, unless it synced a minute ago. [force]: pulled, so sync anyway. */
     fun sync(force: Boolean = false) = syncer.sync(listOf(id), owner = this, force = force)
 
-    /** The screen went away: no sync without it, and what is here now has been looked at. */
+    /** The screen is gone. There is no sync without it, and I have seen what is here now. */
     fun left() {
         syncer.stop(owner = this)
         opener.stop()
@@ -350,7 +350,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
 
     fun consented(data: Intent?) = syncer.consented(data)
 
-    /** Importing PDFs into this ensemble: picked, from a folder, or shared from another app. */
+    /** An import of PDFs into this ensemble: picked, from a folder, or shared from another app. */
     val imports = Imports()
 
     inner class Imports {
@@ -365,7 +365,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
             handle[TO_PLACE] = null
         }
 
-        /** PDFs picked to import into [folders]: copied in at once, while Volti may read them. */
+        /** PDFs that I picked to import into [folders]. Volti copies them at once, while it can read them. */
         fun import(uris: List<Uri>, folders: List<String>) {
             if (uris.isNotEmpty()) receiveThenAsk(folders) { syncer.imports.receive(uris, into = id).await() }
         }
@@ -400,7 +400,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
             }
         }
 
-        /** [replace]: the ones with a name already here are new versions; else they come in next to them. */
+        /** [replace]: the PDFs with a name that is already here are new versions. Else they go in next to them. */
         fun confirmImport(replace: Boolean) {
             val pending = _pending.value ?: return
             _pending.value = null
@@ -410,7 +410,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         fun cancelImport() {
             val pending = _pending.value ?: return
             _pending.value = null
-            // A share stays offered, to put elsewhere; picked files were mine to pick again.
+            // A share stays available, so I can put it in a different folder. I can pick the picked files again.
             if (!pending.shared) syncer.imports.discard(pending.received)
         }
     }

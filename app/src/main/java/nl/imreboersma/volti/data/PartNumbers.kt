@@ -7,9 +7,9 @@ internal val ROMAN = mapOf("i" to 1, "ii" to 2, "iii" to 3, "iv" to 4, "v" to 5,
 internal val ORDINAL = setOf("e", "ste", "de", "st", "nd", "rd", "th")
 
 /**
- * The part numbers of the instrument at [at]. After it: "1" is part 1; "13" is parts 1 and 3 (two-digit numbers of
- * parts 1-4 are combined parts, as in "hoorn13"); "1-3" is 1 to 3; "1 2" and "1_2" are 1 and 2; "II" is 2. Else in
- * front of it, as an ordinal: "2e hoorn", "1st horn". Empty: no number, a part for all.
+ * The part numbers of the instrument at [at]. After it, "1" is part 1 and "13" is parts 1 and 3 (two-digit numbers of
+ * parts 1-4 are combined parts, as in "hoorn13"). "1-3" is 1 to 3, "1 2" and "1_2" are 1 and 2, "II" is 2. Else in
+ * front of it, as an ordinal: "2e hoorn", "1st horn". Empty means no number, a part for all.
  */
 internal fun partsOf(words: List<String>, at: Int): Set<Int> {
     val parts = mutableSetOf<Int>()
@@ -43,8 +43,8 @@ private const val MAX_RANGE_END = 8
 internal const val MAX_PART_NUMBER = 4
 
 /**
- * The parts a word names: "2", "13" (parts 1 and 3), "II"; null for a word that isn't a number, or one too long for a
- * part, as a date is.
+ * The parts that a word names: "2", "13" (parts 1 and 3), "II". Null for a word that is not a number, or one too long
+ * for a part, as a date is.
  */
 private fun numbersIn(word: String): List<Int>? = when {
     word.all(Char::isDigit) -> {
@@ -58,8 +58,8 @@ private fun numbersIn(word: String): List<Int>? = when {
 }
 
 /**
- * The parts [word] names, after a dash from part [from] (null: no dash; [fromDigits]: written in digits) the range up
- * to it; null where the parts end.
+ * The parts that [word] names. After a dash from part [from] (null: no dash, [fromDigits]: written in digits), the
+ * range up to it. Null where the parts end.
  */
 private fun numbersAfter(word: String, from: Int?, fromDigits: Boolean): List<Int>? {
     val numbers = numbersIn(word) ?: return null

@@ -42,8 +42,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Turning the tablet: landscape is an expanded window, portrait a compact one, and an ensemble lays out its setlists
- * differently in each. What I was doing in a dialogue comes back as I left it.
+ * When I turn the tablet, landscape is an expanded window and portrait a compact one. An ensemble arranges its setlists
+ * differently in each. What I did in a dialogue comes back as I left it.
  */
 @RunWith(AndroidJUnit4::class)
 class RotationTest {
@@ -54,7 +54,7 @@ class RotationTest {
     private lateinit var nav: NavHostController
     private var landscape by mutableStateOf(true)
 
-    /** Wide enough for the setlists' pane, or not: as the tablet turns. */
+    /** Wide enough for the pane of the setlists, or not, as the tablet turns. */
     private val window = object : WindowInfo {
         override val isWindowFocused = true
         override val containerSize get() = if (landscape) IntSize(4000, 2400) else IntSize(1000, 2400)
@@ -127,7 +127,7 @@ class RotationTest {
 
     @Test
     fun anOpenMenuStaysOpen() {
-        val tester = openEnsemble(landscape = false) // In portrait: room for the row's ⋮ on a phone too.
+        val tester = openEnsemble(landscape = false) // In portrait. There is room for the ⋮ of the row on a phone too.
         compose.onNodeWithContentDescription("More for Bolero - Horn 1").performClick()
         compose.waitUntil(5_000) { shows("Rename") }
         tester.turn()

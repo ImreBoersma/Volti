@@ -40,7 +40,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Turning pages without touching the screen: a pedal (a keyboard), TalkBack. And Back while annotating. */
+/** Page turns without a touch on the screen: a pedal (a keyboard), TalkBack. And Back while I annotate. */
 @RunWith(AndroidJUnit4::class)
 class ReaderInputTest {
     @get:Rule
@@ -73,7 +73,7 @@ class ReaderInputTest {
         }
         compose.runOnUiThread { nav.navigate(Reader(Uri.fromFile(file).toString())) }
         waitForPage("Page 1 of 3")
-        // Keys go to the window with the focus: on a slow emulator the page shows before the window has it.
+        // Keys go to the window with the focus. On a slow emulator, the page shows before the window has the focus.
         compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
     }
 
@@ -120,12 +120,12 @@ class ReaderInputTest {
         }
         instrumentation.sendKeySync(KeyEvent(now, now + 2000, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PAGE_DOWN, 0))
         waitForPage("Page 2 of 3")
-        Thread.sleep(500) // Room for the held key's repeats to turn further, if they did.
+        Thread.sleep(500) // Time for the repeats of the held key to turn further, if they do.
         compose.waitForIdle()
         assertTrue("one turn, not four", showing("Page 2 of 3"))
     }
 
-    /** The page actions, on the node TalkBack focuses: the reader's focusable root. */
+    /** The page actions, on the node that TalkBack focuses: the focusable root of the reader. */
     private fun pageAction(label: String) {
         val node = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode()
         assertTrue("on the focusable node", SemanticsProperties.Focused in node.config)
@@ -140,7 +140,7 @@ class ReaderInputTest {
         waitForPage("Page 1 of 3")
     }
 
-    /** A node whose description starts with [description] has the focus: the pen colour's ends in the colour. */
+    /** A node whose description starts with [description] has the focus. The pen colour's ends in the colour. */
     private fun focused(description: String) = compose.onAllNodes(
         SemanticsMatcher("starts with $description") {
             SemanticsProperties.ContentDescription in it.config &&
@@ -213,8 +213,8 @@ class ReaderInputTest {
     }
 
     /**
-     * A finger dragged in from the left edge, as the system's back gesture is made. Through the shell's input
-     * command: events the test injects itself go to the app's window only, and the system's gesture never sees them.
+     * A finger drag from the left edge, as for the back gesture of the system. It uses the input command of the shell,
+     * because events that the test injects go only to the window of the app. The gesture of the system never sees them.
      */
     private fun swipeFromTheLeftEdge() {
         val metrics = instrumentation.targetContext.resources.displayMetrics
@@ -222,7 +222,7 @@ class ReaderInputTest {
         instrumentation.uiAutomation.executeShellCommand(
             "input touchscreen swipe 1 $y ${metrics.widthPixels / 2} $y 300",
         ).use { ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } // Until the swipe is done.
-        // The system then shows its bars or goes Back, in its own time: nothing in the app to wait on for the bars.
+        // Then the system shows its bars or goes Back, in its own time. Nothing in the app tells when the bars show.
         Thread.sleep(1500)
         compose.waitForIdle()
     }
@@ -254,7 +254,7 @@ class ReaderInputTest {
 
     @Test
     fun anEdgeSwipeWhileReadingStillGoesBack() {
-        // With three-button navigation an edge swipe is no Back: nothing to keep working.
+        // With three-button navigation, an edge swipe is not Back. There is nothing to keep.
         val res = instrumentation.targetContext.resources
         val mode = res.getIdentifier(
             "config_navBarInteractionMode",

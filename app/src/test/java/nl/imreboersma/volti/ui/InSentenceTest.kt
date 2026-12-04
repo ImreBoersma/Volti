@@ -16,7 +16,7 @@ class InSentenceTest {
         assertEquals("ending in an ellipsis", '…', long.last())
     }
 
-    /** An emoji is two UTF-16 units: cut between them, it draws as a broken sign. */
+    /** An emoji is two UTF-16 units. A cut between them draws it as a broken sign. */
     @Test
     fun aNameIsCutBetweenCharactersNotInsideOne() {
         val long = inSentence("a".repeat(NAME_CHARS - 2) + "🎺🎺🎺")
@@ -26,7 +26,7 @@ class InSentenceTest {
         assertEquals("nothing for no name", "", initial(" "))
     }
 
-    /** A name's right-to-left marks or text don't turn the sentence around it. */
+    /** The right-to-left marks or text of a name do not reverse the sentence around it. */
     @Test
     fun aNameKeepsItsDirectionToItself() {
         assertEquals("an override is left out", "Bolerofdp.exe", inSentence("Bolero\u202Efdp.exe"))

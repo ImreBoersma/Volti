@@ -80,7 +80,7 @@ class AppBackButtonTest {
 
     @Test
     fun aDoubleTapGoesBackOnce() {
-        // Settings, then adding an ensemble: both have Back in the same corner.
+        // Settings, then the screen to add an ensemble. Both have Back in the same corner.
         compose.runOnUiThread {
             nav.navigate(Settings)
             nav.navigate(AddEnsemble())
@@ -88,13 +88,13 @@ class AppBackButtonTest {
         compose.waitForIdle()
         settle()
         val at = compose.onNodeWithContentDescription("Back to the library").fetchSemanticsNode().boundsInRoot.center
-        // Two quick taps on that spot: the second lands on the settings' Back, just shown, which lets it pass.
+        // Two quick taps on that spot. The second lands on the Back of the settings, just shown, which lets it pass.
         compose.onRoot().performTouchInput { click(at) }
         compose.onRoot().performTouchInput { click(at) }
         compose.waitForIdle()
         assertTrue("one screen back, not two", on { it.hasRoute<Settings>() })
     }
 
-    /** A screen just shown ignores Back for 300 ms (a double tap goes back once): tests wait that out first. */
+    /** A screen that just showed ignores Back for 300 ms (a double tap goes back once). Tests wait for that first. */
     private fun settle() = Thread.sleep(350)
 }

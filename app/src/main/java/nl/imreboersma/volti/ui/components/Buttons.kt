@@ -28,8 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's back button, before a screen's title: always there, unlike the reader's, which hides itself so it
- * doesn't cover the music.
+ * The back button of the app, before the title of a screen. It is always there, unlike the back button of the
+ * reader. That one hides itself, so that it does not cover the music.
  */
 @Composable
 fun AppBackButton(onBack: () -> Unit, description: String, modifier: Modifier = Modifier) {
@@ -39,15 +39,15 @@ fun AppBackButton(onBack: () -> Unit, description: String, modifier: Modifier = 
 }
 
 /**
- * The ⋮ at the end of a file's row: what I can do with it besides opening it, so the row keeps room for its name.
- * [items]: label and action. Drawn, as there is no icon library.
+ * The ⋮ at the end of the row of a file: what I can do with the file, other than open it. Thus the row keeps space
+ * for its name. [items]: label and action. Drawn, because there is no icon library.
  */
 @Composable
 fun MoreMenu(description: String, items: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) } // Still open after a rotation.
     Box(modifier = modifier) {
         IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
-            // Described on the button: the icon itself is for the eye only.
+            // The description is on the button, because the icon itself is only for the eye.
             Icon(VoltiIcons.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -71,8 +71,8 @@ internal fun ButtonsPreview() = PreviewSurface {
 }
 
 /**
- * The main action on a screen, filled. Disabled, it is a solid dim fill with dark text rather than Material's faded
- * one, so it still reads, and can be told apart from the screen by more than its colour.
+ * The main action on a screen, filled. When disabled, it has a solid dim fill with dark text, not the faded fill of
+ * Material. Thus I can still read it, and see it apart from the screen by more than its colour.
  */
 @Composable
 fun PrimaryButton(
@@ -112,5 +112,5 @@ fun SecondaryButton(
     )
 }
 
-/** The outline of a [SecondaryButton]: heavier than Material's, so it holds its own next to a filled button. */
+/** The outline of a [SecondaryButton]: heavier than that of Material, so it is not lost next to a filled button. */
 private val SECONDARY_BORDER = 1.5.dp

@@ -9,8 +9,8 @@ import java.io.OutputStream
 
 /**
  * The strokes, one record after another: their count, then for each its id, score, page, colour, size and
- * androidx.ink's bytes. Not JSON: years of marks would make Base64 in one string too large to read back.
- * [out] stays open: it is the zip's entry.
+ * androidx.ink's bytes. Not JSON, because years of marks would make Base64 in one string too large to read again.
+ * [out] stays open, because it is the zip's entry.
  */
 internal fun writeStrokes(out: OutputStream, strokes: List<AnnotationStroke>) {
     val data = DataOutputStream(out)
@@ -28,8 +28,8 @@ internal fun writeStrokes(out: OutputStream, strokes: List<AnnotationStroke>) {
 }
 
 /**
- * The strokes [writeStrokes] wrote, within bounds: one stroke small enough for a database row, all of them small
- * enough for the memory. Anything else isn't one of my backups.
+ * The strokes that [writeStrokes] wrote, within bounds. One stroke fits in a database row, and all of them fit
+ * in the memory. Anything else is not one of my backups.
  */
 internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
     val data = DataInputStream(input)
@@ -60,7 +60,7 @@ internal fun readStrokes(input: InputStream): List<AnnotationStroke> {
     }
 }
 
-/** Whether [readStrokes] takes [strokes] back: if not, they aren't written. */
+/** Whether [readStrokes] accepts [strokes] again. If not, they are not written. */
 internal fun strokesFit(strokes: List<AnnotationStroke>): Boolean = strokes.size <= MAX_STROKES &&
     strokes.all { it.id.length <= MAX_KEY_LENGTH && it.scoreKey.length <= MAX_KEY_LENGTH } &&
     strokes.all { it.inputs.size <= MAX_STROKE_BYTES } &&
@@ -68,9 +68,9 @@ internal fun strokesFit(strokes: List<AnnotationStroke>): Boolean = strokes.size
     strokes.sumOf { around(it.id, it.scoreKey) } <= MAX_AROUND_BYTES
 
 /**
- * What a stroke takes in the memory around its bytes, about: its texts and objects. Counted apart from the bytes, so
- * a backup an older Volti wrote within [MAX_TOTAL_BYTES] still reads; bounded, so a small packed file of long ids
- * can't fill the memory.
+ * The approximate memory that a stroke uses around its bytes: its texts and objects. Volti counts it apart from the
+ * bytes, so a backup that an older Volti wrote within [MAX_TOTAL_BYTES] still reads. It has a bound, so a small packed
+ * file of long ids cannot fill the memory.
  */
 private fun around(id: String, scoreKey: String) = id.length + scoreKey.length + RECORD_OVERHEAD.toLong()
 
@@ -84,7 +84,7 @@ internal const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
 private const val MAX_STROKES = 2_000_000
 private const val INITIAL_CAPACITY = 10_000
 
-/** A stroke's id and score key are short (a UUID, a Drive id or an md5): longer, and it isn't one of mine. */
+/** A stroke's id and score key are short (a UUID, a Drive id or an md5): if longer, it is not one of mine. */
 private const val MAX_KEY_LENGTH = 256
 
 /** The objects around a stroke's bytes, so a backup of only tiny strokes is bounded too. */

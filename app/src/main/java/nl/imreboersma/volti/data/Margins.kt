@@ -1,8 +1,8 @@
 package nl.imreboersma.volti.data
 
-/** A part of a page, in fractions of its width and height: 0 is the top or left edge, 1 the bottom or right. */
+/** An area of a page, in fractions of its width and height: 0 is the top or left edge, 1 the bottom or right. */
 data class PageArea(val left: Float, val top: Float, val right: Float, val bottom: Float) {
-    /** The smallest area holding both. */
+    /** The smallest area that holds both. */
     fun union(other: PageArea) =
         PageArea(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
 
@@ -13,12 +13,12 @@ data class PageArea(val left: Float, val top: Float, val right: Float, val botto
 
 /**
  * The area of a page with music on it, from a small render of the whole page ([pixels], ARGB, [width] wide).
- * A pixel is dark when it is at least [contrast] (luminance, 0-255) darker than the paper, taken as the 90th
- * percentile of the page's brightness (paper on any page that isn't 90% ink): relative, because thin staff lines
- * shrunk for detection end up light grey, and scanned paper is rarely white.
- * A row or column counts as content when at least [minDarkShare] of its pixels are dark, so dust and specks
- * don't count. [padding] is added around the content, and no more than [maxCropPerSide] is cut from any side:
- * a title page with one line doesn't zoom up to fill the stand.
+ * A pixel is dark when it is at least [contrast] (luminance, 0-255) darker than the paper. The paper is the 90th
+ * percentile of the page's brightness (paper on any page that is not 90% ink). This is relative, because thin staff
+ * lines become light grey when shrunk for detection, and scanned paper is rarely white.
+ * A row or column is content when at least [minDarkShare] of its pixels are dark, so dust and specks do not count.
+ * [padding] goes around the content, and no more than [maxCropPerSide] is cut from a side. Thus a title page with
+ * one line does not zoom to fill the stand.
  */
 fun contentArea(
     pixels: IntArray,
@@ -102,8 +102,8 @@ private const val AREA_VALUES = 4
 private const val MIN_AREA = 0.1f
 
 /**
- * The least part of a page to render, each way: a hundredth. Enlarged at the page's edge, a sliver of it may show;
- * smaller would zoom absurdly.
+ * The least area of a page to render, each way: a hundredth. When I zoom in at the page's edge, a sliver of it can
+ * show. Smaller would zoom absurdly.
  */
 const val MIN_RENDER_AREA = 0.01f
 
@@ -131,8 +131,8 @@ private fun opaque(r: Int, g: Int, b: Int) = (CHANNEL shl ALPHA_SHIFT) or (r shl
 data class PageScan(val area: PageArea, val paper: Int)
 
 /**
- * The colour of a page's paper, from a small render of it ([pixels], ARGB): the average of the pixels as bright
- * as the paper, its 90th percentile brightness, give or take [tolerance]. A yellowed scan gives its yellow.
+ * The colour of a page's paper, from a small render of it ([pixels], ARGB). It is the average of the pixels that are
+ * as bright as the paper (its 90th percentile brightness), plus or minus [tolerance]. A yellowed scan gives its yellow.
  */
 fun paperColor(pixels: IntArray, tolerance: Int = 6): Int {
     // Rec. 601 luma, in whole levels 0-255.
@@ -160,7 +160,7 @@ fun paperColor(pixels: IntArray, tolerance: Int = 6): Int {
 
 /**
  * A page scan that came over binder from the renderer: {left, top, right, bottom, red, green, blue}. The area is
- * checked as [checkArea]; the colour clamped to 0-255, white if it isn't there.
+ * checked as [checkArea]. The colour is clamped to 0-255, and is white if it is not there.
  */
 fun checkScan(values: FloatArray?): PageScan {
     val area = checkArea(values?.copyOfRange(0, minOf(4, values.size)))

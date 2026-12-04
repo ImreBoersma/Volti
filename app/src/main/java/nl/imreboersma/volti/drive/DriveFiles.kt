@@ -35,19 +35,19 @@ fun parseFolderInfo(body: String): DriveFolderInfo = json.decodeFromString(body)
 /** A PDF found in the folder, with the names of the subfolders on the way to it (empty: at the top). */
 data class DriveEntry(val file: DriveFile, val folders: List<String>)
 
-/** What a walk found. [stopped]: it hit the limit, so the deepest files are left out. */
+/** What a walk found. [stopped] means that it hit the limit, so the deepest files are missing. */
 data class DriveListing(val pdfs: List<DriveEntry>, val folders: Int, val stopped: Boolean)
 
-/** Same limit as the local folder walk: a folder this big is a mistake, not a library. */
+/** The same limit as the local folder walk. A folder this big is a mistake, not a library. */
 const val DRIVE_WALK_LIMIT = 5000
 
 /**
  * Every PDF in [root] and its subfolders, breadth first so the top levels are complete if the [limit] stops it.
- * Other file types are left out, shortcuts included, and so is anything whose id isn't a well-formed Drive id: ids
- * go into the next query. A resource key that isn't well-formed is dropped: it goes into a request's header. A folder
- * that sits in two places is walked once. Pages are limited too: an answer that keeps saying there is more, with
- * nothing in it, stops like a folder that is too big.
- * [list] fetches one page of a folder's children.
+ * It ignores other file types, shortcuts included, and anything whose id is not a well-formed Drive id, because ids
+ * go into the next query. It drops a resource key that is not well-formed, because it goes into a request's header.
+ * It walks a folder in two places only once. Pages have a limit too. An answer that always says there is more, with
+ * nothing in it, stops as a folder that is too big does.
+ * [list] fetches one page of the children of a folder.
  */
 suspend fun walkDriveFolder(
     root: DriveFolderLink,
@@ -77,12 +77,12 @@ private class DriveWalk(
         return DriveListing(pdfs, folders, stopped = !going)
     }
 
-    /** One folder, page by page; false once a limit stopped the walk. */
+    /** One folder, page by page. False after a limit stopped the walk. */
     private suspend fun walk(folder: DriveFolderLink, path: List<String>): Boolean {
         var going: Boolean
         var token: String? = null
         do {
-            // Every folder takes a page, every page should bring something: more than that, and Drive is looping.
+            // Each folder takes a page, and each page should bring something. More than that means that Drive loops.
             going = ++pages <= 2 * limit
             if (going) {
                 val page = list(folder, token)
@@ -93,7 +93,7 @@ private class DriveWalk(
         return going
     }
 
-    /** One listed file or folder; false once there are more than [limit]. */
+    /** One listed file or folder. False when there are more than [limit]. */
     private fun take(listed: DriveFile, path: List<String>): Boolean {
         if (++entries > limit) return false
         val file = listed.copy(resourceKey = listed.resourceKey?.takeIf(::isDriveId))

@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
 
-/** The line of a half turn, dragged up between two systems: kept for that page, and a tap still turns. */
+/** The line of a half turn, dragged up between two systems. That page keeps it, and a tap still turns. */
 @RunWith(AndroidJUnit4::class)
 class HalfTurnLineTest {
     @get:Rule
@@ -82,7 +82,7 @@ class HalfTurnLineTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** Where the line of the half turn from page 1, with page 2 above it, is kept. */
+    /** Where Volti keeps the line of the half turn from page 1, with page 2 above it. */
     private fun line(): Float? = runBlocking { db.annotations().splitsForScore(scoreKey) }
         .find { it.page == 0 && it.top == 1 }?.y
 

@@ -17,11 +17,11 @@ import kotlinx.coroutines.launch
 enum class MarkProblem { Full, Unwritable }
 
 /**
- * Where marks are written to the database: one after another, in the order they were made (a stroke and its undo
- * never land the wrong way round), in a scope that outlives the reader. Leaving the reader right after the pen
- * lifts doesn't cancel the write; only the process ending can still lose what is queued, a few milliseconds' worth.
+ * Where marks are written to the database: one after another, in the order that I made them (a stroke and its undo
+ * never land the wrong way round), in a scope that outlives the reader. If I leave the reader just after the pen
+ * lifts, the write continues. Only the end of the process can still lose what is queued, a few milliseconds of it.
  */
-@Suppress("TooGenericExceptionCaught") // A database write: any failure is said in the reader; the next marks go on.
+@Suppress("TooGenericExceptionCaught") // A database write. The reader shows any failure, and the next marks continue.
 object MarkWrites {
     /** A write, or (not [saves]) only a mark in the queue that [flush] waits for. */
     private class Item(val saves: Boolean, val block: suspend () -> Unit)
@@ -30,7 +30,7 @@ object MarkWrites {
 
     private val _problem = MutableStateFlow<MarkProblem?>(null)
 
-    /** Why the last mark couldn't be saved; null once one is saved again. The reader says it, as long as it holds. */
+    /** Why the last mark could not be saved. Null after a mark is saved again. The reader shows it while it is true. */
     val problem: StateFlow<MarkProblem?> = _problem.asStateFlow()
 
     init {
@@ -38,12 +38,12 @@ object MarkWrites {
             for (item in queue) {
                 try {
                     item.block()
-                    // Waiting isn't saving: only a mark saved again ends the problem.
+                    // A wait is not a save. Only a mark that is saved again ends the problem.
                     if (item.saves) _problem.value = null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // This mark isn't kept: said in the reader, not only here. The next ones are tried still.
+                    // This mark is not kept. The reader says so, not only here. Volti still tries the next marks.
                     Log.w("Volti", "Can't save a mark", e)
                     _problem.value = if (e is SQLiteFullException) MarkProblem.Full else MarkProblem.Unwritable
                 }
@@ -52,7 +52,7 @@ object MarkWrites {
     }
 
     /**
-     * A reader opened: what was said about an earlier failure is left behind. If the device is still full, the next
+     * A reader opened. Volti forgets what it said about an earlier failure. If the device is still full, the next
      * mark says so again at once.
      */
     fun forgetProblem() {
@@ -64,7 +64,7 @@ object MarkWrites {
         queue.trySend(Item(saves = true, block))
     }
 
-    /** Waits until the writes asked for so far are done: for tests, and whoever must read them back at once. */
+    /** Waits until the writes asked for so far are done. For tests, and for code that must read them again at once. */
     suspend fun flush() {
         val done = CompletableDeferred<Unit>()
         queue.send(Item(saves = false) { done.complete(Unit) })

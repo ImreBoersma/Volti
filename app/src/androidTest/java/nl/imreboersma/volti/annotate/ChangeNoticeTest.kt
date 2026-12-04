@@ -127,7 +127,7 @@ class ChangeNoticeTest {
     fun onThePreviousVersionBackGoesToTheNewOne() {
         val previous = previousHere()
         try {
-            // Opened again: whether the previous version is here is looked at as the part opens.
+            // Opened again. Volti checks whether the previous version is here when the part opens.
             compose.runOnUiThread {
                 nav.popBackStack()
                 nav.navigate(Reader(Uri.fromFile(File(tmp.root, "score.pdf")).toString(), scoreKey = fileKey(fileId)))
@@ -150,7 +150,7 @@ class ChangeNoticeTest {
 
     @Test
     fun withoutThePreviousVersionThereIsNothingToCompare() {
-        // Restored from a backup: the change is known, the previous version's PDF isn't on this device.
+        // Restored from a backup. Volti knows the change, but the previous version's PDF is not on this device.
         compose.waitUntil(10_000) { shows("Keep my marks") }
         assertTrue("no way to a file that isn't there", !shows("Show the previous version"))
     }

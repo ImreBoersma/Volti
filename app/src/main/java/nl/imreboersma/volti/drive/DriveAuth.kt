@@ -20,13 +20,13 @@ private const val DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readon
 sealed interface DriveAccess {
     data class Granted(val token: String) : DriveAccess
 
-    /** Google wants me to pick an account or agree first: [intent] shows that, its result goes to [tokenFrom]. */
+    /** Google wants me to pick an account or agree first: [intent] shows that, and its result goes to [tokenFrom]. */
     data class NeedsConsent(val intent: PendingIntent) : DriveAccess
 }
 
 /**
  * An access token for Drive from Google Play services' Authorization API. Play services keeps the grant and
- * refreshes the token; Volti only ever holds a short-lived token in memory.
+ * refreshes the token. Volti never holds more than a short-lived token in memory.
  */
 class DriveAuth(context: Context) {
     private val client = Identity.getAuthorizationClient(context.applicationContext)
@@ -44,7 +44,7 @@ class DriveAuth(context: Context) {
         }
     }
 
-    /** The token after the consent screen, or null when it was cancelled. */
+    /** The token after the consent screen, or null when I cancelled it. */
     fun tokenFrom(data: Intent?): String? = if (data == null) {
         null
     } else {
@@ -56,7 +56,7 @@ class DriveAuth(context: Context) {
         }
     }
 
-    /** Drops a token Drive turned down (401), so the next [authorize] gets a fresh one. */
+    /** Discards a token that Drive refused (401), so the next [authorize] gets a new one. */
     suspend fun forget(token: String) {
         client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await()
     }

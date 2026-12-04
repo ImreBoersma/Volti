@@ -33,7 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** My own name for a file, given in its ensemble: shown there and in its setlists, and given back. */
+/** My own name for a file, given in its ensemble. It shows there and in its setlists, and I can remove it again. */
 @RunWith(AndroidJUnit4::class)
 class DisplayNameTest {
     @get:Rule
@@ -45,9 +45,9 @@ class DisplayNameTest {
     @After
     fun clean() = runBlocking {
         db.ensembles().all().first().filter { it.name == "Name test" }.forEach { ensemble ->
-            // Setlists outlive their ensemble now: this test's go with it.
+            // Setlists outlive their ensemble now. The setlists of this test go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
-            // So do the names I gave its parts: not left behind for the next run.
+            // So do the names that I gave its parts. They do not stay for the next run.
             db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) }
             db.ensembles().remove(ensemble)
         }
@@ -57,10 +57,10 @@ class DisplayNameTest {
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) { shows(text) }
 
-    /** The dialog's field, by what it holds: the ensemble's search field is editable too. */
+    /** The field of the dialogue, found by what it holds. The search field of the ensemble is editable too. */
     private fun nameField(holding: String) = compose.onNode(hasSetTextAction() and hasText(holding))
 
-    /** The dialogue's confirm button: its title says Rename too, but only the button can be clicked. */
+    /** The confirm button of the dialogue. Its title says Rename too, but I can click only the button. */
     private fun renameButton() = compose.onNode(hasText("Rename") and hasClickAction())
 
     @Test
@@ -106,13 +106,13 @@ class DisplayNameTest {
         waitFor("Bizet - Farandole - F Horn 1") // The setlist shows it by my name too.
 
         compose.onNodeWithContentDescription("More for Bizet - Farandole - F Horn 1").performClick()
-        compose.onAllNodesWithText("Rename").onLast().performClick() // The menu's, over the setlist's own Rename.
+        compose.onAllNodesWithText("Rename").onLast().performClick() // The menu's, on top of the setlist's own Rename.
         compose.onNodeWithText("Use the file name").performClick()
         waitFor("Farandole-Hoorn_in_F")
         assertEquals("back to the file name", null, runBlocking { db.files().all(ensemble).single().displayName })
     }
 
-    /** The suggested name, saved as it is, is the name I chose: the list shows it, not the file name. */
+    /** When I save the suggested name as it is, it is the name I chose. The list shows it, not the file name. */
     @Test
     fun theSuggestedNameSavedAsItIsIsKept() {
         val fileId = "f" + UUID.randomUUID()

@@ -52,7 +52,7 @@ sealed interface SyncState {
     data object Idle : SyncState
     data object Listing : SyncState
 
-    /** File [done] of [total]: [now] is downloading, [waiting] are still to come in this sync. */
+    /** File [done] of [total]. [now] downloads at this time, and [waiting] download later in this sync. */
     data class Downloading(
         val done: Int,
         val total: Int,
@@ -61,20 +61,20 @@ sealed interface SyncState {
     ) : SyncState
 
     /**
-     * [stopped]: the folder was too big to list completely. [failed]: downloads that will be tried next time;
-     * [noSpace]: because the device is full.
+     * [stopped]: the folder was too big to list completely. [failed]: the downloads that the next sync tries again.
+     * [noSpace]: they failed because the device is full.
      */
     data class Done(val stopped: Boolean, val failed: Int, val noSpace: Boolean = false) : SyncState
     data class Failed(val problem: DriveProblem) : SyncState
 }
 
-/** Drive turned the request down: the file or folder isn't there, or isn't shared with this account. */
+/** Drive refused the request. The file or folder is not there, or it is not shared with this account. */
 private val NO_ACCESS = setOf(HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_NOT_FOUND)
 
 /**
- * Why a file couldn't be downloaded, from what [e] says: refused here (a full device) before any network error, since
- * a refusal is an IOException too. Play services' own errors (offline with an expired token, among others): no
- * connection.
+ * Why Volti could not download a file, from what [e] says. Volti checks for a refusal here (a full device) before a
+ * network error, because a refusal is an IOException too. The errors of Play services (for example, offline with an
+ * expired token) mean no connection.
  */
 internal fun downloadProblem(e: Exception): DriveProblem = when (e) {
     is DriveException -> if (e.status in NO_ACCESS) DriveProblem.FileGone else DriveProblem.DriveError(e.status)
@@ -82,23 +82,23 @@ internal fun downloadProblem(e: Exception): DriveProblem = when (e) {
     else -> DriveProblem.Unreachable
 }
 
-/** How often a copy from another app is checked for coming in still. */
+/** How often Volti checks that a copy from another app still receives data. */
 private const val STALL_CHECK_MS = 1_000L
 
-/** How long a copy from another app waits to be imported before it is cleaned up. */
+/** How long a copy from another app waits for the import. After this time, Volti deletes it. */
 private const val INCOMING_KEPT_MS = 24 * 60 * 60 * 1000L
 
 /**
- * A PDF copied in from another app, waiting to be imported: its [name] there, its [copy] next to the store (a file
- * name), its [md5], and the [folders] it was in below what I imported (a folder's subfolders; none for a file).
+ * A PDF that Volti copied from another app, before the import. It has its [name] in that app, its [copy] next to the
+ * store (a file name) and its [md5]. [folders] are its subfolders below the folder that I imported (none for a file).
  */
 @Serializable
 data class Incoming(val name: String, val copy: String, val md5: String, val folders: List<String> = emptyList())
 
 /**
- * What one [Syncer.receive] copied in, and what it couldn't, with why. Kept as [batch], a file next to the copies,
- * so a route carries only its id however many PDFs a folder held, and it outlives the process. [oldFolder]: the
- * folder Volti read in place before; it is let go once this is imported.
+ * What one [Syncer.receive] copied, and what it could not copy, with the reason. Volti keeps it as [batch], a file
+ * next to the copies. Thus a route carries only its id for any number of PDFs, and it outlives the process.
+ * [oldFolder]: the folder that Volti read in place before. Volti releases it after this import.
  */
 @Serializable
 data class Received(
@@ -110,45 +110,46 @@ data class Received(
 
 enum class ImportStep { Copying, Importing }
 
-/** A share copied in as [batch]; [dropped] of its files were past the most one share brings in. */
+/** A share that Volti copied as [batch]. [dropped] of its files were more than the maximum for one share. */
 data class Shared(val batch: String, val dropped: Int)
 
 /** How far an import is: [done] of [total] files in [step]. */
 data class ImportProgress(val step: ImportStep, val done: Int, val total: Int)
 
-/** The name another app gives a file; the end of its address if it gives none, or can't say. */
+/** The name that another app gives a file. Without a name from the app, the end of the address of the file. */
 @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way.
 fun displayName(resolver: ContentResolver, uri: Uri): String {
-    // Any app's provider answers this, and may throw instead.
+    // The provider of each app answers this, but it can also throw.
     val name = try {
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
     } catch (e: Exception) {
-        Log.w("Volti", "Can't read a shared PDF's name", e) // The file name from its link instead.
+        Log.w("Volti", "Can't read a shared PDF's name", e) // Then Volti uses the file name from its link.
         null
     }
     return name ?: uri.lastPathSegment ?: "Imported.pdf"
 }
 
-/** An automatic sync skips an ensemble synced this recently: going back and forth doesn't ask Drive each time. */
+/** An automatic sync skips an ensemble synced this recently. When I go back and forth, Drive gets no new request. */
 const val RESYNC_AFTER_MS = 60_000L
 
 /**
- * Syncs ensembles with Drive, one at a time, for the whole app: the home screen syncs all of them, an ensemble's
- * screen its own. Only while one of those screens shows: they [stop] it when they go (to the reader, or out of the
- * app), so nothing syncs while reading or in the background. A screen only stops its own sync: in a crossfade the
- * next screen starts before the last one stops.
+ * Syncs ensembles with Drive, one at a time, for the whole app. The home screen syncs all of them. The screen of an
+ * ensemble syncs only that ensemble. It syncs only while one of those screens shows. They [stop] it when they go (to
+ * the reader, or out of the app), so nothing syncs while I read or while Volti is in the background. A screen stops
+ * only its own sync, because in a crossfade the next screen starts before the last one stops.
  *
- * A sync lists the folder, updates the rows (see [reconcile]), downloads my parts and new versions of what I have
- * opened, and deletes what nothing needs any more. Any other file is downloaded when I open it ([fetch]).
+ * A sync lists the folder, updates the rows (see [reconcile]) and downloads my parts. It also downloads new versions
+ * of what I have opened, and deletes what nothing needs any more. Volti downloads any other file when I open it
+ * ([fetch]).
  */
 class Syncer private constructor(context: Context) {
     private val app = context.applicationContext
     private val db = VoltiDatabase.get(app)
     private val auth = DriveAuth(app)
 
-    // filesDir, from the data directory's path: the getter reads the disk, and Syncer is made on the main thread.
+    // filesDir, from the path of the data directory. The getter reads the disk, and the main thread makes Syncer.
     private val files = File(app.applicationInfo.dataDir, "files")
 
     /** What Android can make free for Volti's files. A test sets a full device here. */
@@ -158,12 +159,12 @@ class Syncer private constructor(context: Context) {
     }
     private val store = PdfStore(File(files, "drive")) { freeBytes() }
 
-    /** One sync, or clean-up, at a time: they share the store, and clean-up deletes what isn't in use. */
+    /** One sync, or clean-up, at a time. They share the store, and clean-up deletes what is not in use. */
     private val storeLock = Mutex()
 
     /**
-     * The sync's downloads and my parts' downloads take turns: a part is not downloaded twice. Opening a file doesn't
-     * wait for them; they wait for it.
+     * The downloads of the sync and of my parts take turns, so Volti does not download a part twice. When I open a
+     * file, it does not wait for them. They wait for it.
      */
     private val transfers = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + notSaved)
@@ -171,36 +172,37 @@ class Syncer private constructor(context: Context) {
     private var asked: List<Long> = emptyList()
     private var owner: Any? = null
 
-    /** Try again, tapped while a sync of the same ensembles ran: synced again once that one ends. */
+    /** I tapped Try again while a sync of the same ensembles ran. Volti syncs them again when that sync ends. */
     private var again: List<Long> = emptyList()
 
     private val _states = MutableStateFlow<Map<Long, SyncState>>(emptyMap())
 
-    /** Per ensemble id; an ensemble that isn't there is [SyncState.Idle]. */
+    /** Per ensemble id. An ensemble that is not in the map is [SyncState.Idle]. */
     val states: StateFlow<Map<Long, SyncState>> = _states.asStateFlow()
 
     private val _consent = MutableStateFlow<PendingIntent?>(null)
 
-    /** Google wants me to pick an account or agree first; the result goes to [consented]. */
+    /** Google wants me to pick an account or agree first. The result goes to [consented]. */
     val consent: StateFlow<PendingIntent?> = _consent.asStateFlow()
 
     fun fileFor(md5: String): File = store.fileFor(md5)
 
-    /** Backups share the store and its lock with syncs: a restore's imported PDFs and their rows go in together. */
+    /** Backups share the store and its lock with syncs, so a restore adds its imported PDFs and rows together. */
     fun backups() = Backups(db, store, storeLock, app.dataStore)
 
     init {
-        // Copies of shares that were never imported or let go (the process ended at the question): after a day.
+        // After a day, Volti deletes the copies of shares that I never imported or discarded (the process ended at
+        // the question).
         scope.launch(Dispatchers.IO) { store.clearIncoming(olderThan = System.currentTimeMillis() - INCOMING_KEPT_MS) }
     }
 
     /**
-     * Syncs [ids] in turn for [owner], in place of whatever sync was running. Unless [force]d, skips the recently
-     * synced.
+     * Syncs [ids] in turn for [owner], in place of any sync that runs at this time. Without [force], it skips the
+     * ensembles that synced recently.
      */
     fun sync(ids: List<Long>, owner: Any, force: Boolean = false) {
-        // Already syncing these (a second pull, or the library handing over to an ensemble's screen): carry on.
-        // Starting again would throw away the file halfway through its download.
+        // Volti syncs these already (a second pull, or the library goes to the screen of an ensemble). Continue,
+        // because a new start discards the file that is halfway through its download.
         if (job?.isActive == true && asked.containsAll(ids)) {
             this.owner = owner
             if (force) again = (again + ids).distinct()
@@ -216,8 +218,8 @@ class Syncer private constructor(context: Context) {
     }
 
     private suspend fun syncAll(ids: List<Long>, force: Boolean) {
-        // First ask Drive about every ensemble, then download: the checking is one short stretch, and from then on
-        // every ensemble shows what it will download.
+        // First ask Drive about every ensemble, then download. The check is one short period, and after it every
+        // ensemble shows what it will download.
         val listed = mutableListOf<Pair<Ensemble, Listed>>()
         for (id in ids) {
             val ensemble = due(id, force) ?: continue
@@ -225,7 +227,7 @@ class Syncer private constructor(context: Context) {
             when (val result = withAccess { token -> list(ensemble, token) }) {
                 null -> return signedOut(id)
 
-                // Waiting for consent: the rest waits too.
+                // Volti waits for consent. The other ensembles wait too.
                 is Outcome.Failed -> set(id, result.state)
 
                 is Outcome.Ok -> {
@@ -243,20 +245,20 @@ class Syncer private constructor(context: Context) {
         }
     }
 
-    /** The ensembles I tapped Try again for while the last sync ran, now it is done. */
+    /** Syncs the ensembles that I tapped Try again for while the last sync ran, now that it is done. */
     private fun syncAgain() {
         val ids = again.takeIf { it.isNotEmpty() } ?: return
         again = emptyList()
         owner?.let { sync(ids, it, force = true) }
     }
 
-    /** Asking for consent stopped the sync: that ensemble says so, the others have nothing going on any more. */
+    /** The request for consent stopped the sync. That ensemble says so, and the other ensembles are idle. */
     private fun signedOut(id: Long) {
         settle()
         set(id, SyncState.Failed(DriveProblem.SignedOut))
     }
 
-    /** Nothing is listed or downloaded any more: no ensemble, and no sheet, says it is. */
+    /** Nothing lists or downloads now, so no ensemble and no sheet says that it does. */
     private fun settle() = _states.update { states ->
         states.mapValues { (_, s) ->
             if (s is SyncState.Listing ||
@@ -269,7 +271,7 @@ class Syncer private constructor(context: Context) {
         }
     }
 
-    /** Ensemble [id], when it is to be asked about now: it has a folder in Drive, and wasn't just synced. */
+    /** Ensemble [id], if Volti must ask Drive about it now. It has a folder in Drive, and it did not sync recently. */
     private suspend fun due(id: Long, force: Boolean): Ensemble? {
         val ensemble = db.ensembles().get(id)?.takeIf { it.folderId != null } ?: return null // Only imports: no Drive.
         val last = ensemble.lastSynced
@@ -277,7 +279,7 @@ class Syncer private constructor(context: Context) {
         return ensemble.takeIf { force || !recent }
     }
 
-    /** [owner] went away. Its sync stops; a half-done download is cleaned up next time. */
+    /** [owner] went away. Its sync stops. The next time, Volti deletes a download that is half done. */
     fun stop(owner: Any) {
         if (owner !== this.owner) return
         this.owner = null
@@ -286,15 +288,15 @@ class Syncer private constructor(context: Context) {
         settle()
     }
 
-    /** Google wants me to sign in again: the screens that need Drive offer it, until I do ([consented]). */
+    /** Google wants me to sign in again. The screens that need Drive offer it until I do ([consented]). */
     internal fun askToSignIn(intent: PendingIntent) {
         _consent.value = intent
     }
 
-    /** Back from Google's consent screen: carry on with what was asked. */
+    /** I am back from the consent screen of Google. Continue with the request from before. */
     fun consented(data: Intent?) {
         if (auth.tokenFrom(data) == null) {
-            // I backed out of Google's screen: the way to sign in stays, not only Try again.
+            // I left the screen of Google without consent. The sign-in option stays, not only Try again.
             asked.forEach { set(it, SyncState.Failed(DriveProblem.SignedOut)) }
             return
         }
@@ -303,37 +305,39 @@ class Syncer private constructor(context: Context) {
     }
 
     /**
-     * I left the ensemble at [time]: what is in it now has been looked at. Here, not in the screen's scope, which is
-     * cancelled as the screen goes.
+     * I left the ensemble at [time], so I saw what is in it now. This is here, not in the scope of the screen, because
+     * that scope stops when the screen goes.
      */
     fun looked(id: Long, time: Long) {
         scope.launch { db.ensembles().looked(id, time) }
     }
 
     /**
-     * Gets one file onto the device, so it can be opened ([open]: and records it as opened, in the same go, so no
-     * sync deletes it in between) or because I marked it mine. To open, a version that is here already will do: a
-     * newer one comes with the sync, and offline the one here still opens. Never waits for another file's download: a
-     * transfer holds nothing. Returns what went wrong when it couldn't; null when the file is here.
+     * Gets one file onto the device, because I open it or because I marked it mine. With [open], it also records the
+     * file as opened in the same step, so no sync deletes it between the two. To open, a version on the device is
+     * sufficient. A newer one comes with the sync, and offline the version here still opens. It never waits for the
+     * download of another file, because a transfer holds nothing. Returns the problem if it fails, null when the file
+     * is here.
      */
     @Suppress("TooGenericExceptionCaught") // Play services and the network fail in their own ways.
     suspend fun fetch(ensembleId: Long, fileId: String, open: Boolean): DriveProblem? = try {
-        // Here already and only to open: no need for Google at all, so it works offline.
+        // If the file is here and I only open it, Volti does not need Google. Thus it works offline.
         val file = storeLock.withLock {
             db.files().all(ensembleId).firstOrNull { it.fileId == fileId }?.also { file ->
                 file.localMd5?.let { if (open) db.files().opened(ensembleId, fileId, it) }
             }
         }
-        // Its file there too: after a power cut the row can say so when it isn't. Then it is downloaded again.
+        // Check that its file is there too. After a power cut, the row can say so when it is not. Then Volti
+        // downloads it again.
         val here = file?.localMd5?.let { withContext(Dispatchers.IO) { store.has(it) } } == true
         when {
             here && (open || file?.imported == true) -> null
 
             file?.imported == true -> DriveProblem.ImportGone
 
-            // An import only ever was here.
+            // An import was only ever on this device.
             else -> {
-                if (open) mine.reading(true) // To open: my parts' downloads wait, and it isn't downloaded twice.
+                if (open) mine.reading(true) // To open: my parts' downloads wait, and it is not downloaded twice.
                 try {
                     fetchWithAccess(ensembleId, fileId, open, retry = true)
                 } finally {
@@ -349,10 +353,10 @@ class Syncer private constructor(context: Context) {
     }
 
     /**
-     * Copies one PDF in from another app, giving up once nothing came for [stallMs]: a stalled app holds up only its
-     * own file, and the rest of the share comes in. A slow one is fine as long as bytes keep coming. The copy runs on
-     * its own: a read blocked in the other app can't be interrupted, so it is left to end by itself (its half copy is
-     * cleared with the other leftovers).
+     * Copies one PDF from another app, and stops when no data came for [stallMs]. Thus a stalled app delays only its
+     * own file, and the rest of the share comes in. A slow app is fine while bytes continue to come. The copy runs
+     * separately, because nothing can interrupt a blocked read in the other app. Thus it ends by itself, and Volti
+     * deletes its half copy with the other leftovers.
      */
     private suspend fun receiveOne(resolver: ContentResolver, uri: Uri): Pair<File, String> {
         val lastBytes = AtomicLong(SystemClock.uptimeMillis())
@@ -376,14 +380,14 @@ class Syncer private constructor(context: Context) {
 
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
 
-    /** The files downloading right now, by file id: for the sync, to open one, or because I marked it mine. */
+    /** The files that download now, by file id: for the sync, for a file I open, or for a file I marked mine. */
     val downloading: StateFlow<Set<String>> = _downloading.asStateFlow()
 
     private val _importing = MutableStateFlow<Map<Long, ImportProgress>>(emptyMap())
 
     /**
-     * Per ensemble id, how far an import into it is. Here, not in a screen: the import runs on when I leave, and the
-     * screen I come back to still sees it.
+     * Per ensemble id, the progress of an import into it. This is here, not in a screen, because the import continues
+     * when I leave. The screen that I return to still sees it.
      */
     val importing: StateFlow<Map<Long, ImportProgress>> = _importing.asStateFlow()
 
@@ -392,10 +396,10 @@ class Syncer private constructor(context: Context) {
         _importing.update { if (progress == null) it - ensembleId else it + (ensembleId to progress) }
     }
 
-    /** An imported file goes: its row, its place in setlists and its marks. The PDF goes at the next clean-up. */
+    /** Deletes an imported file: its row, its place in setlists and its marks. The PDF goes at the next clean-up. */
     suspend fun delete(file: EnsembleFile) {
-        if (!file.imported) return // Drive's files come and go with the folder.
-        MarkWrites.flush() // A mark on it still on its way would land after its marks are gone.
+        if (!file.imported) return // The files of Drive appear and disappear with the folder.
+        MarkWrites.flush() // Otherwise a mark on it that is still on its way would arrive after its marks are gone.
         storeLock.withLock {
             db.deleteImported(file)
             cleanUp() // An ensemble of imports never syncs, so its clean-up is here.
@@ -403,8 +407,9 @@ class Syncer private constructor(context: Context) {
     }
 
     /**
-     * Marked mine: downloaded now, not at the next sync. Here, so leaving the screen doesn't stop it. Not when I
-     * unmarked it meanwhile. A full device or a sign-in stops the rest: the next sync tries them, and says why not.
+     * When I mark a file mine, Volti downloads it now, not at the next sync. This is here, so it continues when I
+     * leave the screen. Not when I unmarked it meanwhile. A full device or a sign-in stops the rest. The next sync
+     * tries them, and says why they did not download.
      */
     internal val mine = MineDownloads(scope) { ensembleId, fileId ->
         transfers.withLock {
@@ -426,12 +431,12 @@ class Syncer private constructor(context: Context) {
         }
 
         is DriveAccess.Granted -> try {
-            _consent.value = null // Signed in after all: no line asks me to any more.
+            _consent.value = null // I signed in after all, so no line asks me to sign in now.
             val file = db.files().all(ensembleId).firstOrNull { it.fileId == fileId }
             if (file == null) {
                 DriveProblem.FileGone
             } else {
-                // Beside whatever the sync downloads: neither waits for the other's transfer.
+                // This runs beside the downloads of the sync. Neither waits for the transfer of the other.
                 download(DriveApi(access.token), file) { if (open) db.files().opened(ensembleId, fileId, file.md5) }
                 null
             }
@@ -448,32 +453,32 @@ class Syncer private constructor(context: Context) {
         _downloading.update { it + file.fileId }
         try {
             while (true) {
-                // Here already (checked under the lock, so no clean-up comes between), or just copied: into the store
-                // and recorded in one go.
+                // The file is here already (checked under the lock, so no clean-up comes between), or just copied.
+                // Put it into the store and record it in one step.
                 val done = storeLock.withLock {
                     val here = withContext(Dispatchers.IO) { store.has(file.md5) }
                     val taking = copy
                     if (taking == null && !here) return@withLock false
                     if (taking != null) withContext(Dispatchers.IO) { store.keep(taking, file.md5) }
                     copy = null
-                    // Its ensemble deleted, or a newer version in Drive, meanwhile: the copy isn't left behind.
+                    // If I deleted its ensemble meanwhile, or Drive has a newer version, the clean-up removes the copy.
                     if (db.files().downloaded(file.ensembleId, file.fileId, file.md5) == 0) cleanUp()
                     alsoUnderLock()
                     true
                 }
                 if (done) return
-                // The transfer without the lock: a minute of it holds up nothing else. Stops within a buffer when the
-                // sync is stopped: a blocking read doesn't notice by itself.
+                // The transfer runs without the lock, so a transfer of one minute delays nothing else. It stops
+                // within a buffer when the sync stops, because a blocking read does not see that by itself.
                 val context = currentCoroutineContext()
-                requireNotTooLarge(file.size) // Not even asked for.
-                // Known as soon as it is whole: a stop while the connection closes still finds it, below.
+                requireNotTooLarge(file.size) // A file that is too large: Volti does not even ask for it.
+                // Volti knows the copy when it is whole. A stop while the connection closes still finds it, below.
                 copy = api.download(DriveFolderLink(file.fileId, file.resourceKey)) {
                     store.download(file.md5, file.size, it) { context.ensureActive() }.also { whole -> copy = whole }
                 }
             }
         } finally {
             _downloading.update { it - file.fileId }
-            // Stopped (the reader opened, the screen went) between the transfer and the store: no full copy left behind.
+            // A stop between the transfer and the store (the reader opened, the screen went) leaves no full copy.
             copy?.let { withContext(NonCancellable + Dispatchers.IO) { it.delete() } }
         }
     }
@@ -482,7 +487,7 @@ class Syncer private constructor(context: Context) {
     suspend fun remove(ensemble: Ensemble) {
         job?.cancel()
         settle() // The other ensembles' sync stops with it: none of them still says it is checking or downloading.
-        MarkWrites.flush() // A mark on one of its imports still on its way would land after its marks are gone.
+        MarkWrites.flush() // Else a mark on one of its imports, still on its way, would arrive after its marks go.
         storeLock.withLock {
             db.removeEnsemble(ensemble)
             cleanUp()
@@ -495,15 +500,15 @@ class Syncer private constructor(context: Context) {
 
     private suspend fun cleanUp() = withContext(Dispatchers.IO) { store.keepOnly(db.files().versionsInUse().toSet()) }
 
-    /** A step of a sync: its result, or the state that says why it couldn't. */
+    /** A step of a sync: its result, or the state that says why it failed. */
     private sealed interface Outcome<out T> {
         class Ok<T>(val value: T) : Outcome<T>
         class Failed(val state: SyncState.Failed) : Outcome<Nothing>
     }
 
     /**
-     * Runs [step] with a Drive token: null while Google wants consent first. A token that ran out (401) is dropped and
-     * the step runs once more with a fresh one; any other failure ends as a [SyncState.Failed], never a crash.
+     * Runs [step] with a Drive token. Returns null while Google wants consent first. Volti drops an expired token (401)
+     * and runs the step once more with a new one. Any other failure ends as a [SyncState.Failed], never a crash.
      */
     @Suppress("TooGenericExceptionCaught") // Play services and the network fail in their own ways.
     private suspend fun <T> withAccess(retry: Boolean = true, step: suspend (token: String) -> T): Outcome<T>? = try {
@@ -514,7 +519,7 @@ class Syncer private constructor(context: Context) {
             }
 
             is DriveAccess.Granted -> try {
-                _consent.value = null // Signed in after all: no line asks me to any more.
+                _consent.value = null // I signed in after all, so no line asks me to sign in now.
                 Outcome.Ok(step(access.token))
             } catch (e: DriveException) {
                 if (e.status != HttpURLConnection.HTTP_UNAUTHORIZED || !retry) throw e
@@ -544,7 +549,7 @@ class Syncer private constructor(context: Context) {
         Log.w("Volti", "Can't sync an ensemble", e) // Not the folder id: for a link-shared folder, that is the link.
         Outcome.Failed(SyncState.Failed(DriveProblem.Unreachable))
     } catch (e: Exception) {
-        // Play services' own errors (offline with an expired token, among others).
+        // The errors of Play services (for example, offline with an expired token).
         Log.w("Volti", "Can't sync an ensemble", e)
         Outcome.Failed(SyncState.Failed(DriveProblem.Unreachable))
     }
@@ -554,7 +559,7 @@ class Syncer private constructor(context: Context) {
     /** What a listing found to download, and whether it stopped at the limit. */
     private class Listed(val todo: List<EnsembleFile>, val stopped: Boolean)
 
-    /** Before its downloads start: what is to come, or done already. */
+    /** The state before the downloads start: what comes next, or done already. */
     private fun planned(listed: Listed): SyncState = if (listed.todo.isEmpty()) {
         SyncState.Done(listed.stopped, 0)
     } else {
@@ -566,7 +571,7 @@ class Syncer private constructor(context: Context) {
         )
     }
 
-    /** Lists the ensemble's folder and updates its rows (see [reconcile]); what is to be downloaded. */
+    /** Lists the folder of the ensemble and updates its rows (see [reconcile]). Returns what to download. */
     private suspend fun list(ensemble: Ensemble, token: String): Listed {
         val id = ensemble.id
         val folder = DriveFolderLink(ensemble.folderId ?: return Listed(emptyList(), false), ensemble.resourceKey)
@@ -575,11 +580,11 @@ class Syncer private constructor(context: Context) {
         val listing = walkDriveFolder(folder) { f, page -> api.listPage(f, page) }
         val files = db.files()
         val todo = storeLock.withLock {
-            // The first listing finds what is there; only later ones bring new files. By the rows, not by
-            // lastSynced: a first sync stopped during its downloads has listed already.
+            // The first listing finds what is there. Only later listings bring new files. Use the rows, not
+            // lastSynced, because a first sync that stopped during its downloads has listed already.
             val now = System.currentTimeMillis()
             files.replace(id) { old ->
-                // Imports don't count: the first listing of Drive's files still finds nothing new.
+                // Imports do not count. Thus the first listing of the Drive files still finds nothing new.
                 reconcile(
                     id,
                     old,
@@ -589,8 +594,8 @@ class Syncer private constructor(context: Context) {
                 )
             }
             val all = files.all(id)
-            // Only what I play, and what I have opened, stays on the device; the rest comes when I open it. Until
-            // I have marked parts in an ensemble, nothing that is here goes: it may be all I have offline.
+            // Only what I play, and what I have opened, stays on the device. The rest comes when I open it. Until I
+            // mark parts in an ensemble, nothing here goes, because it can be all that I have offline.
             if (all.any { it.mine && !it.imported }) files.forgetUnused(id)
             withContext(Dispatchers.IO) { files.all(id).filter { it.toDownload(here = store.has(it.md5)) } }
         }
@@ -598,7 +603,7 @@ class Syncer private constructor(context: Context) {
         return Listed(todo, listing.stopped)
     }
 
-    /** Downloads what [list] found, one at a time; a file that fails is tried again next time. */
+    /** Downloads what [list] found, one at a time. The next sync tries a failed file again. */
     private suspend fun downloadAll(ensemble: Ensemble, listed: Listed, token: String): SyncState {
         val id = ensemble.id
         val todo = listed.todo
@@ -608,7 +613,7 @@ class Syncer private constructor(context: Context) {
         var failed = 0
         var noSpace = false
         for ((i, file) in todo.withIndex()) {
-            // Full: the rest wouldn't fit either. They wait for the next sync, and the full device is said.
+            // Full, so the rest would not fit either. They wait for the next sync, and Volti says the device is full.
             if (noSpace) {
                 failed++
                 continue
@@ -624,17 +629,17 @@ class Syncer private constructor(context: Context) {
                             todo.drop(i + 1).mapTo(HashSet()) { it.fileId },
                         ),
                     )
-                    // The transfer without the store's lock: opening another file meanwhile doesn't wait for it.
+                    // The transfer runs without the store's lock, so a file that I open meanwhile does not wait.
                     val now = files.all(id).firstOrNull { it.fileId == file.fileId }
-                    // Not "unless it's here": a row can say so after a power cut. download() skips what is here.
+                    // Not "unless it is here": a row can say so after a power cut. download() skips what is here.
                     if (now != null && now.md5 == file.md5) download(api, now)
                 }
             } catch (e: DriveException) {
-                if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start over with a new token.
+                if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start again with a new token.
                 Log.w("Volti", "Can't download a file: Google Drive answered ${e.status}", e)
                 failed++
             } catch (e: IOException) {
-                Log.w("Volti", "Can't download a file", e) // Not the name: it may be private.
+                Log.w("Volti", "Can't download a file", e) // Do not log the name, because it can be private.
                 noSpace = (e as? DownloadRejected)?.reason == Rejection.NoSpace
                 failed++
             }
@@ -643,21 +648,22 @@ class Syncer private constructor(context: Context) {
         return SyncState.Done(listed.stopped, failed, noSpace)
     }
 
-    /** Done with an ensemble: what nothing needs any more goes, and it was synced now. */
+    /** An ensemble is done. Volti deletes what nothing needs now, and records that the ensemble synced now. */
     private suspend fun synced(id: Long) {
         storeLock.withLock { cleanUp() }
         db.ensembles().synced(id, System.currentTimeMillis())
     }
 
-    /** Importing: PDFs from another app or the device copied in, then taken into an ensemble. */
+    /** Import: Volti copies PDFs from another app or the device, then adds them to an ensemble. */
     val imports = Imports()
 
     inner class Imports {
         private val _shared = MutableStateFlow<List<Shared>>(emptyList())
 
         /**
-         * Shares copied in, each waiting for the question which ensemble it goes into. Kept until [asked]: a screen made
-         * again as the tablet turns can't drop one. Also when I open Volti again later: I shared it, so it still asks.
+         * Shares that Volti copied. Each waits for the question about which ensemble it goes into. Volti keeps
+         * each until [asked], so a screen made again after a turn of the tablet cannot lose one. This is also true
+         * when I open Volti again later. I shared it, so Volti still asks.
          */
         val shared: StateFlow<List<Shared>> = _shared.asStateFlow()
 
@@ -665,8 +671,8 @@ class Syncer private constructor(context: Context) {
         fun asked(share: Shared) = _shared.update { it - share }
 
         /**
-         * Copies a share's [uris] in, then hands it to [shared]: here, not in a screen, so a turn of the tablet or
-         * another screen while it copies doesn't lose it. [dropped]: past the most one share brings in.
+         * Copies the [uris] of a share, then gives it to [shared]. This is here, not in a screen, so a turn of the
+         * tablet or another screen does not lose it during the copy. [dropped]: more than the maximum for one share.
          */
         fun share(uris: List<Uri>, dropped: Int, unreadable: List<String> = emptyList()) {
             scope.launch {
@@ -676,12 +682,13 @@ class Syncer private constructor(context: Context) {
         }
 
         /**
-         * Copies [uris] from other apps in now, next to the store, while Volti may still read them: another app's leave
-         * to read a file ends with the screen it was given to. Here, not in a screen's scope, so leaving the screen
-         * doesn't stop it; with no lock, so a slow app holds up only its own files. Completes with the copies, which
-         * [import] takes in, and what couldn't be copied. [unreadable]: names of what couldn't even be named in a share.
+         * Copies [uris] from other apps now, next to the store, while Volti can still read them. The permission of
+         * another app to read a file ends with the screen that got it. This is here, not in the scope of a screen, so
+         * it continues when I leave the screen. It uses no lock, so a slow app delays only its own files. Completes
+         * with the copies, which [import] adds, and what Volti could not copy. [unreadable]: the names of the files in
+         * a share that Volti could not even name.
          */
-        @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file isn't imported.
+        @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file is not imported.
         fun receive(
             uris: List<Uri>,
             folders: List<List<String>> = uris.map { emptyList() },
@@ -705,9 +712,10 @@ class Syncer private constructor(context: Context) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: DownloadRejected) {
-                        Log.w("Volti", "Can't import a PDF", e) // Not the name: it may be private.
+                        Log.w("Volti", "Can't import a PDF", e) // Do not log the name, because it can be private.
                         problems += name to e.reason
-                        // A full device stays full: the rest won't fit either, and I'm told once how many didn't.
+                        // A full device stays full, so the rest does not fit either. Volti tells me once how many
+                        // did not come in.
                         if (e.reason == Rejection.NoSpace) {
                             withContext(Dispatchers.IO) {
                                 uris.drop(i + 1).forEach { problems += displayName(resolver, it) to Rejection.NoSpace }
@@ -715,7 +723,7 @@ class Syncer private constructor(context: Context) {
                             break
                         }
                     } catch (e: Exception) {
-                        // Another app's provider can fail in any way: that file isn't imported, the rest are.
+                        // Another app's provider can fail in any way. Volti skips that file and imports the rest.
                         Log.w("Volti", "Can't import a PDF", e)
                         problems += name to Rejection.Unreadable
                     }
@@ -724,14 +732,15 @@ class Syncer private constructor(context: Context) {
                 val received = Received(batch, copies, problems, oldFolder)
                 try {
                     withContext(Dispatchers.IO) {
-                        // Whole or not at all: a process ending mid-write leaves no half batch.
+                        // Whole or not at all, so a process that ends during the write leaves no half batch.
                         val temp = store.incoming("$batch.tmp")
                         temp.writeText(Json.encodeToString(received))
                         if (!temp.renameTo(store.incoming(batch))) throw IOException("Can't keep an import's list")
                     }
                     received
                 } catch (e: IOException) {
-                    // A device too full for even the list: the copies can't be taken in, so they go, and I'm told.
+                    // The device is too full even for the list. Volti cannot import the copies, so it deletes them
+                    // and tells me.
                     Log.w("Volti", "Can't keep an import's list", e)
                     withContext(Dispatchers.IO) { copies.forEach { store.incoming(it.copy).delete() } }
                     Received(batch, emptyList(), problems + copies.map { it.name to Rejection.NoSpace }, oldFolder)
@@ -741,8 +750,8 @@ class Syncer private constructor(context: Context) {
             }
         }
 
-        /** What [receive] copied in as [batch]; null once it is imported, let go or cleaned up, or if it can't be read. */
-        @Suppress("TooGenericExceptionCaught") // Volti's own file, maybe cut short: unreadable means gone.
+        /** What [receive] copied as [batch]. Null after the import, discard or clean-up, or if Volti cannot read it. */
+        @Suppress("TooGenericExceptionCaught") // Volti's own file, possibly incomplete: unreadable means gone.
         suspend fun received(batch: String): Received? = withContext(Dispatchers.IO) {
             val file = store.incoming(batch).takeIf { it.isFile } ?: return@withContext null
             try {
@@ -754,11 +763,12 @@ class Syncer private constructor(context: Context) {
         }
 
         /**
-         * Takes what [receive] copied in, [received], into ensemble [ensembleId]: each in the folder [into], below it in
-         * the subfolders it was in. One at a time under the store's lock. With [replace], one that has the name of an
-         * imported file in its folder is a new version of it, as when a Drive file changes: its marks stay, and I'm told
-         * the score changed under them. Without, it gets a name of its own. A new one takes over the marks I made on the
-         * same PDF as a local file. Completes with what couldn't be taken in (a copy cleaned up meanwhile).
+         * Adds what [receive] copied, [received], to ensemble [ensembleId]. Each file goes into the folder [into], in
+         * the subfolders that it was in. It adds one at a time under the lock of the store. With [replace], a file with
+         * the name of an imported file in its folder is a new version of it, as when a Drive file changes. Its marks
+         * stay, and Volti tells me that the score changed under them. Without [replace], it gets its own name. A new
+         * file gets the marks I made on the same PDF as a local file. Completes with what Volti could not add (a copy
+         * that the clean-up deleted meanwhile).
          */
         fun import(
             ensembleId: Long,
@@ -769,7 +779,7 @@ class Syncer private constructor(context: Context) {
         ): Deferred<List<Pair<String, Rejection>>> = scope.async {
             try {
                 val problems = mutableListOf<Pair<String, Rejection>>()
-                // Read once, kept up to date here: a folder of thousands doesn't read the table thousands of times.
+                // Read once and updated here, so a folder of thousands does not read the table thousands of times.
                 val rows = db.files().all(ensembleId).toMutableList()
                 for ((i, file) in received.incoming.withIndex()) {
                     progress(i, received.incoming.size)
@@ -794,10 +804,10 @@ class Syncer private constructor(context: Context) {
                                 addedAt = System.currentTimeMillis(),
                                 imported = true,
                             )
-                            // The marks I made on exactly this PDF when Volti read it in place come along, also onto
-                            // a replaced file (once any still on their way are in).
+                            // The marks I made on exactly this PDF when Volti read it in place come too, also onto a
+                            // replaced file (after the marks that are still on their way are in).
                             MarkWrites.flush()
-                            // A replaced file: only its version, so a change made to it while this ran stays.
+                            // A replaced file: only its version, so a change to it during this import stays.
                             db.saveImported(row, marksFrom = localKey(file.md5), replacing = replaced != null)
                             rows.remove(replaced)
                             rows += row
@@ -806,14 +816,14 @@ class Syncer private constructor(context: Context) {
                         Log.w("Volti", "Can't import a PDF", e)
                         problems += file.name to Rejection.Unreadable
                     } catch (e: SQLiteFullException) {
-                        // The database can't grow: neither can the rest, and I'm told once how many didn't come in.
+                        // The database cannot grow, nor can the rest. Volti tells me once how many did not come in.
                         Log.w("Volti", "Can't import a PDF", e)
                         problems += received.incoming.drop(i).map { it.name to Rejection.NoSpace }
                         break
                     }
                 }
                 withContext(Dispatchers.IO) { store.incoming(received.batch).delete() }
-                // Its PDFs are Volti's own now: the folder read in place can go, and the offer with it.
+                // Its PDFs belong to Volti now. Thus the folder that Volti read in place can go, and the offer with it.
                 if (received.oldFolder) FolderStore(app).forget()
                 problems
             } finally {
@@ -830,8 +840,8 @@ class Syncer private constructor(context: Context) {
         }
 
         /**
-         * The files that an import of [received] into [into] of ensemble [ensembleId] would replace, by the name they show
-         * here (mine, if I gave one): that is how I know them in the list.
+         * The files that an import of [received] into [into] of ensemble [ensembleId] would replace. They have the name
+         * that they show here (my name, if I gave one), because that is how I know them in the list.
          */
         suspend fun alreadyImported(ensembleId: Long, into: List<String>, received: Received): List<String> {
             val here = db.files().all(ensembleId).filter { it.imported }.associateBy { it.folders to it.name }

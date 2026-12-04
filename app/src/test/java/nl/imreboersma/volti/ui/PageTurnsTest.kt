@@ -19,7 +19,7 @@ class PageTurnsTest {
         assertEquals(3, turns.current)
     }
 
-    /** The milestone's check: a D.S. three pages back, one turn to the segno, then on from there. */
+    /** The check of the milestone: a D.S. three pages back, one turn to the segno, then forward from there. */
     @Test
     fun aDsThreePagesBackGoesToTheSegnoOnceThenOn() {
         val turns = turns(PageJump("ds", from = 5, to = 2))
@@ -123,7 +123,7 @@ class PageTurnsTest {
         assertFalse("then the end", turns.forward(pages, halfTurns = false))
     }
 
-    /** A repeat within one page: nothing to turn to, so a turn goes on. */
+    /** A repeat within one page. There is nothing to turn to, so a turn goes forward. */
     @Test
     fun aJumpToItsOwnPageTurnsOn() {
         val turns = turns(PageJump("repeat", from = 1, to = 1))
@@ -149,7 +149,7 @@ class PageTurnsTest {
         assertTrue(turns.half)
     }
 
-    /** Undoing the second of two jumps from the first page puts back that one only: the first stays taken. */
+    /** An undo of the second of two jumps from the first page restores only that jump. The first stays taken. */
     @Test
     fun undoingAJumpFromTheFirstPageKeepsTheOthersTaken() {
         val turns = turns(PageJump("first", from = 0, to = 2), PageJump("second", from = 0, to = 3))
@@ -163,7 +163,7 @@ class PageTurnsTest {
         assertEquals("the first jump still taken", setOf("first"), turns.spentJumps)
     }
 
-    /** Back from the segno whole: the half view the jump showed, and back again undoes the jump. */
+    /** Back from the whole segno page: the half view that the jump showed. Back again undoes the jump. */
     @Test
     fun withHalfTurnsBackFromTheTargetWholeIsTheHalfViewThenTheJumpPage() {
         val turns = turns(PageJump("ds", from = 5, to = 2))
@@ -194,7 +194,7 @@ class PageTurnsTest {
         assertEquals("page 5, with the Coda on top", 5 to pages - 1, turns.current to turns.top)
     }
 
-    /** Come back to from the next score in a setlist: a turn on from the end goes there, not round again. */
+    /** I return to it from the next score in a setlist. A turn forward from the end goes there, not round again. */
     @Test
     fun allSpentATurnFromTheEndIsTheEnd() {
         val turns = turns(PageJump("dc", from = pages - 1, to = 0))

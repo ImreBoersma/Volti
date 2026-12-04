@@ -145,7 +145,7 @@ Stored alongside the part, like its marks, and in the backup.
 
 - The docs and the code comments use the writing rules of ASD-STE100 Simplified Technical English, in [writing.md](guidelines/writing.md). We do not use its full dictionary. The terms in words.md and the names in the code are technical names, which STE permits.
 - We changed `CLAUDE.md`, `plan.md` and `docs/guidelines/` to STE now. The old entries in this file, the comparison and the code review are records, so they stay as they are.
-- We change a code comment to STE when we change the code near it. We do not change all comments at once, because that is a large diff for no change in the app.
+- We changed all code comments to STE in one commit, on the musician's request, on the same day. Only the comments changed. A script compared the code without comments with the code before the change.
 - The text in the app does not use STE. The terms in words.md, for example "ensemble" and "part", are not in the STE dictionary.
 
 ## One crop for each score (2026-12-04)

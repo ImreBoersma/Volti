@@ -92,7 +92,7 @@ class ThemeContrastTest {
             assertTrue("text on paper $paper: %.2f".format(text), text >= 4.5)
             assertTrue("the half-turn line on paper $paper", contrast(colors.line, paper) >= 3.0)
         }
-        // Mid-grey, where ink and cream contrast equally (and least): neither reaches 4.5:1 there, but text, line
+        // Mid-grey, where ink and cream contrast equally (and least). Neither reaches 4.5:1 there, but text, line
         // and the back button's arrow stay at least 3:1. A compromised renderer could pick any grey.
         for (grey in 0x60..0x90 step 4) {
             val paper = Color(0xFF000000 or (grey.toLong() * 0x010101))

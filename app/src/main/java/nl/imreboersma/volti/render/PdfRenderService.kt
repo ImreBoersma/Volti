@@ -23,8 +23,8 @@ import java.io.File
  * Errors reach the app as SecurityException (password) or IllegalStateException (anything else).
  *
  * Runs PDFium in an isolated process (see the manifest): no permissions, no folder grant, only the file
- * descriptors the app hands over. A native crash takes down this process only. A call that hangs is ended
- * by the watchdog killing this process, which also frees PDFium's process-wide lock.
+ * descriptors that the app gives it. A native crash stops this process only. If a call hangs, the watchdog
+ * kills this process. That also frees the process-wide lock of PDFium.
  */
 
 private const val BYTES_PER_KB = 1024L
@@ -41,24 +41,24 @@ class PdfRenderService : Service() {
     }
 
     /**
-     * Runs [block] under the one lock the renderer needs, with this process killed if it takes longer than
+     * Runs [block] under the one lock that the renderer needs, and kills this process if it takes longer than
      * [timeoutMillis].
      */
-    // Untrusted input, sent back across binder: only the message crosses, so the cause isn't kept.
+    // Untrusted input, sent back across binder. Only the message crosses, so the cause is not kept.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun <T> guarded(timeoutMillis: Long = CALL_TIMEOUT_MILLIS, block: () -> T): T = synchronized(this) {
         val result = try {
             watchdog.guard(timeoutMillis, block)
         } catch (_: PasswordProtectedException) {
-            // Binder only carries a few exception types back to the app: SecurityException means a password.
+            // Binder only carries a few exception types back to the app. SecurityException means a password.
             throw SecurityException("Password-protected PDF")
         } catch (e: PageNotThereException) {
-            throw IllegalArgumentException(e.message) // And IllegalArgumentException a page that isn't there.
+            throw IllegalArgumentException(e.message) // And IllegalArgumentException means a page that is not there.
         } catch (e: Exception) {
-            // Untrusted input: whatever the parser throws means the file can't be shown.
+            // Untrusted input. Whatever the parser throws means that Volti cannot show the file.
             throw IllegalStateException(e.toString())
         }
-        // Debug only, for measuring: R8 strips Log.d from release, but not a call in its argument.
+        // Debug only, for measurement. R8 removes Log.d from release, but not a call in its argument.
         if (BuildConfig.DEBUG) Log.d("Volti", "Renderer peak memory: ${peakResidentBytes() / BYTES_PER_MB} MB")
         result
     }
@@ -74,7 +74,7 @@ class PdfRenderService : Service() {
 
         override fun pageCount(doc: Int): Int = guarded { document(doc).pageCount }
 
-        // A small render: given up on far sooner than a page, so one stuck page doesn't hold up opening the score.
+        // A small render. It stops much sooner than a page, so one stuck page does not delay the open of the score.
         override fun scanPage(doc: Int, index: Int): FloatArray = guarded(SCAN_TIMEOUT_MILLIS) {
             document(doc).scanPage(index).let { (a, c) ->
                 floatArrayOf(
@@ -130,9 +130,9 @@ class PdfRenderService : Service() {
         const val SCAN_TIMEOUT_MILLIS = 2_000L
 
         /**
-         * A crafted PDF can make PDFium grow by 500 MB a second (form-bomb.pdf), squeezing the whole device: on
-         * the CI emulator it took the system down. One normal render adds far less; see docs/decisions.md, milestone 2. Polled every
-         * 50 ms, so a fast runaway overshoots by what it touches in that time.
+         * A crafted PDF can make PDFium grow by 500 MB a second (form-bomb.pdf). That squeezes the whole device. On
+         * the CI emulator it crashed the system. One normal render adds far less (see docs/decisions.md, milestone 2).
+         * Volti polls every 50 ms, so a fast runaway overshoots by what it touches in that time.
          */
         const val MEMORY_GROWTH_LIMIT_BYTES = 300L shl 20
 

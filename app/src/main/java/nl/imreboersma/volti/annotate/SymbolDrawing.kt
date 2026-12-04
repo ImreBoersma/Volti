@@ -21,7 +21,7 @@ import nl.imreboersma.volti.R
 /** How tall a symbol is on the page, in page units: about 7 mm on an A4 part, a little over a staff. */
 const val SYMBOL_SIZE = 32f
 
-// Made when first drawn: a file that holds Android objects from the start can't be loaded in a plain unit test.
+// Made when first drawn. A plain unit test cannot load a file that holds Android objects from the start.
 private val dynamicsPaint by lazy {
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
@@ -41,7 +41,7 @@ fun DrawScope.drawSymbol(symbol: Symbol, center: Offset, size: Float, color: Col
     }
     when (symbol) {
         Symbol.Breath -> {
-            // A comma: a round head with a tail curling down to the left.
+            // A comma: a round head with a tail that curls down to the left.
             drawCircle(color, radius = size * 0.16f, center = Offset(cx, cy - size * 0.12f))
             val tail = Path().apply {
                 moveTo(cx + size * 0.14f, cy - size * 0.1f)
@@ -99,7 +99,7 @@ private val jumpPaint by lazy {
 
 /**
  * One end of a jump, [size] tall, centred on [center]: at the jump ([start]) an arrow and its [number], at its target
- * the [number] in a ring, so the two are found as a pair at a glance. Null [number]: not numbered yet (being placed).
+ * the [number] in a ring, so the two are found as a pair at a glance. Null [number]: not numbered yet (I place it now).
  */
 fun DrawScope.drawJumpEnd(start: Boolean, number: Int?, center: Offset, size: Float, color: Color) {
     val (cx, cy) = center
@@ -110,7 +110,7 @@ fun DrawScope.drawJumpEnd(start: Boolean, number: Int?, center: Offset, size: Fl
         canvas.nativeCanvas.drawText(number?.toString() ?: "", x, cy + size * 0.21f, jumpPaint)
     }
     if (start) {
-        // An arrow pointing on, the number after it.
+        // An arrow that points on, and the number after it.
         val left = cx - size * 0.55f
         val tip = cx + size * 0.05f
         drawLine(color, Offset(left, cy), Offset(tip, cy), strokeWidth = line.width, cap = StrokeCap.Round)
