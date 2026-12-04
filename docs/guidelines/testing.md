@@ -1,6 +1,6 @@
 # Testing
 
-What gets a test, where it goes, and what is checked on the tablet instead. The commands are in `CLAUDE.md`; the steps per milestone in `plan.md`, Way of working.
+What gets a test, where it goes, and what is checked by hand instead. The commands are in `CLAUDE.md`; the steps per milestone in `plan.md`, Way of working.
 
 ## Where a test goes
 
@@ -16,7 +16,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **The logic of every step, and its "Done when"** as far as it can be automated. The review checks that the tests cover it.
 
-**Every bug fix, with a test that failed before the fix** (a new feature gets its tests in the same step, not necessarily first: decided 2026-12-03). Write the test first, see it fail for the reason in the bug, then fix. Only when it truly can't be automated (pen timing on the real screen, a Bluetooth pedal, how a page looks) is the check on the tablet enough, and the commit or the bug's issue says why.
+**Every bug fix, with a test that failed before the fix** (a new feature gets its tests in the same step, not necessarily first: decided 2026-12-03). Write the test first, see it fail for the reason in the bug, then fix. Only when it truly can't be automated (pen timing on the real screen, a Bluetooth pedal, how a page looks) is a check by hand on a device enough, and the commit or the bug's issue says why.
 
 **Every database version**, with a migration test from the exported schema of the version before (see [data.md](data.md)).
 
@@ -28,7 +28,7 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **A UI test does what a musician does** and checks what they'd notice: a page turn by tap, swipe, key and pedal; Back at every level; a dialogue confirmed and cancelled; a mark drawn and still there after leaving. Find nodes the way TalkBack does, by text or content description, never by test tag alone: a test that finds a button by its label also checks the label.
 
-**No screenshot tests.** Layout, colours and text that wraps are checked on the tablet, in light and dark and at font scale 2.0 (see [android.md](android.md)). Golden images would need updating with every wording change, and milestone 10 changes most of them.
+**No screenshot tests.** Layout, colours and text that wraps are checked on the emulator, at phone and tablet sizes, in light and dark and at font scale 2.0 (see [android.md](android.md)). Golden images would need updating with every wording change, and milestone 10 changes most of them.
 
 ## Writing a test
 
@@ -36,21 +36,15 @@ What gets a test, where it goes, and what is checked on the tablet instead. The 
 
 **Wait for a state, not a time.** `waitUntil`, `waitForIdle`, a latch. `Thread.sleep` only when time is what is tested (the watchdog's timeout) or to show that nothing more happens (`aPedalHeldDownTurnsOnce`), with a comment or assertion message saying which.
 
-**Each test makes what it needs and leaves nothing behind**: its own database in memory or a temporary file, its own folder in the cache. Tests run in any order, on CI's emulator and on the tablet.
+**Each test makes what it needs and leaves nothing behind**: its own database in memory or a temporary file, its own folder in the cache. Tests run in any order, on any emulator or device from API 34 up.
 
 **Fixtures are made by a script in the repository**, next to the files it made, or by a test that says how it made them (the ink strokes: `InkFixtureTest`), so a fixture can be remade and its intent read. No PDF, ink or schema file from nowhere.
-
-## On the tablet
-
-**A milestone's "Done when" is checked on the reference tablet** (Galaxy Tab S7 FE, Android 14), not on the emulator alone: an issue labelled `tablet check`, open until it is. Checked somewhere else first? The issue says where.
-
-**The instrumented tests pass on the tablet too** before a milestone is done, not only on the emulator.
 
 ## Speed, by hand
 
 The budgets are in `plan.md`, Priorities. They are measured by hand, not in a test: a real device is the only one that counts, and CI has none.
 
-**On the tablet, release (minified) build, installed fresh**, at least five runs, and the range is what is written down.
+**On a real device, release (minified) build, installed fresh**, at least five runs, and the range is what is written down.
 
 - Cold start: `adb shell am start -W -S nl.imreboersma.volti/.MainActivity` for the first frame, and the `Fully drawn` line in logcat (`ReportDrawnWhen` in `HomeScreen`) for the library with its list.
 - A page turn: from the tap to the frame that shows the page, at reading pace and in a burst. Write down how it was measured next to the number.

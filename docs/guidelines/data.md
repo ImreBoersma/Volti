@@ -28,7 +28,7 @@ All three are in internal storage and excluded from backup and device transfer (
 
 **Where the line of a half turn falls is one row per page and the page above it** (`annotation_half_turn`): how far down the bottom page (0 to 1 of its whole height), not the screen, so it stays between the same systems after a rotation or a crop. By both pages, because from a page with a jump the page above differs per play-through. It goes with its score like the marks; moved onto a score that has its own for those pages, that one stays.
 
-**Strokes are androidx.ink's own bytes.** That format belongs to the library, so a bump of `ink` in the version catalogue is a data change, not just a dependency update. Strokes saved by the current version are kept as test fixtures and decoded in an instrumented test; an `ink` bump is merged only when that test passes on the tablet.
+**Strokes are androidx.ink's own bytes.** That format belongs to the library, so a bump of `ink` in the version catalogue is a data change, not just a dependency update. Strokes saved by the current version are kept as test fixtures and decoded in an instrumented test; an `ink` bump is merged only when that test passes.
 
 ## Changing the schema
 

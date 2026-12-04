@@ -137,6 +137,10 @@ Stored alongside the part, like its marks, and in the backup.
 - The Agent Rules Builder's other options, each gone through with the musician: what fits is in [code.md](guidelines/code.md) and the other guidelines, or followed already in Volti's own words; "Production Readiness" is the milestone "Later: ready for others". Not taken: Clean or Modular Architecture (layers and modules would be ceremony in one small module), the generic planning and agent-workflow options (the per-step questions, plan.md, and Claude Code's memory cover them), and Analyze (it would upload CLAUDE.md to the site: no project text to an outside service). The list of every option, as decided, is in git: `git show 7bef840:docs/agent-rules-options.md`.
 - No test coverage reports, also reconsidered the same day: most tests are instrumented, so a useful report needs its own debug run on the emulator besides the hook's minified one. What gets a test is decided by what a musician relies on (testing.md). If wanted later: AGP's built-in JaCoCo, unit and instrumented merged, on demand, no target.
 
+## No tablet check (2026-12-04)
+
+- Volti has to work on every Android device from API 34 up, not on one tablet: no reference device, no `tablet check` label or issues. A milestone's "Done when" is checked on the emulator like the rest, in an instrumented test where it can be; the open tablet checks of M3 to M14 are closed. Speed is still measured on a real device, since an emulator's numbers mean nothing.
+
 ## Milestone 15: text and a highlighter
 
 Two more tools beside the pen, rubber and stamps; no layers.

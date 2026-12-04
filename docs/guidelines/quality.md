@@ -12,7 +12,7 @@ Left out because Volti has none of it: notifications, audio, video, sharing from
 
 ## Performance
 
-**The budgets are in `plan.md`** and stricter than Google's: cold start to the library under one second (Google allows two before a progress indicator), and a page turn shows a bitmap that is already rendered. Measure on a release build on the tablet; `ReportDrawnWhen` in `HomeScreen` marks "fully drawn". (`App_Startup_Time`)
+**The budgets are in `plan.md`** and stricter than Google's: cold start to the library under one second (Google allows two before a progress indicator), and a page turn shows a bitmap that is already rendered. Measure on a release build on a real device; `ReportDrawnWhen` in `HomeScreen` marks "fully drawn". (`App_Startup_Time`)
 
 **60 fps where anything moves**: scrolling lists and drawing ink. A page turn is not an animation. (`Rendering_Performance`)
 

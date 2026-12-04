@@ -2,7 +2,7 @@
 
 A sheet music reader for Android tablets. Offline, fast, low battery use.
 
-This file holds the priorities and the way of working. What was decided and why is in [docs/decisions.md](docs/decisions.md). Milestones, their steps, bugs, feedback and tablet checks are on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones), [issues](https://github.com/ImreBoersma/Volti/issues).
+This file holds the priorities and the way of working. What was decided and why is in [docs/decisions.md](docs/decisions.md). Milestones, their steps, bugs and feedback are on GitHub: [milestones](https://github.com/ImreBoersma/Volti/milestones), [issues](https://github.com/ImreBoersma/Volti/issues).
 
 ## Priorities
 
@@ -13,7 +13,7 @@ This file holds the priorities and the way of working. What was decided and why 
 - The platform `PdfRenderer`, not a bundled PDF parser that needs patching by hand.
 - No backup of app data. My marks, the one thing on the tablet that can't be downloaded again, go into a file I save myself (milestone 13), never into Android's automatic backup.
 
-**Speed.** Two targets, measured on a release build on the tablet:
+**Speed.** Two targets, measured on a release build on a real device:
 
 - A page turn shows a bitmap that is already rendered. No blank frame.
 - Cold start to the library in under one second. Last measured 2026-11-29: library fully drawn in 225-253 ms ([decisions.md](docs/decisions.md), milestone 12).
@@ -24,15 +24,15 @@ This file holds the priorities and the way of working. What was decided and why 
 
 ### Milestones
 
-A milestone is a GitHub milestone: `Mn: what it gives the musician`, its description saying what it is for and its "Done when", one check on the tablet that shows it works. Ideas not planned yet are milestones named `Later: …`, without a number; one is numbered when it is next.
+A milestone is a GitHub milestone: `Mn: what it gives the musician`, its description saying what it is for and its "Done when", one check that shows it works. Ideas not planned yet are milestones named `Later: …`, without a number; one is numbered when it is next.
 
 1. **Start:** questions to the musician on what is still open (memory: questions at the start of each step). The answers go into [decisions.md](docs/decisions.md) under the milestone, with the date and the reason.
 2. **Steps:** an issue per step, in the milestone, saying what it does for the musician and how it is checked. A step small enough for one commit.
-3. **Done:** when every step's issue is closed, the description gets what was built, and the milestone is closed. Its "Done when" becomes an issue labelled `tablet check`, in the milestone, closed when the musician has checked it on the tablet; it doesn't hold the milestone back.
+3. **Done:** when every step's issue is closed and the "Done when" passes on the emulator (in an instrumented test where it can be), the description gets what was built, and the milestone is closed.
 
 ### Per step
 
-1. Claude writes the code, and checks it on the emulator (since 2026-11-27; the tablet or the phone when asked).
+1. Claude writes the code, and checks it on the emulator (since 2026-11-27; a tablet or a phone when asked).
 2. Claude writes tests for the step's logic and runs them on the emulator. Unit tests for pure logic, instrumented tests for anything touching Android (DataStore, ContentResolver, `PdfRenderer`). No tests that drive the system folder picker. A bug fix comes with a test that failed before it. See [testing.md](docs/guidelines/testing.md).
 3. A separate agent reviews the change and names the most serious issues, without rewrites. It also checks that the tests cover the step and its milestone's "Done when".
 4. Claude fixes every issue the review finds, without asking first (since 2026-11-25), and reports what was fixed and how.
@@ -45,7 +45,6 @@ A milestone is a GitHub milestone: `Mn: what it gives the musician`, its descrip
 - **A bug** is an issue labelled `bug` and a severity: `data loss` (something I made is gone), `wrong` (the app does or says the wrong thing), `gap` (a missing test or check, nothing broken yet). It says where it was seen (device, Android version, build), what happens, how to reproduce it, where in the code, and a fix direction once known. Worst first: data loss before anything else.
 - **A bug is reproduced before it is fixed**: on a device, or in a test that fails. Its fix is a step like any other, closing the issue; the line it caused under a guideline's "Not yet following this" goes with it.
 - **Feedback** from a rehearsal or a concert is an issue per point, labelled `feedback`, as the musician said it. When it is taken up it goes into a milestone (or becomes a step of the current one), and what was decided into decisions.md; when it isn't, the issue is closed with why.
-- **Only the tablet can show it**: label `tablet check`, with what to do and what should happen.
 - **Public**: the repository and its issues are public. No orchestra, people, concert or part names; describe a score generically ("a part with a D.S. three pages back"). No logs with file names or accounts (messages.md).
 
 ## Reference

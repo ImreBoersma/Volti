@@ -1,8 +1,8 @@
 # Volti
 
-A sheet music reader for Android tablets, used on a music stand during rehearsals and concerts. Offline, fast, low battery use. Kotlin, Jetpack Compose, Room, DataStore. `minSdk` 34, reference device Galaxy Tab S7 FE (Android 14).
+A sheet music reader for Android tablets, used on a music stand during rehearsals and concerts. Offline, fast, low battery use. Kotlin, Jetpack Compose, Room, DataStore. `minSdk` 34; it works on every Android device from there up, tablet or phone, in any window size.
 
-`plan.md` holds the priorities (security, speed, battery) and the way of working: milestones, steps, bugs and feedback. [docs/decisions.md](docs/decisions.md) is the decision log, oldest first. Milestones, steps, bugs, feedback and tablet checks are GitHub [milestones](https://github.com/ImreBoersma/Volti/milestones) and [issues](https://github.com/ImreBoersma/Volti/issues) (`gh`). Read the priorities, the current milestone and its decisions before changing anything.
+`plan.md` holds the priorities (security, speed, battery) and the way of working: milestones, steps, bugs and feedback. [docs/decisions.md](docs/decisions.md) is the decision log, oldest first. Milestones, steps, bugs and feedback are GitHub [milestones](https://github.com/ImreBoersma/Volti/milestones) and [issues](https://github.com/ImreBoersma/Volti/issues) (`gh`). Read the priorities, the current milestone and its decisions before changing anything.
 
 ## Guidelines
 
@@ -13,13 +13,13 @@ Follow these for every change:
 - [docs/guidelines/quality.md](docs/guidelines/quality.md): lifecycle, performance, dependencies, permissions, privacy and backup.
 - [docs/guidelines/data.md](docs/guidelines/data.md): what is kept where, marks, schema changes and migrations, the PDF store.
 - [docs/guidelines/words.md](docs/guidelines/words.md): which word means what, buttons, empty lists, translatable text.
-- [docs/guidelines/testing.md](docs/guidelines/testing.md): what gets a test and where, UI tests, the tablet check, measuring speed.
+- [docs/guidelines/testing.md](docs/guidelines/testing.md): what gets a test and where, UI tests, measuring speed.
 - [docs/guidelines/ux-laws.md](docs/guidelines/ux-laws.md): the Laws of UX that apply to a reader on a music stand, as rules.
 - [docs/guidelines/code.md](docs/guidelines/code.md): how Kotlin and Compose are written: architecture, components, state and coroutines, errors, tests (from Agent Rules Builder, adapted).
 
 Each guideline ends with "Not yet following this". When a change fixes one of those, remove it from the list. When a change knowingly adds one, add it.
 
-Known bugs and gaps (label `bug`, with `data loss`, `wrong` or `gap`), feedback from rehearsals (`feedback`) and what only the tablet can show (`tablet check`) are GitHub issues; how to write them is in `plan.md`, Way of working. The repository is public, so are its issues: no orchestra, people, concert or part names in them.
+Known bugs and gaps (label `bug`, with `data loss`, `wrong` or `gap`) and feedback from rehearsals (`feedback`) are GitHub issues; how to write them is in `plan.md`, Way of working. The repository is public, so are its issues: no orchestra, people, concert or part names in them.
 
 ## Code
 
@@ -42,7 +42,7 @@ scripts/ci-local.sh                         # before every push: CI's checks, th
 
 Every push runs `scripts/ci-local.sh` first through the pre-push hook (`scripts/install-hooks.sh`, once per clone); a push of only Markdown skips it. When `.github/workflows/ci.yml` changes, change the script with it. CI runs only the checks (unit tests, lint, detekt); the instrumented tests run in the hook.
 
-A step is done when its push passed the pre-push hook (instrumented tests included) and GitHub Actions' `check` job passed on its commit. A commit of only Markdown runs neither, so it has nothing to wait for. A run that fails means the step isn't done: find out why, fix it, push, and wait for the next run. A run cancelled by a newer push counts through that newer run. The "Done when" in `plan.md` is checked on the tablet when the musician gets to it; it no longer holds a step back.
+A step is done when its push passed the pre-push hook (instrumented tests included) and GitHub Actions' `check` job passed on its commit. A commit of only Markdown runs neither, so it has nothing to wait for. A run that fails means the step isn't done: find out why, fix it, push, and wait for the next run. A run cancelled by a newer push counts through that newer run. A milestone's "Done when" is checked on the emulator, in an instrumented test where it can be.
 
 ## Commits
 
