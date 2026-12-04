@@ -650,7 +650,7 @@ class Syncer private constructor(context: Context) {
          * Copies [uris] from other apps in now, next to the store, while Volti may still read them: another app's leave
          * to read a file ends with the screen it was given to. Here, not in a screen's scope, so leaving the screen
          * doesn't stop it; with no lock, so a slow app holds up only its own files. Completes with the copies, which
-         * [import] takes in, and what couldn't be copied.
+         * [import] takes in, and what couldn't be copied. [unreadable]: names of what couldn't even be named in a share.
          */
         @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: that file isn't imported.
         fun receive(
@@ -658,12 +658,13 @@ class Syncer private constructor(context: Context) {
             folders: List<List<String>> = uris.map { emptyList() },
             oldFolder: Boolean = false,
             into: Long? = null,
+            unreadable: List<String> = emptyList(),
             progress: (done: Int, total: Int) -> Unit = { _, _ -> },
         ): Deferred<Received> = scope.async {
             try {
                 val resolver = app.contentResolver
                 val copies = mutableListOf<Incoming>()
-                val problems = mutableListOf<Pair<String, Rejection>>()
+                val problems = unreadable.mapTo(mutableListOf()) { it to Rejection.Unreadable }
                 for ((i, pair) in uris.zip(folders).withIndex()) {
                     val (uri, inFolders) = pair
                     progress(i, uris.size)

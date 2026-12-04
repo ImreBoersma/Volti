@@ -1876,6 +1876,10 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.collections.ArraysKt {
     #noinspection ShrinkerUnresolvedReference
+    byte[] copyInto$default(byte[], byte[], int, int, int, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.ranges.IntRange getIndices(byte[]);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String joinToString$default(byte[], java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String joinToString$default(java.lang.Object[], java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
@@ -2327,6 +2331,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.text.Charsets {
+    #noinspection ShrinkerUnresolvedReference
+    java.nio.charset.Charset UTF_16LE;
     #noinspection ShrinkerUnresolvedReference
     java.nio.charset.Charset UTF_8;
 }
@@ -3689,7 +3695,7 @@
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.Deferred import$default(nl.imreboersma.volti.drive.Syncer$Imports, long, java.util.List, nl.imreboersma.volti.drive.Received, boolean, kotlin.jvm.functions.Function2, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
-    kotlinx.coroutines.Deferred receive$default(nl.imreboersma.volti.drive.Syncer$Imports, java.util.List, java.util.List, boolean, java.lang.Long, kotlin.jvm.functions.Function2, int, java.lang.Object);
+    kotlinx.coroutines.Deferred receive$default(nl.imreboersma.volti.drive.Syncer$Imports, java.util.List, java.util.List, boolean, java.lang.Long, java.util.List, kotlin.jvm.functions.Function2, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object received(java.lang.String, kotlin.coroutines.Continuation);
 }

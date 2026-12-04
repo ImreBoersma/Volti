@@ -124,6 +124,8 @@
     <string name="not_imported_no_space_tablet">%1$s wasn\'t imported: there isn\'t enough space on this tablet.</string>
     <string name="not_imported_no_space_phone">%1$s wasn\'t imported: there isn\'t enough space on this phone.</string>
     <string name="not_imported_no_space_device">%1$s wasn\'t imported: there isn\'t enough space on this device.</string>
+    <!-- The file another app shared, when Android can't read what it sent: "%1$s wasn't imported". -->
+    <string name="shared_file">The shared file</string>
     <string name="not_imported_unreadable">%1$s wasn\'t imported: it couldn\'t be read.</string>
     <!-- %1$s: how many PDFs didn't fit; the import stops at the first. -->
     <plurals name="not_imported_many_no_space_tablet">

@@ -113,7 +113,7 @@ All confirmed unless marked plausible.
 - `drive/Syncer.kt:678`, `:690-691`: a Replace import writes a stale copy of the row over changes made meanwhile (unlikely).
 - `ui/EnsemblesViewModel.kt:287-290` and `MainActivity.kt:160`, `:233-234`: an import or share whose copy is still running is dropped silently when I leave the screen or rotate.
 - `MainActivity.kt:359-362`: Back on "Import into" keeps the copied batch.
-- `MainActivity.kt:201`: a malformed share from another app (BadParcelableException) crashes Volti.
+- Fixed (#67): a share Android can't read no longer crashes Volti; the import screen says the shared file couldn't be read.
 
 ### Screens and lifecycle
 

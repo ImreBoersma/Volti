@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.BadParcelableException
 import android.os.Bundle
 import android.os.StrictMode
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -181,7 +184,14 @@ class MainActivity : ComponentActivity() {
 
     private fun share(intent: Intent) {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val uris = sharedPdfs(intent).filter { fromAnotherApp(this, it) }
+        val uris = try {
+            sharedPdfs(intent).filter { fromAnotherApp(this, it) }
+        } catch (e: BadParcelableException) {
+            // Another app sent what Android can't read: I'm told the share couldn't be read, Volti stays open.
+            Log.w("Volti", "Can't read a share", e)
+            shared.trySend(UNREADABLE_SHARE)
+            return
+        }
         if (uris.isNotEmpty()) shared.trySend(uris)
     }
 
@@ -226,6 +236,9 @@ private fun dropUnlessSettled(block: () -> Unit): () -> Unit {
 /** How long a screen just shown ignores Back: longer than a double tap, shorter than a deliberate second Back. */
 private const val SETTLE_MS = 300L
 
+/** A share that couldn't be read: none of its files are known, not even how many. */
+private val UNREADABLE_SHARE = emptyList<Uri>()
+
 /** The most PDFs one share brings in: a route carries them, and its saved state has a size limit. */
 const val MAX_SHARED = 50
 
@@ -233,9 +246,12 @@ const val MAX_SHARED = 50
 @Composable
 fun VoltiApp(navController: NavHostController = rememberNavController(), shared: Flow<List<Uri>> = emptyFlow()) {
     val context = LocalContext.current
+    val res = LocalResources.current
     LaunchedEffect(shared) {
         shared.collect { uris ->
-            val received = Syncer.get(context).imports.receive(uris.take(MAX_SHARED)).await()
+            val name = res.getString(R.string.shared_file)
+            val unreadable = if (uris === UNREADABLE_SHARE) listOf(name) else emptyList()
+            val received = Syncer.get(context).imports.receive(uris.take(MAX_SHARED), unreadable = unreadable).await()
             navController.navigate(ImportInto(received.batch, dropped = (uris.size - MAX_SHARED).coerceAtLeast(0)))
         }
     }

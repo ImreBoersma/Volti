@@ -118,6 +118,8 @@
     <string name="not_imported_no_space_tablet">%1$s is niet geïmporteerd: er is niet genoeg ruimte op deze tablet.</string>
     <string name="not_imported_no_space_phone">%1$s is niet geïmporteerd: er is niet genoeg ruimte op deze telefoon.</string>
     <string name="not_imported_no_space_device">%1$s is niet geïmporteerd: er is niet genoeg ruimte op dit apparaat.</string>
+    <!-- The file another app shared, when Android can't read what it sent: "%1$s wasn't imported". -->
+    <string name="shared_file">Het gedeelde bestand</string>
     <string name="not_imported_unreadable">%1$s is niet geïmporteerd: het kon niet worden gelezen.</string>
     <plurals name="not_imported_many_no_space_tablet">
         <item quantity="one">%1$s pdf is niet geïmporteerd: er is niet genoeg ruimte op deze tablet.</item>
