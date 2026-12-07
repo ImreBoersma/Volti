@@ -374,55 +374,67 @@ class ReaderViewModel @JvmOverloads constructor(
     /** An area of page [index], rendered sharp where it shows enlarged ([part]). */
     class Sharp(val index: Int, val part: SharpPart, val bitmap: Bitmap)
 
-    private val _sharp = MutableStateFlow<Sharp?>(null)
+    private val _sharp = MutableStateFlow<List<Sharp>>(emptyList())
 
-    /** The visible area of the enlarged page, at the resolution of the screen. The music is sharp, not stretched. */
-    val sharp: StateFlow<Sharp?> = _sharp
+    /**
+     * The visible area of each enlarged page (one, or two side by side), at the resolution of the screen. The music is
+     * sharp, not stretched.
+     */
+    val sharp: StateFlow<List<Sharp>> = _sharp
 
     private var sharpJob: Job? = null
 
     /**
      * The bitmaps for the sharp areas, the newest last. Volti draws into one again only when it is off screen (as
-     * for pages, [safeToDrawInto]). Volti keeps no more than two. Each has the size of the screen.
+     * for pages, [safeToDrawInto]). Volti keeps no more than two for each page on screen. Together, the areas on
+     * screen are no larger than the screen.
      */
     private val sharpBitmaps = ArrayDeque<Bitmap>()
 
     /**
-     * Renders [part] of page [index] at the size that it shows. The last request counts, because the fingers moved.
-     * Null means no area. The page shows whole, and its bitmaps go.
+     * Renders each part (of a page, by its index) at the size that it shows. The last request counts, because the
+     * fingers moved. No parts: the pages show whole, and the bitmaps go.
      */
-    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the page stays softer.
-    fun sharpen(index: Int, part: SharpPart?) {
+    fun sharpen(parts: List<Pair<Int, SharpPart>>) {
         sharpJob?.cancel()
-        if (part == null) {
-            _sharp.value = null
+        if (parts.isEmpty()) {
+            _sharp.value = emptyList()
             onPdfThread { sharpBitmaps.clear() }
             return
         }
         sharpJob = onPdfThread {
             val doc = document ?: return@onPdfThread
-            val shown = _sharp.value?.bitmap
-            val reuse = safeToDrawInto(
-                sharpBitmaps.filter { it !== shown && it.width == part.width && it.height == part.height },
-            )
-            val bitmap = try {
-                doc.renderPage(index, PixelSize(part.width, part.height), reuse, area = part.area)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The enlarged page still shows, only softer. Volti has nothing to tell.
-                Log.w("Volti", "Can't render page ${index + 1} of $uri sharp", e)
-                return@onPdfThread
+            val taken = _sharp.value.map { it.bitmap }.toMutableList() // On screen, or drawn into for this request.
+            val sharp = parts.mapNotNull { (index, part) ->
+                renderSharp(doc, index, part, taken)?.let { Sharp(index, part, it) }
             }
-            if (bitmap !== reuse) {
-                sharpBitmaps.addLast(bitmap)
-                while (sharpBitmaps.size > 2) sharpBitmaps.removeFirst()
-            }
+            while (sharpBitmaps.size > 2 * parts.size) sharpBitmaps.removeFirst()
             // Cancelled meanwhile (Done, a turn). The render cannot stop, but Volti does not show its result.
             currentCoroutineContext().ensureActive()
-            _sharp.value = Sharp(index, part, bitmap)
+            _sharp.value = sharp
         }
     }
+
+    /** One part of [sharpen], into a bitmap that is not [taken]. Null when the page does not render. */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the page stays softer.
+    private fun renderSharp(doc: ScoreDocument, index: Int, part: SharpPart, taken: MutableList<Bitmap>) =
+        try {
+            val reuse = safeToDrawInto(
+                sharpBitmaps.filter { b ->
+                    taken.none { it === b } && b.width == part.width && b.height == part.height
+                },
+            )
+            doc.renderPage(index, PixelSize(part.width, part.height), reuse, area = part.area).also {
+                taken += it
+                if (it !== reuse) sharpBitmaps.addLast(it)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The enlarged page still shows, only softer. Volti has nothing to tell.
+            Log.w("Volti", "Can't render page ${index + 1} of $uri sharp", e)
+            null
+        }
 
     fun next() = turn(+1)
 

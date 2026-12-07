@@ -313,41 +313,25 @@ private fun PageView(
     var box by remember { mutableStateOf(IntSize.Zero) }
     val halfTurnLine = if (page.half) rememberHalfTurnLine(page, box, splitY) else null
     val split = { halfTurnLine?.split ?: MIDDLE }
-    // The visible area, rendered sharp when the fingers rest. It is null when they move, or at the whole page.
-    // Composition sees a pinch twice, at its start and at rest.
-    var resting by remember { mutableStateOf<SharpPart?>(null) }
-    LaunchedEffect(page.index, page.bitmap, page.area, page.half, box) {
-        snapshotFlow { enlarged() }.collectLatest { now ->
-            resting = null
-            val bitmap = page.bitmap
-            val part = if (bitmap == null || page.half || box == IntSize.Zero) {
-                null
-            } else {
-                sharpPart(now, page.area, bitmap.width, bitmap.height, box.width.toFloat(), box.height.toFloat())
-            }
-            if (part != null) delay(SHARPEN_AFTER)
-            viewModel.sharpen(page.index, part)
-            resting = part
-        }
-    }
-    val sharp by viewModel.sharp.collectAsStateWithLifecycle()
-    val shownSharp = sharp?.takeIf { it.index == page.index && it.part == resting && resting != null }
+    // The visible area, rendered sharp when the fingers rest. Not in a half turn, where nothing enlarges.
+    val whole = Rect(0f, 0f, box.width.toFloat(), box.height.toFloat())
+    val sharp = sharpWhenAtRest(
+        if (page.half || box == IntSize.Zero) emptyList() else listOf(Triple(page.bitmap, page.index, whole)),
+        page.area,
+        whole.width,
+        whole.height,
+        enlarged,
+        viewModel,
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { box = it }
-            .showsPages(page, viewModel, page.bitmaps + listOfNotNull(shownSharp?.bitmap)),
+            .showsPages(page, viewModel, page.bitmaps + sharp.map { it.bitmap }),
     ) {
         val region = if (page.half) Region.Bottom else Region.Whole
         PageImage(page.bitmap, page.index, region, pageModifier, split)
-        shownSharp?.let { shown ->
-            val image = remember(shown) { shown.bitmap.asImageBitmap() }
-            // At its own size, 1:1. Volti rendered it at the scale of the screen, so it aligns with the page and the
-            // marks.
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawImage(image, topLeft = Offset(shown.part.left, shown.part.top))
-            }
-        }
+        SharpParts(sharp)
         page.bitmap?.let { overlay(listOf(PageOverlay(page.index, page.area, it.width, it.height, region))) }
         if (halfTurnLine != null) {
             NextPageTop(page, split, halfTurnLine.placed, enlarged, overlay)
@@ -397,7 +381,7 @@ private fun TwoPagesView(
     // A page that Volti could not render, or no page, takes the size of the other one.
     val left = leftBitmap ?: page.right
     val right = page.right ?: leftBitmap
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // Width over height of each page. A page Volti could not render takes the shape of the other one.
         val leftShape = left?.let { it.width.toFloat() / it.height } ?: A4_PORTRAIT
         val rightShape = right?.let { it.width.toFloat() / it.height } ?: leftShape
@@ -419,27 +403,80 @@ private fun TwoPagesView(
             Triple(leftBitmap, leftIndex, slot(x, middle)),
             Triple(page.right, page.rightIndex, slot(middle, middle + shownHeight * rightShape)),
         )
-        Box(modifier = Modifier.fillMaxSize().enlargedPage(enlarged)) {
-            for ((bitmap, index, slot) in pages) {
-                if (index == null) continue // Empty beside the last page.
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(slot.left.toInt(), slot.top.toInt()) }
-                        .layout { measurable, _ ->
-                            val width = slot.width.toInt()
-                            val height = slot.height.toInt()
-                            val placeable = measurable.measure(Constraints.fixed(width, height))
-                            layout(width, height) { placeable.place(0, 0) }
-                        },
-                ) { PageImage(bitmap, index, Region.Whole, Modifier) { MIDDLE } }
+        val sharp = sharpWhenAtRest(pages, page.area, width, height, enlarged, viewModel)
+        Box(modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps + sharp.map { it.bitmap })) {
+            Box(modifier = Modifier.fillMaxSize().enlargedPage(enlarged)) {
+                for ((bitmap, index, slot) in pages) {
+                    if (index == null) continue // Empty beside the last page.
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(slot.left.toInt(), slot.top.toInt()) }
+                            .layout { measurable, _ ->
+                                val width = slot.width.toInt()
+                                val height = slot.height.toInt()
+                                val placeable = measurable.measure(Constraints.fixed(width, height))
+                                layout(width, height) { placeable.place(0, 0) }
+                            },
+                    ) { PageImage(bitmap, index, Region.Whole, Modifier) { MIDDLE } }
+                }
             }
+            SharpParts(sharp)
+            overlay(
+                pages.mapNotNull { (bitmap, index, slot) ->
+                    if (bitmap == null || index == null) return@mapNotNull null
+                    PageOverlay(index, page.area, bitmap.width, bitmap.height, Region.Whole, slot)
+                },
+            )
         }
-        overlay(
-            pages.mapNotNull { (bitmap, index, slot) ->
+    }
+}
+
+/**
+ * With the pages enlarged (one, or two side by side), the visible area of each, rendered sharp when the fingers rest
+ * on a [width] x [height] screen. Empty while they move, or at the whole page.
+ */
+@Composable
+private fun sharpWhenAtRest(
+    pages: List<Triple<Bitmap?, Int?, Rect>>,
+    area: PageArea,
+    width: Float,
+    height: Float,
+    enlarged: () -> Enlarged,
+    viewModel: ReaderViewModel,
+): List<ReaderViewModel.Sharp> {
+    var resting by remember { mutableStateOf<List<Pair<Int, SharpPart>>>(emptyList()) }
+    LaunchedEffect(pages, area, width, height) {
+        snapshotFlow { enlarged() }.collectLatest { now ->
+            resting = emptyList()
+            val parts = pages.mapNotNull { (bitmap, index, slot) ->
                 if (bitmap == null || index == null) return@mapNotNull null
-                PageOverlay(index, page.area, bitmap.width, bitmap.height, Region.Whole, slot)
-            },
-        )
+                sharpPart(
+                    now, area, bitmap.width, bitmap.height, slot.width, slot.height, width, height, slot.left,
+                    slot.top,
+                )?.let { index to it }
+            }
+            if (parts.isNotEmpty()) delay(SHARPEN_AFTER)
+            viewModel.sharpen(parts)
+            resting = parts
+        }
+    }
+    val sharp by viewModel.sharp.collectAsStateWithLifecycle()
+    return sharp.filter { shown -> resting.any { it.first == shown.index && it.second == shown.part } }
+}
+
+/**
+ * Sharp areas over the enlarged pages, each at its own size, 1:1, where it shows. Volti rendered them at the scale of
+ * the screen, so they align with the pages and the marks.
+ */
+@Composable
+private fun SharpParts(sharp: List<ReaderViewModel.Sharp>) {
+    if (sharp.isEmpty()) return
+    val images = remember(sharp) { sharp.map { it.bitmap.asImageBitmap() to it.part } }
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        // On whole pixels: between two, the edges of the music would blur again.
+        images.forEach { (image, part) ->
+            drawImage(image, dstOffset = IntOffset(part.left.roundToInt(), part.top.roundToInt()))
+        }
     }
 }
 

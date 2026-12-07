@@ -42,7 +42,9 @@ data class SharpPart(val area: PageArea, val left: Float, val top: Float, val wi
 
 /**
  * What of the page is on screen when [enlarged]: the bitmap of [area] ([bitmapWidth] x [bitmapHeight]) sits fitted
- * and centred in a box of [boxWidth] x [boxHeight]. Null at the whole page, or with nothing of the page on screen.
+ * and centred in a box of [boxWidth] x [boxHeight]. With two pages, the box is at [boxLeft], [boxTop] on a screen of
+ * [screenWidth] x [screenHeight], and the two enlarge as one sheet. Null at the whole page, or with nothing of the
+ * page on screen.
  */
 fun sharpPart(
     enlarged: Enlarged,
@@ -51,15 +53,23 @@ fun sharpPart(
     bitmapHeight: Int,
     boxWidth: Float,
     boxHeight: Float,
+    screenWidth: Float = boxWidth,
+    screenHeight: Float = boxHeight,
+    boxLeft: Float = 0f,
+    boxTop: Float = 0f,
 ): SharpPart? {
     if (!enlarged.isEnlarged) return null
-    val (bitmapLeft, bitmapTop, shownWidth, shownHeight) = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
+    val fit = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
+    val bitmapLeft = boxLeft + fit.left
+    val bitmapTop = boxTop + fit.top
+    val shownWidth = fit.width
+    val shownHeight = fit.height
     val s = enlarged.scale
-    // The box's area on screen, in the box's own coordinates, cut to where the page is (not the space beside it).
+    // The screen, in the screen's own coordinates before the enlargement, cut to where the page is (not beside it).
     val left = max(-enlarged.x / s, bitmapLeft)
-    val right = min((boxWidth - enlarged.x) / s, bitmapLeft + shownWidth)
+    val right = min((screenWidth - enlarged.x) / s, bitmapLeft + shownWidth)
     val top = max(-enlarged.y / s, bitmapTop)
-    val bottom = min((boxHeight - enlarged.y) / s, bitmapTop + shownHeight)
+    val bottom = min((screenHeight - enlarged.y) / s, bitmapTop + shownHeight)
     if (right <= left || bottom <= top) return null
     val across = area.right - area.left
     val down = area.bottom - area.top

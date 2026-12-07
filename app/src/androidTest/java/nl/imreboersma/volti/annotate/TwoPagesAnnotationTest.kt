@@ -214,21 +214,7 @@ class TwoPagesAnnotationTest {
     @Test
     fun zoomedInAMarkLandsWhereIPutIt() {
         open()
-        val (width, height) = screen
-        // Two fingers move apart in the middle, where the pages meet.
-        val cx = width / 2
-        val cy = height * 0.6f
-        send(MotionEvent.ACTION_DOWN, cx - 60f, cy, id = 5, finger = true)
-        var spread = 60f
-        val two = { listOf(Triple(5, cx - spread, cy), Triple(6, cx + spread, cy)) }
-        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), two(), fingers = true)
-        repeat(6) {
-            spread += 40f
-            send(MotionEvent.ACTION_MOVE, two(), fingers = true)
-        }
-        send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), two(), fingers = true)
-        send(MotionEvent.ACTION_UP, cx - spread, cy, id = 5, finger = true)
-        compose.waitUntil(5_000) { showing("Zoomed in") }
+        zoomIn()
         assertEquals("nothing drawn by the fingers", listOf<Int>(), pages("annotation_stroke"))
 
         compose.onNodeWithContentDescription("Symbols").performClick()
@@ -249,6 +235,47 @@ class TwoPagesAnnotationTest {
         val units = PAGE_WIDTH / 595f
         assertTrue("x $x in the block", x in RED[0] * units..RED[2] * units)
         assertTrue("y $y in the block", y in RED[1] * units..RED[3] * units)
+    }
+
+    /** Two fingers move apart in the middle, where the pages meet. */
+    private fun zoomIn() {
+        val (width, height) = screen
+        val cx = width / 2
+        val cy = height * 0.6f
+        send(MotionEvent.ACTION_DOWN, cx - 60f, cy, id = 5, finger = true)
+        var spread = 60f
+        val two = { listOf(Triple(5, cx - spread, cy), Triple(6, cx + spread, cy)) }
+        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), two(), fingers = true)
+        repeat(6) {
+            spread += 40f
+            send(MotionEvent.ACTION_MOVE, two(), fingers = true)
+        }
+        send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), two(), fingers = true)
+        send(MotionEvent.ACTION_UP, cx - spread, cy, id = 5, finger = true)
+        compose.waitUntil(5_000) { showing("Zoomed in") }
+    }
+
+    /**
+     * The check of #100: zoomed in, the music becomes sharp when the fingers rest. Stretched, the edge of the red block
+     * is soft: pixels between red and white. Rendered sharp, it is hard.
+     */
+    @Test
+    fun zoomedInThePagesBecomeSharp() {
+        open()
+        zoomIn()
+        compose.waitUntil(5_000) { softEdge() <= 2 }
+    }
+
+    /** How many pixels on the row through the red block are neither red nor white: its soft edges. */
+    private fun softEdge(): Int {
+        val (_, redY) = redOnScreen()
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        return (0 until image.width).count { x ->
+            val c = image.getPixel(x, redY.toInt())
+            val red = Color.red(c) > 240 && Color.green(c) < 15 && Color.blue(c) < 15
+            val white = Color.red(c) > 240 && Color.green(c) > 240 && Color.blue(c) > 240
+            !red && !white && Color.red(c) > 200 // Between red and white, not a mark or the toolbar.
+        }
     }
 
     /**

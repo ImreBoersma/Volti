@@ -47,4 +47,20 @@ class SharpPartTest {
             sharpPart(Enlarged(4f, -3584f, 0f), PageArea.WHOLE, 800, 1600, 1000f, 1600f),
         )
     }
+
+    /**
+     * Two pages, each 1000 x 1600, side by side on a 2000 x 1600 screen. Enlarged two times at the screen's top left,
+     * the right page does not show. Moved to the middle, the right page's left quarter shows on the right half.
+     */
+    @Test
+    fun theRightOfTwoPagesGivesItsOwnPart() {
+        fun right(enlarged: Enlarged) =
+            sharpPart(enlarged, PageArea.WHOLE, 1000, 1600, 1000f, 1600f, 2000f, 1600f, boxLeft = 1000f)
+        assertNull("not on screen", right(Enlarged(2f, 0f, 0f)))
+        val part = right(Enlarged(2f, -1000f, 0f))!!
+        near("from the page's left edge", 0f, part.area.left)
+        near("to a half across", 0.5f, part.area.right)
+        near("on screen from the middle", 1000f, part.left)
+        assertEquals("the right half of the screen", 1000 to 1600, part.width to part.height)
+    }
 }

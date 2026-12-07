@@ -4038,6 +4038,8 @@
     #noinspection ShrinkerUnresolvedReference
     boolean getPairs();
     #noinspection ShrinkerUnresolvedReference
+    android.graphics.Bitmap getRight();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Integer getRightIndex();
     #noinspection ShrinkerUnresolvedReference
     android.graphics.Bitmap getTop();
