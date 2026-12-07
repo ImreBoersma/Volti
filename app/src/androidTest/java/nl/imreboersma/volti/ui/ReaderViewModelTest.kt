@@ -677,6 +677,35 @@ class ReaderViewModelTest {
     private val onItsSide = PixelSize(2560, 1600)
     private val twoPages = ReaderSettings(cropMargins = false, twoPages = true)
 
+    /** The check of milestone 16: with two pages, bursts of turns never show a pair with a page missing. */
+    @Test
+    fun twoPagesNeverShowABlankPageInABurst() = burstOfPairs(halfPageTurns = false)
+
+    /** The same with half turns, where the next page shows on the left first. */
+    @Test
+    fun twoPagesWithHalfTurnsNeverShowABlankPageInABurst() = burstOfPairs(halfPageTurns = true)
+
+    private fun burstOfPairs(halfPageTurns: Boolean) {
+        viewModel(settings = twoPages.copy(halfPageTurns = halfPageTurns)) {
+            FakeDocument(pageCount = 12, renderMillis = 100)
+        }
+        vm.render(onItsSide, wide = true)
+        awaitPage(0)
+        repeat(5) { onMain(vm::next) }
+        awaitState { it is ReaderState.Page && it.pairs && it.index >= 4 }
+        repeat(2) { onMain(vm::previous) }
+        Thread.sleep(600) // Room for a frame with a page missing, if one were shown.
+
+        val seen = synchronized(screenLock) { states.dropWhile { it !is ReaderState.Page } }
+        assertTrue(
+            "a pair with a page missing: $seen",
+            seen.all {
+                it is ReaderState.Page && it.bitmap != null && it.right != null && (!it.half || it.top != null)
+            },
+        )
+        assertEquals("never drawn into a page on screen", listOf<String>(), events.filter { it.startsWith("drew") })
+    }
+
     /** Back from the next piece with two pages: its last pair. */
     @Test
     fun twoPagesFromTheEndShowTheLastPair() {
