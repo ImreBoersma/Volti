@@ -180,6 +180,14 @@ Two more tools beside the pen, rubber and stamps; no layers.
 
 A shared setlist carries piece names, not my files. The receiver's Volti suggests their own part for each piece from the instrument they play (asked when it doesn't know), and they confirm. Open: how it travels, and what a piece name is (folder, display name).
 
+## Milestone 18: composer, arranger or artist (2026-12-07)
+
+- What Volti reads from the PDF only fills in Rename. I check the name and save it. Volti does not change a name without me, because a wrong guess in the library or a setlist is hard to see.
+- Volti reads the composer, the arranger or the artist, the title and the part from the first page. Each one that Volti does not find comes from the cleaned file name, as before.
+- Settings has a fixed list of name formats, for example Composer - Title - Part, Title - Part and Title (Composer) - Part. A list needs no typing on a music stand, and it cannot give a bad name.
+- Only `PdfRenderService` reads the text of a PDF, because a PDF is untrusted. It uses `getTextContents()` of the platform `PdfRenderer` (SDK extension 13 on API 34), so there is no new dependency for this.
+- A scan has no text, so Volti reads it with OCR. The OCR is Tesseract4Android (Apache-2.0), with the English and the Dutch data in the APK (about 15 MB). It runs only on the device and only when I open Rename. It does not use the network. We did not use ML Kit, because it sends usage metrics to Google, and Volti uses the network only for Google Drive. OCR is the last step of the milestone.
+
 ## Out of scope
 
 - IMSLP catalogue browsing.
