@@ -74,10 +74,11 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun read(uri: Uri) = work(restoring = true) {
-        // Off the main thread: a cloud provider may fetch the file first.
-        val input = withContext(Dispatchers.IO) { resolver.openInputStream(uri) }
+        // Off the main thread: a cloud provider may fetch the file first. Opened and closed in one block, so the file
+        // is closed also when the read stops before it starts.
+        val pending = withContext(Dispatchers.IO) { resolver.openInputStream(uri)?.use { backups.read(it) } }
             ?: throw IOException("No file to read")
-        BackupState.Confirm(backups.read(input))
+        BackupState.Confirm(pending)
     }
 
     /**
