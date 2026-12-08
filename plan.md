@@ -32,6 +32,7 @@ A milestone is a GitHub milestone with the title `Mn: what it gives the musician
 
 ### Per step
 
+0. When Claude starts on an issue (a step, a bug or feedback), it sets the issue's Status on the Projects board to `In Progress`. An open issue that waits is `Todo`. Closing the issue sets `Done`; the board does this itself. When the work stops before the issue is closed (blocked, or waiting for the musician), the Status goes back to `Todo` with a comment that says why (since 2026-12-08). The command: `gh project item-edit --project-id PVT_kwHOAVaFPs4BqBCC --field-id PVTSSF_lAHOAVaFPs4BqBCCzhoZ-x8 --id <item id> --single-select-option-id <option>`, with `47fc9ee4` for `In Progress` and `f75ad846` for `Todo`. `gh project item-list 4 --owner ImreBoersma` gives the item id of the issue.
 1. Claude writes the code and checks it on the emulator (since 2026-11-27), or on a tablet or a phone when one is available.
 2. Claude writes tests for the logic of the step and runs them on the emulator. Use unit tests for pure logic. Use instrumented tests for code that touches Android (DataStore, ContentResolver, `PdfRenderer`). Do not write tests that drive the system folder picker. A bug fix comes with a test that failed before the fix. See [testing.md](docs/guidelines/testing.md).
 3. A separate agent reviews the change and names the most serious issues. It does not rewrite the code. It also checks that the tests cover the step and the "Done when" of its milestone.
