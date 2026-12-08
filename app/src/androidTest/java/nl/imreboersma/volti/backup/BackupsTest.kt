@@ -22,6 +22,8 @@ import nl.imreboersma.volti.annotate.PEN_COLOR
 import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
+import nl.imreboersma.volti.data.NAME_FORMAT
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
@@ -105,6 +107,7 @@ class BackupsTest {
         prefs.edit {
             it[CROP_MARGINS] = false
             it[TWO_PAGES] = false
+            it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
         }
@@ -167,6 +170,7 @@ class BackupsTest {
         val prefs = fresh.prefs.data.first()
         assertEquals("the switch", false, prefs[CROP_MARGINS])
         assertEquals("two pages off", false, prefs[TWO_PAGES])
+        assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
     }
@@ -300,6 +304,18 @@ class BackupsTest {
     @Test
     fun aBackupFromANewerVoltiIsRefused() = runBlocking {
         refused(BackupProblem.Newer, zip(BACKUP_JSON to """{"format": ${BACKUP_FORMAT + 1}}""".encodeToByteArray()))
+    }
+
+    /** A backup without a format of names, or with one from a newer Volti, leaves the one I chose here. */
+    @Test
+    fun aFormatOfNamesTheBackupDoesNotHaveStays() = runBlocking {
+        val tablet = Tablet("here")
+        tablet.prefs.edit { it[NAME_FORMAT] = NameFormat.TITLE_PART.name }
+        for (format in listOf(null, "FROM_A_NEWER_VOLTI")) {
+            val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(nameFormat = format))
+            tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
+            assertEquals("$format", NameFormat.TITLE_PART.name, tablet.prefs.data.first()[NAME_FORMAT])
+        }
     }
 
     /** The clean-up removed a PDF after the backup started. The backup still keeps the rest. */

@@ -20,6 +20,8 @@ import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
 import nl.imreboersma.volti.data.HALF_PAGE_TURNS
+import nl.imreboersma.volti.data.NAME_FORMAT
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
@@ -207,6 +209,7 @@ class Backups(
                     settings[PEN_COLOR],
                     settings[FORGOTTEN].orEmpty(),
                     settings[TWO_PAGES],
+                    settings[NAME_FORMAT],
                 ),
             )
             content to dao.strokes()
@@ -320,6 +323,8 @@ class Backups(
             settings.cropMargins?.let { p[CROP_MARGINS] = it }
             settings.halfPageTurns?.let { p[HALF_PAGE_TURNS] = it }
             settings.twoPages?.let { p[TWO_PAGES] = it }
+            // A format that this Volti does not know, from a newer one, leaves mine.
+            settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }
             if (settings.forgotten.isNotEmpty()) p[FORGOTTEN] = p[FORGOTTEN].orEmpty() + settings.forgotten
         }

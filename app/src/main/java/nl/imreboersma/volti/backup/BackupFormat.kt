@@ -123,7 +123,7 @@ data class BackupPiece(val ensemble: Long, val fileId: String)
 
 /**
  * The settings that are mine to keep: the switches of the reader, the last pen colour, the words I told Volti to
- * forget.
+ * forget, the format of the names of parts.
  */
 @Serializable
 data class BackupSettings(
@@ -132,6 +132,7 @@ data class BackupSettings(
     val penColor: Int? = null,
     val forgotten: Set<String> = emptySet(),
     val twoPages: Boolean? = null,
+    val nameFormat: String? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

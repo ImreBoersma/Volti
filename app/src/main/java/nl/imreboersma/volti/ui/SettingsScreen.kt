@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,8 +77,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.EnsembleColours
 import nl.imreboersma.volti.data.Learned
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
@@ -164,6 +168,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { readerSettings.setTwoPages(on) }
     }
 
+    fun setNameFormat(format: NameFormat) {
+        Writes.launch { readerSettings.setNameFormat(format) }
+    }
+
     /** A new instrument changes which parts Volti suggests as mine. What I already decided stays. */
     fun rename(ensemble: Ensemble, name: String, instrument: String) {
         if (name.isBlank() || instrument.isBlank()) return
@@ -210,6 +218,12 @@ fun SettingsScreen(
             SettingsHeader(onBack)
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
+                item { Spacer(Modifier.height(Space.s3)) }
+                item {
+                    Column(Modifier.cardRow(first = true, last = true)) {
+                        NameFormatRow(settings.nameFormat, viewModel::setNameFormat)
+                    }
+                }
                 readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns, viewModel::setTwoPages)
                 item { SectionHeading(stringResource(R.string.ensembles)) }
                 if (ensembles?.isEmpty() == true) {
@@ -573,6 +587,54 @@ private fun LanguageRow() {
                         ) {
                             RadioButton(selected = language == current, onClick = null)
                             Text(stringResource(language.label), modifier = Modifier.padding(start = Space.s4))
+                        }
+                    }
+                }
+            },
+            // A tap on one makes the choice. The only button is the way out.
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** What Rename shows each format with. Names are not translated. */
+private val EXAMPLE = Credits(composer = "Bizet", title = "Farandole", part = "Horn in F")
+
+/** How Rename names a part from its first page: one of a few formats, shown with an example. */
+@Composable
+private fun NameFormatRow(chosen: NameFormat, onPick: (NameFormat) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = Space.s3)) {
+        Text(stringResource(R.string.name_format), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            chosen.name(EXAMPLE),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.name_format)) },
+            text = {
+                Column(modifier = Modifier.selectableGroup()) {
+                    Text(
+                        stringResource(R.string.name_format_detail, stringResource(R.string.rename)),
+                        modifier = Modifier.padding(bottom = Space.s3),
+                    )
+                    NameFormat.entries.forEach { format ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(selected = format == chosen, role = Role.RadioButton) {
+                                    choosing = false
+                                    onPick(format)
+                                }
+                                .padding(vertical = Space.s3),
+                        ) {
+                            RadioButton(selected = format == chosen, onClick = null)
+                            Text(format.name(EXAMPLE), modifier = Modifier.padding(start = Space.s4))
                         }
                     }
                 }

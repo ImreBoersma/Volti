@@ -257,6 +257,8 @@
     <string name="import_it">Import it</string>
 
     <!-- Settings. -->
+    <string name="name_format">Names of parts</string>
+    <string name="name_format_detail">“%1$s” suggests a name in this format, from the first page of the part. You can change it before you save.</string>
     <string name="language">Language</string>
     <!-- The language choice that follows the system's language. -->
     <string name="language_system">System</string>

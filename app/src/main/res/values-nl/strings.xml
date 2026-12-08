@@ -239,6 +239,8 @@
     <string name="import_it">Importeren</string>
 
     <!-- Settings. -->
+    <string name="name_format">Namen van partijen</string>
+    <string name="name_format_detail">“%1$s” stelt een naam in deze vorm voor, van de eerste pagina van de partij. Je kunt hem aanpassen voor je opslaat.</string>
     <string name="language">Taal</string>
     <string name="language_system">Systeem</string>
     <string name="reading">Lezen</string>

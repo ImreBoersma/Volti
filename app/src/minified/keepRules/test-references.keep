@@ -1323,6 +1323,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.datastore.preferences.core.MutablePreferences {
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object remove(androidx.datastore.preferences.core.Preferences$Key);
+    #noinspection ShrinkerUnresolvedReference
     void set(androidx.datastore.preferences.core.Preferences$Key, java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3350,7 +3352,10 @@
     nl.imreboersma.volti.backup.BackupProblem getProblem();
 }
 #noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.backup.BackupSettings
+-keep class nl.imreboersma.volti.backup.BackupSettings {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
     #noinspection ShrinkerUnresolvedReference
@@ -3398,6 +3403,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.FolderStoreKt {
     #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.core.DataStore getDataStore(android.content.Context);
+    #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getFOLDER_URI();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.core.handlers.ReplaceFileCorruptionHandler getSettingsCorrupted();
@@ -3418,6 +3425,13 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.LibraryEntry
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.NameFormat {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.NameFormat COMPOSER_TITLE_PART;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.NameFormat TITLE_COMPOSER_PART;
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.NaturalOrder {
     #noinspection ShrinkerUnresolvedReference
@@ -3470,13 +3484,15 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
     boolean getHalfPageTurns();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.NameFormat getNameFormat();
     #noinspection ShrinkerUnresolvedReference
     boolean getTwoPages();
 }
@@ -3484,6 +3500,8 @@
 -keep class nl.imreboersma.volti.data.ReaderSettingsKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getCROP_MARGINS();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getNAME_FORMAT();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
 }
@@ -3497,6 +3515,8 @@
     java.lang.Object setCropMargins(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setHalfPageTurns(boolean, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setNameFormat(nl.imreboersma.volti.data.NameFormat, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setTwoPages(boolean, kotlin.coroutines.Continuation);
 }
