@@ -49,6 +49,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
+import kotlin.math.hypot
 
 /** A pen writes while a hand rests on the glass, as on a stand. The pen draws, and the hand turns nothing. */
 @RunWith(AndroidJUnit4::class)
@@ -200,14 +201,32 @@ class AnnotationInputTest {
     )
         .use { c -> generateSequence { if (c.moveToNext()) c.getFloat(0) to c.getFloat(1) else null }.toList() }
 
-    /** [touch] lands at a different point, moves to [x], [y], and lifts there. */
+    /**
+     * [touch] lands at a different point, moves to [x], [y] as a hand that aims, and lifts there: fast most of the way,
+     * then slower and slower until it rests. Android 17 resamples a touch half a step ahead, and keeps that point while
+     * the touch rests and as it lifts. After a fast last step the symbol would land beside the lift point (#6). A hand
+     * that places a symbol does not lift at full speed.
+     */
     private fun dragTo(touch: Touch, x: Float, y: Float) {
         send(MotionEvent.ACTION_DOWN, touch)
+        val length = hypot(x - touch.x, y - touch.y)
+        require(length > SLOW_DOWN) { "a drag of $length px is too short to slow down" }
+        val (ux, uy) = (x - touch.x) / length to (y - touch.y) / length
         repeat(4) { i ->
-            touch.x += (x - touch.x) / (4 - i)
-            touch.y += (y - touch.y) / (4 - i)
+            touch.x += (x - ux * SLOW_DOWN - touch.x) / (4 - i)
+            touch.y += (y - uy * SLOW_DOWN - touch.y) / (4 - i)
             send(MotionEvent.ACTION_MOVE, touch)
         }
+        var left = SLOW_DOWN
+        while (left > LAST_STEP) {
+            left /= 2
+            touch.x = x - ux * left
+            touch.y = y - uy * left
+            send(MotionEvent.ACTION_MOVE, touch)
+        }
+        touch.x = x
+        touch.y = y
+        send(MotionEvent.ACTION_MOVE, touch)
         send(MotionEvent.ACTION_UP, touch)
         compose.waitForIdle()
     }
@@ -536,5 +555,11 @@ class AnnotationInputTest {
         // Ink sends strokes a moment after they end. One more stroke would come in this time.
         val more = runCatching { compose.waitUntil(2_000) { strokes() > 1 } }.isSuccess
         assertFalse("the next stroke only", more)
+    }
+
+    private companion object {
+        /** In pixels: where a hand that aims slows down, and its last step before it rests. */
+        const val SLOW_DOWN = 16f
+        const val LAST_STEP = 0.5f
     }
 }

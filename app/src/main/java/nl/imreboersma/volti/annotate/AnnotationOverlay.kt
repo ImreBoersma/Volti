@@ -433,7 +433,7 @@ private class PenGesture(
     /** The drawing pointer lifted, or gone ([change] null). */
     private fun lift(change: PointerInputChange?, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
         // Lifted (or gone). The stroke ends here, also when other pointers still touch.
-        // Where it lifts, because the resampled moves of a device can be behind the finger.
+        // Where it lifts, because the resampled moves of a device can be behind the finger (on Android 17 also ahead).
         if (change != null) {
             stamping.value?.let { (_, _, tool) ->
                 val at = stampPoint(g, change.position)
