@@ -94,7 +94,7 @@ class PdfRenderService : Service() {
         override fun pageText(doc: Int, index: Int, boxes: FloatArray): Array<String> = guarded(SCAN_TIMEOUT_MILLIS) {
             val lines = document(doc).pageText(index).take(boxes.size / TEXT_LINE_VALUES)
             lines.forEachIndexed { i, line ->
-                floatArrayOf(line.left, line.top, line.height).copyInto(boxes, i * TEXT_LINE_VALUES)
+                floatArrayOf(line.left, line.top, line.height, line.width).copyInto(boxes, i * TEXT_LINE_VALUES)
             }
             lines.map { it.text }.toTypedArray()
         }

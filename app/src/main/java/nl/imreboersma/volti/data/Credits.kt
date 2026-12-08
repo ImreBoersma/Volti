@@ -1,7 +1,10 @@
 package nl.imreboersma.volti.data
 
-/** One line of text on a page. [left], [top] and [height] are fractions of the page; [height] shows how large it is. */
-data class TextLine(val text: String, val left: Float, val top: Float, val height: Float)
+/**
+ * One line of text on a page. [left], [top], [height] and [width] are fractions of the page; [height] shows how large
+ * it is.
+ */
+data class TextLine(val text: String, val left: Float, val top: Float, val height: Float, val width: Float)
 
 /** What the first page of a part says about it. Null: the page does not say it, or Volti cannot find it. */
 data class Credits(
@@ -18,8 +21,8 @@ const val MAX_TEXT_LINES = 60
 /** A longer line is a sentence (a footnote, a copyright), not a name. */
 const val MAX_LINE_LENGTH = 80
 
-/** The values for each line in the renderer's reply: left, top and height. */
-const val TEXT_LINE_VALUES = 3
+/** The values for each line in the renderer's reply: left, top, height and width. */
+const val TEXT_LINE_VALUES = 4
 
 /**
  * The lines of a page from the renderer, which parses untrusted files and may be compromised. A line that is not on
@@ -33,11 +36,11 @@ fun checkText(lines: Array<out String?>?, boxes: FloatArray?): List<TextLine> {
         if (raw == null || raw.length > MAX_LINE_LENGTH || at + TEXT_LINE_VALUES > boxes.size) {
             return@mapIndexedNotNull null
         }
-        val (left, top, height) = boxes.copyOfRange(at, at + TEXT_LINE_VALUES).toList()
+        val (left, top, height, width) = boxes.copyOfRange(at, at + TEXT_LINE_VALUES).toList()
         val text = raw.replace(Regex("""\s+"""), " ").replace(Regex("""[\p{Cc}\p{Cf}]"""), "").trim()
-        TextLine(text, left, top, height).takeIf {
+        TextLine(text, left, top, height, width).takeIf {
             text.length >= 2 && text.any(Char::isLetter) &&
-                left in 0f..1f && top in 0f..1f && height > 0f && height <= 1f
+                left in 0f..1f && top in 0f..1f && height > 0f && height <= 1f && width > 0f && width <= 1f
         }
     }
 }
@@ -95,6 +98,44 @@ private val PARTICLES = setOf("de", "van", "der", "den", "von", "la", "le", "di"
 
 private fun name(text: String) = text.replace(YEARS, "").trim().trimEnd(',', ':').takeIf { it.any(Char::isLetter) }
 
+/** A line that ends in a label, with the name on the next line: "Words & Music by", "arranged for brass … by". */
+private val LABEL_ALONE = Regex("""(^|\s)(by|door)\s*:?$|:$""", RegexOption.IGNORE_CASE)
+
+/** How far below a label its name can be, in lines of the label's height. */
+private const val NAME_BELOW = 3f
+
+/** "by" or "door" alone on a line: it belongs to the line above, "arranged for brass quintet" / "by" / "the name". */
+private val BARE_BY = Regex("""^(by|door)$""", RegexOption.IGNORE_CASE)
+
+/**
+ * Engravers often put a label on a line of its own and the name on the line below it. Such a label gets the name
+ * below it that overlaps it, so that "Words & Music by" and "Rolf Løvland" read as one line. A bare "by" joins the
+ * line above it first.
+ */
+private fun withNamesAfterLabels(lines: List<TextLine>): List<TextLine> {
+    var all = lines.sortedWith(compareBy({ it.top }, { it.left }))
+    while (true) {
+        val joined = all.firstNotNullOfOrNull { line ->
+            below(line, all)?.takeIf { BARE_BY.matches(it.text) || LABEL_ALONE.containsMatchIn(line.text) }
+                ?.let { line to it }
+        } ?: return all
+        val (line, next) = joined
+        val left = minOf(line.left, next.left)
+        val both = line.copy(
+            text = "${line.text} ${next.text}",
+            left = left,
+            width = maxOf(line.left + line.width, next.left + next.width) - left,
+        )
+        all = all.map { if (it === line) both else it }.filter { it !== next }
+    }
+}
+
+/** The first line below [line], close to it, that overlaps it from side to side. */
+private fun below(line: TextLine, all: List<TextLine>) = all.filter {
+    it.top > line.top && it.top - line.top <= NAME_BELOW * line.height &&
+        it.left < line.left + line.width && line.left < it.left + it.width
+}.minByOrNull { it.top }
+
 /** A subtitle such as "Solo for Trumpet" names an instrument, but it is not the part. */
 private val FOR = Regex("""\b(for|voor)\b""", RegexOption.IGNORE_CASE)
 
@@ -104,7 +145,7 @@ private val FOR = Regex("""\b(for|voor)\b""", RegexOption.IGNORE_CASE)
  * largest line at the top, and the part is a line at the top that names an instrument, the leftmost first.
  */
 fun readCredits(lines: List<TextLine>): Credits {
-    val top = lines.filter { it.top < HEADER && !NOT_A_NAME.containsMatchIn(it.text) }
+    val top = withNamesAfterLabels(lines).filter { it.top < HEADER && !NOT_A_NAME.containsMatchIn(it.text) }
         .sortedWith(compareBy({ it.top }, { it.left }))
     val arranger = top.firstNotNullOfOrNull { ARRANGER.find(it.text)?.groupValues?.last()?.let(::name) }
     val labelled = top.firstNotNullOfOrNull { COMPOSER.find(it.text)?.groupValues?.last()?.let(::name) }

@@ -98,7 +98,7 @@ private fun linesOf(all: String, width: Int, height: Int, search: (String) -> Li
     return lines.mapNotNull { line ->
         val matches = found.getValue(line.value)
         val box = (matches.firstOrNull { it.first == line.range.first } ?: matches.firstOrNull())?.second
-        box?.let { TextLine(line.value, it.left / width, it.top / height, it.height() / height) }
+        box?.let { TextLine(line.value, it.left / width, it.top / height, it.height() / height, it.width() / width) }
     }
 }
 

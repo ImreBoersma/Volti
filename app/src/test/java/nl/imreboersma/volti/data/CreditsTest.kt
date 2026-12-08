@@ -4,7 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CreditsTest {
-    private fun line(text: String, left: Float, top: Float, height: Float = 0.014f) = TextLine(text, left, top, height)
+    private fun line(text: String, left: Float, top: Float, height: Float = 0.014f) =
+        TextLine(text, left, top, height, width = text.length * 0.01f)
 
     /** A first page as engravers set it: the part top left, the title large in the middle, the names top right. */
     @Test
@@ -78,13 +79,14 @@ class CreditsTest {
     @Test
     fun checkTextKeepsOnlyLinesOnThePage() {
         val lines = arrayOf("Farandole", "x".repeat(MAX_LINE_LENGTH + 1), "1875", "Off", "No box")
-        val boxes = floatArrayOf(0.3f, 0.1f, 0.02f, 0f, 0f, 0.01f, 0f, 0f, 0.01f, 1.5f, 0f, 0.01f)
-        assertEquals(listOf(TextLine("Farandole", 0.3f, 0.1f, 0.02f)), checkText(lines, boxes))
+        val boxes =
+            floatArrayOf(0.3f, 0.1f, 0.02f, 0.2f, 0f, 0f, 0.01f, 0.1f, 0f, 0f, 0.01f, 0.1f, 1.5f, 0f, 0.01f, 0.1f)
+        assertEquals(listOf(TextLine("Farandole", 0.3f, 0.1f, 0.02f, 0.2f)), checkText(lines, boxes))
         assertEquals("nothing back", emptyList<TextLine>(), checkText(null, null))
         assertEquals(
             "a NaN place",
             emptyList<TextLine>(),
-            checkText(arrayOf("Bizet"), floatArrayOf(Float.NaN, 0f, 0.01f)),
+            checkText(arrayOf("Bizet"), floatArrayOf(Float.NaN, 0f, 0.01f, 0.1f)),
         )
     }
 
@@ -138,18 +140,50 @@ class CreditsTest {
 
     @Test
     fun aBrokenReplyGivesNoLines() {
-        assertEquals("a null line", emptyList<TextLine>(), checkText(arrayOf(null), floatArrayOf(0.1f, 0.1f, 0.01f)))
+        assertEquals(
+            "a null line",
+            emptyList<TextLine>(),
+            checkText(arrayOf(null), floatArrayOf(0.1f, 0.1f, 0.01f, 0.1f)),
+        )
         assertEquals("too few boxes", emptyList<TextLine>(), checkText(arrayOf("Bizet"), floatArrayOf(0.1f)))
         val long = "Bizet " + " ".repeat(MAX_LINE_LENGTH)
         assertEquals(
             "long before the spaces close up",
             emptyList<TextLine>(),
-            checkText(arrayOf(long), floatArrayOf(0.1f, 0.1f, 0.01f)),
+            checkText(arrayOf(long), floatArrayOf(0.1f, 0.1f, 0.01f, 0.1f)),
         )
         assertEquals(
             "hidden characters go",
             "Bizet",
-            checkText(arrayOf("Bi‮ze\u0000t"), floatArrayOf(0.1f, 0.1f, 0.01f)).single().text,
+            checkText(arrayOf("Bi‮ze\u0000t"), floatArrayOf(0.1f, 0.1f, 0.01f, 0.1f)).single().text,
         )
+    }
+
+    /** A label on a line of its own takes the name on the line below it, as several scanned parts set it. */
+    @Test
+    fun aLabelAloneTakesTheNameBelowIt() {
+        val page = listOf(
+            line("You Raise Me Up", 0.28f, 0.08f, height = 0.03f),
+            line("Words & Music by", 0.73f, 0.07f),
+            line("Rolf Løvland & Brendan Graham", 0.66f, 0.085f),
+            line("arranged by Martin Scharnagl", 0.66f, 0.1f),
+            line("Part 4 in F", 0.05f, 0.08f),
+            line("Horn 1", 0.05f, 0.095f),
+        )
+        assertEquals(
+            Credits(
+                composer = "Rolf Løvland & Brendan Graham",
+                arranger = "Martin Scharnagl",
+                title = "You Raise Me Up",
+                part = "Horn 1",
+            ),
+            readCredits(page),
+        )
+        val arranged = listOf(
+            line("arranged for brass quintet with optional keyboard", 0.15f, 0.12f),
+            line("by", 0.45f, 0.14f),
+            line("Luther Henderson", 0.36f, 0.16f),
+        )
+        assertEquals("Luther Henderson", readCredits(arranged).arranger)
     }
 }
