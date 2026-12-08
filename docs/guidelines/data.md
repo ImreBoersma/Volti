@@ -56,6 +56,8 @@ When I delete an imported file, it is different. There is no folder to add again
 
 **Stored names are frozen.** Volti stores a symbol by its `Symbol` name, and a colour as its ARGB value. If you rename an enum entry, every stamp of it is lost. Add a new entry and keep the old one, or write a migration. When Volti draws, it skips a name that the app does not know. It never deletes that name.
 
+**A stroke that is not opaque is a highlight.** The highlighter stores its colour, `HIGHLIGHT`, half transparent. Every pen colour is opaque. Volti draws a stroke whose alpha is not 0xFF with the highlighter's brush, under the music. So a pen colour must stay opaque: a half-transparent pen colour would draw as a highlight, also from old backups.
+
 **A jump is one row with both ends** (`annotation_jump`). Volti writes the row only when I place the target, so Volti never keeps a jump that is half set. A jump goes with its score like the other marks (`removeScore`, `moveScore`). Volti does not store which jumps I took in this play-through. That belongs to the reader. The reader keeps it across process death, only in its saved state.
 
 **Where the line of a half turn falls is one row per page and the page above it** (`annotation_half_turn`). The row gives how far down the bottom page the line is, from zero to one of the whole height of that page. It is not a position on the screen. So the line stays between the same systems after a rotation or a crop. The row uses both pages because, when I come from a page with a jump, the page above can be different in each 'play-through'.

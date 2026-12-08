@@ -3,6 +3,7 @@ package nl.imreboersma.volti.annotate
 import android.app.Application
 import android.database.sqlite.SQLiteFullException
 import androidx.ink.brush.Brush
+import androidx.ink.brush.SelfOverlap
 import androidx.ink.brush.StockBrushes
 import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke
@@ -103,6 +104,40 @@ class AnnotationViewModelTest {
         assertEquals("the stroke back after undo", 1, vm.strokes.value[0]?.size)
         assertEquals("the stamp back after undo", listOf("MF"), vm.symbols.value[0]?.map { it.symbol })
         stored(strokes = 1, symbols = 2)
+    }
+
+    /**
+     * A highlight is wide, so the rubber takes it from its edge, where it would miss a pen line. Opened again (a new
+     * version of a Drive score keeps its key), it is still a yellow highlight, not a pen line.
+     */
+    @Test
+    fun aHighlightIsKeptAsAHighlightAndRubbedOutFromItsEdge() = runBlocking {
+        val line = arrayOf(Point(90f, 200f), Point(110f, 200f))
+        main {
+            vm.pick(Tool.Highlighter)
+            vm.finished(0, Stroke(vm.brush(stylus = true), stroke(*line).inputs))
+            vm.pick(Tool.Pen)
+            vm.finished(1, Stroke(vm.brush(stylus = true), stroke(*line).inputs))
+        }
+        stored(strokes = 2, symbols = 0)
+        val again = withContext(Dispatchers.Main) {
+            AnnotationViewModel(app, SavedStateHandle(mapOf("uri" to "file:///none.pdf", "scoreKey" to key)))
+        }
+        again.ready.first { it }
+        val highlight = again.strokes.value[0]!!.single().stroke.brush
+        assertEquals("still yellow", HIGHLIGHT, highlight.colorIntArgb)
+        assertEquals("still the highlighter", StockBrushes.highlighter(SelfOverlap.DISCARD), highlight.family)
+        main {
+            again.eraser.start()
+            again.eraser.at(0, Point(100f, 218f))
+            again.eraser.at(1, Point(100f, 218f))
+            again.eraser.end()
+        }
+        assertTrue("the highlight rubbed out from its edge", again.strokes.value[0].isNullOrEmpty())
+        assertEquals("the pen line as far away stays", 1, again.strokes.value[1]?.size)
+        main { again.undo() }
+        assertEquals("undo brings the highlight back", HIGHLIGHT, again.strokes.value[0]?.single()?.row?.color)
+        again.viewModelScope.cancel()
     }
 
     /** A Drive score in an ensemble that I opened at version 1, then at version 2. */

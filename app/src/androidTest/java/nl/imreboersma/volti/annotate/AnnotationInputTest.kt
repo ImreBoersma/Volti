@@ -494,6 +494,65 @@ class AnnotationInputTest {
         assertEquals("the pen drew", 1, strokes())
     }
 
+    /** The highlighter draws a yellow highlight, and a second tap on it selects the pen again. */
+    @Test
+    fun theHighlighterDrawsYellowAndTappedAgainIsThePen() {
+        startAnnotating()
+        compose.onNodeWithContentDescription("Highlighter").performClick()
+        compose.onNodeWithContentDescription("Highlighter").assertIsSelected()
+        val before = screen()
+        // Across the left edge of the black block on the page, as across a note: from paper into black.
+        val rows = (before.height / 10 until before.height * 3 / 4).filter { row ->
+            (0 until before.width step 4).any { dark(before.getPixel(it, row)) }
+        }
+        val y = rows[rows.size / 2]
+        val edge = (0 until before.width).first { dark(before.getPixel(it, y)) }
+        assertTrue("paper left of the block", edge >= 60)
+        val pen = pen().apply {
+            x = edge - 60f
+            this.y = y.toFloat()
+        }
+        val paper = (edge - 40 until edge)
+        val xs = (edge - 40 until edge + 140)
+        send(MotionEvent.ACTION_DOWN, pen)
+        repeat(8) {
+            pen.x += 30f
+            send(MotionEvent.ACTION_MOVE, pen)
+        }
+        send(MotionEvent.ACTION_UP, pen)
+        finished()
+        // Until ink's live layer goes and the page draws the highlight: the black under it is black again.
+        lateinit var after: android.graphics.Bitmap
+        compose.waitUntil(5_000) {
+            after = screen()
+            (edge until edge + 140).all { dark(after.getPixel(it, y)) }
+        }
+        // Under the music: multiplied with the page, so no pixel is lighter (a black note stays black), and the paper
+        // turns yellow (less blue).
+        xs.forEach { x ->
+            val (was, now) = before.getPixel(x, y) to after.getPixel(x, y)
+            listOf(16, 8, 0).forEach { shift ->
+                val lighter = (now shr shift and 0xFF) - (was shr shift and 0xFF)
+                assertTrue("at $x, ${Integer.toHexString(was)} became ${Integer.toHexString(now)}", lighter <= 2)
+            }
+        }
+        assertTrue("the paper is yellow", paper.all { x -> (after.getPixel(x, y) and 0xFF) < 200 })
+        val color = db.openHelper.readableDatabase.query(
+            "SELECT color FROM annotation_stroke WHERE scoreKey = ?",
+            arrayOf(scoreKey),
+        ).use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
+        assertEquals("a yellow highlight", HIGHLIGHT, color)
+        compose.onNodeWithContentDescription("Highlighter").performClick()
+        compose.onNodeWithContentDescription("Highlighter").assertIsNotSelected()
+    }
+
+    private fun screen() = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+
+    private fun dark(pixel: Int) = (pixel shr 16 and 0xFF) + (pixel shr 8 and 0xFF) + (pixel and 0xFF) < 150
+
     /** The pen writes without Annotate too. Then the message that marks cannot be saved also shows. */
     @Test
     fun marksThatCantBeSavedAreSaidAlsoWithoutAnnotate() = runBlocking {

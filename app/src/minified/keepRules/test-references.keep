@@ -1364,6 +1364,10 @@
 -keep class androidx.ink.brush.Brush {
     #noinspection ShrinkerUnresolvedReference
     androidx.ink.brush.Brush$Companion Companion;
+    #noinspection ShrinkerUnresolvedReference
+    int getColorIntArgb();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.brush.BrushFamily getFamily();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.ink.brush.BrushFamily
@@ -1373,9 +1377,18 @@
     androidx.ink.brush.InputToolType STYLUS;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.ink.brush.SelfOverlap {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.brush.SelfOverlap DISCARD;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.ink.brush.StockBrushes$HighlighterVersion
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.ink.brush.StockBrushes$PressurePenVersion
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.ink.brush.StockBrushes {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.brush.BrushFamily highlighter$default(androidx.ink.brush.SelfOverlap, androidx.ink.brush.StockBrushes$HighlighterVersion, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     androidx.ink.brush.BrushFamily pressurePen$default(androidx.ink.brush.StockBrushes$PressurePenVersion, int, java.lang.Object);
 }
@@ -1409,6 +1422,10 @@
 -keep class androidx.ink.strokes.Stroke {
     #noinspection ShrinkerUnresolvedReference
     <init>(androidx.ink.brush.Brush, androidx.ink.strokes.StrokeInputBatch);
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.brush.Brush getBrush();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.strokes.ImmutableStrokeInputBatch getInputs();
     #noinspection ShrinkerUnresolvedReference
     androidx.ink.geometry.PartitionedMesh getShape();
 }
@@ -3185,6 +3202,8 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, java.lang.String, int, int, float, byte[]);
     #noinspection ShrinkerUnresolvedReference
+    int getColor();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String getId();
     #noinspection ShrinkerUnresolvedReference
     byte[] getInputs();
@@ -3224,6 +3243,8 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle);
     #noinspection ShrinkerUnresolvedReference
+    androidx.ink.brush.Brush brush(boolean);
+    #noinspection ShrinkerUnresolvedReference
     void finished(int, androidx.ink.strokes.Stroke);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getChange();
@@ -3242,6 +3263,8 @@
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getSymbols();
     #noinspection ShrinkerUnresolvedReference
+    void pick(nl.imreboersma.volti.annotate.Tool);
+    #noinspection ShrinkerUnresolvedReference
     void pickColor(nl.imreboersma.volti.annotate.PenColor);
     #noinspection ShrinkerUnresolvedReference
     void place(int, nl.imreboersma.volti.annotate.Point, nl.imreboersma.volti.annotate.Symbol);
@@ -3249,6 +3272,13 @@
     void setSplit(int, int, float);
     #noinspection ShrinkerUnresolvedReference
     void undo();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Drawn {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationStroke getRow();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.ink.strokes.Stroke getStroke();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.MarkProblem {
@@ -3328,6 +3358,18 @@
     #noinspection ShrinkerUnresolvedReference
     kotlin.enums.EnumEntries getEntries();
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool$Highlighter {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.Tool$Highlighter INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool$Pen {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.Tool$Pen INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupContent {
     #noinspection ShrinkerUnresolvedReference

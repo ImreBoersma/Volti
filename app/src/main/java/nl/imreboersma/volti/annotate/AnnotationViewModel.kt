@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.ink.brush.Brush
+import androidx.ink.brush.SelfOverlap
 import androidx.ink.brush.StockBrushes
 import androidx.ink.storage.decode
 import androidx.ink.storage.encode
@@ -50,6 +51,21 @@ private const val PEN_BAND_START = 0.8f
  */
 internal fun penPressure(pressure: Float) = PEN_BAND_START + (1f - PEN_BAND_START) * pressure.coerceIn(0f, 1f)
 
+/**
+ * The highlighter's one colour: a half-transparent yellow. It is the only mark that is not opaque, so its alpha tells
+ * a highlight from a pen stroke, in the database and in a backup. On the page it multiplies with the music, so the
+ * notes stay black.
+ */
+internal const val HIGHLIGHT = 0x80FFEB3B.toInt()
+
+/** In page units: about 4 mm on an A4 part, half the height of a staff. */
+private const val HIGHLIGHT_SIZE = 20f
+
+/** A highlight, not a pen stroke: only the highlighter is not opaque (data.md). */
+internal fun isHighlight(argb: Int) = android.graphics.Color.alpha(argb) != OPAQUE
+
+private const val OPAQUE = 0xFF
+
 /** How close the rubber must come to a stroke, in page units. */
 private const val ERASER_RADIUS = 12f
 
@@ -69,6 +85,9 @@ sealed interface ScoreChange {
 sealed interface Tool {
     data object Pen : Tool
     data object Eraser : Tool
+
+    /** A wide yellow line under the music. */
+    data object Highlighter : Tool
 
     /** Each tap places [symbol]. */
     data class Stamp(val symbol: Symbol) : Tool
@@ -316,8 +335,11 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         record(Change(added = true, emptyList(), emptyList(), listOf(row)))
     }
 
-    /** The brush for a stroke by the pen ([stylus]) or by a finger. */
-    fun brush(stylus: Boolean): Brush = brush(_color.value.argb, if (stylus) STYLUS_SIZE else PEN_SIZE)
+    /** The brush for a stroke by the pen ([stylus]) or by a finger: the highlighter's, or the pen's. */
+    fun brush(stylus: Boolean): Brush = when {
+        _tool.value == Tool.Highlighter -> brush(HIGHLIGHT, HIGHLIGHT_SIZE)
+        else -> brush(_color.value.argb, if (stylus) STYLUS_SIZE else PEN_SIZE)
+    }
 
     /**
      * A stroke that the pen finished on [page] (the page where it started), in page units, with the brush that drew
@@ -357,7 +379,10 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
         /** The rubber at [at] on [page], in page units. Each stroke, symbol and jump (either end) it touches goes. */
         fun at(page: Int, at: Point) {
-            val strokes = _strokes.value[page].orEmpty().filter { touches(it.points, at, ERASER_RADIUS) }.map { it.row }
+            val strokes = _strokes.value[page].orEmpty().filter {
+                // From the edge of a wide highlight too, not only from its middle.
+                touches(it.points, at, ERASER_RADIUS + it.row.size / 2)
+            }.map { it.row }
             val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
             val jumps = _jumps.value.filter {
                 (it.fromPage == page && touchesSymbol(Point(it.fromX, it.fromY), at, ERASER_RADIUS)) ||
@@ -438,8 +463,13 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         _canUndo.value = true
     }
 
-    private fun brush(color: Int, size: Float): Brush =
-        Brush.createWithColorIntArgb(StockBrushes.pressurePen(), color, size, epsilon = 0.1f)
+    private fun brush(color: Int, size: Float): Brush = Brush.createWithColorIntArgb(
+        // Where a highlight crosses itself, it is not darker.
+        if (isHighlight(color)) StockBrushes.highlighter(SelfOverlap.DISCARD) else StockBrushes.pressurePen(),
+        color,
+        size,
+        epsilon = 0.1f,
+    )
 
     private fun encode(stroke: Stroke): ByteArray = ByteArrayOutputStream().also {
         stroke.inputs.encode(

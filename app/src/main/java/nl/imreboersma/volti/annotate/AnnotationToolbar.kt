@@ -482,6 +482,7 @@ internal fun ToolbarPreview() = PreviewSurface {
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(TouchTarget),
             ) { Swatch(PenColor.Black, picked = true) }
+            ToolButton("Highlighter", {}, selected = false, glyph = iconGlyph(VoltiIcons.Highlighter))
             ToolButton(
                 "Symbols",
                 {},

@@ -160,6 +160,7 @@ Two more tools beside the pen, rubber and stamps; no layers. Both are marks like
 - Text: with the Text tool, a tap opens the keyboard with a one-line field at that place. Done, or a tap somewhere else, places the text. It is in the pen's colour, at one size in page units (about the height of a dynamic marking), so it scales with the page and the zoom, like a stamp.
 - With the Text tool, a tap on a text opens it again to change it. A long press and a drag moves it. The rubber removes it, like a stamp.
 - Highlighter: one translucent yellow, no choice of colour on the stand. It draws under the music (multiply), so the notes stay black. The rubber removes it, like a pen stroke.
+- While I draw a highlight, ink's live layer cannot multiply with the page, so the notes under it show yellow-tinted until I lift. Then it goes under the music. Accepted: the tint lasts only for the stroke. No schema change: a highlight is a stroke with the half-transparent yellow; data.md has the rule.
 
 ## Milestone 16: two pages in landscape (2026-12-04)
 

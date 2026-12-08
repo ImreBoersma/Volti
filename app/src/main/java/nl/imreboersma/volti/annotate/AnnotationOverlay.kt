@@ -1,6 +1,9 @@
 package nl.imreboersma.volti.annotate
 
+import android.graphics.BlendMode
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -170,7 +173,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
                 drawIntoCanvas { canvas ->
                     // The renderer draws in the canvas's own coordinates. The transform only tells it the resolution.
                     canvas.nativeCanvas.withMatrix(toScreen) {
-                        strokes[index]?.forEach { renderer.draw(this, it.stroke, toScreen) }
+                        drawStrokes(strokes[index].orEmpty(), renderer, toScreen)
                     }
                     drawnCounts.trace(index, strokes[index], annotating)
                 }
@@ -187,6 +190,27 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
         val input = geometries.filterIndexed { i, _ -> pages[i].region == Region.Whole }
         if (input.isNotEmpty() && ready) InkInput(input, sideBySide = pages.any { it.slot != null }, viewModel)
     }
+}
+
+/** Highlights multiply with the page below: yellow on the paper, and the notes stay black. */
+private val underMusic = Paint().apply { blendMode = BlendMode.MULTIPLY }
+
+/** The highlights first, under the music, then the pen's strokes over them. */
+private fun android.graphics.Canvas.drawStrokes(
+    strokes: List<Drawn>,
+    renderer: CanvasStrokeRenderer,
+    toScreen: Matrix,
+) {
+    val (highlights, pen) = strokes.partition { isHighlight(it.row.color) }
+    if (highlights.isNotEmpty()) {
+        // Only as large as the highlights: a layer of the whole screen on each frame of a zoom costs battery.
+        val bounds = highlights.mapNotNull { it.stroke.shape.computeBoundingBox() }
+            .fold(RectF()) { all, box -> all.apply { union(box.xMin, box.yMin, box.xMax, box.yMax) } }
+        val layer = saveLayer(bounds, underMusic)
+        highlights.forEach { renderer.draw(this, it.stroke, toScreen) }
+        restoreToCount(layer)
+    }
+    pen.forEach { renderer.draw(this, it.stroke, toScreen) }
 }
 
 /**
