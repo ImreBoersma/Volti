@@ -53,7 +53,7 @@ Annotation mode also stays on or off. Volti reloads only what it must reload. (`
 
 **HTTPS only.** A network security configuration declares this (`res/xml/network_security_config.xml`). The configuration does not permit cleartext traffic, and it trusts only the certificate authorities of the system. (`Network_Security_Traffic`, `Network_Security_Configuration`)
 
-**App data stays in internal storage.** Logs contain no account names, email addresses or tokens (see [messages.md](messages.md)). (`Sensitive_Data_Storage`, `Sensitive_Data_Logging`)
+**App data stays in internal storage.** The one exception is the diagnostic log, in Volti's own folder in `Android/data`, so that adb can pull it (see [data.md](data.md)). Logs contain no account names, email addresses or tokens (see [messages.md](messages.md)). (`Sensitive_Data_Storage`, `Sensitive_Data_Logging`)
 
 **No code loaded from outside the APK, no custom cryptography.** (`App_Bundles`, `Cryptographic_Algorithms`)
 

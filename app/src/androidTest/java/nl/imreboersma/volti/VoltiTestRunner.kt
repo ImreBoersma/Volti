@@ -16,6 +16,8 @@ import java.io.File
  *
  * The reader tests are about one page. A tablet on its side shows two, so two pages are off for the run, and my own
  * setting comes back in the same way as the language. `TwoPagesTest` turns two pages on for its own tests.
+ *
+ * The tests write the diagnostic log as the app does (MainActivity starts it there), so a run shows what the log says.
  */
 class VoltiTestRunner : AndroidJUnitRunner() {
     private val locales get() = targetContext.getSystemService(LocaleManager::class.java)
@@ -28,6 +30,7 @@ class VoltiTestRunner : AndroidJUnitRunner() {
     private val settings get() = ReaderSettingsStore(targetContext)
 
     override fun onStart() {
+        Diagnostics.start(targetContext)
         if (!before.exists()) before.writeText(locales.applicationLocales.toLanguageTags())
         locales.applicationLocales = LocaleList.forLanguageTags("en")
         runBlocking {

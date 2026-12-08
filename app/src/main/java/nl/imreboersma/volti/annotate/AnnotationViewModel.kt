@@ -2,7 +2,6 @@ package nl.imreboersma.volti.annotate
 
 import android.app.Application
 import android.net.Uri
-import android.util.Log
 import androidx.core.net.toUri
 import androidx.ink.brush.Brush
 import androidx.ink.brush.StockBrushes
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -205,7 +205,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("Volti", "Can't read the score for its annotations", e)
+            Diagnostics.w("Can't read the score for its annotations", e)
             null // The reader tells what is wrong with the file. Without a key, it has no annotations.
         }
     }
@@ -258,10 +258,12 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     }
 
     fun start() {
+        Diagnostics.trace("Annotate on")
         _annotating.value = true
     }
 
     fun done() {
+        Diagnostics.trace("Annotate off")
         _annotating.value = false
         _tool.value = Tool.Pen
         _jumpStart.value = null
@@ -451,7 +453,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         val inputs = StrokeInputBatch.decode(ByteArrayInputStream(row.inputs))
         Drawn(row, Stroke(brush(row.color, row.size), inputs), points(inputs))
     } catch (e: Exception) {
-        Log.w("Volti", "Can't read a stored stroke", e)
+        Diagnostics.w("Can't read a stored stroke", e)
         null
     }
 

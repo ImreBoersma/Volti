@@ -86,8 +86,9 @@ The words are in `strings.xml`. The `when` picks the string, and `stringResource
 
 These are for the developer, not the musician.
 
-- Use `Log.w("Volti", "Can't <verb> <what>", e)` for all expected failures, for example an untrusted PDF, a folder that is gone, or no network. Pass the exception if there is one. A timeout or a renderer that is gone has no exception. Then the log says what occurred.
-- Use `Log.e` for a bug: a state that the code thought was not possible.
+- Use `Diagnostics.w("Can't <verb> <what>", e)` for all expected failures, for example an untrusted PDF, a folder that is gone, or no network. Pass the exception if there is one. A timeout or a renderer that is gone has no exception. Then the log says what occurred.
+- Use `Diagnostics.e` for a bug: a state that the code thought was not possible.
+- Both go to logcat and to `volti.log` on the device, which stays after logcat forgets (see [data.md](data.md)). `Diagnostics.trace` adds a step to the file only, for a bug that we cannot reproduce here (#5).
 - Use `Log.i` / `Log.d` for timing and counts. Put the log behind `BuildConfig.DEBUG` if it runs for each page or each frame in a release build.
 - You can log URIs, file ids and page numbers. Page numbers are 1-based, as the musician counts. Never put account names, email addresses or OAuth tokens in a log.
 - The message of a thrown exception has no full stop: `IOException("Can't start the PDF renderer")`. Never show this message to the user as it is.

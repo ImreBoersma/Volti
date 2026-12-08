@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.annotate
 
 import android.graphics.Matrix
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -97,6 +98,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.CornerButton
 import nl.imreboersma.volti.ui.PageOverlay
@@ -153,7 +155,8 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
             )
         }
     }
-    val renderer = remember { CanvasStrokeRenderer.create() }
+    // With, for the trace of #5, how many strokes each page drew last.
+    val (renderer, drawnCounts) = remember { CanvasStrokeRenderer.create() to mutableMapOf<Int, Int>() }
     val zoomedIn = stringResource(R.string.zoomed_in)
     Box(
         modifier = Modifier
@@ -169,6 +172,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
                     canvas.nativeCanvas.withMatrix(toScreen) {
                         strokes[index]?.forEach { renderer.draw(this, it.stroke, toScreen) }
                     }
+                    drawnCounts.trace(index, strokes[index], annotating)
                 }
                 symbols[index]?.forEach { mark ->
                     val symbol = Symbol.named(mark.symbol) ?: return@forEach
@@ -231,6 +235,7 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
     // just lifted. Volti keeps the stroke anyway, and does not lose it with the view.
     DisposableEffect(viewModel) {
         onDispose {
+            traceKept(lifted.size)
             lifted.forEach { (id, made) ->
                 startedOn.remove(id)?.let { viewModel.finished(it, Stroke(made.first, made.second)) }
             }
@@ -242,6 +247,7 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
             InProgressStrokesView(context).apply {
                 addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
                     override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
+                        Diagnostics.trace("Ink hands over ${strokes.keys.joinToString { traceId(it) }}")
                         // Into the drawn strokes in the same frame that it leaves this view. Thus there is no flicker.
                         strokes.forEach { (id, stroke) -> startedOn.remove(id)?.let { viewModel.finished(it, stroke) } }
                         lifted -= strokes.keys
@@ -251,6 +257,7 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
                 // Make its drawing surface now, not at the first stroke. A new surface takes a moment. A stroke that
                 // starts before then is never drawn, so it never finishes either.
                 eagerInit()
+                traceAttach(this)
             }.also { view = it }
         },
         modifier = Modifier.fillMaxSize().semantics { inkReady = Unit },
@@ -394,7 +401,12 @@ private class PenGesture(
             val brush = viewModel.brush(stylus = !byFinger).also { brush = it }
             drawn = MutableStrokeInputBatch() // A new one. The last one can still wait in lifted.
             drawn.add(first)
-            stroke = ink.startStroke(first, brush, g.pageToScreen()).also { startedOn[it] = index }
+            stroke = ink.startStroke(first, brush, g.pageToScreen()).also {
+                startedOn[it] = index
+                Diagnostics.trace(
+                    "Stroke ${traceId(it)} starts on page ${index + 1}, ${if (byFinger) "finger" else "pen"}",
+                )
+            }
         }
         down.consume()
     }
@@ -435,6 +447,7 @@ private class PenGesture(
                 if (change != null) {
                     val last = input(g, change.position, change.uptimeMillis, change)
                     ink.finishStroke(last, s)
+                    Diagnostics.trace("Stroke ${traceId(s)} lifted")
                     keep(last)
                     // Only kept. It is a stroke only if ink never delivers it, not in the frame that must not flicker.
                     brush?.let { lifted[s] = it to drawn }
@@ -449,6 +462,7 @@ private class PenGesture(
 
     /** A stroke that is no mark: ink never hands it on, so nothing else takes it out of [startedOn]. */
     private fun cancel(ink: InProgressStrokesView, stroke: InProgressStrokeId) {
+        Diagnostics.trace("Stroke ${traceId(stroke)} cancelled")
         ink.cancelStroke(stroke)
         startedOn -= stroke
     }
@@ -551,3 +565,33 @@ private data class Stamping(val page: Int, val at: Point, val tool: Tool)
 
 /** How far above a finger a symbol lands: about a centimetre, clear of the fingertip. */
 private val FINGER_LIFT = 56.dp
+
+/** For the trace (#5): a page that draws another number of strokes than before. Not each frame. */
+private fun MutableMap<Int, Int>.trace(page: Int, strokes: List<*>?, annotating: Boolean) {
+    val count = strokes?.size ?: 0
+    if (put(page, count) != count) Diagnostics.trace("Page ${page + 1} draws $count strokes, annotating $annotating")
+}
+
+/** For the trace (#5): strokes that ink did not hand over before its view went. Volti keeps them. */
+private fun traceKept(count: Int) {
+    if (count > 0) Diagnostics.trace("Ink view goes; Volti keeps $count strokes that ink did not hand over")
+}
+
+/** A short name for a stroke in the trace (#5): the same stroke has the same name from start to hand-over. */
+private fun traceId(stroke: InProgressStrokeId) = Integer.toHexString(System.identityHashCode(stroke))
+
+/** For the trace (#5): whether ink's live layer is on the screen, and how large. */
+private fun traceAttach(view: View) {
+    view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+            // After its first layout, when it has its size.
+            v.post {
+                Diagnostics.trace(
+                    "Ink view on screen, ${v.width} x ${v.height}, hardware ${v.isHardwareAccelerated}",
+                )
+            }
+        }
+
+        override fun onViewDetachedFromWindow(v: View) = Diagnostics.trace("Ink view off screen")
+    })
+}

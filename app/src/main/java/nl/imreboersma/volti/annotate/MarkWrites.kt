@@ -1,7 +1,6 @@
 package nl.imreboersma.volti.annotate
 
 import android.database.sqlite.SQLiteFullException
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import nl.imreboersma.volti.Diagnostics
 
 /** Why marks can't be saved: the device is full, or the database can't be written. */
 enum class MarkProblem { Full, Unwritable }
@@ -44,7 +44,7 @@ object MarkWrites {
                     throw e
                 } catch (e: Exception) {
                     // This mark is not kept. The reader says so, not only here. Volti still tries the next marks.
-                    Log.w("Volti", "Can't save a mark", e)
+                    Diagnostics.w("Can't save a mark", e)
                     _problem.value = if (e is SQLiteFullException) MarkProblem.Full else MarkProblem.Unwritable
                 }
             }

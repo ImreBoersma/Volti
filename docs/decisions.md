@@ -198,6 +198,11 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 
 - A tap turns by the half where I tap, also when it slides less than 48 dp. A longer swipe turns only when it is mostly sideways, by its direction: to the left is the next page, to the right the previous page. A swipe down or up does not turn, and nor does a swipe that starts in the system gesture insets: there it shows the bars or goes Back. Before, every lift turned by where the finger lifted, so a swipe down for the status bar turned the page (#108).
 
+## A diagnostic log on the device (2026-12-08)
+
+- #5 (marks show only after Annotate) happens at rehearsals and not here, and the tablet's logcat forgets within hours. So Volti writes its warnings, its errors and a trace of annotating to `volti.log`: Annotate on and off, each stroke's start (pen or finger, page) and lift, when ink hands it over, when a page draws another number of strokes, and when ink's view comes and goes. Each line has the time to the millisecond.
+- Pulled with adb only; no button in Settings and no share. The file is in Volti's folder in `Android/data`, so it works also on the minified build, which is not debuggable: `adb pull /sdcard/Android/data/<application id>/files/volti.log`. Two files of at most 512 KB, written on one thread of its own. No permission, nothing leaves the device.
+
 ## Out of scope
 
 - IMSLP catalogue browsing.

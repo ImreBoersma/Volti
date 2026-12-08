@@ -3,7 +3,6 @@ package nl.imreboersma.volti.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
@@ -18,10 +17,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 
 /** Settings that Volti cannot read any more start again, so they do not stop Volti at every start. */
 internal val settingsCorrupted = ReplaceFileCorruptionHandler { e ->
-    Log.w("Volti", "Settings unreadable, starting over", e)
+    Diagnostics.w("Settings unreadable, starting over", e)
     emptyPreferences()
 }
 

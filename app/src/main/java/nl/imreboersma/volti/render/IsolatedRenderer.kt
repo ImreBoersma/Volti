@@ -10,8 +10,8 @@ import android.net.Uri
 import android.os.IBinder
 import android.os.RemoteException
 import android.os.SharedMemory
-import android.util.Log
 import androidx.core.graphics.createBitmap
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.data.MAX_TEXT_LINES
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
@@ -101,7 +101,7 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
     private fun <T> surviving(call: () -> T): T {
         try {
             if (!service.asBinder().isBinderAlive) {
-                Log.w("Volti", "PDF renderer had stopped; reopening $uri")
+                Diagnostics.w("PDF renderer had stopped; reopening $uri")
                 openInFreshService()
             }
             return mapped(call)

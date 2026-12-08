@@ -1,6 +1,5 @@
 package nl.imreboersma.volti.data
 
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -9,12 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import nl.imreboersma.volti.Diagnostics
 
 /**
  * A change that Volti cannot save (the device is full, the database is not writable) is no crash. The screen shows
  * it as it was, and Volti still tries the next change.
  */
-internal val notSaved = CoroutineExceptionHandler { _, e -> Log.w("Volti", "Can't save a change", e) }
+internal val notSaved = CoroutineExceptionHandler { _, e -> Diagnostics.w("Can't save a change", e) }
 
 /**
  * Volti writes what I change (a setting, a name, my parts, a setlist) to the end, also when I leave the screen right
@@ -39,6 +39,6 @@ suspend fun <T> Deferred<T>.savedOrNull(): T? = try {
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    Log.w("Volti", "Can't save a change", e)
+    Diagnostics.w("Can't save a change", e)
     null
 }

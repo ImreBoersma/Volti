@@ -1,6 +1,5 @@
 package nl.imreboersma.volti.backup
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -10,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
@@ -376,7 +376,7 @@ private fun opened(pdf: File): InputStream? = try {
     pdf.inputStream()
 } catch (e: FileNotFoundException) {
     if (pdf.exists()) throw e
-    Log.w("Volti", "Can't back up a PDF that went during the backup", e)
+    Diagnostics.w("Can't back up a PDF that went during the backup", e)
     null
 }
 

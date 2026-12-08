@@ -10,6 +10,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import nl.imreboersma.volti.BuildConfig
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.data.MIN_RENDER_AREA
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
@@ -39,7 +40,7 @@ class PdfRenderService : Service() {
         memoryGrowthLimitBytes = MEMORY_GROWTH_LIMIT_BYTES,
         memoryUsed = ::residentBytes,
     ) { reason ->
-        Log.w("Volti", "PDF renderer $reason; stopping it")
+        Diagnostics.w("PDF renderer $reason; stopping it")
         Process.killProcess(Process.myPid())
     }
 

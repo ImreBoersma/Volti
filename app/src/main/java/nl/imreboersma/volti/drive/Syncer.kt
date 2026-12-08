@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.annotate.MarkWrites
 import nl.imreboersma.volti.backup.Backups
 import nl.imreboersma.volti.data.FolderStore
@@ -125,7 +125,7 @@ fun displayName(resolver: ContentResolver, uri: Uri): String {
             if (it.moveToFirst()) it.getString(0) else null
         }
     } catch (e: Exception) {
-        Log.w("Volti", "Can't read a shared PDF's name", e) // Then Volti uses the file name from its link.
+        Diagnostics.w("Can't read a shared PDF's name", e) // Then Volti uses the file name from its link.
         null
     }
     return name ?: uri.lastPathSegment ?: "Imported.pdf"
@@ -348,7 +348,7 @@ class Syncer private constructor(context: Context) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w("Volti", "Can't download a file", e)
+        Diagnostics.w("Can't download a file", e)
         downloadProblem(e)
     }
 
@@ -530,10 +530,10 @@ class Syncer private constructor(context: Context) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: NotAFolder) {
-        Log.w("Volti", "Can't sync an ensemble: its link is to a file", e)
+        Diagnostics.w("Can't sync an ensemble: its link is to a file", e)
         Outcome.Failed(SyncState.Failed(DriveProblem.NotAFolder))
     } catch (e: DriveException) {
-        Log.w("Volti", "Can't sync an ensemble: Google Drive answered ${e.status}", e)
+        Diagnostics.w("Can't sync an ensemble: Google Drive answered ${e.status}", e)
         Outcome.Failed(
             SyncState.Failed(
                 if (e.status in NO_ACCESS) {
@@ -546,11 +546,11 @@ class Syncer private constructor(context: Context) {
             ),
         )
     } catch (e: IOException) {
-        Log.w("Volti", "Can't sync an ensemble", e) // Not the folder id: for a link-shared folder, that is the link.
+        Diagnostics.w("Can't sync an ensemble", e) // Not the folder id: for a link-shared folder, that is the link.
         Outcome.Failed(SyncState.Failed(DriveProblem.Unreachable))
     } catch (e: Exception) {
         // The errors of Play services (for example, offline with an expired token).
-        Log.w("Volti", "Can't sync an ensemble", e)
+        Diagnostics.w("Can't sync an ensemble", e)
         Outcome.Failed(SyncState.Failed(DriveProblem.Unreachable))
     }
 
@@ -636,10 +636,10 @@ class Syncer private constructor(context: Context) {
                 }
             } catch (e: DriveException) {
                 if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start again with a new token.
-                Log.w("Volti", "Can't download a file: Google Drive answered ${e.status}", e)
+                Diagnostics.w("Can't download a file: Google Drive answered ${e.status}", e)
                 failed++
             } catch (e: IOException) {
-                Log.w("Volti", "Can't download a file", e) // Do not log the name, because it can be private.
+                Diagnostics.w("Can't download a file", e) // Do not log the name, because it can be private.
                 noSpace = (e as? DownloadRejected)?.reason == Rejection.NoSpace
                 failed++
             }
@@ -712,7 +712,7 @@ class Syncer private constructor(context: Context) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: DownloadRejected) {
-                        Log.w("Volti", "Can't import a PDF", e) // Do not log the name, because it can be private.
+                        Diagnostics.w("Can't import a PDF", e) // Do not log the name, because it can be private.
                         problems += name to e.reason
                         // A full device stays full, so the rest does not fit either. Volti tells me once how many
                         // did not come in.
@@ -724,7 +724,7 @@ class Syncer private constructor(context: Context) {
                         }
                     } catch (e: Exception) {
                         // Another app's provider can fail in any way. Volti skips that file and imports the rest.
-                        Log.w("Volti", "Can't import a PDF", e)
+                        Diagnostics.w("Can't import a PDF", e)
                         problems += name to Rejection.Unreadable
                     }
                 }
@@ -741,7 +741,7 @@ class Syncer private constructor(context: Context) {
                 } catch (e: IOException) {
                     // The device is too full even for the list. Volti cannot import the copies, so it deletes them
                     // and tells me.
-                    Log.w("Volti", "Can't keep an import's list", e)
+                    Diagnostics.w("Can't keep an import's list", e)
                     withContext(Dispatchers.IO) { copies.forEach { store.incoming(it.copy).delete() } }
                     Received(batch, emptyList(), problems + copies.map { it.name to Rejection.NoSpace }, oldFolder)
                 }
@@ -757,7 +757,7 @@ class Syncer private constructor(context: Context) {
             try {
                 Json.decodeFromString<Received>(file.readText())
             } catch (e: Exception) {
-                Log.w("Volti", "Can't read an import's list", e)
+                Diagnostics.w("Can't read an import's list", e)
                 null
             }
         }
@@ -813,11 +813,11 @@ class Syncer private constructor(context: Context) {
                             rows += row
                         }
                     } catch (e: IOException) {
-                        Log.w("Volti", "Can't import a PDF", e)
+                        Diagnostics.w("Can't import a PDF", e)
                         problems += file.name to Rejection.Unreadable
                     } catch (e: SQLiteFullException) {
                         // The database cannot grow, nor can the rest. Volti tells me once how many did not come in.
-                        Log.w("Volti", "Can't import a PDF", e)
+                        Diagnostics.w("Can't import a PDF", e)
                         problems += received.incoming.drop(i).map { it.name to Rejection.NoSpace }
                         break
                     }

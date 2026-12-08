@@ -6,7 +6,6 @@ import android.database.SQLException
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.backup.BackupProblem
 import nl.imreboersma.volti.backup.BackupRejected
@@ -92,15 +92,15 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (size == 0L) DocumentsContract.deleteDocument(resolver, uri)
         } catch (e: IOException) {
-            Log.w("Volti", "Can't remove the empty backup file", e)
+            Diagnostics.w("Can't remove the empty backup file", e)
         } catch (e: SecurityException) {
-            Log.w("Volti", "Can't remove the empty backup file", e)
+            Diagnostics.w("Can't remove the empty backup file", e)
         } catch (e: IllegalArgumentException) { // Not a document.
-            Log.w("Volti", "Can't remove the empty backup file", e)
+            Diagnostics.w("Can't remove the empty backup file", e)
         } catch (e: UnsupportedOperationException) { // A provider that cannot remove files.
-            Log.w("Volti", "Can't remove the empty backup file", e)
+            Diagnostics.w("Can't remove the empty backup file", e)
         } catch (e: IllegalStateException) { // The provider's own failure, across processes.
-            Log.w("Volti", "Can't remove the empty backup file", e)
+            Diagnostics.w("Can't remove the empty backup file", e)
         }
     }
 
@@ -133,19 +133,19 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             val result = try {
                 block()
             } catch (e: BackupRejected) {
-                Log.w("Volti", if (restoring) "Can't restore a backup" else "Can't back up", e)
+                Diagnostics.w(if (restoring) "Can't restore a backup" else "Can't back up", e)
                 BackupState.Problem(e.problem, restoring)
             } catch (e: IOException) {
-                Log.w("Volti", if (restoring) "Can't restore a backup" else "Can't back up", e)
+                Diagnostics.w(if (restoring) "Can't restore a backup" else "Can't back up", e)
                 BackupState.Problem(null, restoring)
             } catch (e: SQLException) {
-                Log.w("Volti", "Can't restore a backup", e)
+                Diagnostics.w("Can't restore a backup", e)
                 BackupState.Problem(null, restoring)
             } catch (e: SecurityException) {
-                Log.w("Volti", "Can't reach the chosen file", e)
+                Diagnostics.w("Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
             } catch (e: IllegalArgumentException) { // A file that the provider does not know (any more).
-                Log.w("Volti", "Can't reach the chosen file", e)
+                Diagnostics.w("Can't reach the chosen file", e)
                 BackupState.Problem(null, restoring)
             }
             if (cleared && result is BackupState.Confirm) discard(result.pending) else _state.value = result

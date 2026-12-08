@@ -7,7 +7,6 @@ import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import android.net.Uri
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -28,6 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.data.EnsembleRow
 import nl.imreboersma.volti.data.PartLearning
@@ -91,7 +91,7 @@ class EnsemblesViewModel(app: Application) : AndroidViewModel(app) {
             } catch (_: SQLiteFullException) {
                 _error.value = AddProblem.Full
             } catch (e: SQLiteException) {
-                Log.w("Volti", "Can't add an ensemble", e)
+                Diagnostics.w("Can't add an ensemble", e)
                 _error.value = AddProblem.Unwritable
             }
         }
@@ -387,7 +387,7 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w("Volti", "Can't read a folder to import", e)
+                    Diagnostics.w("Can't read a folder to import", e)
                     _message.value = EnsembleMessage.FolderUnreadable
                     return@receiveThenAsk null
                 } finally {

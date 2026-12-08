@@ -1,6 +1,6 @@
 package nl.imreboersma.volti.drive
 
-import android.util.Log
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.db.EnsembleFile
 import java.io.File
 import java.io.IOException
@@ -276,7 +276,7 @@ class PdfStore(private val dir: File, private val freeBytes: () -> Long) {
         try {
             FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
         } catch (e: IOException) {
-            Log.w("Volti", "Can't write the store's folder to the disk", e) // Then the next sync fetches it again.
+            Diagnostics.w("Can't write the store's folder to the disk", e) // Then the next sync fetches it again.
         }
     }
 

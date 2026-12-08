@@ -2,7 +2,6 @@ package nl.imreboersma.volti.ui
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.ReaderSettingsStore
@@ -83,7 +83,7 @@ class NameSuggestions(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("Volti", "Can't read the first page for Rename", e)
+                Diagnostics.w("Can't read the first page for Rename", e)
                 null
             }
         }

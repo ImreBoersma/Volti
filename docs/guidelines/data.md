@@ -27,6 +27,8 @@ DataStore does not store what part learning learned. Volti trains it again from 
 
 All three are in internal storage. Backup and device transfer do not include them (`data_extraction_rules.xml`).
 
+**The diagnostic log (`volti.log`)** is in Volti's folder in `Android/data` (`getExternalFilesDir`), not in internal storage, so that `adb pull /sdcard/Android/data/<application id>/files/volti.log` gets it from every build, also one that is not debuggable. No other app can read that folder. It holds Volti's warnings and errors and the trace of annotating, two files of at most 512 KB. A `content://` URI (from the folder, with the names of my folders and files) goes in only as a hash. It is never in a backup, and nothing sends it anywhere. The rules of [messages.md](messages.md) apply: no names, accounts or tokens.
+
 **Everything works in aeroplane mode.** I need no network to do these things:
 
 - read

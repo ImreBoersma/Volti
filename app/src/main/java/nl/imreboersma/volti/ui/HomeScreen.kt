@@ -3,7 +3,6 @@ package nl.imreboersma.volti.ui
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
-import android.util.Log
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -58,6 +57,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.FolderStore
 import nl.imreboersma.volti.data.WALK_LIMIT
@@ -146,7 +146,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w("Volti", "Can't read the folder's name", e)
+                    Diagnostics.w("Can't read the folder's name", e)
                     null
                 }
                 LocalFolder.Chosen(name)
@@ -207,7 +207,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("Volti", "Can't read the old folder", e)
+                Diagnostics.w("Can't read the old folder", e)
                 _folderProblem.value = OldFolderProblem.Unreadable
             } finally {
                 _copying.value = null

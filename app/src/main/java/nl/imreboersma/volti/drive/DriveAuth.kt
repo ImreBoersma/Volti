@@ -3,7 +3,6 @@ package nl.imreboersma.volti.drive
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -11,6 +10,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.suspendCancellableCoroutine
+import nl.imreboersma.volti.Diagnostics
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -51,7 +51,7 @@ class DriveAuth(context: Context) {
         try {
             client.getAuthorizationResultFromIntent(data).accessToken
         } catch (e: ApiException) {
-            Log.w("Volti", "Can't read the consent screen's answer", e) // Cancelled, or Google said no.
+            Diagnostics.w("Can't read the consent screen's answer", e) // Cancelled, or Google said no.
             null
         }
     }

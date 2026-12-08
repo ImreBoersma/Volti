@@ -3078,6 +3078,17 @@
     <init>(java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.Diagnostics {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.Diagnostics INSTANCE;
+    #noinspection ShrinkerUnresolvedReference
+    void start(android.content.Context);
+    #noinspection ShrinkerUnresolvedReference
+    void trace(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    void w(java.lang.String, java.lang.Throwable);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.EnsembleFiles {
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);

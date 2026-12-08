@@ -9,7 +9,6 @@ import android.os.BadParcelableException
 import android.os.Bundle
 import android.os.StrictMode
 import android.os.SystemClock
-import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -160,6 +159,7 @@ class MainActivity : ComponentActivity() {
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectAll().penaltyLog().build())
         }
         super.onCreate(savedInstanceState)
+        Diagnostics.start(this)
         // Transparent system bars, also in the light theme. The default light scrim would put a whitish strip over
         // the cream. The icons still follow light or dark.
         enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
             sharedPdfs(intent).filter { fromAnotherApp(this, it) }
         } catch (e: BadParcelableException) {
             // Another app sent what Android cannot read. Volti tells me that it cannot read the share, and stays open.
-            Log.w("Volti", "Can't read a share", e)
+            Diagnostics.w("Can't read a share", e)
             shared.trySend(UNREADABLE_SHARE)
             return
         }

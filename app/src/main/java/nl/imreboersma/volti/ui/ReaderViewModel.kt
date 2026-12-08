@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.BuildConfig
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
 import nl.imreboersma.volti.data.PageArea
@@ -280,7 +281,7 @@ class ReaderViewModel @JvmOverloads constructor(
         throw e
     } catch (e: Exception) {
         // Untrusted input. Whatever the parser throws, Volti cannot show this file.
-        Log.w("Volti", "Can't open $uri", e)
+        Diagnostics.w("Can't open $uri", e)
         val problem = if (e is PasswordProtectedException) {
             ReaderState.Problem.PasswordProtected
         } else {
@@ -309,7 +310,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 null
             } catch (e: Exception) {
                 // Not marked broken. A heavy page is possibly only too slow for the short time of one examination.
-                Log.w("Volti", "Can't look at page ${index + 1} of $uri", e)
+                Diagnostics.w("Can't look at page ${index + 1} of $uri", e)
                 null
             }
         }
@@ -338,7 +339,7 @@ class ReaderViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             delay(openTimeoutMs.milliseconds)
             if (_state.compareAndSet(ReaderState.Loading, ReaderState.Failed(ReaderState.Problem.TooSlow))) {
-                Log.w("Volti", "Can't open $uri within $openTimeoutMs ms")
+                Diagnostics.w("Can't open $uri within $openTimeoutMs ms")
             }
         }
     }
@@ -432,7 +433,7 @@ class ReaderViewModel @JvmOverloads constructor(
             throw e
         } catch (e: Exception) {
             // The enlarged page still shows, only softer. Volti has nothing to tell.
-            Log.w("Volti", "Can't render page ${index + 1} of $uri sharp", e)
+            Diagnostics.w("Can't render page ${index + 1} of $uri sharp", e)
             null
         }
 
@@ -570,10 +571,10 @@ class ReaderViewModel @JvmOverloads constructor(
         val last = doc.pageCount - 1
         val hole = index < last && (lastLoads ?: loads(doc, last).also { lastLoads = it })
         if (hole) {
-            Log.w("Volti", "Can't load page ${index + 1} of $uri", e)
+            Diagnostics.w("Can't load page ${index + 1} of $uri", e)
             brokenPages += index
         } else {
-            Log.w("Volti", "Page ${index + 1} of $uri isn't there: the score ends before it", e)
+            Diagnostics.w("Page ${index + 1} of $uri isn't there: the score ends before it", e)
             pageCount = minOf(pageCount, index)
         }
     }
@@ -655,7 +656,7 @@ class ReaderViewModel @JvmOverloads constructor(
             notThere(doc, index, e)
             null
         } catch (e: Exception) {
-            Log.w("Volti", "Can't render page ${index + 1} of $uri", e)
+            Diagnostics.w("Can't render page ${index + 1} of $uri", e)
             brokenPages += index
             null
         }
@@ -695,7 +696,7 @@ class ReaderViewModel @JvmOverloads constructor(
             try {
                 document?.close()
             } catch (e: Exception) {
-                Log.w("Volti", "Can't close $uri", e)
+                Diagnostics.w("Can't close $uri", e)
             }
             document = null
         }

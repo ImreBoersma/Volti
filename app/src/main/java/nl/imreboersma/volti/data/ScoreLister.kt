@@ -7,7 +7,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.buildChildDocumentsUriUsingTree
 import android.provider.DocumentsContract.buildDocumentUriUsingTree
 import android.provider.DocumentsContract.getTreeDocumentId
-import android.util.Log
+import nl.imreboersma.volti.Diagnostics
 import java.text.Collator
 import java.text.Normalizer
 
@@ -137,7 +137,7 @@ fun walkFolder(
             listFolder(resolver, tree, id)
         } catch (e: Exception) {
             // The folder of another app can fail in any way. Leave out this one, and list the rest.
-            Log.w("Volti", "Can't list a folder", e)
+            Diagnostics.w("Can't list a folder", e)
             unreadable(id)
             null
         } ?: continue
