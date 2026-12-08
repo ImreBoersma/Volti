@@ -194,6 +194,10 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - The APK has the native code of ONNX Runtime for `arm64-v8a` only: every device from API 34 up that Volti is for, and the emulators on an ARM Mac, are 64-bit ARM. The OCR runs in the isolated process of `PdfRenderService`, under its watchdog, so a crash or a hang in native code stops that process only, and its memory goes when Rename is done. It reads only the top of the drawn first page; the PDF itself never changes (2026-12-08, #105).
 - Measured on the minified build: the APK grows from 6.6 MB to 55 MB (about 28 MB to download). The native library of ONNX Runtime is 36 MB, and the two models are 12 MB. An emulator reads the top of a scanned page in about 0.3 s, the first load of the models included; the renderer process grows by about 160 MB, inside the watchdog's 300 MB. ONNX Runtime's own telemetry (a content provider that starts with the app, and the `ACCESS_NETWORK_STATE` permission) is removed in the manifest and switched off in code. Accepted for now; #106 tries a smaller runtime before milestone 20 (2026-12-08, #105).
 
+## Swipes in the reader (2026-12-08)
+
+- A tap turns by the half where I tap, also when it slides less than 48 dp. A longer swipe turns only when it is mostly sideways, by its direction: to the left is the next page, to the right the previous page. A swipe down or up does not turn, and nor does a swipe that starts in the system gesture insets: there it shows the bars or goes Back. Before, every lift turned by where the finger lifted, so a swipe down for the status bar turned the page (#108).
+
 ## Out of scope
 
 - IMSLP catalogue browsing.
