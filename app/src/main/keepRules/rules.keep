@@ -2,7 +2,8 @@
 # See https://d.android.com/r/tools/r8/keep-rules
 
 # Keep names readable: a stack trace from the stand must be readable without the mapping file of
-# that exact build. Shrinking and optimisation stay on; renaming gains little in a 2 MB app.
+# that exact build. Shrinking and optimisation stay on. Renaming gains little: the Kotlin code is a
+# small part of the APK, and the native libraries and the OCR models are most of it (#106).
 -dontobfuscate
 
 # Release builds don't log routine events: no file URIs or page turns in logcat.
