@@ -141,7 +141,12 @@ class AnnotationViewModelTest {
     }
 
     /** A Drive score in an ensemble that I opened at version 1, then at version 2. */
-    private suspend fun changedDriveScore(fileId: String): Long {
+    private suspend fun changedDriveScore(fileId: String): Long = driveScore(fileId).also {
+        db.files().opened(it, fileId, "2".repeat(32))
+    }
+
+    /** A Drive score in an ensemble, at version 2 on the device, that I opened at version 1. */
+    private suspend fun driveScore(fileId: String): Long {
         val ensemble = db.ensembles().add(
             nl.imreboersma.volti.db.Ensemble(
                 name = "Test",
@@ -166,7 +171,6 @@ class AnnotationViewModelTest {
             ),
         )
         db.files().opened(ensemble, fileId, v1)
-        db.files().opened(ensemble, fileId, v2)
         return ensemble
     }
 
@@ -291,6 +295,112 @@ class AnnotationViewModelTest {
         MarkWrites.write { }
         MarkWrites.flush()
         assertEquals("said no more once a mark saves", null, MarkWrites.problem.value)
+    }
+
+    private fun texts(on: AnnotationViewModel = vm) = on.symbols.value[0].orEmpty().filter { it.isText }
+
+    /** A text: typed, changed, moved, emptied and rubbed out. One undo reverses each. */
+    @Test
+    fun aTextIsTypedChangedMovedAndUndone() = runBlocking {
+        main {
+            vm.pick(Tool.Text)
+            vm.texts.tapText(0, Point(100f, 200f), null)
+            vm.texts.type("2x")
+            vm.texts.placeText()
+        }
+        assertEquals("typed", listOf("2x"), texts().map { it.text })
+        val typed = texts().single()
+        assertEquals("a tap on its letters finds it", typed, vm.texts.textAt(0, Point(110f, 205f)))
+        main {
+            vm.texts.tapText(0, Point(110f, 205f), typed)
+            assertEquals("open to change it", typed, vm.editing.value?.was)
+            vm.texts.type("3x")
+            vm.texts.tapText(0, Point(500f, 500f), null) // A tap somewhere else places it.
+        }
+        assertEquals("changed, still one", listOf("3x"), texts().map { it.text })
+        assertEquals("the tap placed it and opened nothing new", null, vm.editing.value)
+        main { vm.undo() }
+        assertEquals("undo: as it was", listOf("2x"), texts().map { it.text })
+        main { vm.texts.moveText(texts().single(), Point(300f, 400f)) }
+        assertEquals("moved", listOf(300f to 400f), texts().map { it.x to it.y })
+        main { vm.undo() }
+        assertEquals("undo: back", listOf(100f to 200f), texts().map { it.x to it.y })
+        main {
+            vm.texts.tapText(0, Point(100f, 200f), texts().single())
+            vm.texts.type(" ")
+            vm.texts.placeText()
+        }
+        assertTrue("emptied: gone", texts().isEmpty())
+        main { vm.undo() }
+        assertEquals("undo: back", listOf("2x"), texts().map { it.text })
+        main {
+            vm.eraser.start()
+            vm.eraser.at(0, Point(130f, 200f))
+            vm.eraser.end()
+        }
+        assertTrue("rubbed out", texts().isEmpty())
+        main { vm.undo() }
+        MarkWrites.flush() // Every write in order: the rows pass through one text more than once on the way.
+        assertEquals("stored as typed", listOf("2x"), db.annotations().symbolsForScore(key).map { it.text })
+    }
+
+    /** Undo while a text is open and unchanged only closes it. The rubber places the open text first. */
+    @Test
+    fun undoAndTheRubberWhileITypeKeepMyOtherMarks() = runBlocking {
+        main {
+            vm.place(0, Point(500f, 500f), Symbol.Fermata)
+            vm.pick(Tool.Text)
+            vm.texts.tapText(0, Point(100f, 200f), null)
+            vm.undo()
+        }
+        assertEquals("the fermata stays", listOf("Fermata"), vm.symbols.value[0]?.map { it.symbol })
+        assertEquals("the field closed", null, vm.editing.value)
+        main {
+            vm.texts.tapText(0, Point(100f, 200f), null)
+            vm.texts.type("2x")
+            vm.eraser.start()
+            vm.eraser.at(0, Point(110f, 200f))
+            vm.eraser.end()
+            vm.undo()
+        }
+        assertEquals("the text, back once", listOf("2x"), texts().map { it.text })
+        main { vm.undo() }
+        assertTrue("undo again: the text I typed goes", texts().isEmpty())
+    }
+
+    /** M15's "Done when": "2x" typed above a bar and an entry highlighted stay in place on a new version of the part. */
+    @Test
+    fun aTextAndAHighlightStayOnANewVersion() = runBlocking {
+        val fileId = "file" + UUID.randomUUID().toString().take(8)
+        val ensemble = driveScore(fileId)
+        try {
+            val first = openDrive(fileId)
+            main {
+                first.pick(Tool.Text)
+                first.texts.tapText(0, Point(120f, 80f), null)
+                first.texts.type("2x")
+                first.pick(Tool.Highlighter) // Places the text.
+                first.finished(
+                    0,
+                    Stroke(first.brush(stylus = true), stroke(Point(90f, 300f), Point(160f, 300f)).inputs),
+                )
+            }
+            MarkWrites.flush()
+            first.viewModelScope.cancel()
+            db.files().opened(ensemble, fileId, "2".repeat(32)) // The new version comes.
+            val next = openDrive(fileId)
+            assertTrue("this is the new version", next.change.value is ScoreChange.Changed)
+            assertEquals(
+                "the text in place",
+                listOf(Triple("2x", 120f, 80f)),
+                texts(next).map { Triple(it.text, it.x, it.y) },
+            )
+            assertEquals("the highlight", HIGHLIGHT, next.strokes.value[0]?.single()?.row?.color)
+            next.viewModelScope.cancel()
+        } finally {
+            db.annotations().removeScore(fileKey(fileId))
+            db.ensembles().remove(db.ensembles().get(ensemble)!!)
+        }
     }
 
     @Test

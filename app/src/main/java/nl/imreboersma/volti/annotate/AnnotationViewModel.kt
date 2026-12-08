@@ -66,6 +66,13 @@ internal fun isHighlight(argb: Int) = android.graphics.Color.alpha(argb) != OPAQ
 
 private const val OPAQUE = 0xFF
 
+/** Whether the rubber at [at] touches [mark], a symbol or a text. */
+private fun touchesMark(mark: AnnotationSymbol, at: Point) = if (mark.isText) {
+    touchesText(mark, at, ERASER_RADIUS)
+} else {
+    touchesSymbol(Point(mark.x, mark.y), at, ERASER_RADIUS)
+}
+
 /** How close the rubber must come to a stroke, in page units. */
 private const val ERASER_RADIUS = 12f
 
@@ -89,6 +96,9 @@ sealed interface Tool {
     /** A wide yellow line under the music. */
     data object Highlighter : Tool
 
+    /** A tap types a text there, or opens a text to change it. A long press drags a text. */
+    data object Text : Tool
+
     /** Each tap places [symbol]. */
     data class Stamp(val symbol: Symbol) : Tool
 
@@ -98,6 +108,9 @@ sealed interface Tool {
 
 /** Where the jump that I set is, until I tap where it goes. */
 data class JumpStart(val page: Int, val at: Point)
+
+/** The text that I type now: on [page] at [at], and the text that it changes ([was]), or null for a new one. */
+data class TextEdit(val page: Int, val at: Point, val was: AnnotationSymbol?)
 
 /** A stroke on a page: what is stored, the ink stroke drawn from it, and its points for the rubber. */
 class Drawn(val row: AnnotationStroke, val stroke: Stroke, val points: List<Point>)
@@ -161,12 +174,22 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     /** The colour of the pen and the symbols. It is the colour that I used last, until I pick another. */
     val color: StateFlow<PenColor> = _color.asStateFlow()
 
-    /** What undo reverses: marks that I added, or marks that I erased in one action. */
+    private val _editing = MutableStateFlow<TextEdit?>(null)
+
+    /** The text that I type now, if any. */
+    val editing: StateFlow<TextEdit?> = _editing.asStateFlow()
+    private var typed = ""
+
+    /**
+     * What undo reverses: marks that I added, or marks that I erased in one action. A text that I changed or moved is
+     * added, and it [replaces] the text as it was. Undo puts that back.
+     */
     private class Change(
         val added: Boolean,
         val strokes: List<AnnotationStroke>,
         val symbols: List<AnnotationSymbol>,
         val jumps: List<AnnotationJump> = emptyList(),
+        val replaces: List<AnnotationSymbol> = emptyList(),
     )
 
     private val changes = ArrayDeque<Change>()
@@ -197,7 +220,9 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             val rows = dao.forScore(key)
             val drawn = withContext(Dispatchers.Default) { rows.mapNotNull(::draw) }
             _strokes.value = drawn.groupBy { it.row.page }
-            _symbols.value = dao.symbolsForScore(key).filter { Symbol.named(it.symbol) != null }.groupBy { it.page }
+            _symbols.value = dao.symbolsForScore(
+                key,
+            ).filter { Symbol.named(it.symbol) != null || it.isText }.groupBy { it.page }
             _jumps.value = inReadingOrder(dao.jumpsForScore(key))
             _splits.value = dao.splitsForScore(key).associate { (it.page to it.top) to it.y }
             // I can only look at the previous version. The marks belong to the new version. A mark written on the old
@@ -282,6 +307,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     }
 
     fun done() {
+        texts.placeText()
         Diagnostics.trace("Annotate off")
         _annotating.value = false
         _tool.value = Tool.Pen
@@ -301,6 +327,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         private set
 
     fun pick(tool: Tool) {
+        if (tool != Tool.Text) texts.placeText()
         _tool.value = tool
         if (tool is Tool.Stamp || tool == Tool.Jump) lastStamp = tool
         if (tool != Tool.Jump) _jumpStart.value = null // A half-set jump is not kept.
@@ -368,12 +395,90 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         record(Change(added = true, emptyList(), listOf(row)))
     }
 
+    /** The Text tool: a tap types a text, or opens one to change it. A long press drags one. */
+    val texts = Texts()
+
+    init {
+        addCloseable { texts.placeText() } // I leave the reader while I type: the text stays.
+    }
+
+    inner class Texts {
+        /** The text on [page] at [at], if there is one: a tap there opens it, and a long press drags it. */
+        fun textAt(page: Int, at: Point): AnnotationSymbol? =
+            _symbols.value[page].orEmpty().lastOrNull { it.isText && touchesText(it, at, 0f) }
+
+        /**
+         * A tap with the Text tool on [page] at [at], on text [on] or not. While I type, the tap places that text. Else it
+         * opens [on] to change it, or a new text at [at].
+         */
+        fun tapText(page: Int, at: Point, on: AnnotationSymbol?) {
+            if (_editing.value != null) return placeText()
+            typed = on?.text.orEmpty()
+            _editing.value = on?.let { TextEdit(page, Point(it.x, it.y), it) } ?: TextEdit(page, at, null)
+        }
+
+        /** What I typed until now. */
+        fun type(text: String) {
+            typed = text
+        }
+
+        /** The text that I typed goes on the page. A text that I emptied goes, as with the rubber. */
+        fun placeText() {
+            val edit = _editing.value ?: return
+            _editing.value = null
+            val key = scoreKey ?: return
+            val text = typed.trim()
+            val was = edit.was
+            when {
+                was == null && text.isEmpty() -> Unit
+
+                was == null -> {
+                    val row = AnnotationSymbol(
+                        UUID.randomUUID().toString(),
+                        key,
+                        edit.page,
+                        TEXT_MARK,
+                        edit.at.x,
+                        edit.at.y,
+                        _color.value.argb,
+                        text,
+                    )
+                    add(emptyList(), listOf(row))
+                    record(Change(added = true, emptyList(), listOf(row)))
+                }
+
+                text == was.text -> Unit
+
+                text.isEmpty() -> {
+                    remove(emptyList(), listOf(was))
+                    record(Change(added = false, emptyList(), listOf(was)))
+                }
+
+                else -> replace(was, was.copy(id = UUID.randomUUID().toString(), text = text))
+            }
+        }
+
+        /** Text [mark] dragged to [to] on its page. */
+        fun moveText(mark: AnnotationSymbol, to: Point) {
+            if (to == Point(mark.x, mark.y)) return
+            replace(mark, mark.copy(id = UUID.randomUUID().toString(), x = to.x, y = to.y))
+        }
+
+        /** A new row for a text that I changed: one undo puts the old one back. */
+        private fun replace(old: AnnotationSymbol, new: AnnotationSymbol) {
+            remove(emptyList(), listOf(old))
+            add(emptyList(), listOf(new))
+            record(Change(added = true, emptyList(), listOf(new), replaces = listOf(old)))
+        }
+    }
+
     /** The rubber, while it touches the page. */
     val eraser = Eraser()
 
     inner class Eraser {
         /** The rubber touches the page. What it removes until it lifts is one undo. */
         fun start() {
+            texts.placeText() // The text that I type first, so the rubber can reach it as it is on the page.
             erasing = Erased()
         }
 
@@ -383,7 +488,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
                 // From the edge of a wide highlight too, not only from its middle.
                 touches(it.points, at, ERASER_RADIUS + it.row.size / 2)
             }.map { it.row }
-            val symbols = _symbols.value[page].orEmpty().filter { touchesSymbol(Point(it.x, it.y), at, ERASER_RADIUS) }
+            val symbols = _symbols.value[page].orEmpty().filter { touchesMark(it, at) }
             val jumps = _jumps.value.filter {
                 (it.fromPage == page && touchesSymbol(Point(it.fromX, it.fromY), at, ERASER_RADIUS)) ||
                     (it.toPage == page && touchesSymbol(Point(it.toX, it.toY), at, ERASER_RADIUS))
@@ -409,11 +514,17 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     }
 
     fun undo() {
+        val typing = _editing.value != null
+        val before = changes.size
+        texts.placeText() // What I typed is a change too: undo takes it back.
+        // A text that I left as it was, or empty: Undo only closes it. It does not take back an older mark.
+        if (typing && changes.size == before) return
         val change = changes.removeLastOrNull() ?: return
         _canUndo.value = changes.isNotEmpty()
         // Erased strokes come back from their stored form. One that cannot be read stays out, also of the database.
         if (change.added) {
             remove(change.strokes, change.symbols, change.jumps)
+            if (change.replaces.isNotEmpty()) add(emptyList(), change.replaces)
         } else {
             add(change.strokes.mapNotNull(::draw), change.symbols, change.jumps)
         }

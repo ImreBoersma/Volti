@@ -481,6 +481,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         // library and leave nothing on screen.
         onBack = dropUnlessSettled { navController.popBackStack() },
         overlay = { pages -> PageAnnotations(pages, annotations, zoom) },
+        typing = annotations.editing.collectAsStateWithLifecycle().value != null,
         controls = {
             AnnotationControls(
                 annotations,

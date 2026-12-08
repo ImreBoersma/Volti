@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.annotate
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -29,7 +30,11 @@ data class AnnotationStroke(
     override fun hashCode() = id.hashCode()
 }
 
-/** A music symbol stamped on a page: which one ([Symbol] by name), its centre in page units, and its colour. */
+/**
+ * A music symbol stamped on a page: which one ([Symbol] by name), its centre in page units, and its colour. Or a
+ * [text] that I typed, such as "2x": then [symbol] is [TEXT_MARK], and x and y are where the text starts, at the middle
+ * of its height.
+ */
 @Entity(tableName = "annotation_symbol", indices = [Index(value = ["scoreKey"])])
 data class AnnotationSymbol(
     @PrimaryKey val id: String,
@@ -39,7 +44,26 @@ data class AnnotationSymbol(
     val x: Float,
     val y: Float,
     val color: Int,
-)
+    @ColumnInfo(defaultValue = "NULL") val text: String? = null,
+) {
+    val isText get() = symbol == TEXT_MARK
+}
+
+/** The stored name of a text. Not a [Symbol]: an older Volti skips it, as it skips each name that it does not know. */
+const val TEXT_MARK = "Text"
+
+/** The height of a text in page units: about that of a dynamic marking. It scales with the page, as a stamp does. */
+const val TEXT_SIZE = 28f
+
+/** About how wide a letter of a text is, as a part of [TEXT_SIZE]. Enough to find a text with a tap or the rubber. */
+private const val LETTER_WIDTH = 0.6f
+
+/** Whether [at] is on text [mark], or within [radius] of it. All in page units. */
+fun touchesText(mark: AnnotationSymbol, at: Point, radius: Float): Boolean {
+    val width = TEXT_SIZE * LETTER_WIDTH * (mark.text?.length ?: 0)
+    return at.x in mark.x - radius..mark.x + width + radius &&
+        at.y in mark.y - TEXT_SIZE / 2 - radius..mark.y + TEXT_SIZE / 2 + radius
+}
 
 /**
  * A jump that I set. A turn from [fromPage], where the D.S. (or D.C., repeat, To Coda) is, goes to [toPage], the

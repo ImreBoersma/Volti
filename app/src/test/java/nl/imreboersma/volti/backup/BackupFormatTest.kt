@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.backup
 
+import nl.imreboersma.volti.annotate.TEXT_MARK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
@@ -35,6 +36,18 @@ class BackupFormatTest {
 
     @Test
     fun theWrongShapeIsNoBackup() = refused(BackupProblem.NotABackup, """{"format": 1, "made": 5, "ensembles": "x"}""")
+
+    /** A text mark without its text would be a mark that I cannot see, nor rub out. */
+    @Test
+    fun aTextWithoutItsTextIsNoBackup() {
+        val empty = BackupSymbol("t", "local:1", 0, TEXT_MARK, 1f, 1f, 0, text = " ")
+        try {
+            BackupContent(BACKUP_FORMAT, 0, symbols = listOf(empty)).check()
+            fail("took a text without its text")
+        } catch (e: BackupRejected) {
+            assertEquals(BackupProblem.NotABackup, e.problem)
+        }
+    }
 
     /** Drive ids go into the query and headers of Drive. Anything but Drive's own characters is not one of mine. */
     @Test

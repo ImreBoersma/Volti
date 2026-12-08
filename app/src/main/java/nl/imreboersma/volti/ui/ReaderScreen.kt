@@ -122,7 +122,8 @@ data class PageOverlay(
  * enlarged (when I annotate). Then the reader draws its image enlarged and renders the visible area sharp. The overlays
  * draw themselves to match. It is a function that the reader reads when it draws, so a pinch does not compose the
  * reader again for every frame. [splits] gives, for each page and the page above it, where the line of that half turn
- * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag.
+ * falls, down the page. [onSplit] gets where I dragged one, or is null if I cannot drag. While I am [typing] a text on
+ * the page, the keys go to the text, not to the turns.
  */
 @Composable
 fun ReaderScreen(
@@ -134,6 +135,7 @@ fun ReaderScreen(
     enlarged: () -> Enlarged = { Enlarged.NONE },
     splits: Map<Pair<Int, Int>, Float> = emptyMap(),
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)? = null,
+    typing: Boolean = false,
     viewModel: ReaderViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,9 +147,9 @@ fun ReaderScreen(
     // When Volti knows the paper colour of the score, the reader uses it around the page. Until then, it uses the
     // colour of the theme.
     val colors = paper?.let { readerColorsOn(Color(it)) } ?: LocalReaderColors.current
-    // The reader holds the keyboard focus, for the pedal.
+    // The reader holds the keyboard focus, for the pedal. Also again after I typed a text, which took it.
     val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { focus.requestFocus() }
+    LaunchedEffect(typing) { if (!typing) focus.requestFocus() }
     val nextPage = stringResource(R.string.next_page)
     val previousPage = stringResource(R.string.previous_page)
     CompositionLocalProvider(LocalReaderColors provides colors) {
@@ -159,7 +161,7 @@ fun ReaderScreen(
                 .rendersAtItsSize(viewModel)
                 .tapToTurn(viewModel, WindowInsets.systemGestures)
                 // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
-                .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
+                .onPreviewKeyEvent { !typing && pageTurnKey(it, viewModel) }
                 // On the node that TalkBack focuses (the focusable one). TalkBack cannot reach the tap halves.
                 .semantics {
                     customActions = listOf(

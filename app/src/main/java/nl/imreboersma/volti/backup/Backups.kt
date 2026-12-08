@@ -189,6 +189,7 @@ class Backups(
                         it.x,
                         it.y,
                         it.color,
+                        it.text,
                     )
                 },
                 jumps = dao.jumps().map {
@@ -235,7 +236,18 @@ class Backups(
         dao.ensembles().forEach { db.files().applyNames(it.id) } // A name belongs to the file, in every ensemble.
         dao.upsertStrokes(strokes)
         dao.upsertSymbols(
-            content.symbols.map { AnnotationSymbol(it.id, it.scoreKey, it.page, it.symbol, it.x, it.y, it.color) },
+            content.symbols.map {
+                AnnotationSymbol(
+                    it.id,
+                    it.scoreKey,
+                    it.page,
+                    it.symbol,
+                    it.x,
+                    it.y,
+                    it.color,
+                    it.text,
+                )
+            },
         )
         dao.upsertJumps(
             content.jumps.map {

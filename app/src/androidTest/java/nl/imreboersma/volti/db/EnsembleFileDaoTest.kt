@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The database version the app is at now: every migration test ends there. */
-private const val LATEST = 15
+private const val LATEST = 16
 
 @RunWith(AndroidJUnit4::class)
 class EnsembleFileDaoTest {
@@ -311,6 +311,25 @@ class EnsembleFileDaoTest {
         }
     }
 
+    @Test
+    fun aSymbolHasNoTextAfterVersion16() {
+        val name = "migration-text"
+        migrations.createDatabase(name, 15).use {
+            it.execSQL("INSERT INTO annotation_symbol VALUES ('sy', 'local:1', 0, 'Fermata', 0.5, 0.25, 0)")
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, 16, true).use {
+                assertEquals(
+                    "the symbol as it was",
+                    listOf("Fermata", null),
+                    it.row("SELECT symbol, text FROM annotation_symbol"),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     /** One row from a query, with its columns as text. This is what the migrations kept of something that I made. */
     private fun SupportSQLiteDatabase.row(sql: String, vararg args: Any): List<String?> = query(sql, args).use { c ->
         assertTrue("no row for $sql", c.moveToFirst())
@@ -354,9 +373,9 @@ class EnsembleFileDaoTest {
                     ),
                 )
                 assertEquals(
-                    "the symbol, under its file's key",
-                    listOf("1", "Fermata", "0.5", "0.25"),
-                    it.row("SELECT page, symbol, x, y FROM annotation_symbol WHERE scoreKey = ?", fileKey("fileA")),
+                    "the symbol, under its file's key, and no text",
+                    listOf(fileKey("fileA"), "1", "Fermata", "0.5", "0.25", null),
+                    it.row("SELECT scoreKey, page, symbol, x, y, text FROM annotation_symbol WHERE id = 'sy'"),
                 )
                 assertEquals(
                     "the piece, knowing its ensemble",

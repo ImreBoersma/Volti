@@ -2,15 +2,17 @@ package nl.imreboersma.volti.backup
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.drive.isDriveId
 
 /**
  * The format of the [BACKUP_JSON] of a backup. It goes one higher with every change that an older Volti cannot read.
  * Volti reads an older file as it is. It refuses a newer file whole, and never reads half of it. 2: jumps (2026-12-03),
  * which a Volti of format 1 would ignore without a word. 3: where the line of a half turn falls on each page
- * (2026-12-03), the same.
+ * (2026-12-03), the same. 4: texts on the page (2026-12-08), which a Volti of format 3 would keep as a mark without its
+ * text.
  */
-const val BACKUP_FORMAT = 3
+const val BACKUP_FORMAT = 4
 
 /** In the .volti zip: everything I made, as JSON. */
 const val BACKUP_JSON = "backup.json"
@@ -89,6 +91,7 @@ data class BackupSymbol(
     val x: Float,
     val y: Float,
     val color: Int,
+    val text: String? = null,
 )
 
 /** A jump I set: from a page to a page, both ends where I placed them. */
@@ -189,9 +192,19 @@ internal fun BackupContent.check() {
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "A field out of bounds")
 }
 
-private fun BackupContent.marksFit() = symbols.all { text(it.id, it.scoreKey, it.symbol) } &&
+private fun BackupContent.marksFit() = symbols.all {
+    text(
+        it.id,
+        it.scoreKey,
+        it.symbol,
+        it.text,
+    ) && it.hasItsText()
+} &&
     jumps.all { text(it.id, it.scoreKey) && it.fromPage >= 0 && it.toPage >= 0 } &&
     splits.all { text(it.scoreKey) && it.page >= 0 && it.top >= 0 && it.y in 0f..1f }
+
+/** A text with nothing in it would be a mark that I cannot see, nor rub out. */
+private fun BackupSymbol.hasItsText() = symbol != TEXT_MARK || !text.isNullOrBlank()
 
 private fun BackupFile.fits() = listOfNotNull(md5, seenMd5, localMd5).all(MD5::matches) &&
     text(fileId, name, displayName) &&

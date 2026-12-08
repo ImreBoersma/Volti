@@ -7,7 +7,9 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -23,6 +26,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
@@ -547,6 +552,45 @@ class AnnotationInputTest {
         assertEquals("a yellow highlight", HIGHLIGHT, color)
         compose.onNodeWithContentDescription("Highlighter").performClick()
         compose.onNodeWithContentDescription("Highlighter").assertIsNotSelected()
+    }
+
+    /** A tap with the Text tool types there. A long press on the text and a drag moves it. */
+    @Test
+    fun aTextIsTypedWhereITapAndALongPressDragsIt() {
+        startAnnotating()
+        compose.onNodeWithContentDescription("Text").performClick()
+        compose.onNodeWithContentDescription("Text").assertIsSelected()
+        val pen = pen()
+        send(MotionEvent.ACTION_DOWN, pen)
+        send(MotionEvent.ACTION_UP, pen)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("2x")
+        // While I type, the keys are the text's: a space does not turn the page.
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_SPACE)
+        compose.waitForIdle()
+        assertEquals("a space turned no page", "Page 1 of 2", shown())
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.waitUntil(5_000) { symbols() == 1 }
+        assertEquals("the field goes", 0, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        val (x, y) = symbolPlaces().single()
+        // On its letters, held, then dragged to the right.
+        pen.x += 10f
+        send(MotionEvent.ACTION_DOWN, pen)
+        Thread.sleep(ViewConfiguration.getLongPressTimeout() + 200L)
+        repeat(20) {
+            pen.x += 10f
+            send(MotionEvent.ACTION_MOVE, pen)
+        }
+        send(MotionEvent.ACTION_MOVE, pen) // At rest before it lifts.
+        send(MotionEvent.ACTION_UP, pen)
+        compose.waitUntil(5_000) { symbolPlaces().single().first != x }
+        val (movedX, movedY) = symbolPlaces().single()
+        assertTrue("moved to the right, from $x to $movedX", movedX > x + 10f)
+        assertEquals("on the same line", y, movedY, 5f)
+        assertEquals("still one text", 1, symbols())
+        // The reader has the focus again: the pedal turns.
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_PAGE_DOWN)
+        compose.waitUntil(5_000) { shown() == "Page 2 of 2" }
     }
 
     private fun screen() = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()

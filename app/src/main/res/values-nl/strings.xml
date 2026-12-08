@@ -281,6 +281,7 @@
     <string name="colours_hidden">Kleuren verborgen</string>
     <string name="symbols">Symbolen</string>
     <string name="highlighter">Markeerstift</string>
+    <string name="text">Tekst</string>
     <string name="eraser">Gum</string>
     <string name="undo">Ongedaan maken</string>
     <string name="done">Klaar</string>

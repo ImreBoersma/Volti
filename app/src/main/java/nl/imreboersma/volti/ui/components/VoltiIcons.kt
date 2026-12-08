@@ -104,6 +104,13 @@ object VoltiIcons {
             "1.17 101.73q31.92 31.92 31.92 74.66 0 42.74-31.92 74.65L630.7-344.17 379.65-594.65Z",
     )
 
+    /** "text fields": text on the page. */
+    val Text: ImageVector = symbol(
+        "Text",
+        "M262.48-142.48V-680h-200v-137.52H600V-680H400v537.52H262.48Zm377.52 0v-320H520V-600h377.52v137.52h-120v32" +
+            "0H640Z",
+    )
+
     /** "undo": to undo the last mark. */
     val Undo: ImageVector = symbol(
         "Undo",

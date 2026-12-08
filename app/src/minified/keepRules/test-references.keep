@@ -3211,11 +3211,21 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationSymbol {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.String, java.lang.String, int, java.lang.String, float, float, int);
+    <init>(java.lang.String, java.lang.String, int, java.lang.String, float, float, int, java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.String, java.lang.String, int, java.lang.String, float, float, int, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getId();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getSymbol();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getText();
+    #noinspection ShrinkerUnresolvedReference
+    float getX();
+    #noinspection ShrinkerUnresolvedReference
+    float getY();
+    #noinspection ShrinkerUnresolvedReference
+    boolean isText();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationToolbarKt {
@@ -3239,6 +3249,19 @@
     void marksChecked();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.AnnotationViewModel$Texts {
+    #noinspection ShrinkerUnresolvedReference
+    void moveText(nl.imreboersma.volti.annotate.AnnotationSymbol, nl.imreboersma.volti.annotate.Point);
+    #noinspection ShrinkerUnresolvedReference
+    void placeText();
+    #noinspection ShrinkerUnresolvedReference
+    void tapText(int, nl.imreboersma.volti.annotate.Point, nl.imreboersma.volti.annotate.AnnotationSymbol);
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationSymbol textAt(int, nl.imreboersma.volti.annotate.Point);
+    #noinspection ShrinkerUnresolvedReference
+    void type(java.lang.String);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.AnnotationViewModel {
     #noinspection ShrinkerUnresolvedReference
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle);
@@ -3251,6 +3274,8 @@
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getColor();
     #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getEditing();
+    #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.AnnotationViewModel$Eraser getEraser();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.AnnotationViewModel$Notice getNotice();
@@ -3262,6 +3287,8 @@
     kotlinx.coroutines.flow.StateFlow getStrokes();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getSymbols();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationViewModel$Texts getTexts();
     #noinspection ShrinkerUnresolvedReference
     void pick(nl.imreboersma.volti.annotate.Tool);
     #noinspection ShrinkerUnresolvedReference
@@ -3359,6 +3386,11 @@
     kotlin.enums.EnumEntries getEntries();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.TextEdit {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.AnnotationSymbol getWas();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.Tool$Highlighter {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.Tool$Highlighter INSTANCE;
@@ -3367,6 +3399,11 @@
 -keep class nl.imreboersma.volti.annotate.Tool$Pen {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.Tool$Pen INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool$Text {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.Tool$Text INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.Tool

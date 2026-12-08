@@ -53,7 +53,7 @@ internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier
     }
 }
 
-/** The toolbar's own row: the pen and its colour, highlighter, symbols, rubber, undo and done. */
+/** The toolbar's own row: the pen and its colour, highlighter, text, symbols, rubber, undo and done. */
 @Composable
 internal fun Toolbar(
     viewModel: AnnotationViewModel,
@@ -87,6 +87,15 @@ internal fun Toolbar(
                 onOpen(Choosing.Nothing)
             },
             glyph = iconGlyph(VoltiIcons.Highlighter),
+        )
+        ToolButton(
+            stringResource(R.string.text),
+            selected = tool == Tool.Text,
+            onClick = {
+                viewModel.pick(if (tool == Tool.Text) Tool.Pen else Tool.Text)
+                onOpen(Choosing.Nothing)
+            },
+            glyph = iconGlyph(VoltiIcons.Text),
         )
         SymbolsButton(stamp, viewModel.lastStamp, viewModel::pick, onOpen)
         ToolButton(

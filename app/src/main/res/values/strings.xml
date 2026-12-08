@@ -306,6 +306,7 @@
     <string name="colours_hidden">Colours hidden</string>
     <string name="symbols">Symbols</string>
     <string name="highlighter">Highlighter</string>
+    <string name="text">Text</string>
     <string name="eraser">Eraser</string>
     <string name="undo">Undo</string>
     <string name="done">Done</string>

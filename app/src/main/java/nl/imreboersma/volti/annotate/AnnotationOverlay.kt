@@ -4,6 +4,7 @@ import android.graphics.BlendMode
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -21,11 +22,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -33,6 +37,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -54,10 +61,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -73,6 +84,7 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,7 +94,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -113,6 +133,7 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 private fun PageGeometry.pageToScreen() = Matrix().apply { setValues(pageToScreenValues() + floatArrayOf(0f, 0f, 1f)) }
@@ -131,6 +152,9 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
     val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
+    val editing by viewModel.editing.collectAsStateWithLifecycle()
+    // The symbol (or end of a jump, or text) that I place or drag, and where it will land. It follows the pen.
+    val stamping = remember { mutableStateOf<Stamping?>(null) }
     // The whole page again when annotation stops, and after a turn (also a half turn). A new page starts whole.
     LaunchedEffect(annotating) { if (!annotating) zoom.reset() }
     LaunchedEffect(pages.map { it.index to it.region }) {
@@ -138,26 +162,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
         zoom.allow(whole = pages.all { it.region == Region.Whole })
     }
     var box by remember { mutableStateOf(IntSize.Zero) }
-    // Enlarged as the reader shows the page image (MainActivity gives it the same zoom). The drawn marks and the
-    // input use the same transform.
-    // With two pages, each in its own place in the box. They enlarge as one sheet.
-    val geometries = remember(pages, box, zoom.scale, zoom.offset) {
-        if (box == IntSize.Zero) return@remember emptyList()
-        pages.map { page ->
-            page.index to PageGeometry(
-                page.area,
-                page.bitmapWidth,
-                page.bitmapHeight,
-                page.slot?.width ?: box.width.toFloat(),
-                page.slot?.height ?: box.height.toFloat(),
-                zoom.scale,
-                zoom.offset.x,
-                zoom.offset.y,
-                page.slot?.left ?: 0f,
-                page.slot?.top ?: 0f,
-            )
-        }
-    }
+    val geometries = remember(pages, box, zoom.scale, zoom.offset) { geometries(pages, box, zoom) }
     // With, for the trace of #5, how many strokes each page drew last.
     val (renderer, drawnCounts) = remember { CanvasStrokeRenderer.create() to mutableMapOf<Int, Int>() }
     val zoomedIn = stringResource(R.string.zoomed_in)
@@ -177,18 +182,123 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
                     }
                     drawnCounts.trace(index, strokes[index], annotating)
                 }
-                symbols[index]?.forEach { mark ->
-                    val symbol = Symbol.named(mark.symbol) ?: return@forEach
-                    val at = geometry.toScreen(Point(mark.x, mark.y))
-                    drawSymbol(symbol, Offset(at.x, at.y), SYMBOL_SIZE * geometry.scale, Color(mark.color))
-                }
+                // Not the text that I type or drag now: it shows where I have it.
+                drawSymbols(
+                    symbols[index].orEmpty(),
+                    geometry,
+                    setOfNotNull(editing?.was?.id, stamping.value?.mark?.id),
+                )
                 drawJumps(jumps, jumpStart?.takeIf { it.page == index }, index, geometry, color)
             }
         }
         // Input only after the score's identity and its stored strokes are here. Volti would lose a stroke before then.
         val ready by viewModel.ready.collectAsStateWithLifecycle()
         val input = geometries.filterIndexed { i, _ -> pages[i].region == Region.Whole }
-        if (input.isNotEmpty() && ready) InkInput(input, sideBySide = pages.any { it.slot != null }, viewModel)
+        if (input.isNotEmpty() && ready) InkInput(input, pages.any { it.slot != null }, viewModel, stamping)
+        editing?.let { edit ->
+            val geometry = input.firstOrNull { it.first == edit.page }?.second ?: return@let
+            TextEditor(edit, geometry, box, viewModel)
+        }
+    }
+}
+
+/**
+ * The text that I type, where it goes on the page, at its size there. The keyboard opens with it. Done, or a tap
+ * somewhere else, places it. So does a turn away from its page, or when I leave the reader. Inside [box], and above the
+ * keyboard when the keyboard would cover it, so that I see what I type.
+ */
+@Composable
+private fun TextEditor(edit: TextEdit, geometry: PageGeometry, box: IntSize, viewModel: AnnotationViewModel) {
+    val density = LocalDensity.current
+    val color by viewModel.color.collectAsStateWithLifecycle()
+    val size = TEXT_SIZE * geometry.scale
+    val start = edit.was?.text.orEmpty()
+    var value by remember(edit) { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
+    val focus = remember { FocusRequester() }
+    val keyboard = WindowInsets.ime.getBottom(density)
+    val at = geometry.toScreen(edit.at)
+    val minWidth = size * 2
+    val left = at.x.coerceIn(0f, (box.width - minWidth).coerceAtLeast(0f))
+    val top = (at.y - size * FIELD_HEIGHT / 2).coerceAtMost(
+        box.height - keyboard - size * FIELD_HEIGHT,
+    ).coerceAtLeast(0f)
+    val label = stringResource(R.string.text)
+    BasicTextField(
+        value = value,
+        onValueChange = {
+            value = it
+            viewModel.texts.type(it.text)
+        },
+        singleLine = true,
+        textStyle = TextStyle(
+            color = Color(edit.was?.color ?: color.argb),
+            fontSize = with(density) { size.toSp() },
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Bold,
+            fontStyle = FontStyle.Italic,
+        ),
+        cursorBrush = SolidColor(Color(edit.was?.color ?: color.argb)),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { viewModel.texts.placeText() }),
+        modifier = Modifier
+            .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+            .background(LocalReaderColors.current.markPaper.copy(alpha = 0.85f))
+            .widthIn(min = with(density) { minWidth.toDp() }, max = with(density) { (box.width - left).toDp() })
+            .focusRequester(focus)
+            .semantics { contentDescription = label },
+    )
+    LaunchedEffect(edit) { focus.requestFocus() }
+    // Its page goes (a turn, a half turn), or the reader goes: what I typed goes on the page, not away.
+    DisposableEffect(edit) { onDispose { viewModel.texts.placeText() } }
+}
+
+/** How high the field is, as a part of the text's size: the text and the space above and below it. */
+private const val FIELD_HEIGHT = 1.4f
+
+private val markTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+}
+
+/** Text [text] that starts at [at] on the screen, at the middle of its height, [size] high, in [argb]. */
+private fun DrawScope.drawMarkText(text: String, at: Offset, size: Float, argb: Int) = drawIntoCanvas {
+    markTextPaint.color = argb
+    markTextPaint.textSize = size
+    val metrics = markTextPaint.fontMetrics
+    it.nativeCanvas.drawText(text, at.x, at.y - (metrics.ascent + metrics.descent) / 2, markTextPaint)
+}
+
+/**
+ * Each of [pages] with its place in [box]. Enlarged as the reader shows the page image (MainActivity gives it the same
+ * zoom). The drawn marks and the input use the same transform. With two pages, each in its own place in the box. They
+ * enlarge as one sheet.
+ */
+private fun geometries(pages: List<PageOverlay>, box: IntSize, zoom: PageZoom) = if (box == IntSize.Zero) {
+    emptyList()
+} else {
+    pages.map { page ->
+        page.index to PageGeometry(
+            page.area,
+            page.bitmapWidth,
+            page.bitmapHeight,
+            page.slot?.width ?: box.width.toFloat(),
+            page.slot?.height ?: box.height.toFloat(),
+            zoom.scale,
+            zoom.offset.x,
+            zoom.offset.y,
+            page.slot?.left ?: 0f,
+            page.slot?.top ?: 0f,
+        )
+    }
+}
+
+/** The symbols and texts of a page, but not the texts in [hidden]. */
+private fun DrawScope.drawSymbols(marks: List<AnnotationSymbol>, geometry: PageGeometry, hidden: Set<String>) {
+    marks.forEach { mark ->
+        val at = geometry.toScreen(Point(mark.x, mark.y)).let { Offset(it.x, it.y) }
+        val size = TEXT_SIZE * geometry.scale
+        if (mark.isText && mark.id !in hidden) drawMarkText(mark.text.orEmpty(), at, size, mark.color)
+        val symbol = Symbol.named(mark.symbol) ?: return@forEach
+        drawSymbol(symbol, at, SYMBOL_SIZE * geometry.scale, Color(mark.color))
     }
 }
 
@@ -245,7 +355,12 @@ private var SemanticsPropertyReceiver.inkReady by InkReady
  * annotate, so the reader turns the page on a tap. While the pen draws, a touch next to it is not a tap.
  */
 @Composable
-private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, viewModel: AnnotationViewModel) {
+private fun InkInput(
+    pages: List<Pair<Int, PageGeometry>>,
+    sideBySide: Boolean,
+    viewModel: AnnotationViewModel,
+    stamping: MutableState<Stamping?>,
+) {
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val current by rememberUpdatedState(Shown(pages, sideBySide, annotating))
     var view by remember { mutableStateOf<InProgressStrokesView?>(null) }
@@ -253,8 +368,6 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
     // Each stroke that I lifted and that ink did not deliver yet: its brush and points. They make it if ink does not.
     val lifted = remember { mutableMapOf<InProgressStrokeId, Pair<Brush, StrokeInputBatch>>() }
-    // The symbol (or end of a jump) that I place, and where it will land. It follows the finger or pen until it lifts.
-    val stamping = remember { mutableStateOf<Stamping?>(null) }
     // The view can go (a turn into a half view, a rotation, I leave the reader) before ink delivers a stroke that I
     // just lifted. Volti keeps the stroke anyway, and does not lose it with the view.
     DisposableEffect(viewModel) {
@@ -286,27 +399,21 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
         },
         modifier = Modifier.fillMaxSize().semantics { inkReady = Unit },
     )
-    stamping.value?.let { (page, at, tool) ->
-        val geometry = pages.firstOrNull { it.first == page }?.second ?: return@let
-        val color by viewModel.color.collectAsStateWithLifecycle()
-        val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val on = Offset(geometry.toScreen(at).x, geometry.toScreen(at).y)
-            val size = SYMBOL_SIZE * geometry.scale
-            if (tool is Tool.Stamp) {
-                drawSymbol(tool.symbol, on, size, Color(color.argb))
-            } else {
-                drawJumpEnd(start = jumpStart == null, null, on, size, Color(color.argb))
-            }
-        }
-    }
+    stamping.value?.let { StampPreview(it, pages, viewModel) }
     Box(
         modifier = Modifier
             .fillMaxSize()
             // When I annotate, a stroke from the edge of the screen draws, and does not go Back. Done leaves.
             .then(if (annotating) Modifier.systemGestureExclusion() else Modifier)
             .pointerInput(viewModel) {
-                val pen = PenGesture(viewModel, startedOn, lifted, stamping, density = this)
+                val pen = PenGesture(
+                    viewModel,
+                    startedOn,
+                    lifted,
+                    stamping,
+                    this,
+                    viewConfiguration.longPressTimeoutMillis,
+                )
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -322,6 +429,26 @@ private fun InkInput(pages: List<Pair<Int, PageGeometry>>, sideBySide: Boolean, 
     )
 }
 
+/** The symbol, end of a jump or text in [stamping], where it will land as the pen lifts. */
+@Composable
+private fun StampPreview(stamping: Stamping, pages: List<Pair<Int, PageGeometry>>, viewModel: AnnotationViewModel) {
+    val (page, at, tool, mark) = stamping
+    val geometry = pages.firstOrNull { it.first == page }?.second ?: return
+    val color by viewModel.color.collectAsStateWithLifecycle()
+    val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val on = Offset(geometry.toScreen(at).x, geometry.toScreen(at).y)
+        val size = SYMBOL_SIZE * geometry.scale
+        if (mark != null) {
+            drawMarkText(mark.text.orEmpty(), on, TEXT_SIZE * geometry.scale, mark.color)
+        } else if (tool is Tool.Stamp) {
+            drawSymbol(tool.symbol, on, size, Color(color.argb))
+        } else {
+            drawJumpEnd(start = jumpStart == null, null, on, size, Color(color.argb))
+        }
+    }
+}
+
 /**
  * The gestures of the pen on a page, one after the other. It knows which pointer draws, erases or places a symbol,
  * and what of it the reader can still see. There is one for as long as the page takes input.
@@ -332,6 +459,7 @@ private class PenGesture(
     private val lifted: MutableMap<InProgressStrokeId, Pair<Brush, StrokeInputBatch>>,
     private val stamping: MutableState<Stamping?>,
     private val density: Density,
+    private val longPress: Long,
 ) {
     private val batch = MutableStrokeInputBatch()
 
@@ -345,6 +473,11 @@ private class PenGesture(
 
     // A symbol goes on the page when the touch lifts, not when it lands. A second finger after it is a zoom.
     private var byFinger = false
+
+    // With the Text tool: where a tap types, the text under the touch, and where the touch grabbed it.
+    private var typing: Point? = null
+    private var grabbed: AnnotationSymbol? = null
+    private var grabAt = Point(0f, 0f)
 
     // After the pen touches, the whole gesture belongs to the pen until every pointer is up. Nothing in it can
     // turn the page, also a hand that stays on the glass after the pen lifts.
@@ -418,6 +551,13 @@ private class PenGesture(
         if (erasing) {
             viewModel.eraser.start()
             viewModel.eraser.at(index, pagePoint(g, down.position))
+        } else if (viewModel.tool.value == Tool.Text) {
+            // A tap while I type places that text. It does not open another. Placed first, so I grab it as it is.
+            val placing = viewModel.editing.value != null
+            viewModel.texts.placeText()
+            grabAt = pagePoint(g, down.position)
+            grabbed = viewModel.texts.textAt(index, grabAt).takeUnless { placing }
+            typing = stampPoint(g, down.position).takeUnless { placing } // Typed as it lifts.
         } else if (stamp != null) {
             stamping.value = Stamping(index, stampPoint(g, down.position), stamp) // Placed as it lifts.
         } else {
@@ -458,7 +598,18 @@ private class PenGesture(
     private fun lift(change: PointerInputChange?, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
         // Lifted (or gone). The stroke ends here, also when other pointers still touch.
         // Where it lifts, because the resampled moves of a device can be behind the finger (on Android 17 also ahead).
-        if (change != null) {
+        val typed = typing
+        if (change != null && typed != null) {
+            val dragged = stamping.value
+            if (dragged?.mark != null) {
+                viewModel.texts.moveText(
+                    dragged.mark,
+                    dragged.at,
+                )
+            } else {
+                viewModel.texts.tapText(index, typed, grabbed)
+            }
+        } else if (change != null) {
             stamping.value?.let { (_, _, tool) ->
                 val at = stampPoint(g, change.position)
                 if (tool is Tool.Stamp) viewModel.place(index, at, tool.symbol) else viewModel.placeJump(index, at)
@@ -493,7 +644,19 @@ private class PenGesture(
 
     /** The drawing pointer moved. The stroke, the rubber or the symbol follows it. */
     private fun move(change: PointerInputChange, ink: InProgressStrokesView, index: Int, g: PageGeometry) {
-        stamping.value?.let { stamping.value = it.copy(at = stampPoint(g, change.position)) }
+        val mark = grabbed
+        if (typing == null) {
+            stamping.value?.let { stamping.value = it.copy(at = stampPoint(g, change.position)) }
+        } else if (mark != null && change.uptimeMillis - started >= longPress) {
+            // A long press drags the text, from where the touch grabbed it.
+            val now = pagePoint(g, change.position)
+            stamping.value = Stamping(
+                index,
+                Point(mark.x + now.x - grabAt.x, mark.y + now.y - grabAt.y),
+                Tool.Text,
+                mark,
+            )
+        }
         if (erasing) {
             (change.historical.map { it.position } + change.position).forEach {
                 viewModel.eraser.at(
@@ -537,6 +700,8 @@ private class PenGesture(
         stroke = null
         stamping.value = null
         erasing = false
+        typing = null
+        grabbed = null
     }
 
     /** A point of the stroke, on the page, timed from the stroke's start. */
@@ -584,8 +749,8 @@ private class Shown(val pages: List<Pair<Int, PageGeometry>>, val sideBySide: Bo
     }
 }
 
-/** The symbol (or end of a jump) that I place on [page], and where it will land. */
-private data class Stamping(val page: Int, val at: Point, val tool: Tool)
+/** The symbol (or end of a jump) that I place on [page], or the text [mark] that I drag, and where it will land. */
+private data class Stamping(val page: Int, val at: Point, val tool: Tool, val mark: AnnotationSymbol? = null)
 
 /** How far above a finger a symbol lands: about a centimetre, clear of the fingertip. */
 private val FINGER_LIFT = 56.dp

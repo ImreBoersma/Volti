@@ -20,6 +20,7 @@ import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.PEN_COLOR
 import nl.imreboersma.volti.annotate.PenColor
+import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
 import nl.imreboersma.volti.data.NAME_FORMAT
@@ -96,7 +97,10 @@ class BackupsTest {
             listOf(AnnotationStroke("s1", drive.scoreKey, 2, PenColor.Red.argb, 3f, byteArrayOf(1, 2, 3))),
         )
         db.annotations().addSymbols(
-            listOf(AnnotationSymbol("y1", imported.scoreKey, 0, "Fermata", 0.5f, 0.25f, PenColor.Black.argb)),
+            listOf(
+                AnnotationSymbol("y1", imported.scoreKey, 0, "Fermata", 0.5f, 0.25f, PenColor.Black.argb),
+                AnnotationSymbol("t1", drive.scoreKey, 1, TEXT_MARK, 100f, 50f, PenColor.Red.argb, "2x"),
+            ),
         )
         db.annotations().addJumps(
             listOf(AnnotationJump("j1", drive.scoreKey, 4, 0.8f, 0.9f, 1, 0.1f, 0.2f, PenColor.Blue.argb)),
@@ -127,7 +131,7 @@ class BackupsTest {
         val fresh = Tablet("fresh")
         val summary = fresh.restore(old.backUp())
 
-        assertEquals("what it says it restored", BackupSummary(ensembles = 2, marks = 3, setlists = 1), summary)
+        assertEquals("what it says it restored", BackupSummary(ensembles = 2, marks = 4, setlists = 1), summary)
         val ensembles = fresh.db.backups().ensembles().associateBy { it.name }
         val harmonie = ensembles.getValue("Harmonie")
         assertEquals(
@@ -149,6 +153,11 @@ class BackupsTest {
             "the symbol on the imported part",
             "Fermata",
             fresh.db.annotations().symbolsForScore(canon.scoreKey).single().symbol,
+        )
+        assertEquals(
+            "the text on the Drive part",
+            AnnotationSymbol("t1", bolero.scoreKey, 1, TEXT_MARK, 100f, 50f, PenColor.Red.argb, "2x"),
+            fresh.db.annotations().symbolsForScore(bolero.scoreKey).single(),
         )
         assertEquals(
             "the jump on the Drive part, both ends",
