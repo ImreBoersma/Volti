@@ -28,8 +28,10 @@ fi
 started=""
 if ! "$ADB" -s "$SERIAL" get-state >/dev/null 2>&1; then
     echo "== Starting the $AVD emulator"
+    # The Mac's GPU, as a device has one. With a software renderer (swiftshader, guest), the app's RenderThread
+    # crashes in libhwui when the reader goes as a pen stroke lifts: 3 runs in 7, and 0 in 12 on the GPU (#98).
     "$SDK/emulator/emulator" -avd "$AVD" -port "$PORT" -no-window -no-snapshot -no-boot-anim -noaudio -memory 4096 \
-        -gpu swiftshader_indirect >/dev/null 2>&1 &
+        -gpu host >/dev/null 2>&1 &
     started=$!
     trap '"$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || kill $started 2>/dev/null' EXIT
 fi

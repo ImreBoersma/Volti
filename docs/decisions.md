@@ -88,7 +88,7 @@ Cold start measured 2026-11-29 on the tablet, release build of milestone 12 (upd
 
 ## CI without an emulator (2026-12-01)
 
-GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did (a clue for issue #5). detekt's findings go to code scanning beside lint's.
+GitHub Actions runs unit tests, lint and detekt; the instrumented tests run before every push, in the pre-push hook (`scripts/ci-local.sh`), and no longer on CI. One developer, the hook already ran them on an API 34 tablet emulator, and CI's x86_64 software-rendered one took 12 to 15 minutes and crashed in ink's renderer on most runs where no other device did (a clue for issue #5). The hook's emulator renders on the Mac's GPU (`-gpu host`): with a software renderer it crashed in libhwui as the reader went during a pen stroke, in 3 runs of 7, and on the GPU in none of 12 (2026-12-08, #98). detekt's findings go to code scanning beside lint's.
 
 ## After the comparison (2026-12-01)
 
