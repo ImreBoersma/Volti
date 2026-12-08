@@ -153,9 +153,13 @@ Stored alongside the part, like its marks, and in the backup.
 - The reader crops a score once, from a sample of 6 pages: the first page, the last page and 4 pages between them. The crop is the union of their content areas, with 2% added on each side. It cuts no more than 15% from a side. One crop keeps the size and the position of the music the same on every page, and lets each page reuse the bitmap of the page before it.
 - Risk: a page that is not in the sample can have music or text outside the crop, for example a wide last system, a footnote or a page number. The reader cuts it off and does not show a sign. We accept this risk, because a crop that changes from page to page moves the music while I play. When a part loses music, I set "Crop margins" to off in Settings. (Code review, issue #41.)
 
-## Milestone 15: text and a highlighter
+## Milestone 15: text and a highlighter (2026-12-08)
 
-Two more tools beside the pen, rubber and stamps; no layers.
+Two more tools beside the pen, rubber and stamps; no layers. Both are marks like the others: stored alongside the part by its score key, so they stay on a new version, and in the backup.
+
+- Text: with the Text tool, a tap opens the keyboard with a one-line field at that place. Done, or a tap somewhere else, places the text. It is in the pen's colour, at one size in page units (about the height of a dynamic marking), so it scales with the page and the zoom, like a stamp.
+- With the Text tool, a tap on a text opens it again to change it. A long press and a drag moves it. The rubber removes it, like a stamp.
+- Highlighter: one translucent yellow, no choice of colour on the stand. It draws under the music (multiply), so the notes stay black. The rubber removes it, like a pen stroke.
 
 ## Milestone 16: two pages in landscape (2026-12-04)
 
