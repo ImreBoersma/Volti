@@ -2447,6 +2447,8 @@
     #noinspection ShrinkerUnresolvedReference
     boolean startsWith$default(java.lang.String, java.lang.String, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.String substringAfter$default(java.lang.String, char, java.lang.String, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String substringAfterLast$default(java.lang.String, char, java.lang.String, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String substringBefore$default(java.lang.String, char, java.lang.String, int, java.lang.Object);
@@ -3370,6 +3372,16 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.PendingRestore
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.Credits {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.CreditsKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.Credits readCredits(java.util.List);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.DocumentRow {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, java.lang.String, java.lang.String);
@@ -3507,6 +3519,11 @@
 -keep class nl.imreboersma.volti.data.Subfolder {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getDocumentId();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.TextLine {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getText();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {

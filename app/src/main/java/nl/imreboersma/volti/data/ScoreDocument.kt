@@ -50,4 +50,7 @@ interface ScoreDocument : Closeable {
 
     /** Where the music is on page [index], and the colour of its paper, from one small render of the page. */
     fun scanPage(index: Int): PageScan
+
+    /** The lines of text on page [index], with their places. A scan, or a renderer without text, gives none. */
+    fun pageText(index: Int): List<TextLine>
 }

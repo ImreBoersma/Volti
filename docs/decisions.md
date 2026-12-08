@@ -187,6 +187,7 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - Settings has a fixed list of name formats, for example Composer - Title - Part, Title - Part and Title (Composer) - Part. A list needs no typing on a music stand, and it cannot give a bad name.
 - Only `PdfRenderService` reads the text of a PDF, because a PDF is untrusted. It uses `getTextContents()` of the platform `PdfRenderer` (SDK extension 13 on API 34), so there is no new dependency for this.
 - A scan has no text, so Volti reads it with OCR. The OCR is Tesseract4Android (Apache-2.0), with the English and the Dutch data in the APK (about 15 MB). It runs only on the device and only when I open Rename. It does not use the network. We did not use ML Kit, because it sends usage metrics to Google, and Volti uses the network only for Google Drive. OCR is the last step of the milestone.
+- The Composer place in the name has the composer only, also when the page shows an arranger: the name stays short, and it sorts by composer. When the page has no composer, the artist or the arranger takes the place (2026-12-08, #102).
 
 ## Out of scope
 

@@ -15,6 +15,7 @@ import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.TEXT_LINE_VALUES
 import nl.imreboersma.volti.data.checkArea
 import nl.imreboersma.volti.drive.BYTES_PER_MB
 import java.io.File
@@ -87,6 +88,15 @@ class PdfRenderService : Service() {
                     (c and 0xff).toFloat(),
                 )
             }
+        }
+
+        // Short, as a scan: Rename waits for it, and a page full of text must not hold the lock that the reader needs.
+        override fun pageText(doc: Int, index: Int, boxes: FloatArray): Array<String> = guarded(SCAN_TIMEOUT_MILLIS) {
+            val lines = document(doc).pageText(index).take(boxes.size / TEXT_LINE_VALUES)
+            lines.forEachIndexed { i, line ->
+                floatArrayOf(line.left, line.top, line.height).copyInto(boxes, i * TEXT_LINE_VALUES)
+            }
+            lines.map { it.text }.toTypedArray()
         }
 
         override fun renderPage(

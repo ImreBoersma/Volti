@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.PdfRendererPreV
 import android.graphics.pdf.RenderParams
@@ -13,12 +14,15 @@ import android.os.ParcelFileDescriptor
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import androidx.core.graphics.createBitmap
+import nl.imreboersma.volti.data.MAX_LINE_LENGTH
+import nl.imreboersma.volti.data.MAX_TEXT_LINES
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.TextLine
 import nl.imreboersma.volti.data.contentArea
 import nl.imreboersma.volti.data.fitInside
 import nl.imreboersma.volti.data.paperColor
@@ -76,6 +80,26 @@ private interface OpenPage {
 
     /** Draws the page into [bitmap]; [transform] maps page points to bitmap pixels, null scales it to fit. */
     fun render(bitmap: Bitmap, transform: Matrix?)
+
+    /** The text of the page, line by line, in page points. */
+    fun text(): List<TextLine>
+}
+
+/**
+ * The lines of [all], the text of a page, each with its place. The renderer gives the text without places, so each
+ * line is found again with [search]: the match that starts where the line starts, else its first match. Each text is
+ * searched once, and only lines of 3 letters or more: a short line matches everywhere on a page full of text.
+ */
+private fun linesOf(all: String, width: Int, height: Int, search: (String) -> List<Pair<Int, RectF>>): List<TextLine> {
+    val lines = Regex("""[^\r\n]+""").findAll(all)
+        .filter { line -> line.value.length <= MAX_LINE_LENGTH && line.value.count(Char::isLetter) >= 3 }
+        .take(MAX_TEXT_LINES).toList()
+    val found = lines.map { it.value }.distinct().associateWith(search)
+    return lines.mapNotNull { line ->
+        val matches = found.getValue(line.value)
+        val box = (matches.firstOrNull { it.first == line.range.first } ?: matches.firstOrNull())?.second
+        box?.let { TextLine(line.value, it.left / width, it.top / height, it.height() / height) }
+    }
 }
 
 /**
@@ -93,6 +117,8 @@ private abstract class PdfiumDocument : ScoreDocument {
     protected abstract fun <T> withPage(index: Int, block: (OpenPage) -> T): T
 
     override fun scanPage(index: Int): PageScan = withPage(index, ::scan)
+
+    override fun pageText(index: Int): List<TextLine> = withPage(index) { it.text() }
 
     override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap = withPage(
         index,
@@ -148,6 +174,17 @@ private class PlatformDocument(private val renderer: PdfRenderer) : PdfiumDocume
             override val height = page.height
             override fun render(bitmap: Bitmap, transform: Matrix?) =
                 page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+
+            // Android 14 without the update of PdfRendererPreV has no text: the part then has only its file name.
+            override fun text(): List<TextLine> = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                emptyList()
+            } else {
+                linesOf(page.textContents.joinToString("\n") { it.text }, width, height) { line ->
+                    page.searchText(
+                        line,
+                    ).mapNotNull { m -> m.bounds.maxByOrNull { it.height() }?.let { m.textStartIndex to it } }
+                }
+            }
         })
     }
 
@@ -167,6 +204,13 @@ private class PreVDocument(private val renderer: PdfRendererPreV) : PdfiumDocume
             override val height = page.height
             override fun render(bitmap: Bitmap, transform: Matrix?) =
                 page.render(bitmap, null, transform, RenderParams.Builder(RenderParams.RENDER_MODE_FOR_DISPLAY).build())
+
+            override fun text(): List<TextLine> =
+                linesOf(page.textContents.joinToString("\n") { it.text }, width, height) { line ->
+                    page.searchText(
+                        line,
+                    ).mapNotNull { m -> m.bounds.maxByOrNull { it.height() }?.let { m.textStartIndex to it } }
+                }
         })
     }
 

@@ -12,13 +12,17 @@ import android.os.RemoteException
 import android.os.SharedMemory
 import android.util.Log
 import androidx.core.graphics.createBitmap
+import nl.imreboersma.volti.data.MAX_TEXT_LINES
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.TEXT_LINE_VALUES
+import nl.imreboersma.volti.data.TextLine
 import nl.imreboersma.volti.data.checkScan
+import nl.imreboersma.volti.data.checkText
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -107,6 +111,19 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
     }
 
     override fun scanPage(index: Int): PageScan = checkScan(surviving { service.scanPage(id, index) })
+
+    // The parcel throws a plain RuntimeException for a reply that it cannot read. It becomes an IOException here.
+    @Suppress("TooGenericExceptionCaught")
+    override fun pageText(index: Int): List<TextLine> {
+        val boxes = FloatArray(MAX_TEXT_LINES * TEXT_LINE_VALUES)
+        // A compromised renderer can send a reply that the parcel cannot read ("bad array lengths").
+        val lines: Array<String?> = try {
+            surviving { service.pageText(id, index, boxes) }
+        } catch (e: RuntimeException) {
+            throw IOException("Renderer sent unreadable text", e)
+        }
+        return checkText(lines, boxes)
+    }
 
     override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap {
         val bytes = max.width * max.height * 4

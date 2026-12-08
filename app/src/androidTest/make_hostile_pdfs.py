@@ -1,4 +1,5 @@
-"""Writes the hostile and broken PDFs in assets/hostile/ for the step 7 tests.
+"""Writes the hostile and broken PDFs in assets/hostile/ for the step 7 tests, and the first page with credits in
+assets/text/credits.pdf.
 
 Run from this directory: python3 make_hostile_pdfs.py
 No dependencies. Encryption is the PDF 1.1 standard security handler (RC4, 40-bit, revision 2),
@@ -126,6 +127,23 @@ def hole_in_the_middle():
     return pdf(objects)
 
 
+def text_flood():
+    """A title, then 5000 lines of text and one line of 200000 letters: the text of a page must not flood the app."""
+    lines = b"BT /F1 20 Tf 200 815 Td (Farandole) Tj ET " + b"".join(b"BT /F1 6 Tf 10 %d Td (Bizet %d) Tj ET " % (800 - i % 790, i) for i in range(5000))
+    return pdf(pages([b"0 0 595 842"], [lines + b"BT /F1 6 Tf 10 5 Td (" + b"x" * 200000 + b") Tj ET"]))
+
+
+def credits():
+    """The first page of a part as engravers set it: the part top left, the title large, the names top right."""
+    content = (b"BT /F1 12 Tf 40 780 Td (Horn in F) Tj ET "
+               b"BT /F1 28 Tf 200 750 Td (Farandole) Tj ET "
+               b"BT /F1 11 Tf 450 720 Td (Georges Bizet) Tj ET "
+               b"BT /F1 10 Tf 450 705 Td (arr. J. Smith) Tj ET "
+               b"BT /F1 9 Tf 450 690 Td (\\(1838-1875\\)) Tj ET "
+               b"0 g 40 400 515 1 re f BT /F1 10 Tf 40 410 Td (Allegro vivo) Tj ET")
+    return pdf(pages([b"0 0 595 842"], [content]))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     good = pdf(pages([b"0 0 595 842"] * 3))
@@ -141,11 +159,16 @@ def main():
         "broken-page.pdf": pdf(pages([b"0 0 595 842"] * 3, [CONTENT, b"BT /F9 Tf ( q Q ] >> 1 0 obj", CONTENT])),
         "count-too-high.pdf": count_too_high(),
         "hole-in-the-middle.pdf": hole_in_the_middle(),
+        "text-flood.pdf": text_flood(),
     }
     for name, data in files.items():
         with open(os.path.join(OUT, name), "wb") as f:
             f.write(data)
         print(f"{name}: {len(data)} bytes")
+    text = os.path.join(os.path.dirname(OUT), "text")
+    os.makedirs(text, exist_ok=True)
+    with open(os.path.join(text, "credits.pdf"), "wb") as f:
+        f.write(credits())
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ import nl.imreboersma.volti.data.PageScan
 import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.TextLine
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -82,6 +83,8 @@ class ReaderViewModelTest {
             Thread.sleep(scanMillis)
             return PageScan(PageArea(0.1f, 0.1f, 0.9f, 0.9f), 0xffeee2be.toInt())
         }
+
+        override fun pageText(index: Int): List<TextLine> = emptyList()
 
         override fun renderPage(index: Int, max: PixelSize, reuse: Bitmap?, area: PageArea): Bitmap {
             if (area != PageArea.WHOLE) cropped.incrementAndGet()

@@ -26,5 +26,11 @@ interface IPdfRenderer {
      */
     float[] scanPage(int doc, int index);
 
+    /**
+     * The lines of text on page [index]. [boxes] gets {left, top, height} for each line, as fractions of the page.
+     * The caller makes it large enough for MAX_TEXT_LINES lines.
+     */
+    String[] pageText(int doc, int index, out float[] boxes);
+
     void close(int doc);
 }

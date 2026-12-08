@@ -110,3 +110,4 @@ When a milestone changes startup or the reader, measure again. A number that goe
 
 - 17 instrumented tests (`RotationTest`, `SetlistTest`, `AnnotationInputTest`, `CheckDriveActionTest` and others) use the app's own database, `VoltiDatabase.get`, and remove only what they added.
 - `TwoPagesTest`, `SetlistPlayTest`, `AnnotationInputTest` and other reader tests change the app's own reader settings (DataStore), and put them back in `@After`. A run that stops halfway leaves them changed on the device.
+- The pre-push hook runs on an API 34 emulator with SDK extension 7, which has no PDF text. There, `PageTextTest.readsTheCreditsOfAnEngravedPart` is skipped. Run `PageTextTest` on an API 35 or later emulator when the text code changes.
