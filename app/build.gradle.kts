@@ -31,6 +31,11 @@ android {
 
         // Ours. The tests read English in every device language.
         testInstrumentationRunner = "nl.imreboersma.volti.VoltiTestRunner"
+
+        // Only 64-bit ARM: every device from API 34 that Volti is for. ONNX Runtime's other ABIs are about 40 MB.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
@@ -60,8 +65,8 @@ android {
     }
     // Minified by default, also on CI. For a quicker local run: -Pvolti.testBuildType=debug (connectedDebugAndroidTest).
     testBuildType = providers.gradleProperty("volti.testBuildType").getOrElse("minified")
-    // The only native libraries are from AndroidX, and they are already stripped. Without an NDK, AGP would only warn
-    // that it cannot strip them again.
+    // The native libraries (AndroidX, ONNX Runtime) are already stripped. Without an NDK, AGP would only warn that it
+    // cannot strip them again.
     packaging {
         jniLibs {
             keepDebugSymbols += "**/*.so"
@@ -81,6 +86,7 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.onnxruntime.android)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

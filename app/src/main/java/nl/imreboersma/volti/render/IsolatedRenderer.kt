@@ -112,13 +112,17 @@ private class RemoteDocument(private val context: Context, private val uri: Uri)
 
     override fun scanPage(index: Int): PageScan = checkScan(surviving { service.scanPage(id, index) })
 
+    override fun pageText(index: Int): List<TextLine> = text { boxes -> service.pageText(id, index, boxes) }
+
+    override fun readText(index: Int): List<TextLine> = text { boxes -> service.readText(id, index, boxes) }
+
     // The parcel throws a plain RuntimeException for a reply that it cannot read. It becomes an IOException here.
     @Suppress("TooGenericExceptionCaught")
-    override fun pageText(index: Int): List<TextLine> {
+    private fun text(call: (FloatArray) -> Array<out String?>?): List<TextLine> {
         val boxes = FloatArray(MAX_TEXT_LINES * TEXT_LINE_VALUES)
         // A compromised renderer can send a reply that the parcel cannot read ("bad array lengths").
-        val lines: Array<String?> = try {
-            surviving { service.pageText(id, index, boxes) }
+        val lines = try {
+            surviving { call(boxes) }
         } catch (e: RuntimeException) {
             throw IOException("Renderer sent unreadable text", e)
         }

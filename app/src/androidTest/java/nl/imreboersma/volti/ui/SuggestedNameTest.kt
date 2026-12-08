@@ -1,7 +1,5 @@
 package nl.imreboersma.volti.ui
 
-import android.os.Build
-import android.os.ext.SdkExtensions
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -28,7 +26,6 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -113,11 +110,6 @@ class SuggestedNameTest {
 
     @Test
     fun renameOpensWithTheNameFromTheFirstPage() {
-        // Android 14 without the update of PdfRendererPreV has no text. OCR (#105) reads those parts.
-        assumeTrue(
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
-                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13,
-        )
         showPart("text/credits.pdf", "scan_0042.pdf")
         openRename("scan_0042")
         waitFor(field("Georges Bizet - Farandole - Horn in F"))

@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Only for Google's Drive API (milestone 3): HTTPS, and only while the library is open. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- ONNX Runtime (the OCR of scans) asks for this only for its telemetry, which Volti does not send. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
         android:allowBackup="false"
@@ -14,6 +18,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Volti">
+        <!-- ONNX Runtime's telemetry: it would start with the app and could send what it measures. Volti sends nothing. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
         <!--
             A new language is handled in place, not by recreating the activity: Compose redraws every text in it,
             without the blink of a window torn down and built again.

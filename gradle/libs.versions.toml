@@ -18,8 +18,10 @@ ksp = "2.3.15"
 playServicesAuth = "22.0.0"
 kotlinxSerializationJson = "1.13.0"
 ink = "1.0.0"
+onnxruntime = "1.32.0"
 
 [libraries]
+onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 detekt-ktlint-wrapper = { group = "dev.detekt", name = "detekt-rules-ktlint-wrapper", version.ref = "detekt" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

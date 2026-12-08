@@ -12,3 +12,7 @@
     public static int i(...);
     public static int v(...);
 }
+
+# ONNX Runtime (the OCR of scans) makes its Java objects from native code, through JNI. R8 cannot see those
+# calls, so it would remove the constructors and methods that they use. The library ships no rule for them.
+-keep class ai.onnxruntime.** { *; }

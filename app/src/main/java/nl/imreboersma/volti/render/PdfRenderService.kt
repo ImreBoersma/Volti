@@ -11,6 +11,7 @@ import android.system.OsConstants
 import android.util.Log
 import nl.imreboersma.volti.BuildConfig
 import nl.imreboersma.volti.data.MIN_RENDER_AREA
+import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
 import nl.imreboersma.volti.data.PixelSize
@@ -31,6 +32,7 @@ import java.io.File
 private const val BYTES_PER_KB = 1024L
 class PdfRenderService : Service() {
     private val documents = mutableMapOf<Int, ScoreDocument>()
+    private var ocr: Ocr? = null
     private var nextId = 1
     private val watchdog = Watchdog(
         timeoutMillis = CALL_TIMEOUT_MILLIS,
@@ -99,6 +101,23 @@ class PdfRenderService : Service() {
             lines.map { it.text }.toTypedArray()
         }
 
+        // Only the top of the first page has the credits. The models load once, at the first scan, and stay. It has
+        // its own time limit: a scan full of specks must not hold the lock for a reader that is open.
+        override fun readText(doc: Int, index: Int, boxes: FloatArray): Array<String> = guarded(OCR_TIMEOUT_MILLIS) {
+            val top = document(doc)
+                .renderPage(index, PixelSize(OCR_WIDTH, OCR_WIDTH), area = PageArea(0f, 0f, 1f, CREDITS))
+            val lines = try {
+                (ocr ?: Ocr(assets).also { ocr = it }).lines(top, CREDITS)
+                    .sortedBy { it.top }.take(boxes.size / TEXT_LINE_VALUES)
+            } finally {
+                top.recycle()
+            }
+            lines.forEachIndexed { i, line ->
+                floatArrayOf(line.left, line.top, line.height, line.width).copyInto(boxes, i * TEXT_LINE_VALUES)
+            }
+            lines.map { it.text }.toTypedArray()
+        }
+
         override fun renderPage(
             doc: Int,
             index: Int,
@@ -138,6 +157,15 @@ class PdfRenderService : Service() {
 
         /** A look at a page for the crop: a 400 px render, about 55 ms. */
         const val SCAN_TIMEOUT_MILLIS = 2_000L
+
+        /** The top of a page that OCR reads: where the title, the composer and the part are. */
+        const val CREDITS = 0.3f
+
+        /** OCR of the top of a page, the first load of the models included. An emulator needs about 0.3 s. */
+        const val OCR_TIMEOUT_MILLIS = 5_000L
+
+        /** The width that OCR reads the top of a page at: about 190 dpi on A4, enough for small print. */
+        const val OCR_WIDTH = 1600
 
         /**
          * A crafted PDF can make PDFium grow by 500 MB a second (form-bomb.pdf). That squeezes the whole device. On

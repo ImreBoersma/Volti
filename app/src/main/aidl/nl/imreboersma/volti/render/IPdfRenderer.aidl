@@ -32,5 +32,8 @@ interface IPdfRenderer {
      */
     String[] pageText(int doc, int index, out float[] boxes);
 
+    /** As pageText, but read from the drawn top of page [index] with OCR: for a scan, which has no text. */
+    String[] readText(int doc, int index, out float[] boxes);
+
     void close(int doc);
 }

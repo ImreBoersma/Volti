@@ -101,4 +101,4 @@ This backup is not automatic, it sends nothing anywhere, and it needs no permiss
 
 ## Not yet following this
 
-Nothing known.
+- The app does not show the licences of what it ships: ONNX Runtime (MIT) and the PaddleOCR models (Apache-2.0, see [ocr-models.md](../ocr-models.md)). Apache-2.0 and MIT ask for their notice with each copy. Do this before anyone but me installs Volti (milestone 20).

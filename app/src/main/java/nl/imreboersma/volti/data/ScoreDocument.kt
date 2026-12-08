@@ -53,4 +53,7 @@ interface ScoreDocument : Closeable {
 
     /** The lines of text on page [index], with their places. A scan, or a renderer without text, gives none. */
     fun pageText(index: Int): List<TextLine>
+
+    /** The lines of text at the top of page [index], read from its drawing with OCR. Only the renderer can. */
+    fun readText(index: Int): List<TextLine> = emptyList()
 }

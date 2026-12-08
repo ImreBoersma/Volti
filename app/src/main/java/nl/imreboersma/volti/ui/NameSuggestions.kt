@@ -76,7 +76,10 @@ class NameSuggestions(
         return withContext(Dispatchers.IO) {
             // A PDF is untrusted: whatever the renderer throws, Rename keeps the file name.
             try {
-                openIsolated(app, Uri.fromFile(syncer.fileFor(md5))).use { readCredits(it.pageText(0)) }
+                openIsolated(app, Uri.fromFile(syncer.fileFor(md5))).use { doc ->
+                    // A scan has no text: then OCR reads the top of its first page.
+                    readCredits(doc.pageText(0).ifEmpty { doc.readText(0) })
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

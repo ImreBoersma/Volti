@@ -1,8 +1,14 @@
 package nl.imreboersma.volti.data
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
+import androidx.core.graphics.applyCanvas
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import nl.imreboersma.volti.render.openIsolated
@@ -44,6 +50,36 @@ class PageTextTest {
         )
     }
 
+    /** A scan: the first page is one picture, so the PDF has no text. OCR reads it, on every Android version. */
+    @Test
+    fun readsTheCreditsOfAScan() {
+        val picture = Bitmap.createBitmap(SCAN_WIDTH, SCAN_HEIGHT, Bitmap.Config.ARGB_8888).applyCanvas {
+            drawColor(Color.WHITE)
+            val ink = Paint().apply { isAntiAlias = true }
+            ink.textSize = 70f
+            ink.textAlign = Paint.Align.CENTER
+            drawText("Farandole", SCAN_WIDTH / 2f, 150f, ink)
+            ink.textSize = 30f
+            ink.textAlign = Paint.Align.LEFT
+            drawText("Horn in F", 80f, 260f, ink)
+            ink.textAlign = Paint.Align.RIGHT
+            drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f, ink)
+        }
+        val file = File(tmp.root, "scan.pdf")
+        PdfDocument().apply {
+            val page = startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create())
+            page.canvas.drawBitmap(picture, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
+            finishPage(page)
+            file.outputStream().use(::writeTo)
+            close()
+        }
+        val credits = openIsolated(instrumentation.targetContext, Uri.fromFile(file)).use { doc ->
+            assertEquals("a scan has no text", emptyList<TextLine>(), doc.pageText(0))
+            readCredits(doc.readText(0))
+        }
+        assertEquals(Credits(composer = "Georges Bizet", title = "Farandole", part = "Horn in F"), credits)
+    }
+
     @Test
     fun aFloodOfTextStaysSmall() {
         val lines = openIsolated(
@@ -53,5 +89,13 @@ class PageTextTest {
         assertTrue("at most $MAX_TEXT_LINES lines, but ${lines.size}", lines.size <= MAX_TEXT_LINES)
         assertTrue("the lines that it can read", !hasText || lines.isNotEmpty())
         assertTrue("no line longer than $MAX_LINE_LENGTH", lines.all { it.text.length <= MAX_LINE_LENGTH })
+    }
+
+    private companion object {
+        // A4 at 72 points an inch, and a scan of it at 150 dpi.
+        const val PAGE_WIDTH = 595
+        const val PAGE_HEIGHT = 842
+        const val SCAN_WIDTH = 1240
+        const val SCAN_HEIGHT = 1754
     }
 }
