@@ -136,6 +136,9 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 
     val opener = PartOpener(viewModelScope, db, syncer) { _problem.value = it }
 
+    /** What Rename suggests for a part, from its first page. */
+    val names = NameSuggestions(viewModelScope, app, db, syncer)
+
     fun setQuery(query: String) {
         handle[QUERY] = query
     }
@@ -296,7 +299,7 @@ private fun PartDialogs(
             if (file == null) {
                 LaunchedEffect(key) { onRenaming(null) } // Gone in the meantime, or not found now.
             } else {
-                RenameFile(file, onSave = { name ->
+                RenameFile(file, viewModel.names, onSave = { name ->
                     viewModel.rename(file, name)
                     onRenaming(null)
                 }, onCancel = { onRenaming(null) })

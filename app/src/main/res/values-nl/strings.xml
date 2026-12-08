@@ -216,6 +216,7 @@
     </plurals>
 
     <!-- Renaming a part. -->
+    <string name="reading_first_page">De eerste pagina wordt gelezen…</string>
     <string name="rename_part_label">Naam, bijv. Bizet - Farandole - Hoorn in F 1</string>
     <string name="file_name">Bestand: %1$s</string>
     <string name="use_file_name">Bestandsnaam gebruiken</string>

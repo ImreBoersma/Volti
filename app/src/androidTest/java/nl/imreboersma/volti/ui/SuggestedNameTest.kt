@@ -1,0 +1,145 @@
+package nl.imreboersma.volti.ui
+
+import android.os.Build
+import android.os.ext.SdkExtensions
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import nl.imreboersma.volti.EnsembleFiles
+import nl.imreboersma.volti.VoltiApp
+import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.db.Ensemble
+import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.theme.VoltiTheme
+import org.junit.After
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.security.MessageDigest
+import java.util.UUID
+
+/** Milestone 18's "Done when": Rename on a part without my own name opens with the name from its first page. */
+@RunWith(AndroidJUnit4::class)
+class SuggestedNameTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val db = VoltiDatabase.get(context)
+    private val settings = ReaderSettingsStore(context)
+    private lateinit var before: NameFormat
+    private lateinit var nav: NavHostController
+
+    @Before
+    fun theDefaultFormat() = runBlocking {
+        before = settings.settings.first().nameFormat
+        settings.setNameFormat(NameFormat.COMPOSER_TITLE_PART)
+    }
+
+    @After
+    fun clean() = runBlocking {
+        settings.setNameFormat(before)
+        db.ensembles().all().first().filter { it.name == "Suggest test" }.forEach { ensemble ->
+            db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) } // Names outlive the ensemble.
+            db.ensembles().remove(ensemble)
+        }
+    }
+
+    /** [asset] as a downloaded part named [fileName] in a new ensemble, shown in that ensemble. */
+    private fun showPart(asset: String, fileName: String) {
+        val pdf = instrumentation.context.assets.open(asset).use { it.readBytes() }
+        val md5 = MessageDigest.getInstance("MD5").digest(pdf).joinToString("") { "%02x".format(it) }
+        Syncer.get(context).fileFor(md5).apply { parentFile!!.mkdirs() }.writeBytes(pdf)
+        val ensemble = runBlocking {
+            val id = db.ensembles().add(
+                Ensemble(
+                    name = "Suggest test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(
+                listOf(
+                    EnsembleFile(
+                        id,
+                        "f" + UUID.randomUUID(),
+                        null,
+                        fileName,
+                        emptyList(),
+                        md5,
+                        pdf.size.toLong(),
+                        localMd5 = md5,
+                    ),
+                ),
+            )
+            id
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
+        }
+        compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
+        waitFor(hasText(fileName.removeSuffix(".pdf")))
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) =
+        compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun openRename(shown: String) {
+        compose.onNodeWithContentDescription("More for $shown").performClick()
+        compose.onNodeWithText("Rename").performClick()
+    }
+
+    private fun field(holding: String) = hasSetTextAction() and hasText(holding)
+
+    @Test
+    fun renameOpensWithTheNameFromTheFirstPage() {
+        // Android 14 without the update of PdfRendererPreV has no text. OCR (#105) reads those parts.
+        assumeTrue(
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13,
+        )
+        showPart("text/credits.pdf", "scan_0042.pdf")
+        openRename("scan_0042")
+        waitFor(field("Georges Bizet - Farandole - Horn in F"))
+
+        // A name of my own, saved. Rename later shows it, and the suggestion never replaces it.
+        compose.onNode(field("Georges Bizet - Farandole - Horn in F")).performTextReplacement("Farandole 2e hoorn")
+        compose.onNode(hasText("Rename") and hasClickAction()).performClick()
+        waitFor(hasText("Farandole 2e hoorn") and hasSetTextAction().not())
+        openRename("Farandole 2e hoorn")
+        waitFor(field("Farandole 2e hoorn"))
+        Thread.sleep(2_000) // Time for a read, if one wrongly started.
+        compose.onNode(field("Farandole 2e hoorn")).assertExists()
+    }
+
+    /** A first page without a title gives no name. The file name stays, and Rename stops saying that it reads. */
+    @Test
+    fun aPageWithoutATitleLeavesTheFileName() {
+        showPart("hostile/broken-page.pdf", "Farandole-Hoorn_in_F.pdf")
+        openRename("Farandole-Hoorn_in_F")
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText("Reading the first page…")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNode(field("Farandole - Hoorn in F")).assertExists()
+    }
+}

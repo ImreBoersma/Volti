@@ -369,7 +369,7 @@ private fun SetlistDialogs(
             if (file == null) {
                 LaunchedEffect(fileId) { onCloseRenamingFile() } // Gone meanwhile.
             } else {
-                RenameFile(file, onSave = { name ->
+                RenameFile(file, viewModel.names, onSave = { name ->
                     viewModel.renameFile(fileId, name)
                     onCloseRenamingFile()
                 }, onCancel = onCloseRenamingFile)

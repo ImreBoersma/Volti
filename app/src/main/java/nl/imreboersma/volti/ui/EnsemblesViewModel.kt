@@ -248,6 +248,9 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
         syncer,
     ) { _openProblem.value = it }
 
+    /** What Rename suggests for a part, from its first page. */
+    val names = NameSuggestions(viewModelScope, app, db, syncer)
+
     private val _openProblem = MutableStateFlow<OpenProblem?>(null)
 
     /** The part I tapped that Volti could not open, and why. */

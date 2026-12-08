@@ -2443,6 +2443,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.util.List lines(java.lang.CharSequence);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.String removeSuffix(java.lang.String, java.lang.CharSequence);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String repeat(java.lang.CharSequence, int);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String replace$default(java.lang.String, java.lang.String, java.lang.String, boolean, int, java.lang.Object);

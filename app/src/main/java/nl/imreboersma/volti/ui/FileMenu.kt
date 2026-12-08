@@ -11,6 +11,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.db.EnsembleFile
@@ -25,11 +28,21 @@ import nl.imreboersma.volti.ui.components.fieldColors
 
 /**
  * My name for [file], on one line in my own convention. It starts from the name the file has, or its cleaned file name.
- * If I save it empty, or tap "Use the file name", it returns to the name of the file, and [onSave] gets null.
+ * If I save it empty, or tap "Use the file name", it returns to the name of the file, and [onSave] gets null. A part
+ * without a name of my own gets the name from its first page, in my format, from [suggestions], unless I typed first.
  */
 @Composable
-fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Unit) {
+fun RenameFile(file: EnsembleFile, suggestions: NameSuggestions, onSave: (String?) -> Unit, onCancel: () -> Unit) {
     var name by rememberSaveable(file.fileId) { mutableStateOf(file.displayName ?: cleanName(file.name)) }
+    var typed by rememberSaveable(file.fileId) { mutableStateOf(false) }
+    val suggestion by suggestions.state.collectAsStateWithLifecycle()
+    // Only for a part without a name of my own: a name I chose is never replaced.
+    val mine = suggestion?.takeIf { it.fileId == file.fileId && file.displayName == null }
+    DisposableEffect(file.fileId) {
+        suggestions.suggest(file)
+        onDispose(suggestions::stop)
+    }
+    LaunchedEffect(mine?.name) { if (!typed) mine?.name?.let { name = it } }
     fun save() = onSave(chosenName(file, name))
     AlertDialog(
         onDismissRequest = onCancel,
@@ -40,13 +53,23 @@ fun RenameFile(file: EnsembleFile, onSave: (String?) -> Unit, onCancel: () -> Un
                 OutlinedTextField(
                     colors = fieldColors(),
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = {
+                        name = it
+                        typed = true
+                    },
                     label = { Text(stringResource(R.string.rename_part_label)) },
                     singleLine = true,
                     // Enter does what Save does (android.md).
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
+                if (mine != null && !mine.done && !typed) {
+                    Text(
+                        stringResource(R.string.reading_first_page),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 // The name in Google Drive or in the place it came from. That name stays as it is.
                 Text(
                     stringResource(R.string.file_name, file.name),

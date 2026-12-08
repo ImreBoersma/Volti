@@ -554,7 +554,7 @@ private fun FileDialogs(
             if (file == null) {
                 LaunchedEffect(fileId) { onRenaming(null) } // Gone meanwhile.
             } else {
-                RenameFile(file, onSave = { name ->
+                RenameFile(file, viewModel.names, onSave = { name ->
                     viewModel.rename(file, name)
                     onRenaming(null)
                 }, onCancel = { onRenaming(null) })

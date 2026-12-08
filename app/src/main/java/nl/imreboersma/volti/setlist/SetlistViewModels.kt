@@ -27,6 +27,7 @@ import nl.imreboersma.volti.data.sortedByPlace
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
+import nl.imreboersma.volti.ui.NameSuggestions
 
 /**
  * Setlists, and how to make a new one. In the library, all of them. In the screen of an ensemble, the setlists made
@@ -70,6 +71,9 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
     private val db = VoltiDatabase.get(app)
     private val dao = db.setlists()
     private val files = db.files()
+
+    /** What Rename suggests for a piece's part, from its first page. */
+    val names = NameSuggestions(viewModelScope, app, db, Syncer.get(app))
 
     val setlist: StateFlow<Setlist?> = dao.observe(
         setlistId,

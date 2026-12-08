@@ -189,6 +189,7 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - A scan has no text, so Volti reads it with OCR. The OCR is Tesseract4Android (Apache-2.0), with the English and the Dutch data in the APK (about 15 MB). It runs only on the device and only when I open Rename. It does not use the network. We did not use ML Kit, because it sends usage metrics to Google, and Volti uses the network only for Google Drive. OCR is the last step of the milestone.
 - The Composer place in the name has the composer only, also when the page shows an arranger: the name stays short, and it sorts by composer. When the page has no composer, the artist or the arranger takes the place (2026-12-08, #102).
 - The formats are Composer - Title - Part (the default, as the hint of Rename already shows), Title - Part and Title (Composer) - Part. Settings has them in their own card under Language, each shown with an example name, because a name format is not about reading (2026-12-08, #103).
+- Rename suggests a name only for a part without a name of my own; a name I chose stays as it is. A Drive part that is not on the device downloads first, as when I open it, and the field fills when the first page is read, unless I typed first. Without a title on the page, the cleaned file name stays. Without a part, the part comes from the last piece of the file name if it names an instrument (2026-12-08, #104).
 
 ## Out of scope
 
