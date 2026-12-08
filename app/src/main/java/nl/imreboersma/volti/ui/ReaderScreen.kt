@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +59,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,6 +97,7 @@ import nl.imreboersma.volti.ui.components.iconGlyph
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.readerColorsOn
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -153,7 +157,7 @@ fun ReaderScreen(
                 // Around the page, the paper colour of the score. Until Volti knows it, the surround of the theme.
                 .background(LocalReaderColors.current.surround)
                 .rendersAtItsSize(viewModel)
-                .tapToTurn(viewModel)
+                .tapToTurn(viewModel, WindowInsets.systemGestures)
                 // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
                 .onPreviewKeyEvent { pageTurnKey(it, viewModel) }
                 // On the node that TalkBack focuses (the focusable one). TalkBack cannot reach the tap halves.
@@ -487,18 +491,38 @@ private val ReaderState.Page.left get() = if (half && rightIndex != topIndex) to
 private const val A4_PORTRAIT = 210f / 297f
 
 /**
- * A tap of a finger on the left half turns back, and on the right half turns forward. The pen writes and never turns,
- * also where no ink can go (a half view).
+ * A tap of a finger on the left half turns back, and on the right half turns forward. A swipe to the left turns forward,
+ * and to the right back. A swipe down or up does not turn. A swipe that starts in the system's [edges] does not turn
+ * either: there it shows the system bars or goes Back. The pen writes and never turns, also where no ink can go (a half
+ * view).
  */
-private fun Modifier.tapToTurn(viewModel: ReaderViewModel) = pointerInput(viewModel) {
+private fun Modifier.tapToTurn(viewModel: ReaderViewModel, edges: WindowInsets) = pointerInput(viewModel) {
     awaitEachGesture {
         val down = awaitFirstDown()
         if (down.type == PointerType.Stylus || down.type == PointerType.Eraser) return@awaitEachGesture
         val up = waitForUpOrCancellation() ?: return@awaitEachGesture
         up.consume()
-        if (up.position.x < size.width / 2) viewModel.previous() else viewModel.next()
+        val moved = up.position - down.position
+        when {
+            // A tap that slides a little in a hurry is still a tap.
+            moved.getDistance() < SWIPE.toPx() ->
+                if (up.position.x < size.width / 2) viewModel.previous() else viewModel.next()
+
+            inEdges(down.position, edges) -> Unit
+
+            abs(moved.x) > abs(moved.y) -> if (moved.x < 0) viewModel.next() else viewModel.previous()
+        }
     }
 }
+
+private fun PointerInputScope.inEdges(at: Offset, edges: WindowInsets) =
+    at.x < edges.getLeft(this, LayoutDirection.Ltr) ||
+        at.x > size.width - edges.getRight(this, LayoutDirection.Ltr) ||
+        at.y < edges.getTop(this) ||
+        at.y > size.height - edges.getBottom(this)
+
+/** A finger that moves further than this swipes. Less is a tap that slid. */
+private val SWIPE = 48.dp
 
 /** Enlarged. At once, the image as it is, stretched (read in the draw phase). At rest, the visible area, sharp. */
 private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {

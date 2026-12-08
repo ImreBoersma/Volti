@@ -8,6 +8,8 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -40,7 +44,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Page turns without a touch on the screen: a pedal (a keyboard), TalkBack. And Back while I annotate. */
+/** Page turns by a pedal (a keyboard), TalkBack and swipes, and swipes that must not turn. And Back while I annotate. */
 @RunWith(AndroidJUnit4::class)
 class ReaderInputTest {
     @get:Rule
@@ -67,6 +71,8 @@ class ReaderInputTest {
         }
         file.outputStream().use(doc::writeTo)
         doc.close()
+        // Edge to edge, as MainActivity: else Android 14 gives the app no system gesture insets.
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent {
             nav = rememberNavController()
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
@@ -265,6 +271,57 @@ class ReaderInputTest {
         swipeFromTheLeftEdge() // Shows the system bars,
         swipeFromTheLeftEdge() // then goes Back.
         compose.waitUntil(5_000) { !inReader() }
+    }
+
+    /** On the right half, where a tap turns forward. Through the system, as the bars come only from a real swipe. */
+    @Test
+    fun aSwipeDownFromTheTopShowsTheBarsAndDoesNotTurn() {
+        val metrics = instrumentation.targetContext.resources.displayMetrics
+        val x = metrics.widthPixels * 3 / 4
+        instrumentation.uiAutomation.executeShellCommand(
+            "input touchscreen swipe $x 1 $x ${metrics.heightPixels / 2} 300",
+        ).use { ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
+        Thread.sleep(1000) // A turn that would come.
+        compose.waitForIdle()
+        assertTrue("still on page 1", showing("Page 1 of 3"))
+        assertTrue("still reading", inReader())
+    }
+
+    /** Each swipe ends on the half that a tap would turn the other way. The direction counts, not where I lift. */
+    @Test
+    fun aSidewaysSwipeTurnsByItsDirection() {
+        val reader = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+        reader.performTouchInput { swipe(Offset(width * 0.75f, height / 2f), Offset(width * 0.25f, height / 2f), 200) }
+        waitForPage("Page 2 of 3")
+        reader.performTouchInput { swipe(Offset(width * 0.25f, height / 2f), Offset(width * 0.75f, height / 2f), 200) }
+        waitForPage("Page 1 of 3")
+    }
+
+    /** A hurried tap on the right half that slides to the right is still a tap forward, not a swipe back. */
+    @Test
+    fun aTapThatSlidesALittleStillTurnsByItsHalf() {
+        val reader = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+        reader.performTouchInput {
+            swipe(Offset(width * 0.75f, height / 2f), Offset(width * 0.75f + 30.dp.toPx(), height / 2f), 100)
+        }
+        waitForPage("Page 2 of 3")
+    }
+
+    /** In immersive mode the first edge swipe only shows the bars. It is no swipe back to the page before. */
+    @Test
+    fun theFirstEdgeSwipeShowsTheBarsAndDoesNotTurn() {
+        val res = instrumentation.targetContext.resources
+        val mode = res.getIdentifier(
+            "config_navBarInteractionMode",
+            "integer",
+            "android",
+        ).takeIf { it != 0 }?.let(res::getInteger)
+        assumeTrue("needs gesture navigation, is in mode $mode", mode == 2)
+        press(KeyEvent.KEYCODE_PAGE_DOWN)
+        waitForPage("Page 2 of 3")
+        swipeFromTheLeftEdge()
+        assertTrue("still on page 2", showing("Page 2 of 3"))
+        assertTrue("still reading", inReader())
     }
 
     @Test
