@@ -33,7 +33,9 @@ android {
         testInstrumentationRunner = "nl.imreboersma.volti.VoltiTestRunner"
 
         // Only 64-bit ARM: every device from API 34 that Volti is for. ONNX Runtime's other ABIs are about 40 MB.
+        // ChromeOS on x86_64 is left out on purpose until milestone 20 decides it with the APK size (#106).
         ndk {
+            //noinspection ChromeOsAbiSupport
             abiFilters += "arm64-v8a"
         }
     }
