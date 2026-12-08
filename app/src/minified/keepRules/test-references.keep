@@ -5,10 +5,17 @@
     androidx.activity.OnBackPressedDispatcher getOnBackPressedDispatcher();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.activity.EdgeToEdge {
+    #noinspection ShrinkerUnresolvedReference
+    void enable$default(androidx.activity.ComponentActivity, androidx.activity.SystemBarStyle, androidx.activity.SystemBarStyle, int, java.lang.Object);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.activity.OnBackPressedDispatcher {
     #noinspection ShrinkerUnresolvedReference
     void onBackPressed();
 }
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.activity.SystemBarStyle
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.activity.compose.ComponentActivityKt {
     #noinspection ShrinkerUnresolvedReference
