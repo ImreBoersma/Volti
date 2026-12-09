@@ -87,6 +87,7 @@ import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.instrumentGroup
+import nl.imreboersma.volti.data.partNotation
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.shownColour
@@ -597,17 +598,25 @@ private fun LanguageRow() {
     }
 }
 
-/** What Rename shows each format with. Names are not translated. */
+/**
+ * What Rename shows each format with. Names are not translated. The part is in the notation that Rename writes, so
+ * its instrument is in Volti's language: "F Horn", "F Hoorn".
+ */
 private val EXAMPLE = Credits(composer = "Bizet", title = "Farandole", part = "Horn in F")
 
 /** How Rename names a part from its first page: one of a few formats, shown with an example. */
 @Composable
 private fun NameFormatRow(chosen: NameFormat, onPick: (NameFormat) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    // A new language redraws Settings in place: the configuration changes, the context stays.
+    val example = remember(LocalConfiguration.current.locales) {
+        EXAMPLE.copy(part = partNotation(EXAMPLE.part!!, context::instrumentName))
+    }
     Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = Space.s3)) {
         Text(stringResource(R.string.name_format), style = MaterialTheme.typography.bodyLarge)
         Text(
-            chosen.name(EXAMPLE),
+            chosen.name(example),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -634,7 +643,7 @@ private fun NameFormatRow(chosen: NameFormat, onPick: (NameFormat) -> Unit) {
                                 .padding(vertical = Space.s3),
                         ) {
                             RadioButton(selected = format == chosen, onClick = null)
-                            Text(format.name(EXAMPLE), modifier = Modifier.padding(start = Space.s4))
+                            Text(format.name(example), modifier = Modifier.padding(start = Space.s4))
                         }
                     }
                 }

@@ -53,5 +53,6 @@ class LanguageTest {
         assertEquals("Dutch picked for Volti", "nl", locales.applicationLocales.toLanguageTags())
         // The row says which one is picked, in it.
         assertTrue("the Language row reads Dutch, with Nederlands picked", showing("Taal") && showing("Nederlands"))
+        assertTrue("the example name has the instrument in Dutch", showing("Bizet - Farandole - F Hoorn"))
     }
 }
