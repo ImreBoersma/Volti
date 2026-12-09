@@ -62,7 +62,7 @@ From milestone 10, Volti is in English and Dutch. It uses the per-app language o
 
 **Numbers and dates in the language's format.** Use `NumberFormat` and `DateTimeFormatter` for the current locale: `5,000` in English, `5.000` in Dutch.
 
-**Names stay as they are.** Do not translate instrument names, file names or ensemble names. The word lists that match parts (klarinet, cl.) already include the two languages.
+**Names stay as they are.** Do not translate instrument names, file names or ensemble names. The word lists that match parts (klarinet, cl.) already include the two languages. One exception: Rename's suggestion writes the part in one notation, key + instrument + part numbers, with the instrument in Volti's language (`instrument_*`, `voice_*`, `voiced_instrument`). The order is the same in both languages, because it is a name, not a sentence (decision of 2026-12-09).
 
 ## Not yet following this
 

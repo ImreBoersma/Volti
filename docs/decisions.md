@@ -217,3 +217,9 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - Layers of marks: musicians don't use them (MobileSheets forum, 2025).
 - One tablet turning pages for the band's other tablets.
 - One file as a piece instead of a part (2026-11-30).
+
+## One notation for the part in Rename (2026-12-09)
+
+- Rename's suggestion writes the part as key, instrument, part numbers: "F Horn 1", "B♭ Clarinet 2", "E♭ Alto Saxophone", "Trumpet 1/2". The instrument is in Volti's language, whatever the page says ("F Hoorn 1", "E♭ Altsaxofoon" in Dutch). A flat has its sign. An instrument without a key on the page gets none. (#111)
+- The part stays as written when the notation cannot say all of it: no instrument, percussion (Timpani are not Drums), a doubling ("Flute 1 & Piccolo"), a voice away from the instrument ("Trombone 3 (Bass)"), two keys ("Horn in F/Eb"), a key that the rules do not read (Clarinet in A, Horn in E), or another word ("Horn 1 solo"). A wrong rewrite would mislead me more than the page's own words. Many parts in a row are a range: "Horn 1-8".
+- Known risk: a stray letter that OCR reads after the number ("Horn 1 (c)") becomes a key. It cannot be told apart from "Hoorn 1 (F)".

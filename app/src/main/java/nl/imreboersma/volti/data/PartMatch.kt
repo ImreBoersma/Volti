@@ -39,7 +39,7 @@ internal val FILLER =
     setOf("in", "f", "bb", "b", "eb", "es", "bes", "c", "d", "a", "g", "e", "part", "partij", "stem", "nr", "no")
 
 /** Keys, as written next to an instrument: "Bb clarinet", "Es klarinet", "Hoorn in F". */
-private val KEYS: Map<String, String> = mapOf(
+internal val KEYS: Map<String, String> = mapOf(
     "bb" to "bb",
     "bes" to "bb",
     "b" to "bb",
@@ -58,8 +58,8 @@ internal fun knownToRules(word: String) = familyOf(
     word,
 ) != null || voiceOf(word) != null || word in FILLER || word in KEYS || word in ORDINAL || word in ROMAN
 
-private fun familyOf(word: String) = FAMILIES.entries.firstOrNull { word in it.value }?.key
-private fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.value }?.key
+internal fun familyOf(word: String) = FAMILIES.entries.firstOrNull { word in it.value }?.key
+internal fun voiceOf(word: String) = VOICES.entries.firstOrNull { word in it.value }?.key
 
 /**
  * The words that say something about the instrument at [at]: itself, the word before it, and the word after it

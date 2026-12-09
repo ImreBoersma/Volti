@@ -388,4 +388,30 @@
     <string name="line_at">%1$d%% vanaf boven</string>
     <string name="line_up">Lijn omhoog</string>
     <string name="line_down">Lijn omlaag</string>
+
+    <!-- The instruments and voices in a part's name, as Rename suggests it: "F Horn 1". -->
+    <string name="instrument_horn">Hoorn</string>
+    <string name="instrument_clarinet">Klarinet</string>
+    <string name="instrument_trumpet">Trompet</string>
+    <string name="instrument_cornet">Kornet</string>
+    <string name="instrument_flugelhorn">Bugel</string>
+    <string name="instrument_trombone">Trombone</string>
+    <string name="instrument_euphonium">Euphonium</string>
+    <string name="instrument_tuba">Tuba</string>
+    <string name="instrument_flute">Fluit</string>
+    <string name="instrument_piccolo">Piccolo</string>
+    <string name="instrument_oboe">Hobo</string>
+    <string name="instrument_bassoon">Fagot</string>
+    <string name="instrument_saxophone">Saxofoon</string>
+    <string name="instrument_violin">Viool</string>
+    <string name="instrument_viola">Altviool</string>
+    <string name="instrument_cello">Cello</string>
+    <string name="instrument_double_bass">Contrabas</string>
+    <string name="voice_soprano">Sopraan</string>
+    <string name="voice_alto">Alt</string>
+    <string name="voice_tenor">Tenor</string>
+    <string name="voice_baritone">Bariton</string>
+    <string name="voice_bass">Bas</string>
+    <!-- A voice and an instrument as one word: Altsaxofoon. -->
+    <string name="voiced_instrument">%1$s%2$s</string>
 </resources>

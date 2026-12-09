@@ -26,6 +26,7 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -108,14 +109,28 @@ class SuggestedNameTest {
 
     private fun field(holding: String) = hasSetTextAction() and hasText(holding)
 
+    /** The instrument in Volti's language. Dutch writes a voice and an instrument as one word. */
+    @Test
+    fun theInstrumentIsInVoltisLanguage() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        fun inLanguage(tag: String) = context.createConfigurationContext(
+            android.content.res.Configuration(context.resources.configuration).apply {
+                setLocales(android.os.LocaleList.forLanguageTags(tag))
+            },
+        )
+        assertEquals("Alto Saxophone", inLanguage("en").instrumentName("alto", "saxophone"))
+        assertEquals("Altsaxofoon", inLanguage("nl").instrumentName("alto", "saxophone"))
+        assertEquals("Hoorn", inLanguage("nl").instrumentName(null, "horn"))
+    }
+
     @Test
     fun renameOpensWithTheNameFromTheFirstPage() {
         showPart("text/credits.pdf", "scan_0042.pdf")
         openRename("scan_0042")
-        waitFor(field("Georges Bizet - Farandole - Horn in F"))
+        waitFor(field("Georges Bizet - Farandole - F Horn"))
 
         // A name of my own, saved. Rename later shows it, and the suggestion never replaces it.
-        compose.onNode(field("Georges Bizet - Farandole - Horn in F")).performTextReplacement("Farandole 2e hoorn")
+        compose.onNode(field("Georges Bizet - Farandole - F Horn")).performTextReplacement("Farandole 2e hoorn")
         compose.onNode(hasText("Rename") and hasClickAction()).performClick()
         waitFor(hasText("Farandole 2e hoorn") and hasSetTextAction().not())
         openRename("Farandole 2e hoorn")

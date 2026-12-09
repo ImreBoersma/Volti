@@ -425,4 +425,30 @@
     <string name="line_at">%1$d%% from the top</string>
     <string name="line_up">Line up</string>
     <string name="line_down">Line down</string>
+
+    <!-- The instruments and voices in a part's name, as Rename suggests it: "F Horn 1". -->
+    <string name="instrument_horn">Horn</string>
+    <string name="instrument_clarinet">Clarinet</string>
+    <string name="instrument_trumpet">Trumpet</string>
+    <string name="instrument_cornet">Cornet</string>
+    <string name="instrument_flugelhorn">Flugelhorn</string>
+    <string name="instrument_trombone">Trombone</string>
+    <string name="instrument_euphonium">Euphonium</string>
+    <string name="instrument_tuba">Tuba</string>
+    <string name="instrument_flute">Flute</string>
+    <string name="instrument_piccolo">Piccolo</string>
+    <string name="instrument_oboe">Oboe</string>
+    <string name="instrument_bassoon">Bassoon</string>
+    <string name="instrument_saxophone">Saxophone</string>
+    <string name="instrument_violin">Violin</string>
+    <string name="instrument_viola">Viola</string>
+    <string name="instrument_cello">Cello</string>
+    <string name="instrument_double_bass">Double Bass</string>
+    <string name="voice_soprano">Soprano</string>
+    <string name="voice_alto">Alto</string>
+    <string name="voice_tenor">Tenor</string>
+    <string name="voice_baritone">Baritone</string>
+    <string name="voice_bass">Bass</string>
+    <!-- A voice and an instrument: %1$s the voice, %2$s the instrument. -->
+    <string name="voiced_instrument">%1$s %2$s</string>
 </resources>

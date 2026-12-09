@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.Diagnostics
+import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.data.parseInstrument
+import nl.imreboersma.volti.data.partNotation
 import nl.imreboersma.volti.data.readCredits
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -53,7 +55,8 @@ class NameSuggestions(
         if (file.displayName != null) return
         _state.value = NameSuggestion(file.fileId)
         reading = scope.launch {
-            val name = read(file)?.let { suggestedName(it, file.name, settings.settings.first().nameFormat) }
+            val format = settings.settings.first().nameFormat
+            val name = read(file)?.let { suggestedName(it, file.name, format, app::instrumentName) }
             _state.value = NameSuggestion(file.fileId, name, done = true)
         }
     }
@@ -90,15 +93,62 @@ class NameSuggestions(
     }
 }
 
+/** The instruments as the rules name them, in Volti's language. */
+private val INSTRUMENTS = mapOf(
+    "horn" to R.string.instrument_horn,
+    "clarinet" to R.string.instrument_clarinet,
+    "trumpet" to R.string.instrument_trumpet,
+    "cornet" to R.string.instrument_cornet,
+    "flugelhorn" to R.string.instrument_flugelhorn,
+    "trombone" to R.string.instrument_trombone,
+    "euphonium" to R.string.instrument_euphonium,
+    "tuba" to R.string.instrument_tuba,
+    "flute" to R.string.instrument_flute,
+    "piccolo" to R.string.instrument_piccolo,
+    "oboe" to R.string.instrument_oboe,
+    "bassoon" to R.string.instrument_bassoon,
+    "saxophone" to R.string.instrument_saxophone,
+    "violin" to R.string.instrument_violin,
+    "viola" to R.string.instrument_viola,
+    "cello" to R.string.instrument_cello,
+    "double bass" to R.string.instrument_double_bass,
+)
+
+private val VOICES = mapOf(
+    "soprano" to R.string.voice_soprano,
+    "alto" to R.string.voice_alto,
+    "tenor" to R.string.voice_tenor,
+    "baritone" to R.string.voice_baritone,
+    "bass" to R.string.voice_bass,
+)
+
+/** An instrument in Volti's language, from its [voice] and [family] as the rules name them: "Alto Saxophone". */
+internal fun Context.instrumentName(voice: String?, family: String): String {
+    val name = INSTRUMENTS[family]?.let(::getString) ?: family
+    val voiceName = voice?.let(VOICES::get)?.let(::getString) ?: return name
+    val lower = resources.getBoolean(R.bool.voiced_instrument_lower_case)
+    return getString(
+        R.string.voiced_instrument,
+        voiceName,
+        if (lower) name.lowercase(resources.configuration.locales[0]) else name,
+    )
+}
+
 /**
  * The name for a part whose first page says [credits]. Without a title, the page says too little, and the cleaned
  * file name is better: null. Without a part, the part comes from the last piece of the file name, if it names an
- * instrument ("Farandole - Hoorn 1.pdf").
+ * instrument ("Farandole - Hoorn 1.pdf"). The part is in one notation ([partNotation]), with [instrument] for the
+ * words of the instrument.
  */
-fun suggestedName(credits: Credits, fileName: String, format: NameFormat): String? {
+fun suggestedName(
+    credits: Credits,
+    fileName: String,
+    format: NameFormat,
+    instrument: (voice: String?, family: String) -> String,
+): String? {
     if (credits.title == null) return null
     val part = credits.part ?: cleanName(
         fileName,
     ).substringAfterLast(" - ").takeIf { parseInstrument(it).family != null }
-    return format.name(credits.copy(part = part))
+    return format.name(credits.copy(part = part?.let { partNotation(it, instrument) }))
 }

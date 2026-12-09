@@ -4137,6 +4137,11 @@
     long minuteClock(java.lang.Long, androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.NameSuggestionsKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String instrumentName(android.content.Context, java.lang.String, java.lang.String);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.PageJump {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, int, int);

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether the instrument after a voice is in lower case, as in one word: Dutch "Altsaxofoon". -->
+    <bool name="voiced_instrument_lower_case">false</bool>
+</resources>
