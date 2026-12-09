@@ -526,11 +526,13 @@ class AnnotationInputTest {
         }
         send(MotionEvent.ACTION_UP, pen)
         finished()
-        // Until ink's live layer goes and the page draws the highlight: the black under it is black again.
+        // Until ink's live layer goes and the page draws the highlight: the black under it is black again, and the
+        // paper is yellow (less blue). Between the two, for a frame, neither shows.
         lateinit var after: android.graphics.Bitmap
         compose.waitUntil(5_000) {
             after = screen()
-            (edge until edge + 140).all { dark(after.getPixel(it, y)) }
+            (edge until edge + 140).all { dark(after.getPixel(it, y)) } &&
+                paper.all { x -> (after.getPixel(x, y) and 0xFF) < 200 }
         }
         // Under the music: multiplied with the page, so no pixel is lighter (a black note stays black), and the paper
         // turns yellow (less blue).
@@ -541,7 +543,6 @@ class AnnotationInputTest {
                 assertTrue("at $x, ${Integer.toHexString(was)} became ${Integer.toHexString(now)}", lighter <= 2)
             }
         }
-        assertTrue("the paper is yellow", paper.all { x -> (after.getPixel(x, y) and 0xFF) < 200 })
         val color = db.openHelper.readableDatabase.query(
             "SELECT color FROM annotation_stroke WHERE scoreKey = ?",
             arrayOf(scoreKey),
