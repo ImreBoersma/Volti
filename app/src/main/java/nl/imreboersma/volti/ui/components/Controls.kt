@@ -33,7 +33,7 @@ import nl.imreboersma.volti.ui.theme.YellowLight
 
 /**
  * What is new about a part, or how many parts are ("New", "Changed", "2 new"): a word, outlined. Blue for new, ochre
- * (yellow on ink) for changed. Red is for errors only. Not filled, because a filled chip next to it ("Your part") is
+ * (yellow on ink) for changed, and for a name in Rename that OCR read and that I must check. Red is for errors only. Not filled, because a filled chip next to it ("Your part") is
  * a control that is on, and this is not a control.
  */
 @Composable

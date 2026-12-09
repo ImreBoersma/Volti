@@ -26,8 +26,16 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.render.openIsolated
 
-/** What Rename suggests for [fileId]: [name], or null when the page gives none. Until [done], Volti still reads. */
-data class NameSuggestion(val fileId: String, val name: String? = null, val done: Boolean = false)
+/**
+ * What Rename suggests for [fileId]: [name], or null when the page gives none. Until [done], Volti still reads. [scan]:
+ * OCR read the name from a picture, so it can have a wrong letter, and I check it.
+ */
+data class NameSuggestion(
+    val fileId: String,
+    val name: String? = null,
+    val done: Boolean = false,
+    val scan: Boolean = false,
+)
 
 /**
  * The name that Rename suggests for a part without a name of my own, in my format, from its first page. A Drive part
@@ -56,8 +64,9 @@ class NameSuggestions(
         _state.value = NameSuggestion(file.fileId)
         reading = scope.launch {
             val format = settings.settings.first().nameFormat
-            val name = read(file)?.let { suggestedName(it, file.name, format, app::instrumentName) }
-            _state.value = NameSuggestion(file.fileId, name, done = true)
+            val (credits, scan) = read(file) ?: (null to false)
+            val name = credits?.let { suggestedName(it, file.name, format, app::instrumentName) }
+            _state.value = NameSuggestion(file.fileId, name, done = true, scan = scan)
         }
     }
 
@@ -68,9 +77,12 @@ class NameSuggestions(
         _state.value = null
     }
 
-    /** What the first page says, or null when the part is not here and does not download, or has no text. */
+    /**
+     * What the first page says, and if OCR read it from a scan. Null when the part is not here and does not download,
+     * or when the renderer fails.
+     */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun read(file: EnsembleFile): Credits? {
+    private suspend fun read(file: EnsembleFile): Pair<Credits, Boolean>? {
         suspend fun here() = db.files().all(file.ensembleId).firstOrNull { it.fileId == file.fileId }?.localMd5
             ?.takeIf { withContext(Dispatchers.IO) { syncer.fileFor(it).exists() } }
         // A part on the device needs no Google, so this works offline and asks no sign-in.
@@ -81,7 +93,8 @@ class NameSuggestions(
             try {
                 openIsolated(app, Uri.fromFile(syncer.fileFor(md5))).use { doc ->
                     // A scan has no text: then OCR reads the top of its first page.
-                    readCredits(doc.pageText(0).ifEmpty { doc.readText(0) })
+                    val text = doc.pageText(0)
+                    if (text.isNotEmpty()) readCredits(text) to false else readCredits(doc.readText(0)) to true
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -217,6 +217,9 @@
 
     <!-- Renaming a part. -->
     <string name="reading_first_page">De eerste pagina wordt gelezen…</string>
+    <string name="from_first_page">Uit de eerste pagina</string>
+    <string name="from_scan">Gelezen uit de scan: controleer het</string>
+    <string name="from_file_name">Uit de bestandsnaam</string>
     <string name="rename_part_label">Naam, bijv. Bizet - Farandole - Hoorn in F 1</string>
     <string name="file_name">Bestand: %1$s</string>
     <string name="use_file_name">Bestandsnaam gebruiken</string>

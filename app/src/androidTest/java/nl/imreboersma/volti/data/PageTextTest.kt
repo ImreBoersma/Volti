@@ -36,10 +36,6 @@ class PageTextTest {
         },
     )
 
-    /** Android 14 without the update of PdfRendererPreV has no text. OCR (#105) reads those parts. */
-    private val hasText = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
-        SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
-
     @Test
     fun readsTheCreditsOfAnEngravedPart() {
         assumeTrue(hasText)
@@ -53,26 +49,7 @@ class PageTextTest {
     /** A scan: the first page is one picture, so the PDF has no text. OCR reads it, on every Android version. */
     @Test
     fun readsTheCreditsOfAScan() {
-        val picture = Bitmap.createBitmap(SCAN_WIDTH, SCAN_HEIGHT, Bitmap.Config.ARGB_8888).applyCanvas {
-            drawColor(Color.WHITE)
-            val ink = Paint().apply { isAntiAlias = true }
-            ink.textSize = 70f
-            ink.textAlign = Paint.Align.CENTER
-            drawText("Farandole", SCAN_WIDTH / 2f, 150f, ink)
-            ink.textSize = 30f
-            ink.textAlign = Paint.Align.LEFT
-            drawText("Horn in F", 80f, 260f, ink)
-            ink.textAlign = Paint.Align.RIGHT
-            drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f, ink)
-        }
-        val file = File(tmp.root, "scan.pdf")
-        PdfDocument().apply {
-            val page = startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create())
-            page.canvas.drawBitmap(picture, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
-            finishPage(page)
-            file.outputStream().use(::writeTo)
-            close()
-        }
+        val file = File(tmp.root, "scan.pdf").apply { writeBytes(creditsScan()) }
         val credits = openIsolated(instrumentation.targetContext, Uri.fromFile(file)).use { doc ->
             assertEquals("a scan has no text", emptyList<TextLine>(), doc.pageText(0))
             readCredits(doc.readText(0))
@@ -90,12 +67,39 @@ class PageTextTest {
         assertTrue("the lines that it can read", !hasText || lines.isNotEmpty())
         assertTrue("no line longer than $MAX_LINE_LENGTH", lines.all { it.text.length <= MAX_LINE_LENGTH })
     }
+}
 
-    private companion object {
-        // A4 at 72 points an inch, and a scan of it at 150 dpi.
-        const val PAGE_WIDTH = 595
-        const val PAGE_HEIGHT = 842
-        const val SCAN_WIDTH = 1240
-        const val SCAN_HEIGHT = 1754
+/** Android 14 without the update of PdfRendererPreV has no text. OCR (#105) reads those parts. */
+val hasText = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+    SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
+
+// A4 at 72 points an inch, and a scan of it at 150 dpi.
+private const val PAGE_WIDTH = 595
+private const val PAGE_HEIGHT = 842
+private const val SCAN_WIDTH = 1240
+private const val SCAN_HEIGHT = 1754
+
+/** A scanned first page of Farandole, Horn in F, by Georges Bizet: one picture, so the PDF has no text. */
+fun creditsScan(): ByteArray {
+    val picture = Bitmap.createBitmap(SCAN_WIDTH, SCAN_HEIGHT, Bitmap.Config.ARGB_8888).applyCanvas {
+        drawColor(Color.WHITE)
+        val ink = Paint().apply { isAntiAlias = true }
+        ink.textSize = 70f
+        ink.textAlign = Paint.Align.CENTER
+        drawText("Farandole", SCAN_WIDTH / 2f, 150f, ink)
+        ink.textSize = 30f
+        ink.textAlign = Paint.Align.LEFT
+        drawText("Horn in F", 80f, 260f, ink)
+        ink.textAlign = Paint.Align.RIGHT
+        drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f, ink)
     }
+    return java.io.ByteArrayOutputStream().also { out ->
+        PdfDocument().apply {
+            val page = startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create())
+            page.canvas.drawBitmap(picture, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
+            finishPage(page)
+            writeTo(out)
+            close()
+        }
+    }.toByteArray()
 }

@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.cleanName
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.ui.components.Status
+import nl.imreboersma.volti.ui.components.StatusLabel
 import nl.imreboersma.volti.ui.components.fieldColors
 
 /**
@@ -63,19 +65,17 @@ fun RenameFile(file: EnsembleFile, suggestions: NameSuggestions, onSave: (String
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
-                if (mine != null && !mine.done && !typed) {
-                    Text(
-                        stringResource(R.string.reading_first_page),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                // Where the name comes from. A name that OCR read from a scan can have a wrong letter, so I check it.
+                if (mine != null && !typed) {
+                    val line = sourceLine(mine)
+                    if (line == R.string.from_scan) {
+                        StatusLabel(stringResource(line), status = Status.Changed)
+                    } else {
+                        SmallText(stringResource(line))
+                    }
                 }
                 // The name in Google Drive or in the place it came from. That name stays as it is.
-                Text(
-                    stringResource(R.string.file_name, file.name),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SmallText(stringResource(R.string.file_name, file.name))
                 if (file.displayName != null) {
                     TextButton(
                         onClick = { onSave(null) },
@@ -87,6 +87,18 @@ fun RenameFile(file: EnsembleFile, suggestions: NameSuggestions, onSave: (String
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** What Rename says under the field about where [suggestion] comes from, as it reads, and after. */
+fun sourceLine(suggestion: NameSuggestion) = when {
+    !suggestion.done -> R.string.reading_first_page
+    suggestion.name == null -> R.string.from_file_name
+    suggestion.scan -> R.string.from_scan
+    else -> R.string.from_first_page
+}
+
+@Composable
+private fun SmallText(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /**
  * What the name [typed] for [file] means. It is null (its file name, which follows renames in Drive) when it is empty

@@ -232,6 +232,9 @@
 
     <!-- Renaming a part. -->
     <string name="reading_first_page">Reading the first page…</string>
+    <string name="from_first_page">From the first page</string>
+    <string name="from_scan">Read from the scan: check it</string>
+    <string name="from_file_name">From the file name</string>
     <string name="rename_part_label">Name, e.g. Bizet - Farandole - F Horn 1</string>
     <!-- %1$s: the file's name in Google Drive or where it came from. -->
     <string name="file_name">File: %1$s</string>

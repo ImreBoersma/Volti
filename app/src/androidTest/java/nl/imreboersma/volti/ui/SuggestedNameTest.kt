@@ -20,6 +20,8 @@ import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.creditsScan
+import nl.imreboersma.volti.data.hasText
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -46,6 +48,7 @@ class SuggestedNameTest {
     private val settings = ReaderSettingsStore(context)
     private lateinit var before: NameFormat
     private lateinit var nav: NavHostController
+    private val written = mutableListOf<java.io.File>()
 
     @Before
     fun theDefaultFormat() = runBlocking {
@@ -56,6 +59,7 @@ class SuggestedNameTest {
     @After
     fun clean() = runBlocking {
         settings.setNameFormat(before)
+        written.forEach { it.delete() }
         db.ensembles().all().first().filter { it.name == "Suggest test" }.forEach { ensemble ->
             db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) } // Names outlive the ensemble.
             db.ensembles().remove(ensemble)
@@ -63,10 +67,15 @@ class SuggestedNameTest {
     }
 
     /** [asset] as a downloaded part named [fileName] in a new ensemble, shown in that ensemble. */
-    private fun showPart(asset: String, fileName: String) {
-        val pdf = instrumentation.context.assets.open(asset).use { it.readBytes() }
+    private fun showPart(asset: String, fileName: String) =
+        showPart(instrumentation.context.assets.open(asset).use { it.readBytes() }, fileName)
+
+    private fun showPart(pdf: ByteArray, fileName: String) {
         val md5 = MessageDigest.getInstance("MD5").digest(pdf).joinToString("") { "%02x".format(it) }
-        Syncer.get(context).fileFor(md5).apply { parentFile!!.mkdirs() }.writeBytes(pdf)
+        written += Syncer.get(context).fileFor(md5).apply {
+            parentFile!!.mkdirs()
+            writeBytes(pdf)
+        }
         val ensemble = runBlocking {
             val id = db.ensembles().add(
                 Ensemble(
@@ -128,6 +137,8 @@ class SuggestedNameTest {
         showPart("text/credits.pdf", "scan_0042.pdf")
         openRename("scan_0042")
         waitFor(field("Georges Bizet - Farandole - F Horn"))
+        // Without PDF text (hasText), OCR reads this PDF too.
+        compose.onNodeWithText(if (hasText) "From the first page" else "Read from the scan: check it").assertExists()
 
         // A name of my own, saved. Rename later shows it, and the suggestion never replaces it.
         compose.onNode(field("Georges Bizet - Farandole - F Horn")).performTextReplacement("Farandole 2e hoorn")
@@ -148,5 +159,17 @@ class SuggestedNameTest {
             compose.onAllNodes(hasText("Reading the first page…")).fetchSemanticsNodes().isEmpty()
         }
         compose.onNode(field("Farandole - Hoorn in F")).assertExists()
+        compose.onNodeWithText("From the file name").assertExists()
+    }
+
+    /** OCR read the name from a scan. It can have a wrong letter, so Rename asks me to check it, until I type. */
+    @Test
+    fun aNameFromAScanAsksMeToCheckIt() {
+        showPart(creditsScan(), "scan_0043.pdf")
+        openRename("scan_0043")
+        waitFor(field("Georges Bizet - Farandole - F Horn"))
+        compose.onNodeWithText("Read from the scan: check it").assertExists()
+        compose.onNode(field("Georges Bizet - Farandole - F Horn")).performTextReplacement("Farandole - F Horn")
+        compose.onNodeWithText("Read from the scan: check it").assertDoesNotExist()
     }
 }
