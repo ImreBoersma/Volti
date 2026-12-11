@@ -23,6 +23,7 @@ class OcrBench {
         assumeTrue(InstrumentationRegistry.getArguments().getString("ocrBench") == "true")
         val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "ocr-bench")
         val scans = folder.listFiles { file -> file.name.endsWith(".pdf", ignoreCase = true) }.orEmpty().sorted()
+        val found = mutableListOf<String>()
         val rows = scans.map { scan ->
             // The time includes the start of the renderer, and for the first scan the load of the models.
             val start = System.nanoTime()
@@ -32,6 +33,11 @@ class OcrBench {
             }
             val millis = (System.nanoTime() - start) / 1_000_000
             val lines = read.getOrDefault(emptyList())
+            // Each line with its place, so that CreditsBench can try the parser again without the device.
+            lines.forEach { line ->
+                found += listOf(scan.name, line.left, line.top, line.height, line.width, line.text.replace('\t', ' '))
+                    .joinToString("\t")
+            }
             val credits = readCredits(lines)
             listOf(
                 scan.name,
@@ -47,5 +53,6 @@ class OcrBench {
         }
         val header = listOf("file", "composer", "arranger", "title", "part", "ms", "lines").joinToString("\t")
         File(folder, "results.tsv").writeText((listOf(header) + rows).joinToString("\n", postfix = "\n"))
+        File(folder, "lines.tsv").writeText(found.joinToString("\n", postfix = "\n"))
     }
 }

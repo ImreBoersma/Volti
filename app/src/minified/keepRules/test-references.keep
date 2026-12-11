@@ -3658,7 +3658,15 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.TextLine {
     #noinspection ShrinkerUnresolvedReference
+    float getHeight();
+    #noinspection ShrinkerUnresolvedReference
+    float getLeft();
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String getText();
+    #noinspection ShrinkerUnresolvedReference
+    float getTop();
+    #noinspection ShrinkerUnresolvedReference
+    float getWidth();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {

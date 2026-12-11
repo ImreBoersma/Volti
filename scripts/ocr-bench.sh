@@ -4,7 +4,7 @@
 # page says them, without "arr." or "by".
 # Without expected.tsv, the script writes one from what OCR reads now, with each file as a link that opens the PDF in
 # Excel. Correct it by hand, save it as tab-delimited text with the same name, then run again.
-# Usage: scripts/ocr-bench.sh <folder> [serial]. First install the app and the test APK on the device:
+# Usage: scripts/ocr-bench.sh <folder> [serial | --parse]. First install the app and the test APK on the device:
 #   ./gradlew installMinified installMinifiedAndroidTest
 # Only the musician runs it: its output has the names on the scans.
 set -e
@@ -12,6 +12,13 @@ set -e
 folder=$(cd "$1" && pwd -P)
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 case "$folder/" in "$repo"/*) echo "The folder is in the repository. Use a folder outside it: the scans are yours."; exit 2 ;; esac
+# --parse: only the parser again, on the lines that the last run on a device read. Seconds, and no device.
+if [ "$2" = "--parse" ]; then
+    [ -f "$folder/lines.tsv" ] || { echo "No lines.tsv yet: run once on a device first."; exit 2; }
+    [ -f "$folder/results.tsv" ] && mv "$folder/results.tsv" "$folder/results.prev.tsv"
+    (cd "$repo" && OCR_BENCH="$folder" ./gradlew -q testMinifiedUnitTest --tests '*CreditsBench' --rerun) || exit 1
+    exec python3 -I "$repo/scripts/ocr-bench.py" "$folder"
+fi
 serial=${2:-emulator-5570}
 adb="adb -s $serial"
 app=nl.imreboersma.volti.debug
@@ -34,4 +41,5 @@ out=$($adb shell am instrument -w -e ocrBench true -e class nl.imreboersma.volti
 echo "$out" | grep -q "OK (1 test)" || { echo "$out" | grep -v "^\s*at " | head -20; exit 1; }
 [ -f "$folder/results.tsv" ] && mv "$folder/results.tsv" "$folder/results.prev.tsv"
 $adb pull "$remote/results.tsv" "$folder/results.tsv" >/dev/null 2>&1
+$adb pull "$remote/lines.tsv" "$folder/lines.tsv" >/dev/null 2>&1
 python3 -I "$repo/scripts/ocr-bench.py" "$folder"
