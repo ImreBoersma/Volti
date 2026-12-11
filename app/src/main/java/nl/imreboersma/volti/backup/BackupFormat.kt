@@ -141,6 +141,8 @@ data class BackupSettings(
     val nameCorrections: Set<String> = emptySet(),
     /** The score in cream on black (#117). An older Volti leaves it out. */
     val inverted: Boolean? = null,
+    /** Where the annotation toolbar is (#118). An older Volti leaves it out. */
+    val toolbarPlace: String? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

@@ -18,14 +18,19 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
+import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileIdOf
 import nl.imreboersma.volti.db.localKey
@@ -124,6 +129,10 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private val dao = VoltiDatabase.get(app).annotations()
     private val files = VoltiDatabase.get(app).files()
     private var scoreKey: String? = null
+
+    /** The edge where the toolbar is, from Settings (#118). */
+    val toolbarPlace: StateFlow<ToolbarPlace?> = ReaderSettingsStore(app).settings.map { it.toolbarPlace }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _strokes = MutableStateFlow<Map<Int, List<Drawn>>>(emptyMap())
 

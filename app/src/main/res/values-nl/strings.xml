@@ -15,6 +15,12 @@
     <string name="learning">Leren</string>
     <string name="back_to_settings">Terug naar Instellingen</string>
     <string name="reading_section_detail">Marges, omslaan, twee pagina\'s</string>
+    <string name="marks_section">Aantekeningen</string>
+    <string name="annotate_section_detail">Plaats van de werkbalk</string>
+    <string name="toolbar">Werkbalk</string>
+    <string name="toolbar_bottom">Onder</string>
+    <string name="toolbar_left">Links</string>
+    <string name="toolbar_right">Rechts</string>
     <string name="appearance_section_detail">Taal, namen van partijen</string>
     <string name="ensembles_section_detail">Namen, wat je speelt, kleuren</string>
     <string name="learning_section_detail">Je partijen, namen van scans</string>

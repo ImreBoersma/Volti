@@ -28,6 +28,7 @@ import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.data.correctionEntry
 import nl.imreboersma.volti.db.Ensemble
@@ -116,6 +117,7 @@ class BackupsTest {
             it[CROP_MARGINS] = false
             it[TWO_PAGES] = false
             it[INVERTED] = true
+            it[TOOLBAR_PLACE] = "LEFT"
             it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
@@ -183,10 +185,14 @@ class BackupsTest {
             listOf("local-uuid", "driveFile1"),
             fresh.db.backups().entries().map { it.fileId },
         )
-        val prefs = fresh.prefs.data.first()
+        assertSettings(fresh.prefs.data.first())
+    }
+
+    private fun assertSettings(prefs: Preferences) {
         assertEquals("the switch", false, prefs[CROP_MARGINS])
         assertEquals("two pages off", false, prefs[TWO_PAGES])
         assertEquals("white on black", true, prefs[INVERTED])
+        assertEquals("the toolbar at the left", "LEFT", prefs[TOOLBAR_PLACE])
         assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
@@ -334,6 +340,18 @@ class BackupsTest {
             val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(nameFormat = format))
             tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
             assertEquals("$format", NameFormat.TITLE_PART.name, tablet.prefs.data.first()[NAME_FORMAT])
+        }
+    }
+
+    /** A backup without a place of the toolbar, or with one from a newer Volti, leaves the one I chose here. */
+    @Test
+    fun aToolbarPlaceTheBackupDoesNotHaveStays() = runBlocking {
+        val tablet = Tablet("here")
+        tablet.prefs.edit { it[TOOLBAR_PLACE] = "RIGHT" }
+        for (place in listOf(null, "TOP")) {
+            val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(toolbarPlace = place))
+            tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
+            assertEquals("$place", "RIGHT", tablet.prefs.data.first()[TOOLBAR_PLACE])
         }
     }
 

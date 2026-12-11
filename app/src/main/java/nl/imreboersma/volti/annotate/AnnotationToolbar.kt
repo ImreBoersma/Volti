@@ -38,6 +38,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +70,7 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,6 +81,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.withMatrix
@@ -93,6 +98,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.ui.CornerButton
 import nl.imreboersma.volti.ui.PageOverlay
 import nl.imreboersma.volti.ui.Region
@@ -131,8 +137,7 @@ fun BoxScope.AnnotationControls(
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
-    // At the bottom, because the top has the back and annotate buttons, and on phones the camera. I reach the last
-    // staff when I zoom in with two fingers.
+    val place by viewModel.toolbarPlace.collectAsStateWithLifecycle()
     // A row of choices shows only while I choose, and only one at a time. More would cover more music than necessary.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
@@ -145,17 +150,9 @@ fun BoxScope.AnnotationControls(
         open = Choosing.Nothing
     }
     val panel = Modifier.panel(LocalReaderColors.current, RoundedCornerShape(24.dp))
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
-            .windowInsetsPadding(WindowInsets.safeContent)
-            .padding(horizontal = Space.s3)
-            .padding(bottom = Space.s3),
-    ) {
-        // The message about marks that Volti does not keep shows where I make them. It moves with the toolbar.
+    // The message about marks that Volti does not keep, and the choices, show where I make the marks. They move with
+    // the toolbar: above it at the bottom, beside it at a side.
+    val choices: @Composable () -> Unit = {
         notSaved?.let { MarksNotSaved(it, panel.padding(horizontal = Space.s4, vertical = Space.s2)) }
         StampChoices(viewModel, tool, color, choosing, onTurn, onClose = { open = Choosing.Nothing }, panel)
         if (choosingColor) {
@@ -165,6 +162,8 @@ fun BoxScope.AnnotationControls(
                 open = Choosing.Nothing
             }, modifier = panel)
         }
+    }
+    val toolbar: @Composable () -> Unit = {
         Toolbar(
             viewModel,
             tool,
@@ -172,8 +171,68 @@ fun BoxScope.AnnotationControls(
             canUndo,
             open,
             onOpen = { open = it },
-            modifier = panel,
+            panel,
+            upright = place != ToolbarPlace.BOTTOM,
         )
+    }
+    // Nothing until Settings is read, so that the toolbar does not jump from the bottom to a side.
+    place?.let { Placed(it, choices, toolbar) }
+}
+
+/**
+ * The side of a toolbar at the left or the right, where its long-press hint shows. At the bottom the hint shows above
+ * the toolbar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+internal val LocalHintSide = staticCompositionLocalOf { TooltipAnchorPosition.Above }
+
+/** The toolbar at the edge that I chose in Settings, with the choices and messages on its side towards the music. */
+@OptIn(ExperimentalMaterial3Api::class) // The side of the long-press hint.
+@Composable
+private fun BoxScope.Placed(place: ToolbarPlace, choices: @Composable () -> Unit, toolbar: @Composable () -> Unit) {
+    // Clear of the camera cutout and the system's gesture edges, also with the bars hidden on stage.
+    val edge = Modifier.windowInsetsPadding(WindowInsets.safeContent).padding(Space.s3)
+    if (place == ToolbarPlace.BOTTOM) {
+        // At the bottom, because the top has the back and annotate buttons, and on phones the camera. I reach the
+        // last staff when I zoom in with two fingers.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s2),
+            modifier = Modifier.align(Alignment.BottomCenter).then(edge),
+        ) {
+            choices()
+            toolbar()
+        }
+        return
+    }
+    // The left and the right of the screen, also in a language that reads from right to left. When I turn the
+    // tablet, the toolbar stays at the same side.
+    val left = place == ToolbarPlace.LEFT
+    val direction = LocalLayoutDirection.current
+    // The choices come first, as at the bottom, so TalkBack and Tab find them before the toolbar. A row from right
+    // to left puts the first item at the right.
+    CompositionLocalProvider(LocalLayoutDirection provides if (left) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s2),
+            modifier = Modifier
+                .align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                .then(edge)
+                // Below Back, which is at the top left.
+                .then(if (left) Modifier.padding(top = TouchTarget + Space.s3) else Modifier),
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                Column(
+                    horizontalAlignment = if (left) AbsoluteAlignment.Left else AbsoluteAlignment.Right,
+                    verticalArrangement = Arrangement.spacedBy(Space.s2),
+                    modifier = Modifier.weight(1f, fill = false),
+                ) { choices() }
+                CompositionLocalProvider(
+                    LocalHintSide provides if (left) TooltipAnchorPosition.Right else TooltipAnchorPosition.Left,
+                    content = toolbar,
+                )
+            }
+        }
     }
 }
 
@@ -395,7 +454,7 @@ private fun MarksNotSaved(problem: MarkProblem, modifier: Modifier) {
 
 /**
  * A toolbar button as a drawn icon. I find it at a glance during a rehearsal, but I must read a word. The word is its
- * label for TalkBack, and shows above the toolbar on a long press. [selected]: a tool that stays on
+ * label for TalkBack, and shows beside the toolbar on a long press. [selected]: a tool that stays on
  * (symbols, rubber) has a thick ring, as a picked colour does. Null for a button that only acts. No icon library.
  */
 @OptIn(ExperimentalMaterial3Api::class) // The long-press hint.
@@ -411,7 +470,7 @@ internal fun ToolButton(
     val message = LocalReaderColors.current.message
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-            TooltipAnchorPosition.Above,
+            LocalHintSide.current,
         ),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
@@ -451,7 +510,7 @@ private val BELOW_CORNER_BUTTONS = Space.s3 + TouchTarget + Space.s3
 /** Between a swatch's ring and its colour: a 24 dp dot in the 36 dp circle. */
 private val SWATCH_RING = 6.dp
 
-/** Which row of choices shows above the toolbar: at most one. */
+/** Which row of choices shows beside the toolbar: at most one. */
 internal enum class Choosing { Nothing, Symbol, Colour }
 
 /** A colour as a 36 dp circle in its 48 dp target; the picked one with a thick ring. */

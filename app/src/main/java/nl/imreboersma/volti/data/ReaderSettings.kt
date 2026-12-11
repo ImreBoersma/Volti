@@ -16,13 +16,29 @@ data class ReaderSettings(
     val nameFormat: NameFormat = NameFormat.COMPOSER_TITLE_PART,
     /** The score in cream on black, for a dark stage (#117). */
     val inverted: Boolean = false,
+    /** Where the toolbar is while I annotate (#118). */
+    val toolbarPlace: ToolbarPlace = ToolbarPlace.BOTTOM,
 )
+
+/** The edge of the screen where the annotation toolbar is: my hand or my bow does not cover the music there. */
+enum class ToolbarPlace {
+    BOTTOM,
+    LEFT,
+    RIGHT,
+    ;
+
+    companion object {
+        /** The stored place. An unknown name, from a newer Volti or a broken backup, is the bottom. */
+        fun of(stored: String?): ToolbarPlace = entries.firstOrNull { it.name == stored } ?: BOTTOM
+    }
+}
 
 internal val CROP_MARGINS = booleanPreferencesKey("crop_margins")
 internal val HALF_PAGE_TURNS = booleanPreferencesKey("half_page_turns")
 internal val TWO_PAGES = booleanPreferencesKey("two_pages")
 internal val NAME_FORMAT = stringPreferencesKey("name_format")
 internal val INVERTED = booleanPreferencesKey("inverted_score")
+internal val TOOLBAR_PLACE = stringPreferencesKey("toolbar_place")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
@@ -35,6 +51,7 @@ class ReaderSettingsStore(context: Context) {
             twoPages = it[TWO_PAGES] ?: ReaderSettings().twoPages,
             nameFormat = NameFormat.of(it[NAME_FORMAT]),
             inverted = it[INVERTED] ?: ReaderSettings().inverted,
+            toolbarPlace = ToolbarPlace.of(it[TOOLBAR_PLACE]),
         )
     }
 
@@ -48,6 +65,10 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setTwoPages(on: Boolean) {
         store.edit { it[TWO_PAGES] = on }
+    }
+
+    suspend fun setToolbarPlace(place: ToolbarPlace) {
+        store.edit { it[TOOLBAR_PLACE] = place.name }
     }
 
     suspend fun setInverted(on: Boolean) {

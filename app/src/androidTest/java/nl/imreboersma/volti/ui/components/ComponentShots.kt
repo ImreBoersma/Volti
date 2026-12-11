@@ -45,6 +45,7 @@ class ComponentShots {
         "PartRow" to { PartRowPreview() },
         "ListRows" to { ListRowsPreview() },
         "CardRows" to { CardRowsPreview() },
+        "ChoiceRow" to { ChoiceRowPreview() },
         "Controls" to { ControlsPreview() },
         "Buttons" to { ButtonsPreview() },
         "Toolbar" to { ToolbarPreview() },

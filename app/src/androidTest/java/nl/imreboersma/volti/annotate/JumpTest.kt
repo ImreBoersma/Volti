@@ -30,6 +30,7 @@ import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
@@ -62,6 +63,8 @@ class JumpTest {
     @Before
     fun makeAScore() {
         before = runBlocking { settings.settings.first() }
+        // The taps that turn back are at the left, where a toolbar at a side opens its choices.
+        runBlocking { settings.setToolbarPlace(ToolbarPlace.BOTTOM) }
         score = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
         repeat(PAGES) { i ->
@@ -78,7 +81,10 @@ class JumpTest {
     @After
     fun cleanUp() {
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_jump WHERE scoreKey = ?", arrayOf(scoreKey))
-        runBlocking { settings.setHalfPageTurns(before.halfPageTurns) }
+        runBlocking {
+            settings.setHalfPageTurns(before.halfPageTurns)
+            settings.setToolbarPlace(before.toolbarPlace)
+        }
     }
 
     private fun open(halfTurns: Boolean) {

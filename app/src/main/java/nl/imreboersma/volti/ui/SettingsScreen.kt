@@ -99,6 +99,7 @@ import nl.imreboersma.volti.data.NameLearning
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.instrumentGroup
@@ -108,6 +109,7 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
+import nl.imreboersma.volti.ui.components.ChoiceRow
 import nl.imreboersma.volti.ui.components.ListCard
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.NAME_LINES
@@ -216,6 +218,7 @@ data class LearnedFor(val group: String, val instruments: String, val words: Lea
 /** The sections of Settings, each on a page of its own. [detail] says what is in it, in the list of sections. */
 enum class SettingsSection(@param:StringRes val title: Int, @param:StringRes val detail: Int) {
     READING(R.string.reading, R.string.reading_section_detail),
+    MARKS(R.string.marks_section, R.string.annotate_section_detail),
     APPEARANCE(R.string.appearance, R.string.appearance_section_detail),
     ENSEMBLES(R.string.ensembles, R.string.ensembles_section_detail),
     LEARNING(R.string.learning, R.string.learning_section_detail),
@@ -332,6 +335,12 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                         { on -> viewModel.setReading { setTwoPages(on) } },
                         { on -> viewModel.setReading { setInverted(on) } },
                     )
+
+                SettingsSection.MARKS -> item {
+                    Column(Modifier.cardRow(first = true, last = true)) {
+                        ToolbarPlaceRow(settings.toolbarPlace) { viewModel.setReading { setToolbarPlace(it) } }
+                    }
+                }
 
                 SettingsSection.APPEARANCE -> {
                     item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
@@ -743,42 +752,29 @@ private fun LanguageRow() {
     // Read again when the language changes. The activity stays, and only gets the change.
     val locales = LocalConfiguration.current.locales
     val current = remember(locales) { appLanguage(context) }
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = Space.s3)) {
-        Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            stringResource(current.label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    ChoiceRow(
+        stringResource(R.string.language),
+        current,
+        AppLanguage.entries,
+        { stringResource(it.label) },
+        { if (it != current) setAppLanguage(context, it) },
+    )
+}
+
+private val ToolbarPlace.label
+    get() = when (this) {
+        ToolbarPlace.BOTTOM -> R.string.toolbar_bottom
+        ToolbarPlace.LEFT -> R.string.toolbar_left
+        ToolbarPlace.RIGHT -> R.string.toolbar_right
     }
-    if (choosing) {
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.language)) },
-            text = {
-                Column(modifier = Modifier.selectableGroup()) {
-                    AppLanguage.entries.forEach { language ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(selected = language == current, role = Role.RadioButton) {
-                                    choosing = false
-                                    if (language != current) setAppLanguage(context, language)
-                                }
-                                .padding(vertical = Space.s3),
-                        ) {
-                            RadioButton(selected = language == current, onClick = null)
-                            Text(stringResource(language.label), modifier = Modifier.padding(start = Space.s4))
-                        }
-                    }
-                }
-            },
-            // A tap on one makes the choice. The only button is the way out.
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+
+/**
+ * The edge of the screen where the toolbar is while I make marks. At a side, it covers less of the last staff. It
+ * stays at the same side when I turn the tablet.
+ */
+@Composable
+private fun ToolbarPlaceRow(chosen: ToolbarPlace, onPick: (ToolbarPlace) -> Unit) {
+    ChoiceRow(stringResource(R.string.toolbar), chosen, ToolbarPlace.entries, { stringResource(it.label) }, onPick)
 }
 
 /**
@@ -790,49 +786,17 @@ private val EXAMPLE = Credits(composer = "Bizet", title = "Farandole", part = "H
 /** How Rename names a part from its first page: one of a few formats, shown with an example. */
 @Composable
 private fun NameFormatRow(chosen: NameFormat, onPick: (NameFormat) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // A new language redraws Settings in place: the configuration changes, the context stays.
     val example = remember(LocalConfiguration.current.locales) {
         EXAMPLE.copy(part = partNotation(EXAMPLE.part!!, context::instrumentName))
     }
-    Column(modifier = Modifier.fillMaxWidth().clickable { choosing = true }.padding(vertical = Space.s3)) {
-        Text(stringResource(R.string.name_format), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            chosen.name(example),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    if (choosing) {
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.name_format)) },
-            text = {
-                Column(modifier = Modifier.selectableGroup()) {
-                    Text(
-                        stringResource(R.string.name_format_detail, stringResource(R.string.rename)),
-                        modifier = Modifier.padding(bottom = Space.s3),
-                    )
-                    NameFormat.entries.forEach { format ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(selected = format == chosen, role = Role.RadioButton) {
-                                    choosing = false
-                                    onPick(format)
-                                }
-                                .padding(vertical = Space.s3),
-                        ) {
-                            RadioButton(selected = format == chosen, onClick = null)
-                            Text(format.name(example), modifier = Modifier.padding(start = Space.s4))
-                        }
-                    }
-                }
-            },
-            // A tap on one makes the choice. The only button is the way out.
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+    ChoiceRow(
+        stringResource(R.string.name_format),
+        chosen,
+        NameFormat.entries,
+        { it.name(example) },
+        onPick,
+        detail = stringResource(R.string.name_format_detail, stringResource(R.string.rename)),
+    )
 }

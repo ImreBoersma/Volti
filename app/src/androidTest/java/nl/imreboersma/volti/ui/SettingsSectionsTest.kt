@@ -68,7 +68,7 @@ class SettingsSectionsTest {
     @Test
     fun aNarrowWindowOpensAPageAndBackGoesToTheList() {
         settingsIn(600.dp)
-        listOf("Reading", "Appearance", "Ensembles", "Learning", "Backup").forEach {
+        listOf("Reading", "Marks", "Appearance", "Ensembles", "Learning", "Backup").forEach {
             assertTrue("$it is in the list", showing(it))
         }
         compose.openSettingsSection("Learning")

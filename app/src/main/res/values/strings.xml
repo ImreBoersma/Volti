@@ -14,6 +14,12 @@
     <string name="learning">Learning</string>
     <string name="back_to_settings">Back to Settings</string>
     <string name="reading_section_detail">Margins, page turns, two pages</string>
+    <string name="marks_section">Marks</string>
+    <string name="annotate_section_detail">Place of the toolbar</string>
+    <string name="toolbar">Toolbar</string>
+    <string name="toolbar_bottom">Bottom</string>
+    <string name="toolbar_left">Left</string>
+    <string name="toolbar_right">Right</string>
     <string name="appearance_section_detail">Language, names of parts</string>
     <string name="ensembles_section_detail">Names, what you play, colours</string>
     <string name="learning_section_detail">Your parts, names from scans</string>

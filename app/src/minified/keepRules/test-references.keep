@@ -3461,7 +3461,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3617,9 +3617,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
@@ -3628,6 +3628,8 @@
     boolean getInverted();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.NameFormat getNameFormat();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ToolbarPlace getToolbarPlace();
     #noinspection ShrinkerUnresolvedReference
     boolean getTwoPages();
 }
@@ -3639,6 +3641,8 @@
     androidx.datastore.preferences.core.Preferences$Key getINVERTED();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getNAME_FORMAT();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_PLACE();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
 }
@@ -3656,6 +3660,8 @@
     java.lang.Object setInverted(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setNameFormat(nl.imreboersma.volti.data.NameFormat, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setToolbarPlace(nl.imreboersma.volti.data.ToolbarPlace, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setTwoPages(boolean, kotlin.coroutines.Continuation);
 }
@@ -3691,6 +3697,15 @@
     float getTop();
     #noinspection ShrinkerUnresolvedReference
     float getWidth();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.ToolbarPlace {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ToolbarPlace BOTTOM;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ToolbarPlace LEFT;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ToolbarPlace RIGHT;
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {
@@ -4326,6 +4341,11 @@
 -keep class nl.imreboersma.volti.ui.components.ButtonsKt {
     #noinspection ShrinkerUnresolvedReference
     void ButtonsPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.components.ChoiceRowKt {
+    #noinspection ShrinkerUnresolvedReference
+    void ChoiceRowPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.components.ControlsKt {

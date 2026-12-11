@@ -25,7 +25,9 @@ import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TWO_PAGES
+import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.data.correctionOf
 import nl.imreboersma.volti.data.withCorrections
 import nl.imreboersma.volti.db.Ensemble
@@ -209,21 +211,24 @@ class Backups(
                         pieces[setlist.id].orEmpty().map { BackupPiece(it.ensembleId, it.fileId) },
                     )
                 },
-                settings = BackupSettings(
-                    settings[CROP_MARGINS],
-                    settings[HALF_PAGE_TURNS],
-                    settings[PEN_COLOR],
-                    settings[FORGOTTEN].orEmpty(),
-                    settings[TWO_PAGES],
-                    settings[NAME_FORMAT],
-                    settings[NAME_STAMPS].orEmpty(),
-                    settings[NAME_CORRECTIONS].orEmpty(),
-                    settings[INVERTED],
-                ),
+                settings = settings.toBackup(),
             )
             content to dao.strokes()
         }
     }
+
+    private fun Preferences.toBackup() = BackupSettings(
+        this[CROP_MARGINS],
+        this[HALF_PAGE_TURNS],
+        this[PEN_COLOR],
+        this[FORGOTTEN].orEmpty(),
+        this[TWO_PAGES],
+        this[NAME_FORMAT],
+        this[NAME_STAMPS].orEmpty(),
+        this[NAME_CORRECTIONS].orEmpty(),
+        this[INVERTED],
+        this[TOOLBAR_PLACE],
+    )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
     private suspend fun merge(content: BackupContent, strokes: List<AnnotationStroke>, here: Set<String>) {
@@ -347,6 +352,8 @@ class Backups(
             settings.halfPageTurns?.let { p[HALF_PAGE_TURNS] = it }
             settings.twoPages?.let { p[TWO_PAGES] = it }
             settings.inverted?.let { p[INVERTED] = it }
+            // A place that this Volti does not know, from a newer one, leaves mine.
+            settings.toolbarPlace?.takeIf { ToolbarPlace.of(it).name == it }?.let { p[TOOLBAR_PLACE] = it }
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }

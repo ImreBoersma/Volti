@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,7 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.iconGlyph
 
-/** The six pen colours, open above the toolbar when I choose one. */
+/** The six pen colours, open beside the toolbar when I choose one. */
 @Composable
 internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier: Modifier) {
     Row(
@@ -53,7 +54,10 @@ internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier
     }
 }
 
-/** The toolbar's own row: the pen and its colour, highlighter, text, symbols, rubber, undo and done. */
+/**
+ * The toolbar itself: the pen and its colour, highlighter, text, symbols, rubber, undo and done. A row at the bottom,
+ * a column at a side ([upright]).
+ */
 @Composable
 internal fun Toolbar(
     viewModel: AnnotationViewModel,
@@ -63,16 +67,12 @@ internal fun Toolbar(
     open: Choosing,
     onOpen: (Choosing) -> Unit,
     modifier: Modifier,
+    upright: Boolean = false,
 ) {
     val stamp = tool.takeIf { it is Tool.Stamp || it == Tool.Jump }
     val choosingColor = open == Choosing.Colour
-    // On a second line where it does not fit, as on a phone.
-    FlowRow(
-        itemVerticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
-        modifier = modifier.padding(horizontal = Space.s3, vertical = Space.s1),
-    ) {
-        // The pen, and its colour. Its six choices open above, as the symbols do, so there are few things on the music
+    val buttons: @Composable () -> Unit = {
+        // The pen, and its colour. Its six choices open beside the toolbar, as the symbols do, so there are few things on the music
         // at a time. From a symbol or the rubber, back to the pen.
         PenColourButton(color, choosingColor, picked = tool == Tool.Pen) {
             viewModel.pick(Tool.Pen)
@@ -118,6 +118,25 @@ internal fun Toolbar(
             viewModel.done()
             onOpen(Choosing.Nothing)
         }, glyph = iconGlyph(VoltiIcons.Done))
+    }
+    Flow(upright, modifier, buttons)
+}
+
+/** A row at the bottom, a column at a side. On a second line (or column) where it does not fit, as on a phone. */
+@Composable
+private fun Flow(upright: Boolean, modifier: Modifier, buttons: @Composable () -> Unit) {
+    if (upright) {
+        FlowColumn(
+            itemHorizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterVertically),
+            modifier = modifier.padding(horizontal = Space.s1, vertical = Space.s3),
+        ) { buttons() }
+    } else {
+        FlowRow(
+            itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
+            modifier = modifier.padding(horizontal = Space.s3, vertical = Space.s1),
+        ) { buttons() }
     }
 }
 
