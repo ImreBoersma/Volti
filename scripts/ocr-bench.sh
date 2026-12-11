@@ -1,7 +1,8 @@
 #!/bin/sh
 # How well OCR reads the scanned first pages in a folder outside the repository (#113). The folder has the PDFs and
-# expected.tsv: one line for each PDF, "file<TAB>composer<TAB>title<TAB>part", as the page says them. Without
-# expected.tsv, the script writes one from what OCR reads now; correct it by hand, then run again.
+# expected.tsv: a header, then one line for each PDF, "file<TAB>composer<TAB>title<TAB>part", as the page says them.
+# Without expected.tsv, the script writes one from what OCR reads now, with each file as a link that opens the PDF in
+# Excel. Correct it by hand, save it as tab-delimited text with the same name, then run again.
 # Usage: scripts/ocr-bench.sh <folder> [serial]. First install the app and the test APK on the device:
 #   ./gradlew installMinified installMinifiedAndroidTest
 # Only the musician runs it: its output has the names on the scans.

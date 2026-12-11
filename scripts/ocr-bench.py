@@ -1,16 +1,49 @@
 """Compares results.tsv with expected.tsv in the folder of scripts/ocr-bench.sh, and prints a score."""
+import csv
 import difflib
+import re
 import sys
 from pathlib import Path
 
 FIELDS = ["composer", "title", "part"]
 
 
+HEADER = ["file", *FIELDS]
+LINK = re.compile(r'^=HYPERLINK\("(.*)"\)$', re.IGNORECASE)
+
+
+def text(path):
+    data = path.read_bytes()
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):  # Excel's "UTF-16 Unicode Text".
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")  # Numbers and Excel can add a BOM.
+    except UnicodeDecodeError:
+        return data.decode("mac_roman")  # Excel for Mac's "Tab delimited Text".
+
+
 def rows(path):
+    """The rows of a TSV by file name. A header row and a file name as a link (expected.tsv) are allowed."""
     if not path.exists():
         return {}
-    lines = path.read_text(encoding="utf-8-sig").splitlines()  # Numbers and Excel can add a BOM.
-    return {cells[0]: (cells + [""] * 6)[1:6] for cells in (line.split("\t") for line in lines if line.strip())}
+    found = {}
+    for cells in csv.reader(text(path).splitlines(), delimiter="\t"):
+        if not cells or not cells[0].strip() or cells[:1] == HEADER[:1]:
+            continue
+        link = LINK.match(cells[0].strip())
+        name = link.group(1).replace('""', '"') if link else cells[0]
+        found[name] = (cells + [""] * 6)[1:6]
+    return found
+
+
+def write_expected(path, results):
+    """expected.tsv with a header, and each file name as a link that opens the PDF next to it."""
+    # Not quoted as CSV: Excel reads a quoted formula as text, and the link would not work.
+    lines = ["\t".join(HEADER)] + [
+        "\t".join([f'=HYPERLINK("{name.replace(chr(34), chr(34) * 2)}")', *r[:3]])
+        for name, r in sorted(results.items())
+    ]
+    path.write_text("\n".join(lines) + "\n")
 
 
 def norm(text):
@@ -27,7 +60,7 @@ expected_path = folder / "expected.tsv"
 if not results:
     sys.exit("No PDFs in the folder.")
 if not expected_path.exists():
-    expected_path.write_text("".join(f"{name}\t" + "\t".join(r[:3]) + "\n" for name, r in sorted(results.items())))
+    write_expected(expected_path, results)
     print(f"Wrote {expected_path} from what OCR reads now. Correct it to what each page says, then run again.")
     sys.exit(0)
 expected = rows(expected_path)
