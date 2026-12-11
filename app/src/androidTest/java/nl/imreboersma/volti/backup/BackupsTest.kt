@@ -29,6 +29,7 @@ import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
+import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.data.correctionEntry
 import nl.imreboersma.volti.db.Ensemble
@@ -118,6 +119,7 @@ class BackupsTest {
             it[TWO_PAGES] = false
             it[INVERTED] = true
             it[TOOLBAR_PLACE] = "LEFT"
+            it[TOOLBAR_TOOLS] = "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER"
             it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
@@ -193,6 +195,7 @@ class BackupsTest {
         assertEquals("two pages off", false, prefs[TWO_PAGES])
         assertEquals("white on black", true, prefs[INVERTED])
         assertEquals("the toolbar at the left", "LEFT", prefs[TOOLBAR_PLACE])
+        assertEquals("my tools", "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER", prefs[TOOLBAR_TOOLS])
         assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
@@ -353,6 +356,18 @@ class BackupsTest {
             tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
             assertEquals("$place", "RIGHT", tablet.prefs.data.first()[TOOLBAR_PLACE])
         }
+    }
+
+    /** Tools from a newer Volti: the ones that this Volti does not know are left out, the rest come back. */
+    @Test
+    fun toolsThatThisVoltiDoesNotKnowAreLeftOut() = runBlocking {
+        val tablet = Tablet("here")
+        val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(toolbarTools = "METRONOME,-PEN,UNDO"))
+        tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
+        assertEquals(
+            "-PEN,UNDO,HIGHLIGHTER,TEXT,SYMBOLS,ERASER",
+            tablet.prefs.data.first()[TOOLBAR_TOOLS],
+        )
     }
 
     /** The clean-up removed a PDF after the backup started. The backup still keeps the rest. */

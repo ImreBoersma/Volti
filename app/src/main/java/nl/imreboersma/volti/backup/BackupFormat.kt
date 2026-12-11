@@ -143,6 +143,8 @@ data class BackupSettings(
     val inverted: Boolean? = null,
     /** Where the annotation toolbar is (#118). An older Volti leaves it out. */
     val toolbarPlace: String? = null,
+    /** The tools of the toolbar, as ReaderSettings stores them (#119). An older Volti leaves it out. */
+    val toolbarTools: String? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

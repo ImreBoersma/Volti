@@ -42,6 +42,7 @@ import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
@@ -77,12 +78,14 @@ class AnnotationInputTest {
 
     // The taps between buttons are measured on the toolbar at the bottom.
     private val wasPlace = runBlocking { readerSettings.settings.first().toolbarPlace }
+    private val wasTools = runBlocking { readerSettings.settings.first().toolbarTools }
 
     @Before
     fun openAScore() {
         runBlocking {
             readerSettings.setInverted(false)
             readerSettings.setToolbarPlace(ToolbarPlace.BOTTOM)
+            readerSettings.setToolbarTools(ToolbarTool.of(null)) // Every tool, in the standard order.
         }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
@@ -114,6 +117,7 @@ class AnnotationInputTest {
         runBlocking {
             readerSettings.setInverted(wasInverted)
             readerSettings.setToolbarPlace(wasPlace)
+            readerSettings.setToolbarTools(wasTools)
         }
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))

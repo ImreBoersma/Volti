@@ -32,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.annotate.InkReady
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -61,7 +62,10 @@ class ReaderInputTest {
     @Before
     fun openAScore() {
         before = runBlocking { settings.settings.first() }
-        runBlocking { settings.setHalfPageTurns(false) }
+        runBlocking {
+            settings.setHalfPageTurns(false)
+            settings.setToolbarTools(ToolbarTool.of(null)) // Every tool, in the standard order.
+        }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
         repeat(3) { i ->
@@ -84,7 +88,10 @@ class ReaderInputTest {
     }
 
     @After
-    fun restoreSettings() = runBlocking { settings.setHalfPageTurns(before.halfPageTurns) }
+    fun restoreSettings() = runBlocking {
+        settings.setHalfPageTurns(before.halfPageTurns)
+        settings.setToolbarTools(before.toolbarTools)
+    }
 
     private fun showing(description: String) = compose.onAllNodes(
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description),

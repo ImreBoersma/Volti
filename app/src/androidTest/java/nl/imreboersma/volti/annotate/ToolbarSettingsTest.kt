@@ -7,13 +7,18 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -25,6 +30,8 @@ import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.ToolbarTool
+import nl.imreboersma.volti.data.stored
 import nl.imreboersma.volti.ui.SettingsScreen
 import nl.imreboersma.volti.ui.openSettingsSection
 import nl.imreboersma.volti.ui.theme.VoltiTheme
@@ -37,9 +44,12 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 
-/** #118: I choose in Settings where the toolbar is: at the bottom, the left or the right of the screen. */
+/**
+ * #118: I choose in Settings where the toolbar is: at the bottom, the left or the right of the screen. #119: which
+ * tools it has, in my order.
+ */
 @RunWith(AndroidJUnit4::class)
-class ToolbarPlaceTest {
+class ToolbarSettingsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -48,10 +58,13 @@ class ToolbarPlaceTest {
 
     private lateinit var nav: NavHostController
     private val settings = ReaderSettingsStore(InstrumentationRegistry.getInstrumentation().targetContext)
-    private val before = runBlocking { settings.settings.first().toolbarPlace }
+    private val before = runBlocking { settings.settings.first() }
 
     @After
-    fun putBack() = runBlocking { settings.setToolbarPlace(before) }
+    fun putBack() = runBlocking {
+        settings.setToolbarPlace(before.toolbarPlace)
+        settings.setToolbarTools(before.toolbarTools)
+    }
 
     @Test
     fun settingsPutsTheToolbarAtTheLeft() {
@@ -89,12 +102,89 @@ class ToolbarPlaceTest {
         assertTrue("at the left edge: $done", done.right < compose.onRoot().getBoundsInRoot().right / 4)
     }
 
+    @Test
+    fun aHiddenToolIsNotThereAndTheToolsAreInMyOrder() {
+        // Only in the store, as Settings left it. A new reader (and its ViewModel) reads it from there when it opens.
+        annotate(tools = "UNDO,ERASER,PEN,-HIGHLIGHTER,TEXT,SYMBOLS")
+        assertTrue(
+            "no highlighter",
+            compose.onAllNodesWithContentDescription("Highlighter").fetchSemanticsNodes().isEmpty(),
+        )
+        // Line by line, where the toolbar takes two lines, as on a phone.
+        val places = listOf("Undo", "Eraser", "Pen colour", "Text", "Symbols", "Done").map {
+            compose.onNode(
+                hasContentDescription(it, substring = true),
+            ).getBoundsInRoot().let { b -> b.top.value to b.left.value }
+        }
+        assertEquals(
+            "in my order, Done last: $places",
+            places.sortedWith(compareBy({ it.first }, { it.second })),
+            places,
+        )
+    }
+
+    /** Without the pen, I start with the first tool that I kept, and a second tap keeps it. */
+    @Test
+    fun withoutThePenIStartWithTheFirstToolThatIKept() {
+        annotate(tools = "UNDO,-PEN,ERASER,HIGHLIGHTER,TEXT,SYMBOLS")
+        compose.onNodeWithContentDescription("Eraser").assertIsSelected()
+        compose.onNodeWithContentDescription("Highlighter").performClick()
+        compose.onNodeWithContentDescription("Highlighter").performClick()
+        compose.onNodeWithContentDescription("Eraser").assertIsSelected()
+    }
+
+    /** Symbols first, without the pen: I start with a symbol, and a tap on Symbols opens and closes the choice. */
+    @Test
+    fun withSymbolsFirstATapOpensTheChoice() {
+        annotate(tools = "-PEN,UNDO,SYMBOLS,ERASER,HIGHLIGHTER,TEXT")
+        compose.onNodeWithContentDescription("Symbols").assertIsSelected()
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        compose.waitUntil(
+            5_000,
+        ) { compose.onAllNodesWithContentDescription("Fermata").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Fermata").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Symbols").assertIsSelected()
+    }
+
+    @Test
+    fun settingsHidesAndMovesAToolAndPutsTheStandardBack() {
+        runBlocking { settings.setToolbarTools(ToolbarTool.of(null)) }
+        compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Marks")).fetchSemanticsNodes().isNotEmpty() }
+        compose.openSettingsSection("Marks")
+        compose.onNode(hasText("Highlighter") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(5_000) { stored() == "PEN,-HIGHLIGHTER,TEXT,SYMBOLS,ERASER,UNDO" }
+        compose.onNodeWithContentDescription("Move Undo up").performScrollTo().performClick()
+        compose.waitUntil(5_000) { stored() == "PEN,-HIGHLIGHTER,TEXT,SYMBOLS,UNDO,ERASER" }
+        compose.onNodeWithContentDescription("Move Pen up").assertIsNotEnabled()
+        compose.onNode(hasText("Reset buttons")).performScrollTo().performClick()
+        compose.waitUntil(5_000) { stored() == ToolbarTool.of(null).stored() }
+    }
+
+    private fun stored() = runBlocking { settings.settings.first().toolbarTools.stored() }
+
     /**
      * Opens a score with the toolbar at [place], starts to annotate and opens the symbols. Gives where Done, the rubber
      * and the first symbol are.
      */
     private fun toolbarAt(place: ToolbarPlace, direction: LayoutDirection = LayoutDirection.Ltr) = run {
-        runBlocking { settings.setToolbarPlace(place) }
+        annotate(place, direction = direction)
+        compose.onNodeWithContentDescription("Symbols").performClick()
+        compose.waitForIdle()
+        listOf("Done", "Eraser", "Fermata").map { compose.onNodeWithContentDescription(it).getBoundsInRoot() }
+    }
+
+    /** Opens a score with the toolbar at [place] with [tools] (as stored), and starts to annotate. */
+    private fun annotate(
+        place: ToolbarPlace = ToolbarPlace.BOTTOM,
+        tools: String? = null,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
+        runBlocking {
+            settings.setToolbarPlace(place)
+            settings.setToolbarTools(ToolbarTool.of(tools))
+        }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
@@ -114,8 +204,5 @@ class ToolbarPlaceTest {
             compose.onNodeWithContentDescription("Annotate").performClick()
             compose.waitForIdle()
         }
-        compose.onNodeWithContentDescription("Symbols").performClick()
-        compose.waitForIdle()
-        listOf("Done", "Eraser", "Fermata").map { compose.onNodeWithContentDescription(it).getBoundsInRoot() }
     }
 }

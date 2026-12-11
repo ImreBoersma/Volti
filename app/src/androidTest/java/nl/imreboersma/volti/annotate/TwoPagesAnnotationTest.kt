@@ -31,6 +31,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
@@ -72,6 +73,7 @@ class TwoPagesAnnotationTest {
             settings.setHalfPageTurns(false)
             settings.setInverted(false) // The marks are checked on screen, on white paper.
             settings.setToolbarPlace(ToolbarPlace.BOTTOM) // The pen writes where a toolbar at a side can be.
+            settings.setToolbarTools(ToolbarTool.of(null)) // Every tool, in the standard order.
         }
     }
 
@@ -125,6 +127,7 @@ class TwoPagesAnnotationTest {
         settings.setCropMargins(before.cropMargins)
         settings.setInverted(before.inverted)
         settings.setToolbarPlace(before.toolbarPlace)
+        settings.setToolbarTools(before.toolbarTools)
     }
 
     private fun showing(description: String) = compose.onAllNodes(

@@ -26,9 +26,12 @@ import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
+import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.data.correctionOf
+import nl.imreboersma.volti.data.stored
 import nl.imreboersma.volti.data.withCorrections
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
@@ -228,6 +231,7 @@ class Backups(
         this[NAME_CORRECTIONS].orEmpty(),
         this[INVERTED],
         this[TOOLBAR_PLACE],
+        this[TOOLBAR_TOOLS],
     )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
@@ -354,6 +358,8 @@ class Backups(
             settings.inverted?.let { p[INVERTED] = it }
             // A place that this Volti does not know, from a newer one, leaves mine.
             settings.toolbarPlace?.takeIf { ToolbarPlace.of(it).name == it }?.let { p[TOOLBAR_PLACE] = it }
+            // Read as this Volti reads it: a tool that it does not know is left out.
+            settings.toolbarTools?.let { p[TOOLBAR_TOOLS] = ToolbarTool.of(it).stored() }
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }

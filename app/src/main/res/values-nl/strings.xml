@@ -16,7 +16,14 @@
     <string name="back_to_settings">Terug naar Instellingen</string>
     <string name="reading_section_detail">Marges, omslaan, twee pagina\'s</string>
     <string name="marks_section">Aantekeningen</string>
-    <string name="annotate_section_detail">Plaats van de werkbalk</string>
+    <string name="annotate_section_detail">Plaats en knoppen van de werkbalk</string>
+    <string name="pen">Pen</string>
+    <string name="toolbar_tools">Knoppen</string>
+    <string name="toolbar_tools_detail">Klaar staat altijd als laatste.</string>
+    <string name="move_tool_up">Verplaats %1$s naar boven</string>
+    <string name="move_tool_down">Verplaats %1$s naar beneden</string>
+    <string name="standard_toolbar">Knoppen terugzetten</string>
+    <string name="tool_position">%1$d van %2$d</string>
     <string name="toolbar">Werkbalk</string>
     <string name="toolbar_bottom">Onder</string>
     <string name="toolbar_left">Links</string>

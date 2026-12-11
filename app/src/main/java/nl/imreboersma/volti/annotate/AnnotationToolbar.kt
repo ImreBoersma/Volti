@@ -137,7 +137,7 @@ fun BoxScope.AnnotationControls(
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
-    val place by viewModel.toolbarPlace.collectAsStateWithLifecycle()
+    val settings by viewModel.toolbar.collectAsStateWithLifecycle()
     // A row of choices shows only while I choose, and only one at a time. More would cover more music than necessary.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
@@ -166,17 +166,15 @@ fun BoxScope.AnnotationControls(
     val toolbar: @Composable () -> Unit = {
         Toolbar(
             viewModel,
-            tool,
-            color,
-            canUndo,
-            open,
+            settings?.toolbarTools.orEmpty().filter { it.shown }.map { it.tool },
+            ToolState(tool, color, canUndo, open),
             onOpen = { open = it },
             panel,
-            upright = place != ToolbarPlace.BOTTOM,
+            upright = settings?.toolbarPlace != ToolbarPlace.BOTTOM,
         )
     }
     // Nothing until Settings is read, so that the toolbar does not jump from the bottom to a side.
-    place?.let { Placed(it, choices, toolbar) }
+    settings?.let { Placed(it.toolbarPlace, choices, toolbar) }
 }
 
 /**

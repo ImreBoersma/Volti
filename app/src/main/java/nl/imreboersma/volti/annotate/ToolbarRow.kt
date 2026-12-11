@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
@@ -55,71 +56,84 @@ internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier
 }
 
 /**
- * The toolbar itself: the pen and its colour, highlighter, text, symbols, rubber, undo and done. A row at the bottom,
- * a column at a side ([upright]).
+ * The toolbar itself: the [tools] that I kept, in my order (#119), and Done last. A row at the bottom, a column at a
+ * side ([upright]).
  */
 @Composable
 internal fun Toolbar(
     viewModel: AnnotationViewModel,
-    tool: Tool,
-    color: PenColor,
-    canUndo: Boolean,
-    open: Choosing,
+    tools: List<ToolbarTool>,
+    state: ToolState,
     onOpen: (Choosing) -> Unit,
     modifier: Modifier,
     upright: Boolean = false,
 ) {
-    val stamp = tool.takeIf { it is Tool.Stamp || it == Tool.Jump }
-    val choosingColor = open == Choosing.Colour
-    val buttons: @Composable () -> Unit = {
-        // The pen, and its colour. Its six choices open beside the toolbar, as the symbols do, so there are few things on the music
-        // at a time. From a symbol or the rubber, back to the pen.
-        PenColourButton(color, choosingColor, picked = tool == Tool.Pen) {
-            viewModel.pick(Tool.Pen)
-            onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
-        }
-        ToolButton(
-            stringResource(R.string.highlighter),
-            selected = tool == Tool.Highlighter,
-            // A second tap goes back to the pen, as the rubber does.
-            onClick = {
-                viewModel.pick(if (tool == Tool.Highlighter) Tool.Pen else Tool.Highlighter)
-                onOpen(Choosing.Nothing)
-            },
-            glyph = iconGlyph(VoltiIcons.Highlighter),
-        )
-        ToolButton(
-            stringResource(R.string.text),
-            selected = tool == Tool.Text,
-            onClick = {
-                viewModel.pick(if (tool == Tool.Text) Tool.Pen else Tool.Text)
-                onOpen(Choosing.Nothing)
-            },
-            glyph = iconGlyph(VoltiIcons.Text),
-        )
-        SymbolsButton(stamp, viewModel.lastStamp, viewModel::pick, onOpen)
-        ToolButton(
-            stringResource(R.string.eraser),
-            selected = tool == Tool.Eraser,
-            // A second tap goes back to the pen, as the symbols button does.
-            onClick = {
-                viewModel.pick(if (tool == Tool.Eraser) Tool.Pen else Tool.Eraser)
-                onOpen(Choosing.Nothing)
-            },
-            glyph = iconGlyph(VoltiIcons.Eraser),
-        )
-        ToolButton(
-            stringResource(R.string.undo),
-            viewModel::undo,
-            enabled = canUndo,
-            glyph = iconGlyph(VoltiIcons.Undo),
-        )
+    Flow(upright, modifier) {
+        tools.forEach { ToolFor(it, viewModel, state, onOpen) }
         ToolButton(stringResource(R.string.done), {
             viewModel.done()
             onOpen(Choosing.Nothing)
         }, glyph = iconGlyph(VoltiIcons.Done))
     }
-    Flow(upright, modifier, buttons)
+}
+
+/** What the toolbar shows about the tools: which one I use, its colour, whether there is a mark to undo, what is open. */
+internal data class ToolState(val tool: Tool, val color: PenColor, val canUndo: Boolean, val open: Choosing)
+
+@Composable
+private fun ToolFor(tool: ToolbarTool, viewModel: AnnotationViewModel, state: ToolState, onOpen: (Choosing) -> Unit) {
+    val choosingColor = state.open == Choosing.Colour
+
+    // A second tap goes back to the pen (or, when I hid it, to the first tool that I kept).
+    fun toggle(it: Tool) {
+        viewModel.pick(if (state.tool == it) viewModel.home else it)
+        onOpen(Choosing.Nothing)
+    }
+    when (tool) {
+        // The pen, and its colour. Its six choices open beside the toolbar, as the symbols do, so there are few things
+        // on the music at a time.
+        ToolbarTool.PEN -> PenColourButton(state.color, choosingColor, picked = state.tool == Tool.Pen) {
+            viewModel.pick(Tool.Pen)
+            onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
+        }
+
+        ToolbarTool.HIGHLIGHTER -> ToolButton(
+            stringResource(R.string.highlighter),
+            selected = state.tool == Tool.Highlighter,
+            onClick = { toggle(Tool.Highlighter) },
+            glyph = iconGlyph(VoltiIcons.Highlighter),
+        )
+
+        ToolbarTool.TEXT -> ToolButton(
+            stringResource(R.string.text),
+            selected = state.tool == Tool.Text,
+            onClick = { toggle(Tool.Text) },
+            glyph = iconGlyph(VoltiIcons.Text),
+        )
+
+        ToolbarTool.SYMBOLS -> SymbolsButton(
+            state.tool.takeIf { it is Tool.Stamp || it == Tool.Jump },
+            viewModel.lastStamp,
+            viewModel::pick,
+            onOpen,
+            { viewModel.home },
+            state.open == Choosing.Symbol,
+        )
+
+        ToolbarTool.ERASER -> ToolButton(
+            stringResource(R.string.eraser),
+            selected = state.tool == Tool.Eraser,
+            onClick = { toggle(Tool.Eraser) },
+            glyph = iconGlyph(VoltiIcons.Eraser),
+        )
+
+        ToolbarTool.UNDO -> ToolButton(
+            stringResource(R.string.undo),
+            viewModel::undo,
+            enabled = state.canUndo,
+            glyph = iconGlyph(VoltiIcons.Undo),
+        )
+    }
 }
 
 /** A row at the bottom, a column at a side. On a second line (or column) where it does not fit, as on a phone. */
@@ -160,10 +174,18 @@ private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boo
 
 /**
  * The symbols button. The first tap picks the [last] symbol (or the jump) again and opens the choice. The next tap goes
- * back to the pen. [stamp] is the symbol or the jump that I picked now.
+ * back to the pen, or to the [home] tool when I hid the pen. When Symbols is the home tool, a tap opens or closes the
+ * choice. [stamp] is the symbol or the jump that I picked now, [choosing] whether the choice is open.
  */
 @Composable
-private fun SymbolsButton(stamp: Tool?, last: Tool, onPick: (Tool) -> Unit, onOpen: (Choosing) -> Unit) {
+private fun SymbolsButton(
+    stamp: Tool?,
+    last: Tool,
+    onPick: (Tool) -> Unit,
+    onOpen: (Choosing) -> Unit,
+    home: () -> Tool,
+    choosing: Boolean,
+) {
     ToolButton(
         stringResource(R.string.symbols),
         selected = stamp != null,
@@ -178,10 +200,12 @@ private fun SymbolsButton(stamp: Tool?, last: Tool, onPick: (Tool) -> Unit, onOp
 
                 // A second tap goes back to the pen, as the rubber does. For a different symbol, tap once more. The
                 // choice opens at this one.
-                else -> {
-                    onPick(Tool.Pen)
+                home().button != ToolbarTool.SYMBOLS -> {
+                    onPick(home())
                     onOpen(Choosing.Nothing)
                 }
+
+                else -> onOpen(if (choosing) Choosing.Nothing else Choosing.Symbol)
             }
         },
     ) { ink -> drawStamp(stamp ?: Tool.Stamp(Symbol.Fermata), center, size.minDimension * 0.5f, ink) }

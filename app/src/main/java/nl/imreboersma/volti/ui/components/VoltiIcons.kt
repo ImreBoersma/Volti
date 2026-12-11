@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Volti's icons: Google's Material Symbols (Outlined), with their paths copied in, one each. Fifteen icons do not
+ * Volti's icons: Google's Material Symbols (Outlined), with their paths copied in, one each. Seventeen icons do not
  * need an icon library. The app's screens use weight 400, Material's own. The reader's buttons use weight 600,
  * because I read them at arm's length on a stand. The tint comes where they are used. The musical symbols are not
  * here. Material has none, so Volti draws them (SymbolDrawing).
@@ -63,6 +63,12 @@ object VoltiIcons {
 
     /** "check": in front of a chip that is on, so it says so without colour. */
     val Check: ImageVector = symbol("Check", "M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z", size = 18.dp)
+
+    /** "keyboard arrow up": a tool of the toolbar one place up, in Settings. */
+    val ArrowUp: ImageVector = symbol("ArrowUp", "M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z")
+
+    /** "keyboard arrow down": a tool of the toolbar one place down, in Settings. */
+    val ArrowDown: ImageVector = symbol("ArrowDown", "M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z")
 
     /** "drag handle": where I hold a setlist's piece to move it. */
     val DragHandle: ImageVector = symbol("DragHandle", "M160-360v-80h640v80H160Zm0-160v-80h640v80H160Z")

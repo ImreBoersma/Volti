@@ -2101,6 +2101,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.comparisons.ComparisonsKt {
     #noinspection ShrinkerUnresolvedReference
+    java.util.Comparator compareBy(kotlin.jvm.functions.Function1[]);
+    #noinspection ShrinkerUnresolvedReference
     int compareValues(java.lang.Comparable, java.lang.Comparable);
     #noinspection ShrinkerUnresolvedReference
     int compareValuesBy(java.lang.Object, java.lang.Object, kotlin.jvm.functions.Function1[]);
@@ -3461,7 +3463,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3617,9 +3619,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
@@ -3630,6 +3632,8 @@
     nl.imreboersma.volti.data.NameFormat getNameFormat();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ToolbarPlace getToolbarPlace();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getToolbarTools();
     #noinspection ShrinkerUnresolvedReference
     boolean getTwoPages();
 }
@@ -3644,7 +3648,11 @@
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_PLACE();
     #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_TOOLS();
+    #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String stored(java.util.List);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettingsStore {
@@ -3662,6 +3670,8 @@
     java.lang.Object setNameFormat(nl.imreboersma.volti.data.NameFormat, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setToolbarPlace(nl.imreboersma.volti.data.ToolbarPlace, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setToolbarTools(java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setTwoPages(boolean, kotlin.coroutines.Continuation);
 }
@@ -3706,6 +3716,16 @@
     nl.imreboersma.volti.data.ToolbarPlace LEFT;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ToolbarPlace RIGHT;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.ToolbarTool$Companion {
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List of(java.lang.String);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.ToolbarTool {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.ToolbarTool$Companion Companion;
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {

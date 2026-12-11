@@ -15,7 +15,15 @@
     <string name="back_to_settings">Back to Settings</string>
     <string name="reading_section_detail">Margins, page turns, two pages</string>
     <string name="marks_section">Marks</string>
-    <string name="annotate_section_detail">Place of the toolbar</string>
+    <string name="annotate_section_detail">Place and buttons of the toolbar</string>
+    <string name="pen">Pen</string>
+    <string name="toolbar_tools">Buttons</string>
+    <string name="toolbar_tools_detail">Done is always last.</string>
+    <string name="move_tool_up">Move %1$s up</string>
+    <string name="move_tool_down">Move %1$s down</string>
+    <string name="standard_toolbar">Reset buttons</string>
+    <!-- The place of a button in the toolbar, for TalkBack: "3 of 6". -->
+    <string name="tool_position">%1$d of %2$d</string>
     <string name="toolbar">Toolbar</string>
     <string name="toolbar_bottom">Bottom</string>
     <string name="toolbar_left">Left</string>

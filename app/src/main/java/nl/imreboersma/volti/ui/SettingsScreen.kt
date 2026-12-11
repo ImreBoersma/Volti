@@ -336,10 +336,13 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                         { on -> viewModel.setReading { setInverted(on) } },
                     )
 
-                SettingsSection.MARKS -> item {
-                    Column(Modifier.cardRow(first = true, last = true)) {
-                        ToolbarPlaceRow(settings.toolbarPlace) { viewModel.setReading { setToolbarPlace(it) } }
+                SettingsSection.MARKS -> {
+                    item {
+                        Column(Modifier.cardRow(first = true, last = true)) {
+                            ToolbarPlaceRow(settings.toolbarPlace) { viewModel.setReading { setToolbarPlace(it) } }
+                        }
                     }
+                    toolItems(settings.toolbarTools) { change -> viewModel.setReading { changeToolbarTools(change) } }
                 }
 
                 SettingsSection.APPEARANCE -> {

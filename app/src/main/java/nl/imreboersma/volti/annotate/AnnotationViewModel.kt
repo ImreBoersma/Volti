@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,8 +29,10 @@ import kotlinx.coroutines.withContext
 import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
+import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
-import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.ToolChoice
+import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileIdOf
 import nl.imreboersma.volti.db.localKey
@@ -111,6 +113,33 @@ sealed interface Tool {
     data object Jump : Tool
 }
 
+/**
+ * The tool that I start with, and that a second tap on a tool goes back to: the pen. When I hid the pen, the first
+ * tool that I kept. Without one, the pen, so that the pen on the glass still writes. Symbols starts with the symbol
+ * that I stamped last, not with the jump: a jump that I did not choose would start at my first tap on the page.
+ */
+internal fun List<ToolChoice>.home(lastStamp: Tool): Tool {
+    val shown = filter { it.shown }.map { it.tool }
+    if (ToolbarTool.PEN in shown) return Tool.Pen
+    return when (shown.firstOrNull { it != ToolbarTool.UNDO }) {
+        ToolbarTool.HIGHLIGHTER -> Tool.Highlighter
+        ToolbarTool.TEXT -> Tool.Text
+        ToolbarTool.SYMBOLS -> lastStamp.takeIf { it is Tool.Stamp } ?: Tool.Stamp(Symbol.Breath)
+        ToolbarTool.ERASER -> Tool.Eraser
+        else -> Tool.Pen
+    }
+}
+
+/** The button of the toolbar that shows that I use this tool. */
+internal val Tool.button: ToolbarTool
+    get() = when (this) {
+        Tool.Pen -> ToolbarTool.PEN
+        Tool.Eraser -> ToolbarTool.ERASER
+        Tool.Highlighter -> ToolbarTool.HIGHLIGHTER
+        Tool.Text -> ToolbarTool.TEXT
+        is Tool.Stamp, Tool.Jump -> ToolbarTool.SYMBOLS
+    }
+
 /** Where the jump that I set is, until I tap where it goes. */
 data class JumpStart(val page: Int, val at: Point)
 
@@ -130,9 +159,12 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     private val files = VoltiDatabase.get(app).files()
     private var scoreKey: String? = null
 
-    /** The edge where the toolbar is, from Settings (#118). */
-    val toolbarPlace: StateFlow<ToolbarPlace?> = ReaderSettingsStore(app).settings.map { it.toolbarPlace }
+    /** Where the toolbar is and which tools it has, from Settings (#118, #119). Null until Settings is read. */
+    val toolbar: StateFlow<ReaderSettings?> = ReaderSettingsStore(app).settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The tool that I start with, and that a second tap on a tool goes back to (see [List.home]). */
+    val home: Tool get() = toolbar.value?.toolbarTools.orEmpty().home(lastStamp)
 
     private val _strokes = MutableStateFlow<Map<Int, List<Drawn>>>(emptyMap())
 
@@ -220,6 +252,14 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         if (route.previous) _change.value = ScoreChange.ShowingPrevious
         // The colour that I used last, unless I picked a colour while Volti read it.
         viewModelScope.launch { penColors.last().let { if (!picked) _color.value = it } }
+        // Settings came after Annotate (or Android stopped Volti while I annotated), or I hid the tool that I use: the
+        // tool goes back to the home tool, so that a button always shows which tool I use.
+        viewModelScope.launch {
+            toolbar.filterNotNull().collect { settings ->
+                val shown = settings.toolbarTools.filter { it.shown }.map { it.tool }
+                if (_annotating.value && _tool.value.button !in shown) _tool.value = home
+            }
+        }
         viewModelScope.launch {
             // First the marks of this score that are not in the database yet (it was open a moment ago, in a setlist).
             MarkWrites.flush()
@@ -313,13 +353,14 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     fun start() {
         Diagnostics.trace("Annotate on")
         _annotating.value = true
+        _tool.value = home
     }
 
     fun done() {
         texts.placeText()
         Diagnostics.trace("Annotate off")
         _annotating.value = false
-        _tool.value = Tool.Pen
+        _tool.value = home
         _jumpStart.value = null
     }
 
@@ -336,7 +377,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         private set
 
     fun pick(tool: Tool) {
-        if (tool != Tool.Text) texts.placeText()
+        // A tap on Text while I type places the text, also when Text is the tool that I go back to.
+        if (tool != Tool.Text || _tool.value == Tool.Text) texts.placeText()
         _tool.value = tool
         if (tool is Tool.Stamp || tool == Tool.Jump) lastStamp = tool
         if (tool != Tool.Jump) _jumpStart.value = null // A half-set jump is not kept.
