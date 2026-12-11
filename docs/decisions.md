@@ -238,3 +238,10 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 
 - Settings is a list of five sections: Reading, Appearance, Ensembles, Learning and Backup. One long page had grown to hold the reader, the names, every ensemble, two lists of what Volti learned and the backup, so I scrolled past most of it to find one switch.
 - A list and a page, not tabs. It is the pattern of the settings of Android, so I know it. Five tabs do not fit a phone. In a wide window the list stays beside the page, the second exception to one pane in android.md. No new library: the width class comes from `LocalWindowInfo`, as for the setlists (#116).
+
+## M23: settings and a toolbar my way (2026-12-11)
+
+- The musician asked for more settings and a toolbar to change. The steps: a score in white on black (#117), the place of the annotation toolbar (#118), its tools shown, hidden and in my order (#119), my own pen colours and favourite symbols (#120), page turns that a stray tap does not make (#121), and downloads only on Wi-Fi (#122). The inverted score comes first: on a dark stage it matters most.
+- The tools get an order of my own, not only show and hide, because the musician asked for it. Up and down buttons in Settings, not drag and drop: I set it once, and buttons work with TalkBack and a keyboard.
+- Colours and symbols come from Volti's named sets, not a colour picker (ux-laws.md, Hick's law).
+- Not a setting for how often Volti syncs: it syncs only when I open or pull the library, never in the background (plan.md, battery). Not a brightness or a font size: they follow the system (android.md, Settings).
