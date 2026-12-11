@@ -106,6 +106,10 @@ The budgets are in `plan.md`, Priorities. Measure them by hand, not in a test. O
 
 When a milestone changes startup or the reader, measure again. A number that goes over a budget is a bug (an issue with the label `bug`).
 
+## OCR, by hand
+
+`scripts/ocr-bench.sh <folder>` measures how well OCR reads scanned first pages (#113). The folder is outside the repository, because the scans and their names are the musician's own. It has the PDFs and `expected.tsv`: for each PDF, the composer, the title and the part as the page says them. The first run writes `expected.tsv` from what OCR reads; correct it by hand. The script prints each miss and a score. Keep a change to the OCR only when the score goes up and no scan gets worse. `OcrBench` is skipped in every other run.
+
 ## Not yet following this
 
 - 17 instrumented tests (`RotationTest`, `SetlistTest`, `AnnotationInputTest`, `CheckDriveActionTest` and others) use the app's own database, `VoltiDatabase.get`, and remove only what they added.

@@ -1982,6 +1982,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.String joinToString$default(java.lang.Object[], java.lang.CharSequence, java.lang.CharSequence, java.lang.CharSequence, int, java.lang.CharSequence, kotlin.jvm.functions.Function1, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    java.util.List sorted(java.lang.Comparable[]);
+    #noinspection ShrinkerUnresolvedReference
     java.util.List toList(java.lang.Object[]);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -2219,6 +2221,8 @@
 -keep class kotlin.io.FilesKt {
     #noinspection ShrinkerUnresolvedReference
     java.io.File copyTo$default(java.io.File, java.io.File, boolean, int, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getExtension(java.io.File);
     #noinspection ShrinkerUnresolvedReference
     byte[] readBytes(java.io.File);
     #noinspection ShrinkerUnresolvedReference
@@ -2470,6 +2474,8 @@
     java.lang.String removeSuffix(java.lang.String, java.lang.CharSequence);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String repeat(java.lang.CharSequence, int);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String replace$default(java.lang.String, char, char, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String replace$default(java.lang.String, java.lang.String, java.lang.String, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
@@ -3479,6 +3485,12 @@
 -keep class nl.imreboersma.volti.data.Credits {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getComposer();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getPart();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getTitle();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.CreditsKt {
