@@ -356,6 +356,10 @@
     <string name="forget_word">%1$s vergeten</string>
     <string name="learned_forgotten">Vergeten: tik om terug te halen</string>
     <string name="remember_word">%1$s terughalen</string>
+    <string name="name_lessons_heading">Wat Hernoemen heeft geleerd</string>
+    <string name="name_lessons_empty">Nog niets. Als je een naam verbetert die Hernoemen van een scan las, leert het daarvan: een regel die je weghaalt (zoals een stempel) laat het daarna weg, en een stuk dat je verbetert, verbetert het bij de volgende scan.</string>
+    <string name="name_lessons_stamps">Weggelaten uit namen</string>
+    <string name="name_lessons_corrections">Verbeterd</string>
     <!-- Back-up, in Instellingen. -->
     <string name="backup">Back-up</string>
     <string name="backup_detail">Je aantekeningen, partijen, namen, setlists en instellingen in één bestand, met de pdf\'s die je hebt geïmporteerd. Pdf\'s uit Google Drive komen opnieuw uit Drive.</string>

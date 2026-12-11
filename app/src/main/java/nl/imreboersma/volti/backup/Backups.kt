@@ -20,9 +20,13 @@ import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
 import nl.imreboersma.volti.data.HALF_PAGE_TURNS
+import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
+import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TWO_PAGES
+import nl.imreboersma.volti.data.correctionOf
+import nl.imreboersma.volti.data.withCorrections
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.FileName
@@ -211,6 +215,8 @@ class Backups(
                     settings[FORGOTTEN].orEmpty(),
                     settings[TWO_PAGES],
                     settings[NAME_FORMAT],
+                    settings[NAME_STAMPS].orEmpty(),
+                    settings[NAME_CORRECTIONS].orEmpty(),
                 ),
             )
             content to dao.strokes()
@@ -329,7 +335,10 @@ class Backups(
         }
     }
 
-    /** The switches and pen colour of the backup win. The words I told Volti to forget add to those forgotten here. */
+    /**
+     * The switches and pen colour of the backup win. The words I told Volti to forget add to those forgotten here, and
+     * what Rename learned adds to what it learned here.
+     */
     private suspend fun restoreSettings(settings: BackupSettings) {
         prefs.edit { p ->
             settings.cropMargins?.let { p[CROP_MARGINS] = it }
@@ -339,6 +348,12 @@ class Backups(
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }
             if (settings.forgotten.isNotEmpty()) p[FORGOTTEN] = p[FORGOTTEN].orEmpty() + settings.forgotten
+            if (settings.nameStamps.isNotEmpty()) p[NAME_STAMPS] = p[NAME_STAMPS].orEmpty() + settings.nameStamps
+            if (settings.nameCorrections.isNotEmpty()) {
+                // A correction from the backup replaces mine of the same text, as a new one does.
+                val restored = settings.nameCorrections.mapNotNull(::correctionOf).toMap()
+                p[NAME_CORRECTIONS] = withCorrections(p[NAME_CORRECTIONS].orEmpty(), restored)
+            }
         }
     }
 

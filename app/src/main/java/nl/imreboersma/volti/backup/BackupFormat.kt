@@ -136,6 +136,9 @@ data class BackupSettings(
     val forgotten: Set<String> = emptySet(),
     val twoPages: Boolean? = null,
     val nameFormat: String? = null,
+    /** What Rename learned from my names for scans (#114, #115), as DataStore keeps it. An older Volti leaves it out. */
+    val nameStamps: Set<String> = emptySet(),
+    val nameCorrections: Set<String> = emptySet(),
 )
 
 /** Why Volti cannot restore a file or write a backup. */
@@ -188,7 +191,7 @@ internal fun BackupContent.check() {
         names.all { text(it.fileKey, it.name) } &&
         marksFit() &&
         setlists.all { s -> text(s.name) && s.pieces.all { text(it.fileId) } } &&
-        settings.forgotten.all { text(it) }
+        (settings.forgotten + settings.nameStamps + settings.nameCorrections).all { text(it) }
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "A field out of bounds")
 }
 

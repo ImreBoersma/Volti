@@ -19,6 +19,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 - the words that I told part learning to forget
 - the pen colour that I picked last (`pen_color`)
 - the format of the names that Rename suggests (`name_format`)
+- what Rename learned from my names for scans: the lines it leaves out (`name_stamps`) and my corrections (`name_corrections`)
 - the folder that Volti read in place before imports (`folder_uri`, until Volti imports it).
 
 DataStore does not store what part learning learned. Volti trains it again from my decisions in Room. Do not put data in DataStore that must change together with a Room row. Volti cannot write the two in one transaction.

@@ -32,11 +32,14 @@ import nl.imreboersma.volti.ui.components.fieldColors
  * My name for [file], on one line in my own convention. It starts from the name the file has, or its cleaned file name.
  * If I save it empty, or tap "Use the file name", it returns to the name of the file, and [onSave] gets null. A part
  * without a name of my own gets the name from its first page, in my format, from [suggestions], unless I typed first.
+ * When I save a name that Rename read from a scan, Rename learns from what I changed in it.
  */
 @Composable
 fun RenameFile(file: EnsembleFile, suggestions: NameSuggestions, onSave: (String?) -> Unit, onCancel: () -> Unit) {
     var name by rememberSaveable(file.fileId) { mutableStateOf(file.displayName ?: cleanName(file.name)) }
     var typed by rememberSaveable(file.fileId) { mutableStateOf(false) }
+    // Rename learns only from a suggestion that I saw in the field, not from one that came after I typed.
+    var filled by rememberSaveable(file.fileId) { mutableStateOf(false) }
     val suggestion by suggestions.state.collectAsStateWithLifecycle()
     // Only for a part without a name of my own: a name I chose is never replaced.
     val mine = suggestion?.takeIf { it.fileId == file.fileId && file.displayName == null }
@@ -44,8 +47,18 @@ fun RenameFile(file: EnsembleFile, suggestions: NameSuggestions, onSave: (String
         suggestions.suggest(file)
         onDispose(suggestions::stop)
     }
-    LaunchedEffect(mine?.name) { if (!typed) mine?.name?.let { name = it } }
-    fun save() = onSave(chosenName(file, name))
+    LaunchedEffect(mine?.name) {
+        if (!typed) {
+            mine?.name?.let {
+                name = it
+                filled = true
+            }
+        }
+    }
+    fun save() {
+        if (filled) mine?.let { suggestions.learn(it, name) }
+        onSave(chosenName(file, name))
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.rename)) },

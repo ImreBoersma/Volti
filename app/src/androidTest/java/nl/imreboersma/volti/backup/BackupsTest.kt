@@ -23,9 +23,12 @@ import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
+import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
+import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TWO_PAGES
+import nl.imreboersma.volti.data.correctionEntry
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -114,6 +117,8 @@ class BackupsTest {
             it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
+            it[NAME_STAMPS] = setOf("archief")
+            it[NAME_CORRECTIONS] = setOf(correctionEntry("j0hn sm1th", "John Smith"))
         }
         return harmonie to imported
     }
@@ -182,6 +187,8 @@ class BackupsTest {
         assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])
+        assertEquals("the stamps Rename leaves out", setOf("archief"), prefs[NAME_STAMPS])
+        assertEquals("my corrections", setOf(correctionEntry("j0hn sm1th", "John Smith")), prefs[NAME_CORRECTIONS])
     }
 
     @Test

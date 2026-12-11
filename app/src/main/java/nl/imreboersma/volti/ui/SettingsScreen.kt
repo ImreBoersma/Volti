@@ -80,7 +80,9 @@ import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.EnsembleColours
 import nl.imreboersma.volti.data.Learned
+import nl.imreboersma.volti.data.Lessons
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.NameLearning
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
@@ -143,6 +145,22 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }.sortedBy { it.instruments }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val nameLearning = NameLearning(app)
+
+    /** What Rename learned from the names I saved: the stamps it leaves out and my corrections. Null until loaded. */
+    val nameLessons: StateFlow<Lessons?> = nameLearning.lessons
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Rename uses this line in a name again. */
+    fun forgetStamp(line: String) {
+        Writes.launch { nameLearning.forgetStamp(line) }
+    }
+
+    /** Rename no longer corrects [wrong]. */
+    fun forgetCorrection(wrong: String) {
+        Writes.launch { nameLearning.forgetCorrection(wrong) }
+    }
+
     /** Undoes a wrong lesson. [word] no longer counts for [group]. */
     fun forget(group: String, word: String) {
         Writes.launch { learning.forgotten.forget(group, word) }
@@ -203,6 +221,7 @@ fun SettingsScreen(
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val withImports by viewModel.withImports.collectAsStateWithLifecycle()
     val learned by viewModel.learned.collectAsStateWithLifecycle()
+    val nameLessons by viewModel.nameLessons.collectAsStateWithLifecycle()
     val backupState by backup.state.collectAsStateWithLifecycle()
     val backupActions = rememberBackupActions(backup)
 
@@ -249,6 +268,7 @@ fun SettingsScreen(
                     }
                 }
                 learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
+                nameLessonItems(nameLessons, viewModel::forgetStamp, viewModel::forgetCorrection)
                 backupItems(backupState, backupActions.backUp, backupActions.restore)
             }
         }
@@ -330,6 +350,71 @@ private fun LazyListScope.learnedItems(
 }
 
 /**
+ * What Rename learned from the names that I saved for scans: the lines it leaves out (a stamp that I removed) and my
+ * corrections. A tap forgets one. It does not come back, but Rename learns it again when I make the same change.
+ */
+private fun LazyListScope.nameLessonItems(
+    lessons: Lessons?,
+    onForgetStamp: (String) -> Unit,
+    onForgetCorrection: (String) -> Unit,
+) {
+    item { SectionHeading(stringResource(R.string.name_lessons_heading)) }
+    if (lessons == null) return
+    item {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Space.s1),
+            modifier = Modifier.cardRow(first = true, last = true).padding(vertical = Space.s2),
+        ) {
+            if (lessons.stamps.isEmpty() && lessons.corrections.isEmpty()) {
+                Text(stringResource(R.string.name_lessons_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (lessons.stamps.isNotEmpty()) {
+                SmallLabel(stringResource(R.string.name_lessons_stamps))
+                ForgetChips(lessons.stamps.sorted(), forgotten = false, onTap = onForgetStamp)
+            }
+            if (lessons.corrections.isNotEmpty()) {
+                SmallLabel(stringResource(R.string.name_lessons_corrections))
+                val shown = lessons.corrections.entries.sortedBy {
+                    it.key
+                }.associate { (wrong, right) ->
+                    "$wrong → $right" to
+                        wrong
+                }
+                ForgetChips(shown.keys.toList(), forgotten = false, onTap = { onForgetCorrection(shown.getValue(it)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallLabel(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** A chip for each of [words]. A tap forgets a word, or brings back one that is [forgotten]. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ForgetChips(words: List<String>, forgotten: Boolean, onTap: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+        words.forEach { word ->
+            val action = stringResource(if (forgotten) R.string.remember_word else R.string.forget_word, word)
+            InputChip(
+                selected = false,
+                onClick = { onTap(word) },
+                label = { Text(word) },
+                // Says once what a tap does. TalkBack does not read the mark next to the word as a separate sign.
+                trailingIcon = {
+                    Text(
+                        if (forgotten) "+" else "×",
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                },
+                modifier = Modifier.semantics { contentDescription = action },
+            )
+        }
+    }
+}
+
+/**
  * For one instrument, the words that make Volti suggest a part and the words that stop it. I can forget each of them.
  * The forgotten words are here too, and I can make each count again. A tap loses nothing. A forgotten word stays here
  * until I make it count again.
@@ -355,25 +440,7 @@ private fun LearnedWords(group: LearnedFor, onForget: (String) -> Unit, onRememb
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                words.forEach { word ->
-                    val action = stringResource(if (forgotten) R.string.remember_word else R.string.forget_word, word)
-                    InputChip(
-                        selected = false,
-                        onClick = { if (forgotten) onRemember(word) else onForget(word) },
-                        label = { Text(word) },
-                        // Says once what a tap does. TalkBack does not read the mark next to the word as a separate
-                        // sign.
-                        trailingIcon = {
-                            Text(
-                                if (forgotten) "+" else "×",
-                                modifier = Modifier.clearAndSetSemantics {},
-                            )
-                        },
-                        modifier = Modifier.semantics { contentDescription = action },
-                    )
-                }
-            }
+            ForgetChips(words, forgotten, onTap = { if (forgotten) onRemember(it) else onForget(it) })
         }
     }
 }

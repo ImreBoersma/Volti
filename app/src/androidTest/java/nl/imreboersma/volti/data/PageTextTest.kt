@@ -79,19 +79,28 @@ private const val PAGE_HEIGHT = 842
 private const val SCAN_WIDTH = 1240
 private const val SCAN_HEIGHT = 1754
 
-/** A scanned first page of Farandole, Horn in F, by Georges Bizet: one picture, so the PDF has no text. */
-fun creditsScan(): ByteArray {
+/**
+ * A scanned first page of [title], Horn in F, by Georges Bizet: one picture, so the PDF has no text. [stamp]: a large
+ * stamp above the title, as a library or an orchestra presses on its copies.
+ */
+fun creditsScan(title: String = "Farandole", stamp: String? = null): ByteArray {
     val picture = Bitmap.createBitmap(SCAN_WIDTH, SCAN_HEIGHT, Bitmap.Config.ARGB_8888).applyCanvas {
         drawColor(Color.WHITE)
         val ink = Paint().apply { isAntiAlias = true }
+        val below = if (stamp == null) 0f else 120f
+        if (stamp != null) {
+            ink.textSize = 90f
+            ink.textAlign = Paint.Align.CENTER
+            drawText(stamp, SCAN_WIDTH / 2f, 110f, ink)
+        }
         ink.textSize = 70f
         ink.textAlign = Paint.Align.CENTER
-        drawText("Farandole", SCAN_WIDTH / 2f, 150f, ink)
+        drawText(title, SCAN_WIDTH / 2f, 150f + below, ink)
         ink.textSize = 30f
         ink.textAlign = Paint.Align.LEFT
-        drawText("Horn in F", 80f, 260f, ink)
+        drawText("Horn in F", 80f, 260f + below, ink)
         ink.textAlign = Paint.Align.RIGHT
-        drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f, ink)
+        drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f + below, ink)
     }
     return java.io.ByteArrayOutputStream().also { out ->
         PdfDocument().apply {

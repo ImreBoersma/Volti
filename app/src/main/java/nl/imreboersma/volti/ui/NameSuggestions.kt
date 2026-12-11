@@ -16,11 +16,16 @@ import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.NameLearning
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.TextLine
+import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.cleanName
+import nl.imreboersma.volti.data.corrected
 import nl.imreboersma.volti.data.parseInstrument
 import nl.imreboersma.volti.data.partNotation
 import nl.imreboersma.volti.data.readCredits
+import nl.imreboersma.volti.data.scanLine
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
@@ -28,13 +33,16 @@ import nl.imreboersma.volti.render.openIsolated
 
 /**
  * What Rename suggests for [fileId]: [name], or null when the page gives none. Until [done], Volti still reads. [scan]:
- * OCR read the name from a picture, so it can have a wrong letter, and I check it.
+ * OCR read the name from a picture, so it can have a wrong letter, and I check it. Then [read] is what OCR read, before
+ * my corrections, and [format] made [name] of it: what I save teaches Rename.
  */
 data class NameSuggestion(
     val fileId: String,
     val name: String? = null,
     val done: Boolean = false,
     val scan: Boolean = false,
+    val read: Credits? = null,
+    val format: NameFormat = NameFormat.COMPOSER_TITLE_PART,
 )
 
 /**
@@ -50,6 +58,7 @@ class NameSuggestions(
 ) {
     private val app = context.applicationContext
     private val settings = ReaderSettingsStore(app)
+    private val learning = NameLearning(app)
     private val _state = MutableStateFlow<NameSuggestion?>(null)
     val state: StateFlow<NameSuggestion?> = _state.asStateFlow()
     private var reading: Job? = null
@@ -65,8 +74,16 @@ class NameSuggestions(
         reading = scope.launch {
             val format = settings.settings.first().nameFormat
             val (credits, scan) = read(file) ?: (null to false)
-            val name = credits?.let { suggestedName(it, file.name, format, app::instrumentName) }
-            _state.value = NameSuggestion(file.fileId, name, done = true, scan = scan)
+            val named = credits?.let { namedCredits(it, file.name, app::instrumentName) }
+            val shown = if (scan) named?.corrected(learning.lessons.first().corrections) else named
+            _state.value = NameSuggestion(
+                file.fileId,
+                shown?.let(format::name),
+                done = true,
+                scan = scan,
+                read = named?.takeIf { scan },
+                format = format,
+            )
         }
     }
 
@@ -75,6 +92,21 @@ class NameSuggestions(
         reading?.cancel()
         reading = null
         _state.value = null
+    }
+
+    /** [lines] that OCR read on a scan, without the stamps that I removed from a name before. */
+    private suspend fun withoutStamps(lines: List<TextLine>): List<TextLine> {
+        val stamps = learning.lessons.first().stamps
+        return lines.filterNot { scanLine(it.text) in stamps }
+    }
+
+    /**
+     * I saved [saved] where Rename suggested [suggestion]. For a name read from a scan, Volti learns the line that I
+     * replaced and what I corrected, for the next scan.
+     */
+    fun learn(suggestion: NameSuggestion, saved: String) {
+        val read = suggestion.read ?: return
+        Writes.launch { learning.learn(read, suggestion.format, saved) }
     }
 
     /**
@@ -95,7 +127,7 @@ class NameSuggestions(
                     // A scan has no text: then OCR reads the top of its first page.
                     val text = doc.pageText(0)
                     val scan = text.isEmpty()
-                    readCredits(if (scan) doc.readText(0) else text, scan) to scan
+                    readCredits(if (scan) withoutStamps(doc.readText(0)) else text, scan) to scan
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -159,10 +191,17 @@ fun suggestedName(
     fileName: String,
     format: NameFormat,
     instrument: (voice: String?, family: String) -> String,
-): String? {
+): String? = namedCredits(credits, fileName, instrument)?.let(format::name)
+
+/** [credits] as [suggestedName] puts them in the name, or null. */
+private fun namedCredits(
+    credits: Credits,
+    fileName: String,
+    instrument: (voice: String?, family: String) -> String,
+): Credits? {
     if (credits.title == null) return null
     val part = credits.part ?: cleanName(
         fileName,
     ).substringAfterLast(" - ").takeIf { parseInstrument(it).family != null }
-    return format.name(credits.copy(part = part?.let { partNotation(it, instrument) }))
+    return credits.copy(part = part?.let { partNotation(it, instrument) })
 }
