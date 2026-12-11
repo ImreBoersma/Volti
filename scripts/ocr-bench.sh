@@ -14,6 +14,11 @@ serial=${2:-emulator-5570}
 adb="adb -s $serial"
 app=nl.imreboersma.volti.debug
 remote=/sdcard/Android/data/$app/files/ocr-bench
+$adb get-state >/dev/null 2>&1 || {
+    echo "No device $serial. Start the emulator:"
+    echo "  ~/Library/Android/sdk/emulator/emulator -avd volti-ci -read-only -port 5570 -gpu host &"
+    exit 2
+}
 runner=$($adb shell pm list instrumentation | grep -o "$app.test/[^ ]*" | head -1)
 [ -n "$runner" ] || { echo "No test APK on $serial. Run: ./gradlew installMinified installMinifiedAndroidTest"; exit 2; }
 # The scans leave the device, also when the run fails or stops.
