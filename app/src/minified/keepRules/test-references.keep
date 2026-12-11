@@ -1926,6 +1926,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Throwable exceptionOrNull?impl(java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    boolean isFailure?impl(java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
     boolean isSuccess?impl(java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -2222,8 +2224,6 @@
     #noinspection ShrinkerUnresolvedReference
     java.io.File copyTo$default(java.io.File, java.io.File, boolean, int, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.String getExtension(java.io.File);
-    #noinspection ShrinkerUnresolvedReference
     byte[] readBytes(java.io.File);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String readText$default(java.io.File, java.nio.charset.Charset, int, java.lang.Object);
@@ -2464,6 +2464,8 @@
     boolean contains$default(java.lang.CharSequence, java.lang.CharSequence, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     byte[] encodeToByteArray(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    boolean endsWith(java.lang.String, java.lang.String, boolean);
     #noinspection ShrinkerUnresolvedReference
     boolean endsWith$default(java.lang.String, java.lang.String, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference

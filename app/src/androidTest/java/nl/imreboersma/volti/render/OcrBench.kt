@@ -10,8 +10,9 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * How well OCR reads my own scans (#113). Only `scripts/ocr-bench.sh` runs it: it puts the scans in ocr-bench/ of the
- * app's folder, and compares results.tsv with what each page says. The scans never go into the repository.
+ * How well OCR reads my own scans (#113). Only `scripts/ocr-bench.sh` runs this test. The script puts the scans in
+ * ocr-bench/ of the app's folder. The test reads each scan as Rename does and writes results.tsv. The script then
+ * compares results.tsv with what each page says. The scans never go into the repository.
  */
 @RunWith(AndroidJUnit4::class)
 class OcrBench {
@@ -21,12 +22,16 @@ class OcrBench {
     fun readEachScan() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("ocrBench") == "true")
         val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "ocr-bench")
-        val scans = folder.listFiles { file -> file.extension.equals("pdf", ignoreCase = true) }.orEmpty().sorted()
+        val scans = folder.listFiles { file -> file.name.endsWith(".pdf", ignoreCase = true) }.orEmpty().sorted()
         val rows = scans.map { scan ->
+            // The time includes the start of the renderer, and for the first scan the load of the models.
             val start = System.nanoTime()
-            // Always OCR, also for a PDF with text: this measures the OCR.
-            val lines = openIsolated(instrumentation.targetContext, Uri.fromFile(scan)).use { it.readText(0) }
+            // Always OCR, also for a PDF with text: this measures the OCR. A scan that fails gets a row of its own.
+            val read = runCatching {
+                openIsolated(instrumentation.targetContext, Uri.fromFile(scan)).use { it.readText(0) }
+            }
             val millis = (System.nanoTime() - start) / 1_000_000
+            val lines = read.getOrDefault(emptyList())
             val credits = readCredits(lines)
             listOf(
                 scan.name,
@@ -34,8 +39,10 @@ class OcrBench {
                 credits.title,
                 credits.part,
                 millis.toString(),
-                lines.joinToString(" | ") { it.text },
-            ).joinToString("\t") { it.orEmpty().replace('\t', ' ') }
+                read.exceptionOrNull()?.let { "ERROR ${it.javaClass.simpleName}" } ?: lines.joinToString(
+                    " | ",
+                ) { it.text },
+            ).joinToString("\t") { it.orEmpty().replace('\t', ' ').replace('\n', ' ') }
         }
         File(folder, "results.tsv").writeText(rows.joinToString("\n", postfix = "\n"))
     }

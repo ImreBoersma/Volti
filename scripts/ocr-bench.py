@@ -7,37 +7,55 @@ FIELDS = ["composer", "title", "part"]
 
 
 def rows(path):
-    return {
-        cells[0]: (cells + [""] * 6)[1:6]
-        for cells in (line.split("\t") for line in path.read_text().splitlines() if line.strip())
-    }
+    if not path.exists():
+        return {}
+    lines = path.read_text(encoding="utf-8-sig").splitlines()  # Numbers and Excel can add a BOM.
+    return {cells[0]: (cells + [""] * 6)[1:6] for cells in (line.split("\t") for line in lines if line.strip())}
 
 
 def norm(text):
     return " ".join(text.split()).casefold()
 
 
+def misses(got, want):
+    return [f"{field}: {got[i]!r} for {want[i]!r}" for i, field in enumerate(FIELDS) if norm(got[i]) != norm(want[i])]
+
+
 folder = Path(sys.argv[1])
 results = rows(folder / "results.tsv")
 expected_path = folder / "expected.tsv"
+if not results:
+    sys.exit("No PDFs in the folder.")
 if not expected_path.exists():
     expected_path.write_text("".join(f"{name}\t" + "\t".join(r[:3]) + "\n" for name, r in sorted(results.items())))
     print(f"Wrote {expected_path} from what OCR reads now. Correct it to what each page says, then run again.")
     sys.exit(0)
 expected = rows(expected_path)
+if not expected:
+    sys.exit(f"{expected_path} is empty.")
+previous = rows(folder / "results.prev.tsv")
 exact = [0, 0, 0]
 close = [0.0, 0.0, 0.0]
+worse = []
 for name, want in sorted(expected.items()):
-    got = results.get(name, [""] * 5)
-    misses = []
-    for i, field in enumerate(FIELDS):
-        a, b = norm(got[i]), norm(want[i])
-        exact[i] += a == b
-        close[i] += difflib.SequenceMatcher(None, a, b).ratio()
-        if a != b:
-            misses.append(f"{field}: {got[i]!r} for {want[i]!r}")
-    print(f"{'ok  ' if not misses else 'MISS'} {name} ({got[3]} ms)" + "".join(f"\n       {m}" for m in misses))
-n = len(expected)
-print(f"\n{n} scans. Exact: " + ", ".join(f"{f} {exact[i]}/{n}" for i, f in enumerate(FIELDS)))
-print("Letters right: " + ", ".join(f"{f} {close[i] / n:.1%}" for i, f in enumerate(FIELDS)))
-print(f"Total exact: {sum(exact)}/{3 * n}")
+    got = results.get(name)
+    if got is None:
+        print(f"GONE {name}: in expected.tsv, but not in the folder")
+        continue
+    wrong = misses(got, want)
+    for i in range(3):
+        exact[i] += norm(got[i]) == norm(want[i])
+        close[i] += difflib.SequenceMatcher(None, norm(got[i]), norm(want[i])).ratio()
+    if name in previous and len(wrong) > len(misses(previous[name], want)):
+        worse.append(name)
+    error = f" {got[4]}" if got[4].startswith("ERROR") else ""
+    print(f"{'ok  ' if not wrong else 'MISS'} {name} ({got[3]} ms){error}" + "".join(f"\n       {m}" for m in wrong))
+for name in sorted(set(results) - set(expected)):
+    print(f"NEW  {name}: not in expected.tsv, so not counted")
+n = sum(name in results for name in expected)
+if n:
+    print(f"\n{n} scans. Exact: " + ", ".join(f"{f} {exact[i]}/{n}" for i, f in enumerate(FIELDS)))
+    print("Similarity: " + ", ".join(f"{f} {close[i] / n:.1%}" for i, f in enumerate(FIELDS)))
+    print(f"Total exact: {sum(exact)}/{3 * n}")
+if previous:
+    print("Worse than the run before: " + (", ".join(worse) if worse else "none"))

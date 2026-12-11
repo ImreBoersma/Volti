@@ -108,7 +108,7 @@ When a milestone changes startup or the reader, measure again. A number that goe
 
 ## OCR, by hand
 
-`scripts/ocr-bench.sh <folder>` measures how well OCR reads scanned first pages (#113). The folder is outside the repository, because the scans and their names are the musician's own. It has the PDFs and `expected.tsv`: for each PDF, the composer, the title and the part as the page says them. The first run writes `expected.tsv` from what OCR reads; correct it by hand. The script prints each miss and a score. Keep a change to the OCR only when the score goes up and no scan gets worse. `OcrBench` is skipped in every other run.
+`scripts/ocr-bench.sh <folder>` measures how well OCR reads scanned first pages (#113). The folder is outside the repository, because the scans and their names are the musician's own. It has the PDFs and `expected.tsv`: for each PDF, the composer, the title and the part as the page says them. The first run writes `expected.tsv` from what OCR reads; correct it by hand. The script prints each miss and a score. Keep a change to the OCR only when the score goes up and no scan gets worse: the script compares each run with the run before. `OcrBench` is skipped in every other run. Only the musician runs the script on real scans, because its output has the names on them.
 
 ## Not yet following this
 

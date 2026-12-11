@@ -2,19 +2,29 @@
 # How well OCR reads the scanned first pages in a folder outside the repository (#113). The folder has the PDFs and
 # expected.tsv: one line for each PDF, "file<TAB>composer<TAB>title<TAB>part", as the page says them. Without
 # expected.tsv, the script writes one from what OCR reads now; correct it by hand, then run again.
-# Usage: scripts/ocr-bench.sh <folder> [serial]. Needs the minified app and test APKs installed on the device.
+# Usage: scripts/ocr-bench.sh <folder> [serial]. First install the app and the test APK on the device:
+#   ./gradlew installMinified installMinifiedAndroidTest
+# Only the musician runs it: its output has the names on the scans.
 set -e
-folder=$(cd "$1" && pwd)
+[ -n "$1" ] && [ -d "$1" ] || { echo "Usage: scripts/ocr-bench.sh <folder with scanned PDFs> [serial]"; exit 2; }
+folder=$(cd "$1" && pwd -P)
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+case "$folder/" in "$repo"/*) echo "The folder is in the repository. Use a folder outside it: the scans are yours."; exit 2 ;; esac
 serial=${2:-emulator-5570}
 adb="adb -s $serial"
 app=nl.imreboersma.volti.debug
 remote=/sdcard/Android/data/$app/files/ocr-bench
+runner=$($adb shell pm list instrumentation | grep -o "$app.test/[^ ]*" | head -1)
+[ -n "$runner" ] || { echo "No test APK on $serial. Run: ./gradlew installMinified installMinifiedAndroidTest"; exit 2; }
+# The scans leave the device, also when the run fails or stops.
+trap '$adb shell rm -rf "$remote" >/dev/null 2>&1' EXIT INT TERM
 $adb shell rm -rf "$remote"
 $adb shell mkdir -p "$remote"
-for pdf in "$folder"/*.pdf "$folder"/*.PDF; do [ -e "$pdf" ] && $adb push -q "$pdf" "$remote/" >/dev/null; done
-runner=$($adb shell pm list instrumentation | grep -o "$app.test/[^ ]*" | head -1)
+for pdf in "$folder"/*; do
+    case "$pdf" in *.[pP][dD][fF]) $adb push "$pdf" "$remote/" >/dev/null 2>&1 ;; esac
+done
 out=$($adb shell am instrument -w -e ocrBench true -e class nl.imreboersma.volti.render.OcrBench "$runner")
-echo "$out" | grep -q "OK (" || { echo "$out"; exit 1; }
-$adb pull -q "$remote/results.tsv" "$folder/results.tsv" >/dev/null
-$adb shell rm -rf "$remote"
-python3 -I "$(dirname "$0")/ocr-bench.py" "$folder"
+echo "$out" | grep -q "OK (1 test)" || { echo "$out" | grep -v "^\s*at " | head -20; exit 1; }
+[ -f "$folder/results.tsv" ] && mv "$folder/results.tsv" "$folder/results.prev.tsv"
+$adb pull "$remote/results.tsv" "$folder/results.tsv" >/dev/null 2>&1
+python3 -I "$repo/scripts/ocr-bench.py" "$folder"
