@@ -401,7 +401,7 @@
     <string name="learned_forgotten">Forgotten: tap to bring back</string>
     <string name="remember_word">Bring back %1$s</string>
     <string name="name_lessons_heading">What Rename learned</string>
-    <string name="name_lessons_empty">Nothing yet. When you correct a name that Rename read from a scan, it learns from it: a line you remove (such as a stamp) is left out from then on, and a piece you correct is corrected on the next scan.</string>
+    <string name="name_lessons_empty">Nothing yet. When you correct a name that Rename read from a scan, it learns from it: a title you replace (such as a stamp) is left out from then on, and a title or composer you correct is corrected on the next scan.</string>
     <string name="name_lessons_stamps">Left out of names</string>
     <string name="name_lessons_corrections">Corrected</string>
     <!-- Backup, in Settings. -->

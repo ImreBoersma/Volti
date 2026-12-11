@@ -468,7 +468,7 @@ private fun LazyListScope.learnedItems(
 }
 
 /**
- * What Rename learned from the names that I saved for scans: the lines it leaves out (a stamp that I removed) and my
+ * What Rename learned from the names that I saved for scans: the lines it leaves out (a stamp that I replaced) and my
  * corrections. A tap forgets one. It does not come back, but Rename learns it again when I make the same change.
  */
 private fun LazyListScope.nameLessonItems(
