@@ -46,6 +46,7 @@ class SettingsDraftTest {
         val id = runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
         var shown by mutableStateOf(true)
         compose.setContent { VoltiTheme { if (shown) SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Ensembles")
         val field = hasSetTextAction() and hasText("Draft test")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(field)
         compose.onNode(field).performTextReplacement("Draft test renamed")
@@ -61,6 +62,7 @@ class SettingsDraftTest {
         val id = runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
         var shown by mutableStateOf(true)
         compose.setContent { VoltiTheme { if (shown) SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Ensembles")
         val field = hasSetTextAction() and hasText("Draft test")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(field)
         runBlocking { db.ensembles().rename(id, "Draft test restored", "Horn") }
@@ -82,6 +84,7 @@ class SettingsDraftTest {
     fun anEnsemblesColourIsAChoiceOfOne() {
         runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
         compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Ensembles")
         val blue = hasText("Blue") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(blue)
         compose.onAllNodes(

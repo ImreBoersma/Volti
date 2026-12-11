@@ -10,6 +10,14 @@
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
     <string name="settings">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="learning">Learning</string>
+    <string name="back_to_settings">Back to Settings</string>
+    <string name="reading_section_detail">Margins, page turns, two pages</string>
+    <string name="appearance_section_detail">Language, names of parts</string>
+    <string name="ensembles_section_detail">Names, what you play, colours</string>
+    <string name="learning_section_detail">Your parts, names from scans</string>
+    <string name="backup_section_detail">Back up and restore</string>
     <string name="ensembles">Ensembles</string>
     <string name="ensemble_label">Ensemble</string>
     <string name="add_an_ensemble">Add an ensemble</string>

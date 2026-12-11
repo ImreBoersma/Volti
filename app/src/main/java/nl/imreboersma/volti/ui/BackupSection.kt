@@ -160,7 +160,6 @@ private fun backupFileName() = "Volti ${LocalDate.now()}.volti"
 
 /** The Backup section: what it holds, its two buttons, and how the last one went. */
 internal fun LazyListScope.backupItems(state: BackupState, onBackUp: () -> Unit, onRestore: () -> Unit) {
-    item { SectionHeading(stringResource(R.string.backup)) }
     item {
         ListCard {
             Column(

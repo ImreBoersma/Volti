@@ -84,6 +84,7 @@ class LearnedPartsTest {
         compose.waitUntil(10_000) { shows("1 part looks like yours ($instrument).") }
 
         compose.runOnUiThread { nav.navigate(Settings) }
+        compose.openSettingsSection("Learning")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("waldhoorn"))
         compose.waitUntil(10_000) { shows("waldhoorn") }
         compose.onNodeWithContentDescription("Forget waldhoorn").performClick()
@@ -93,6 +94,7 @@ class LearnedPartsTest {
         compose.waitUntil(10_000) { !shows("1 part looks like yours ($instrument).") }
 
         compose.runOnUiThread { nav.navigate(Settings) }
+        compose.openSettingsSection("Learning")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Bring back waldhoorn"))
         compose.onNodeWithContentDescription("Bring back waldhoorn").performClick()
         compose.waitUntil(10_000) { exists("Forget waldhoorn") }

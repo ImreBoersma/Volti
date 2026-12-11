@@ -1,6 +1,8 @@
 package nl.imreboersma.volti.ui
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,25 +10,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -43,8 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -56,12 +65,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +109,7 @@ import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.ListCard
+import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.NAME_LINES
 import nl.imreboersma.volti.ui.components.PrimaryButton
 import nl.imreboersma.volti.ui.components.SecondaryButton
@@ -210,13 +224,107 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 /** The words learned for one instrument [group], shown under [instruments], and those I told it to [forgotten]. */
 data class LearnedFor(val group: String, val instruments: String, val words: Learned, val forgotten: List<String>)
 
-/** How scores open, and my ensembles with their names, what I play in each, and how to remove one. */
+/** The sections of Settings, each on a page of its own. [detail] says what is in it, in the list of sections. */
+enum class SettingsSection(@param:StringRes val title: Int, @param:StringRes val detail: Int) {
+    READING(R.string.reading, R.string.reading_section_detail),
+    APPEARANCE(R.string.appearance, R.string.appearance_section_detail),
+    ENSEMBLES(R.string.ensembles, R.string.ensembles_section_detail),
+    LEARNING(R.string.learning, R.string.learning_section_detail),
+    BACKUP(R.string.backup, R.string.backup_section_detail),
+}
+
+/** How wide the list of sections is, beside the open section in a wide window. */
+private val SECTIONS_WIDTH = 320.dp
+
+/**
+ * Settings: a list of sections, and the page of the section that I open, as in the settings of Android. In a wide
+ * window the list is beside the page. In a narrower window the page takes the window, and Back goes to the list.
+ */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
     backup: BackupViewModel = viewModel(),
 ) {
+    var open by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    val window = LocalWindowInfo.current.containerSize
+    val expanded = with(LocalDensity.current) { window.width.toDp() } >= EXPANDED_WIDTH
+    BackHandler(enabled = open != null && !expanded) { open = null }
+    // A wide window shows Reading before I pick a section. It stays open when the window gets narrower.
+    LaunchedEffect(expanded) { if (expanded && open == null) open = SettingsSection.READING }
+
+    Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .padding(Space.s4),
+        ) {
+            // A wide window shows a page before I pick one.
+            val page = open ?: SettingsSection.READING.takeIf { expanded }
+            if (expanded || page == null) {
+                Column(
+                    modifier = Modifier.widthIn(max = if (expanded) SECTIONS_WIDTH else MaxContentWidth)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    SettingsHeader(onBack)
+                    SectionList(selected = page.takeIf { expanded }, onOpen = { open = it })
+                }
+            }
+            page?.let { section ->
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize()
+                        .padding(start = if (expanded) Space.s6 else 0.dp),
+                ) {
+                    PageTitle(section, onBack = if (expanded) null else ({ open = null }))
+                    SectionPage(section, viewModel, backup)
+                }
+            }
+        }
+    }
+    RestoreQuestion(backup)
+}
+
+/** The name of [section] above its page. With [onBack], a button goes back to the list of sections. */
+@Composable
+private fun PageTitle(section: SettingsSection, onBack: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        onBack?.let { AppBackButton(it, stringResource(R.string.back_to_settings)) }
+        Text(
+            stringResource(section.title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/** One row for each section. In a wide window the open one is [selected]. */
+@Composable
+private fun SectionList(selected: SettingsSection?, onOpen: (SettingsSection) -> Unit) {
+    val sections = SettingsSection.entries
+    Column(modifier = Modifier.selectableGroup()) {
+        sections.forEachIndexed { i, section ->
+            val chosen = section == selected
+            ListItemRow(
+                title = stringResource(section.title),
+                detail = stringResource(section.detail),
+                onClick = { onOpen(section) },
+                modifier = Modifier
+                    .cardRow(first = i == 0, last = i == sections.lastIndex, selected = chosen)
+                    .semantics { if (selected != null) this.selected = chosen },
+            )
+        }
+    }
+}
+
+/** What one section holds. Each section starts at its top. */
+@Composable
+private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, backup: BackupViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val withImports by viewModel.withImports.collectAsStateWithLifecycle()
@@ -224,56 +332,67 @@ fun SettingsScreen(
     val nameLessons by viewModel.nameLessons.collectAsStateWithLifecycle()
     val backupState by backup.state.collectAsStateWithLifecycle()
     val backupActions = rememberBackupActions(backup)
+    key(section) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = Space.s3)) {
+            when (section) {
+                SettingsSection.READING ->
+                    readingItems(
+                        settings,
+                        viewModel::setCropMargins,
+                        viewModel::setHalfPageTurns,
+                        viewModel::setTwoPages,
+                    )
 
-    Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .padding(Space.s4),
-        ) {
-            SettingsHeader(onBack)
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
-                item { Spacer(Modifier.height(Space.s3)) }
-                item {
-                    Column(Modifier.cardRow(first = true, last = true)) {
-                        NameFormatRow(settings.nameFormat, viewModel::setNameFormat)
-                    }
-                }
-                readingItems(settings, viewModel::setCropMargins, viewModel::setHalfPageTurns, viewModel::setTwoPages)
-                item { SectionHeading(stringResource(R.string.ensembles)) }
-                if (ensembles?.isEmpty() == true) {
+                SettingsSection.APPEARANCE -> {
+                    item { Column(Modifier.cardRow(first = true, last = true)) { LanguageRow() } }
+                    item { Spacer(Modifier.height(Space.s3)) }
                     item {
-                        Text(
-                            stringResource(R.string.no_ensembles),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(Modifier.cardRow(first = true, last = true)) {
+                            NameFormatRow(settings.nameFormat, viewModel::setNameFormat)
+                        }
                     }
                 }
-                val shown = ensembles.orEmpty()
-                itemsIndexed(shown, key = { _, item -> item.id }) { i, ensemble ->
-                    Column(Modifier.cardRow(first = i == 0, last = i == shown.lastIndex)) {
-                        EnsembleSettings(
-                            ensemble,
-                            hasImports = ensemble.id in withImports,
-                            onSave = viewModel::rename,
-                            onColour = viewModel::setColour,
-                            onRemove = viewModel::remove,
-                        )
-                        if (i < shown.lastIndex) HorizontalDivider()
-                    }
+
+                SettingsSection.ENSEMBLES -> ensembleItems(ensembles, withImports, viewModel)
+
+                SettingsSection.LEARNING -> {
+                    learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
+                    nameLessonItems(nameLessons, viewModel::forgetStamp, viewModel::forgetCorrection)
                 }
-                learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
-                nameLessonItems(nameLessons, viewModel::forgetStamp, viewModel::forgetCorrection)
-                backupItems(backupState, backupActions.backUp, backupActions.restore)
+
+                SettingsSection.BACKUP -> backupItems(backupState, backupActions.backUp, backupActions.restore)
             }
         }
     }
-    RestoreQuestion(backup)
+}
+
+/** My ensembles with their names, what I play in each, their colours, and how to remove one. */
+private fun LazyListScope.ensembleItems(
+    ensembles: List<Ensemble>?,
+    withImports: Set<Long>,
+    viewModel: SettingsViewModel,
+) {
+    if (ensembles?.isEmpty() == true) {
+        item {
+            Text(
+                stringResource(R.string.no_ensembles),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    val shown = ensembles.orEmpty()
+    itemsIndexed(shown, key = { _, item -> item.id }) { i, ensemble ->
+        Column(Modifier.cardRow(first = i == 0, last = i == shown.lastIndex)) {
+            EnsembleSettings(
+                ensemble,
+                hasImports = ensemble.id in withImports,
+                onSave = viewModel::rename,
+                onColour = viewModel::setColour,
+                onRemove = viewModel::remove,
+            )
+            if (i < shown.lastIndex) HorizontalDivider()
+        }
+    }
 }
 
 /** Back to the library, beside the screen's title. */
@@ -292,7 +411,6 @@ private fun LazyListScope.readingItems(
     onHalfPageTurns: (Boolean) -> Unit,
     onTwoPages: (Boolean) -> Unit,
 ) {
-    item { SectionHeading(stringResource(R.string.reading)) }
     item {
         ListCard {
             SwitchRow(
@@ -326,7 +444,7 @@ private fun LazyListScope.learnedItems(
     onRemember: (group: String, word: String) -> Unit,
 ) {
     // Where suggestions come from, so that I can see and undo a wrong lesson.
-    item { SectionHeading(stringResource(R.string.learned_heading)) }
+    item { SectionHeading(stringResource(R.string.learned_heading), top = 0.dp) }
     // Null until the words load. Show "nothing learned yet" only when that is true.
     if (learned == null) return
     if (learned.isEmpty()) {

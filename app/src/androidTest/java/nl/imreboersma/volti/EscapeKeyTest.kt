@@ -22,11 +22,11 @@ class EscapeKeyTest {
     @Test
     fun escFromTheSettingsGoesHome() {
         compose.onNodeWithText("Settings").performClick()
-        compose.waitUntil(5_000) { showing("Crop margins") }
+        compose.waitUntil(5_000) { showing("Margins, page turns, two pages") }
         compose.waitUntil(10_000) { compose.activity.hasWindowFocus() } // Keys go to the window with the focus.
 
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
 
-        compose.waitUntil(5_000) { !showing("Crop margins") && showing("Library") }
+        compose.waitUntil(5_000) { !showing("Margins, page turns, two pages") && showing("Library") }
     }
 }

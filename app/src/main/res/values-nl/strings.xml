@@ -11,6 +11,14 @@
     <string name="delete">Verwijderen</string>
     <string name="remove">Weghalen</string>
     <string name="settings">Instellingen</string>
+    <string name="appearance">Weergave</string>
+    <string name="learning">Leren</string>
+    <string name="back_to_settings">Terug naar Instellingen</string>
+    <string name="reading_section_detail">Marges, omslaan, twee pagina\'s</string>
+    <string name="appearance_section_detail">Taal, namen van partijen</string>
+    <string name="ensembles_section_detail">Namen, wat je speelt, kleuren</string>
+    <string name="learning_section_detail">Je partijen, namen van scans</string>
+    <string name="backup_section_detail">Back-up maken en terugzetten</string>
     <string name="ensembles">Ensembles</string>
     <string name="ensemble_label">Ensemble</string>
     <string name="add_an_ensemble">Ensemble toevoegen</string>

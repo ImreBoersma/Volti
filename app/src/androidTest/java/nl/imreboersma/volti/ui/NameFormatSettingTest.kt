@@ -51,12 +51,14 @@ class NameFormatSettingTest {
     @Test
     fun aChosenFormatStays() {
         compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Appearance")
         compose.onNodeWithText("Bizet - Farandole - F Horn").performClick()
         compose.onNodeWithText("Farandole (Bizet) - F Horn").performClick()
         compose.waitUntil(5_000) { runBlocking { store.settings.first().nameFormat } == NameFormat.TITLE_COMPOSER_PART }
 
         compose.activityRule.scenario.recreate()
         compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Appearance")
         compose.onNodeWithText("Farandole (Bizet) - F Horn").assertIsDisplayed()
         assertEquals(
             NameFormat.TITLE_COMPOSER_PART,

@@ -892,8 +892,11 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
     )
 }
 
-/** The expanded window width class starts here: the setlists get a pane of their own (the tablet in landscape). */
-private val EXPANDED_WIDTH = 840.dp
+/**
+ * The expanded window width class starts here: the setlists and the sections of Settings get a pane of their own (the
+ * tablet in landscape).
+ */
+internal val EXPANDED_WIDTH = 840.dp
 
 private val SETLISTS_WIDTH = 320.dp
 

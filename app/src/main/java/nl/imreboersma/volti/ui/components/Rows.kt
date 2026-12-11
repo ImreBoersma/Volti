@@ -290,12 +290,15 @@ fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 /**
  * One row of a long, lazy list, drawn as one [ListCard]. Each row draws its section of the card: the rounded top on the
  * [first], the rounded bottom on the [last], the sides on all. A lazy list in one card is not lazy any more, and a
- * list of parts can be hundreds long.
+ * list of parts can be hundreds long. A [selected] row (the open section beside its page) has a darker fill and a bar
+ * at its start, so it is not shown by colour only.
  */
 @Composable
-fun Modifier.cardRow(first: Boolean, last: Boolean): Modifier {
-    val fill = MaterialTheme.colorScheme.surfaceContainer
-    val line = MaterialTheme.colorScheme.outlineVariant
+fun Modifier.cardRow(first: Boolean, last: Boolean, selected: Boolean = false): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val fill = if (selected) scheme.surfaceContainerHighest else scheme.surfaceContainer
+    val line = scheme.outlineVariant
+    val bar = scheme.primary
     val corner = with(LocalDensity.current) { CARD_CORNER.toPx() }
     return drawBehind {
         val stroke = 1.dp.toPx()
@@ -311,9 +314,16 @@ fun Modifier.cardRow(first: Boolean, last: Boolean): Modifier {
                 CornerRadius(corner),
                 style = Stroke(stroke),
             )
+            if (selected) {
+                val inset = Space.s2.toPx()
+                drawRect(bar, Offset(stroke, inset), Size(SELECTED_BAR.toPx(), size.height - 2 * inset))
+            }
         }
     }.padding(horizontal = Space.s4)
 }
+
+/** How wide the bar at the start of a selected card row is. */
+private val SELECTED_BAR = 4.dp
 
 /** A card's corners, as [ListCard]'s shape (Material's medium). */
 private val CARD_CORNER = 12.dp
