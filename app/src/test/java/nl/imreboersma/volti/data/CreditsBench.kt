@@ -21,7 +21,7 @@ class CreditsBench {
         val scans = File(folder).listFiles { file -> file.name.endsWith(".pdf", ignoreCase = true) }.orEmpty()
         val rows = scans.map { it.name }.sorted().map { name ->
             val read = byScan[name].orEmpty()
-            val credits = readCredits(read)
+            val credits = readCredits(read, scan = true)
             listOf(
                 name,
                 credits.composer,

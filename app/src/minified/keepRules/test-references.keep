@@ -3499,7 +3499,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.CreditsKt {
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.Credits readCredits(java.util.List);
+    nl.imreboersma.volti.data.Credits readCredits(java.util.List, boolean);
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.Credits readCredits$default(java.util.List, boolean, int, java.lang.Object);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.DocumentRow {

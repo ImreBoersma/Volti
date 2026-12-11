@@ -186,4 +186,93 @@ class CreditsTest {
         )
         assertEquals("Luther Henderson", readCredits(arranged).arranger)
     }
+
+    /**
+     * A scanned copy has stamps: of the library, of the orchestra, of the scan app. They are as large as the title or
+     * larger, and they stand at the side or anywhere. The title stands in the middle, and a stamp is never a name.
+     */
+    @Test
+    fun aStampIsNotATitleOrAName() {
+        val page = listOf(
+            line("KOPIEREN VERBODEN", 0.5f, 0.0f, height = 0.031f),
+            line("Musidesk", 0.75f, 0.01f, height = 0.045f),
+            line("Farandole", 0.45f, 0.04f, height = 0.03f),
+            line("Bb Trumpet 1", 0.03f, 0.02f),
+            line("Georges Bizet", 0.79f, 0.023f),
+            line("HARMONIE ORKEST", 0.75f, 0.05f, height = 0.027f),
+            line("p.", 0.45f, 0.15f, height = 0.035f),
+        )
+        assertEquals(
+            Credits(composer = "Georges Bizet", title = "Farandole", part = "Bb Trumpet 1"),
+            readCredits(page),
+        )
+    }
+
+    /**
+     * On a scan, a place on a stamp is one word in capitals, and a full name comes before it. An engraved PDF has no
+     * stamps: there "MOZART" is the composer, and the first name at the right counts.
+     */
+    @Test
+    fun aPlaceInCapitalsIsNotTheComposerOfAScan() {
+        val title = line("Farandole", 0.45f, 0.04f, height = 0.03f)
+        assertEquals(null, readCredits(listOf(title, line("ARNHEM", 0.8f, 0.06f)), scan = true).composer)
+        assertEquals("MOZART", readCredits(listOf(title, line("MOZART", 0.8f, 0.06f))).composer)
+        assertEquals("Bizet", readCredits(listOf(title, line("Bizet", 0.8f, 0.06f)), scan = true).composer)
+        val holland = listOf(title, line("Holland", 0.8f, 0.03f), line("Georges Bizet", 0.8f, 0.06f))
+        assertEquals("Georges Bizet", readCredits(holland, scan = true).composer)
+        val band = listOf(title, line("Bizet", 0.8f, 0.03f), line("Concert Band", 0.8f, 0.06f))
+        assertEquals("Bizet", readCredits(band).composer)
+    }
+
+    /** A second line of parts in the middle is not the title, but an instrument in a title is. */
+    @Test
+    fun aLineOfPartsIsNotTheTitle() {
+        val parts = listOf(
+            line("trumpet/cornet 1 • Trompete/Kornett 1", 0.3f, 0.0f, height = 0.019f),
+            line("trompette/cornet 1 • trompet/cornet 1", 0.3f, 0.02f, height = 0.022f),
+        )
+        assertEquals(null, readCredits(parts).title)
+        val oboe = listOf(line("GABRIEL'S OBOE", 0.42f, 0.04f, height = 0.038f), line("Trumpet 1", 0.05f, 0.09f))
+        assertEquals("GABRIEL'S OBOE", readCredits(oboe).title)
+        val concerto = listOf(line("Horn Concerto No. 4", 0.4f, 0.04f, height = 0.03f), line("Horn in F", 0.05f, 0.09f))
+        assertEquals(Credits(title = "Horn Concerto No. 4", part = "Horn in F"), readCredits(concerto))
+    }
+
+    /** OCR reads a flat as a dollar sign. The part gets its flat back. */
+    @Test
+    fun aFlatReadAsADollarIsAFlat() {
+        val page = listOf(line("Farandole", 0.45f, 0.04f, height = 0.03f), line("1st B$ TRUMPET", 0.05f, 0.09f))
+        assertEquals("1st Bb TRUMPET", readCredits(page, scan = true).part)
+    }
+
+    /** A large word at the side that is not a known stamp is not the title. A small word in the middle is not either. */
+    @Test
+    fun theTitleIsTheLargeLineInTheMiddle() {
+        val page = listOf(
+            line("ARNHEM", 0.8f, 0.03f, height = 0.028f),
+            line("St. Florian Choral", 0.4f, 0.01f, height = 0.025f),
+            line("Horn 1", 0.05f, 0.02f),
+        )
+        assertEquals("St. Florian Choral", readCredits(page, scan = true).title)
+        val tutti = listOf(line("Horn in F 1", 0.07f, 0.06f), line("Bizet", 0.7f, 0.06f), line("Tutti", 0.45f, 0.25f))
+        assertEquals(null, readCredits(tutti).title)
+    }
+
+    /** A title at the left, as on some jazz charts, when it is larger than all other text. A short title is a title. */
+    @Test
+    fun aTitleAtTheSideOrAShortTitle() {
+        val left = listOf(line("Take the A Train", 0.05f, 0.05f, height = 0.03f), line("Billy Strayhorn", 0.75f, 0.06f))
+        assertEquals("Take the A Train", readCredits(left).title)
+        val stamp = listOf(line("ARNHEM", 0.8f, 0.01f, height = 0.03f), line("Horn 1", 0.05f, 0.05f))
+        assertEquals("on a scan, a large word at the side is a stamp", null, readCredits(stamp, scan = true).title)
+        val air = listOf(line("Air", 0.48f, 0.04f, height = 0.03f), line("Trumpet 1", 0.05f, 0.09f))
+        assertEquals("Air", readCredits(air).title)
+    }
+
+    /** "Bewerking voor harmonieorkest" is who arranged it, not the stamp of an orchestra. */
+    @Test
+    fun anArrangementForAnOrchestraIsNotAStamp() {
+        val page = listOf(line("Bewerking voor harmonieorkest door Jan de Haan", 0.6f, 0.1f))
+        assertEquals("Jan de Haan", readCredits(page).arranger)
+    }
 }

@@ -38,7 +38,7 @@ class OcrBench {
                 found += listOf(scan.name, line.left, line.top, line.height, line.width, line.text.replace('\t', ' '))
                     .joinToString("\t")
             }
-            val credits = readCredits(lines)
+            val credits = readCredits(lines, scan = true)
             listOf(
                 scan.name,
                 credits.composer,

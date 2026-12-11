@@ -94,7 +94,8 @@ class NameSuggestions(
                 openIsolated(app, Uri.fromFile(syncer.fileFor(md5))).use { doc ->
                     // A scan has no text: then OCR reads the top of its first page.
                     val text = doc.pageText(0)
-                    if (text.isNotEmpty()) readCredits(text) to false else readCredits(doc.readText(0)) to true
+                    val scan = text.isEmpty()
+                    readCredits(if (scan) doc.readText(0) else text, scan) to scan
                 }
             } catch (e: CancellationException) {
                 throw e
