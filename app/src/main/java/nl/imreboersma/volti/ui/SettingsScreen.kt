@@ -189,20 +189,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val withImports: StateFlow<Set<Long>> = VoltiDatabase.get(app).files().withImports().map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    fun setCropMargins(on: Boolean) {
-        Writes.launch { readerSettings.setCropMargins(on) }
-    }
-
-    fun setHalfPageTurns(on: Boolean) {
-        Writes.launch { readerSettings.setHalfPageTurns(on) }
-    }
-
-    fun setTwoPages(on: Boolean) {
-        Writes.launch { readerSettings.setTwoPages(on) }
-    }
-
-    fun setNameFormat(format: NameFormat) {
-        Writes.launch { readerSettings.setNameFormat(format) }
+    /** A change to how the reader shows a score, or to how Rename names a part. */
+    fun setReading(change: suspend ReaderSettingsStore.() -> Unit) {
+        Writes.launch { readerSettings.change() }
     }
 
     /** A new instrument changes which parts Volti suggests as mine. What I already decided stays. */
@@ -338,9 +327,10 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                 SettingsSection.READING ->
                     readingItems(
                         settings,
-                        viewModel::setCropMargins,
-                        viewModel::setHalfPageTurns,
-                        viewModel::setTwoPages,
+                        { on -> viewModel.setReading { setCropMargins(on) } },
+                        { on -> viewModel.setReading { setHalfPageTurns(on) } },
+                        { on -> viewModel.setReading { setTwoPages(on) } },
+                        { on -> viewModel.setReading { setInverted(on) } },
                     )
 
                 SettingsSection.APPEARANCE -> {
@@ -348,7 +338,7 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                     item { Spacer(Modifier.height(Space.s3)) }
                     item {
                         Column(Modifier.cardRow(first = true, last = true)) {
-                            NameFormatRow(settings.nameFormat, viewModel::setNameFormat)
+                            NameFormatRow(settings.nameFormat) { viewModel.setReading { setNameFormat(it) } }
                         }
                     }
                 }
@@ -410,6 +400,7 @@ private fun LazyListScope.readingItems(
     onCropMargins: (Boolean) -> Unit,
     onHalfPageTurns: (Boolean) -> Unit,
     onTwoPages: (Boolean) -> Unit,
+    onInverted: (Boolean) -> Unit,
 ) {
     item {
         ListCard {
@@ -432,6 +423,13 @@ private fun LazyListScope.readingItems(
                 detail = stringResource(R.string.two_pages_detail),
                 checked = settings.twoPages,
                 onChange = onTwoPages,
+            )
+            HorizontalDivider()
+            SwitchRow(
+                title = stringResource(R.string.inverted_score),
+                detail = stringResource(R.string.inverted_score_detail),
+                checked = settings.inverted,
+                onChange = onInverted,
             )
         }
     }

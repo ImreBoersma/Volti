@@ -124,6 +124,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.CornerButton
+import nl.imreboersma.volti.ui.LocalInvert
 import nl.imreboersma.volti.ui.PageOverlay
 import nl.imreboersma.volti.ui.Region
 import nl.imreboersma.volti.ui.components.ComponentPreviews
@@ -131,6 +132,7 @@ import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.device
+import nl.imreboersma.volti.ui.invertedArgb
 import nl.imreboersma.volti.ui.markProblemText
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import kotlin.math.roundToInt
@@ -363,6 +365,7 @@ private fun InkInput(
 ) {
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val current by rememberUpdatedState(Shown(pages, sideBySide, annotating))
+    val invert by rememberUpdatedState(LocalInvert.current)
     var view by remember { mutableStateOf<InProgressStrokesView?>(null) }
     // The page where each stroke started. Ink reports a finished stroke a frame or more later, possibly after a turn.
     val startedOn = remember { mutableMapOf<InProgressStrokeId, Int>() }
@@ -386,7 +389,11 @@ private fun InkInput(
                     override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
                         Diagnostics.trace("Ink hands over ${strokes.keys.joinToString { traceId(it) }}")
                         // Into the drawn strokes in the same frame that it leaves this view. Thus there is no flicker.
-                        strokes.forEach { (id, stroke) -> startedOn.remove(id)?.let { viewModel.finished(it, stroke) } }
+                        // With the brush that I chose: with white on black, the wet ink had the colour as it shows.
+                        strokes.forEach { (id, stroke) ->
+                            val made = lifted[id]?.first?.let(stroke::copy) ?: stroke
+                            startedOn.remove(id)?.let { viewModel.finished(it, made) }
+                        }
                         lifted -= strokes.keys
                         removeFinishedStrokes(strokes.keys)
                     }
@@ -413,7 +420,7 @@ private fun InkInput(
                     stamping,
                     this,
                     viewConfiguration.longPressTimeoutMillis,
-                )
+                ) { invert }
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -460,6 +467,7 @@ private class PenGesture(
     private val stamping: MutableState<Stamping?>,
     private val density: Density,
     private val longPress: Long,
+    private val invert: () -> Float?,
 ) {
     private val batch = MutableStrokeInputBatch()
 
@@ -486,6 +494,10 @@ private class PenGesture(
     // The pointers that went down since then. When the pen lifts, the system can return a hand on the glass
     // as a new pointer that never went down. That pointer still belongs to the gesture of the pen. It is not a tap.
     private val fresh = mutableSetOf<PointerId>()
+
+    /** [brush] as it shows. The view of the wet ink is outside the shader of white on black, so it gets the colour. */
+    private fun wet(brush: Brush) =
+        invert()?.let { brush.copyWithColorIntArgb(invertedArgb(brush.colorIntArgb, it)) } ?: brush
 
     /** Takes from [event] what must not turn the page. While the gesture belongs to the pen, it takes all of it. */
     fun keepFromReader(event: PointerEvent) {
@@ -565,7 +577,7 @@ private class PenGesture(
             val brush = viewModel.brush(stylus = !byFinger).also { brush = it }
             drawn = MutableStrokeInputBatch() // A new one. The last one can still wait in lifted.
             drawn.add(first)
-            stroke = ink.startStroke(first, brush, g.pageToScreen()).also {
+            stroke = ink.startStroke(first, wet(brush), g.pageToScreen()).also {
                 startedOn[it] = index
                 Diagnostics.trace(
                     "Stroke ${traceId(it)} starts on page ${index + 1}, ${if (byFinger) "finger" else "pen"}",

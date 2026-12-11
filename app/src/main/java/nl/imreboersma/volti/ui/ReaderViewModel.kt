@@ -236,6 +236,14 @@ class ReaderViewModel @JvmOverloads constructor(
     private val _paper = MutableStateFlow<Int?>(null)
     val paper: StateFlow<Int?> = _paper
 
+    /** The score in cream on black. Read at once, so that the reader is black from its first frames on. */
+    private val _inverted = MutableStateFlow(false)
+    val inverted: StateFlow<Boolean> = _inverted
+
+    init {
+        viewModelScope.launch { _inverted.value = loadSettings().inverted }
+    }
+
     /**
      * Renders the current page and its neighbours at [size], each page fitted in it. Called again on rotation. The file
      * stays open. In a [wide] window, two pages show side by side. Skips empty and unchanged sizes. After the file

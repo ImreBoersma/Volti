@@ -262,6 +262,8 @@
     <string name="half_page_turns_detail">Sla eerst de bovenste helft van de pagina om, zodat het eind van de ene pagina en het begin van de volgende samen te zien zijn. Met twee pagina\'s slaat de linker eerst om.</string>
     <string name="two_pages">Twee pagina\'s naast elkaar</string>
     <string name="two_pages_detail">Op een breed scherm, zoals een tablet op zijn kant, twee pagina\'s tegelijk tonen en er twee per keer omslaan.</string>
+    <string name="inverted_score">Wit op zwart</string>
+    <string name="inverted_score_detail">Voor een donker podium: de partij in crème op zwart. Je aantekeningen houden hun kleur, lichter.</string>
     <string name="no_ensembles">Nog geen. Voeg er een toe vanuit de bibliotheek.</string>
     <string name="what_you_play">Wat je speelt</string>
     <string name="remove_title">%1$s weghalen?</string>

@@ -284,6 +284,8 @@
     <string name="half_page_turns_detail">Turn the top half of the page first, so the end of one page and the start of the next show together. With two pages, the left page turns first.</string>
     <string name="two_pages">Two pages side by side</string>
     <string name="two_pages_detail">On a wide screen, such as a tablet on its side, show two pages at once and turn two at a time.</string>
+    <string name="inverted_score">White on black</string>
+    <string name="inverted_score_detail">For a dark stage: the score in cream on black. Your marks keep their colours, lighter.</string>
     <string name="no_ensembles">None yet. Add one from the library.</string>
     <string name="what_you_play">What you play</string>
     <string name="remove_title">Remove %1$s?</string>

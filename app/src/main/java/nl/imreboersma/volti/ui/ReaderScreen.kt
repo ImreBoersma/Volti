@@ -94,8 +94,10 @@ import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.iconGlyph
+import nl.imreboersma.volti.ui.theme.Ink
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
+import nl.imreboersma.volti.ui.theme.Paper
 import nl.imreboersma.volti.ui.theme.readerColorsOn
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -147,12 +149,15 @@ fun ReaderScreen(
     // When Volti knows the paper colour of the score, the reader uses it around the page. Until then, it uses the
     // colour of the theme.
     val colors = paper?.let { readerColorsOn(Color(it)) } ?: LocalReaderColors.current
+    // White on black: the pages turn around in their own layer, so around them it is black, with cream on it.
+    val inverted by viewModel.inverted.collectAsStateWithLifecycle()
+    val around = if (inverted) readerColorsOn(Ink) else colors
     // The reader holds the keyboard focus, for the pedal. Also again after I typed a text, which took it.
     val focus = remember { FocusRequester() }
     LaunchedEffect(typing) { if (!typing) focus.requestFocus() }
     val nextPage = stringResource(R.string.next_page)
     val previousPage = stringResource(R.string.previous_page)
-    CompositionLocalProvider(LocalReaderColors provides colors) {
+    CompositionLocalProvider(LocalReaderColors provides around) {
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -179,30 +184,57 @@ fun ReaderScreen(
                 .focusable(),
             contentAlignment = Alignment.Center,
         ) {
-            when (val s = state) {
-                ReaderState.Loading -> Opening()
-
-                is ReaderState.Failed -> Text(
-                    text = readerProblemText(LocalResources.current, s.problem),
-                    color = LocalReaderColors.current.message,
-                    modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
-                )
-
-                is ReaderState.Page -> if (s.pairs) {
-                    TwoPagesView(s, viewModel, overlay, enlarged)
-                } else {
-                    PageView(
-                        s,
-                        viewModel,
-                        overlay,
-                        enlarged,
-                        splits[s.index to s.topIndex],
-                        onSplit,
-                    )
-                }
+            // The pages and my marks, in the colours of the paper. White on black turns them around as one. Until
+            // Volti knows the paper, it is white paper in that layer, also in the dark theme: else a message on it
+            // would turn into ink on ink.
+            val light = paperLight(paper)
+            val effect = if (inverted) rememberInverted(light) else null
+            CompositionLocalProvider(
+                LocalReaderColors provides if (inverted && paper == null) readerColorsOn(Paper) else colors,
+                LocalInvert provides light.takeIf { inverted },
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize().then(
+                        if (effect != null) Modifier.graphicsLayer { renderEffect = effect } else Modifier,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) { Pages(state, viewModel, overlay, enlarged, splits, onSplit) }
             }
             controls()
             BackButton(onBack, Modifier.align(Alignment.TopStart))
+        }
+    }
+}
+
+@Composable
+private fun Pages(
+    state: ReaderState,
+    viewModel: ReaderViewModel,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
+    enlarged: () -> Enlarged,
+    splits: Map<Pair<Int, Int>, Float>,
+    onSplit: ((page: Int, top: Int, y: Float) -> Unit)?,
+) {
+    when (val s = state) {
+        ReaderState.Loading -> Opening()
+
+        is ReaderState.Failed -> Text(
+            text = readerProblemText(LocalResources.current, s.problem),
+            color = LocalReaderColors.current.message,
+            modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
+        )
+
+        is ReaderState.Page -> if (s.pairs) {
+            TwoPagesView(s, viewModel, overlay, enlarged)
+        } else {
+            PageView(
+                s,
+                viewModel,
+                overlay,
+                enlarged,
+                splits[s.index to s.topIndex],
+                onSplit,
+            )
         }
     }
 }

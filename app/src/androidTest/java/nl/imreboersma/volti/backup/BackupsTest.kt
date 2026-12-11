@@ -23,6 +23,7 @@ import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
+import nl.imreboersma.volti.data.INVERTED
 import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
@@ -114,6 +115,7 @@ class BackupsTest {
         prefs.edit {
             it[CROP_MARGINS] = false
             it[TWO_PAGES] = false
+            it[INVERTED] = true
             it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
@@ -184,6 +186,7 @@ class BackupsTest {
         val prefs = fresh.prefs.data.first()
         assertEquals("the switch", false, prefs[CROP_MARGINS])
         assertEquals("two pages off", false, prefs[TWO_PAGES])
+        assertEquals("white on black", true, prefs[INVERTED])
         assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])

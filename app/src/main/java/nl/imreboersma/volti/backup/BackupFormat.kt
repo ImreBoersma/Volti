@@ -139,6 +139,8 @@ data class BackupSettings(
     /** What Rename learned from my names for scans (#114, #115), as DataStore keeps it. An older Volti leaves it out. */
     val nameStamps: Set<String> = emptySet(),
     val nameCorrections: Set<String> = emptySet(),
+    /** The score in cream on black (#117). An older Volti leaves it out. */
+    val inverted: Boolean? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

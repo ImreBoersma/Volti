@@ -60,6 +60,7 @@ class TwoPagesTest {
         runBlocking {
             settings.setHalfPageTurns(false)
             settings.setTwoPages(true)
+            settings.setInverted(false) // The black of the pages is checked on screen.
         }
     }
 
@@ -67,6 +68,7 @@ class TwoPagesTest {
     fun restoreSettings() = runBlocking {
         settings.setHalfPageTurns(before.halfPageTurns)
         settings.setTwoPages(before.twoPages)
+        settings.setInverted(before.inverted)
     }
 
     /** A score of five pages, each a different shape of black, opened in a window of [window]'s size. */

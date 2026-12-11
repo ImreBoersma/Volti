@@ -70,8 +70,13 @@ class AnnotationInputTest {
     private lateinit var score: Reader
     private val db = VoltiDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext)
 
+    // The colours on screen are checked as they are on paper, also when this device shows white on black.
+    private val readerSettings = ReaderSettingsStore(InstrumentationRegistry.getInstrumentation().targetContext)
+    private val wasInverted = runBlocking { readerSettings.settings.first().inverted }
+
     @Before
     fun openAScore() {
+        runBlocking { readerSettings.setInverted(false) }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
         repeat(2) { i ->
@@ -99,6 +104,7 @@ class AnnotationInputTest {
 
     @After
     fun removeTheMarks() {
+        runBlocking { readerSettings.setInverted(wasInverted) }
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
     }

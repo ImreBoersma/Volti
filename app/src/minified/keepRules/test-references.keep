@@ -3461,7 +3461,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3617,13 +3617,15 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
     boolean getHalfPageTurns();
+    #noinspection ShrinkerUnresolvedReference
+    boolean getInverted();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.NameFormat getNameFormat();
     #noinspection ShrinkerUnresolvedReference
@@ -3633,6 +3635,8 @@
 -keep class nl.imreboersma.volti.data.ReaderSettingsKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getCROP_MARGINS();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getINVERTED();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getNAME_FORMAT();
     #noinspection ShrinkerUnresolvedReference
@@ -3648,6 +3652,8 @@
     java.lang.Object setCropMargins(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setHalfPageTurns(boolean, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setInverted(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setNameFormat(nl.imreboersma.volti.data.NameFormat, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference

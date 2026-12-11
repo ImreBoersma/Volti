@@ -69,6 +69,7 @@ class TwoPagesAnnotationTest {
         runBlocking {
             settings.setTwoPages(true)
             settings.setHalfPageTurns(false)
+            settings.setInverted(false) // The marks are checked on screen, on white paper.
         }
     }
 
@@ -120,6 +121,7 @@ class TwoPagesAnnotationTest {
         settings.setTwoPages(before.twoPages)
         settings.setHalfPageTurns(before.halfPageTurns)
         settings.setCropMargins(before.cropMargins)
+        settings.setInverted(before.inverted)
     }
 
     private fun showing(description: String) = compose.onAllNodes(
