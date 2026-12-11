@@ -36,6 +36,7 @@ class OcrBench {
             listOf(
                 scan.name,
                 credits.composer,
+                credits.arranger,
                 credits.title,
                 credits.part,
                 millis.toString(),
@@ -44,6 +45,7 @@ class OcrBench {
                 ) { it.text },
             ).joinToString("\t") { it.orEmpty().replace('\t', ' ').replace('\n', ' ') }
         }
-        File(folder, "results.tsv").writeText(rows.joinToString("\n", postfix = "\n"))
+        val header = listOf("file", "composer", "arranger", "title", "part", "ms", "lines").joinToString("\t")
+        File(folder, "results.tsv").writeText((listOf(header) + rows).joinToString("\n", postfix = "\n"))
     }
 }

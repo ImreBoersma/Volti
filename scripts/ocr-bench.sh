@@ -1,6 +1,7 @@
 #!/bin/sh
 # How well OCR reads the scanned first pages in a folder outside the repository (#113). The folder has the PDFs and
-# expected.tsv: a header, then one line for each PDF, "file<TAB>composer<TAB>title<TAB>part", as the page says them.
+# expected.tsv: a header, then one line for each PDF, "file<TAB>composer<TAB>arranger<TAB>title<TAB>part", as the
+# page says them, without "arr." or "by".
 # Without expected.tsv, the script writes one from what OCR reads now, with each file as a link that opens the PDF in
 # Excel. Correct it by hand, save it as tab-delimited text with the same name, then run again.
 # Usage: scripts/ocr-bench.sh <folder> [serial]. First install the app and the test APK on the device:
