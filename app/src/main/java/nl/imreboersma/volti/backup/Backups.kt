@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.backup
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.room.withTransaction
@@ -30,9 +31,11 @@ import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.TAP_TURNS
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
+import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.data.correctionOf
@@ -239,6 +242,7 @@ class Backups(
         this[TOOLBAR_TOOLS],
         this[PEN_COLORS],
         this[STAMPS],
+        this[TAP_TURNS],
     )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
@@ -363,12 +367,7 @@ class Backups(
             settings.halfPageTurns?.let { p[HALF_PAGE_TURNS] = it }
             settings.twoPages?.let { p[TWO_PAGES] = it }
             settings.inverted?.let { p[INVERTED] = it }
-            // A place that this Volti does not know, from a newer one, leaves mine.
-            settings.toolbarPlace?.takeIf { ToolbarPlace.of(it).name == it }?.let { p[TOOLBAR_PLACE] = it }
-            // Read as this Volti reads it: a tool that it does not know is left out.
-            settings.toolbarTools?.let { p[TOOLBAR_TOOLS] = ToolbarTool.of(it).stored() }
-            settings.penColors?.let { p[PEN_COLORS] = colorsOf(it).stored { c -> c.name } }
-            settings.stamps?.let { p[STAMPS] = stampsOf(it).stored(::stampName) }
+            restoreChoices(p, settings)
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }
@@ -380,6 +379,16 @@ class Backups(
                 p[NAME_CORRECTIONS] = withCorrections(p[NAME_CORRECTIONS].orEmpty(), restored)
             }
         }
+    }
+
+    /** The choices of the reader and the toolbar. A name that this Volti does not know, from a newer one, leaves mine. */
+    private fun restoreChoices(p: MutablePreferences, settings: BackupSettings) {
+        settings.tapTurns?.takeIf { TapTurns.of(it).name == it }?.let { p[TAP_TURNS] = it }
+        settings.toolbarPlace?.takeIf { ToolbarPlace.of(it).name == it }?.let { p[TOOLBAR_PLACE] = it }
+        // Read as this Volti reads them: a tool, a colour or a symbol that it does not know is left out.
+        settings.toolbarTools?.let { p[TOOLBAR_TOOLS] = ToolbarTool.of(it).stored() }
+        settings.penColors?.let { p[PEN_COLORS] = colorsOf(it).stored { c -> c.name } }
+        settings.stamps?.let { p[STAMPS] = stampsOf(it).stored(::stampName) }
     }
 
     /** A PDF from the zip, copied as an import is. Its md5 must be the one that its name gives. */

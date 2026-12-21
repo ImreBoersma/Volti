@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,6 +34,7 @@ import nl.imreboersma.volti.annotate.InkReady
 import nl.imreboersma.volti.annotate.StandardMarkChoices
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
@@ -62,6 +64,7 @@ class ReaderInputTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val settings = ReaderSettingsStore(instrumentation.targetContext)
     private lateinit var before: ReaderSettings
+    private lateinit var score: String
 
     @Before
     fun openAScore() {
@@ -69,6 +72,7 @@ class ReaderInputTest {
         runBlocking {
             settings.setHalfPageTurns(false)
             settings.setToolbarTools(ToolbarTool.of(null)) // Every tool, in the standard order.
+            settings.setTapTurns(TapTurns.HALVES)
         }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
@@ -85,7 +89,8 @@ class ReaderInputTest {
             nav = rememberNavController()
             VoltiTheme { VoltiApp(nav) } // As MainActivity shows it.
         }
-        compose.runOnUiThread { nav.navigate(Reader(Uri.fromFile(file).toString())) }
+        score = Uri.fromFile(file).toString()
+        compose.runOnUiThread { nav.navigate(Reader(score)) }
         waitForPage("Page 1 of 3")
         // Keys go to the window with the focus. On a slow emulator, the page shows before the window has the focus.
         compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
@@ -95,6 +100,7 @@ class ReaderInputTest {
     fun restoreSettings() = runBlocking {
         settings.setHalfPageTurns(before.halfPageTurns)
         settings.setToolbarTools(before.toolbarTools)
+        settings.setTapTurns(before.tapTurns)
     }
 
     private fun showing(description: String) = compose.onAllNodes(
@@ -296,6 +302,55 @@ class ReaderInputTest {
         compose.waitForIdle()
         assertTrue("still on page 1", showing("Page 1 of 3"))
         assertTrue("still reading", inReader())
+    }
+
+    /** The score again, with [taps]: the reader reads its settings when it opens. */
+    private fun reopenWith(taps: TapTurns) {
+        runBlocking { settings.setTapTurns(taps) }
+        compose.runOnUiThread {
+            nav.popBackStack()
+            nav.navigate(Reader(score))
+        }
+        compose.waitForIdle()
+        waitForPage("Page 1 of 3")
+    }
+
+    private fun tapAt(x: Float) = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+        .performTouchInput { click(Offset(width * x, height / 2f)) }
+
+    /** The pedal after the tap: on page 2, not 3, the tap did not turn. */
+    private fun pedalShowsTheTapDidNotTurn() {
+        press(KeyEvent.KEYCODE_PAGE_DOWN)
+        waitForPage("Page 2 of 3")
+        compose.waitForIdle()
+        assertTrue("the tap turned too", showing("Page 2 of 3"))
+    }
+
+    /** #121: with taps at the edges, a tap on the notes in the middle does not turn. A tap near the edge does. */
+    @Test
+    fun withEdgesATapInTheMiddleDoesNotTurn() {
+        reopenWith(TapTurns.EDGES)
+        tapAt(0.7f)
+        pedalShowsTheTapDidNotTurn()
+        tapAt(0.3f) // On page 2: with the halves, this would turn back.
+        compose.waitForIdle()
+        assertTrue("a tap in the left middle turned", showing("Page 2 of 3"))
+        tapAt(0.98f)
+        waitForPage("Page 3 of 3")
+        tapAt(0.02f)
+        waitForPage("Page 2 of 3")
+    }
+
+    /** #121: with taps off, no tap turns. The pedal and a swipe still do. */
+    @Test
+    fun withTapsOffOnlyThePedalAndASwipeTurn() {
+        reopenWith(TapTurns.OFF)
+        tapAt(0.98f)
+        pedalShowsTheTapDidNotTurn()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)).performTouchInput {
+            swipe(Offset(width * 0.75f, height / 2f), Offset(width * 0.25f, height / 2f), 200)
+        }
+        waitForPage("Page 3 of 3")
     }
 
     /** Each swipe ends on the half that a tap would turn the other way. The direction counts, not where I lift. */

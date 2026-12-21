@@ -273,6 +273,11 @@
     <string name="reading">Lezen</string>
     <string name="crop_margins">Marges bijsnijden</string>
     <string name="crop_margins_detail">Laat het wit rond de muziek weg, gelijk voor elke pagina van een partij, zodat de noten groter worden.</string>
+    <string name="tap_turns">Omslaan met een tik</string>
+    <string name="tap_turns_detail">Waar een tik op de partij de pagina omslaat. Helften: de linkerhelft slaat terug, de rechterhelft verder. Randen: alleen een tik bij de linker- of rechterrand. Vegen en een pedaal slaan altijd om.</string>
+    <string name="tap_turns_halves">Helften</string>
+    <string name="tap_turns_edges">Randen</string>
+    <string name="tap_turns_off">Uit</string>
     <string name="half_page_turns">Halve pagina\'s omslaan</string>
     <string name="half_page_turns_detail">Sla eerst de bovenste helft van de pagina om, zodat het eind van de ene pagina en het begin van de volgende samen te zien zijn. Met twee pagina\'s slaat de linker eerst om.</string>
     <string name="two_pages">Twee pagina\'s naast elkaar</string>

@@ -101,6 +101,7 @@ import nl.imreboersma.volti.data.NameLearning
 import nl.imreboersma.volti.data.PartLearning
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
+import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.data.Writes
@@ -348,6 +349,7 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                         { on -> viewModel.setReading { setHalfPageTurns(on) } },
                         { on -> viewModel.setReading { setTwoPages(on) } },
                         { on -> viewModel.setReading { setInverted(on) } },
+                        { taps -> viewModel.setReading { setTapTurns(taps) } },
                     )
 
                 SettingsSection.MARKS -> {
@@ -432,9 +434,20 @@ private fun LazyListScope.readingItems(
     onHalfPageTurns: (Boolean) -> Unit,
     onTwoPages: (Boolean) -> Unit,
     onInverted: (Boolean) -> Unit,
+    onTapTurns: (TapTurns) -> Unit,
 ) {
     item {
         ListCard {
+            // A tap that I did not mean, on the notes or from the hand that holds the tablet, turns the page.
+            ChoiceRow(
+                stringResource(R.string.tap_turns),
+                settings.tapTurns,
+                TapTurns.entries,
+                { stringResource(it.label) },
+                onTapTurns,
+                detail = stringResource(R.string.tap_turns_detail),
+            )
+            HorizontalDivider()
             SwitchRow(
                 title = stringResource(R.string.crop_margins),
                 detail = stringResource(R.string.crop_margins_detail),
@@ -782,6 +795,13 @@ private fun LanguageRow() {
         { if (it != current) setAppLanguage(context, it) },
     )
 }
+
+private val TapTurns.label
+    get() = when (this) {
+        TapTurns.HALVES -> R.string.tap_turns_halves
+        TapTurns.EDGES -> R.string.tap_turns_edges
+        TapTurns.OFF -> R.string.tap_turns_off
+    }
 
 private val ToolbarPlace.label
     get() = when (this) {

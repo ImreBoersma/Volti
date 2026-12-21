@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.collectLatest
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PixelSize
+import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
@@ -100,6 +101,7 @@ import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.Paper
 import nl.imreboersma.volti.ui.theme.readerColorsOn
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -151,6 +153,7 @@ fun ReaderScreen(
     val colors = paper?.let { readerColorsOn(Color(it)) } ?: LocalReaderColors.current
     // White on black: the pages turn around in their own layer, so around them it is black, with cream on it.
     val inverted by viewModel.inverted.collectAsStateWithLifecycle()
+    val taps by viewModel.tapTurns.collectAsStateWithLifecycle()
     val around = if (inverted) readerColorsOn(Ink) else colors
     // The reader holds the keyboard focus, for the pedal. Also again after I typed a text, which took it.
     val focus = remember { FocusRequester() }
@@ -164,7 +167,7 @@ fun ReaderScreen(
                 // Around the page, the paper colour of the score. Until Volti knows it, the surround of the theme.
                 .background(LocalReaderColors.current.surround)
                 .rendersAtItsSize(viewModel)
-                .tapToTurn(viewModel, WindowInsets.systemGestures)
+                .tapToTurn(viewModel, taps, WindowInsets.systemGestures)
                 // Before any focused control. Space on a pedal turns the page. It does not press a toolbar button.
                 .onPreviewKeyEvent { !typing && pageTurnKey(it, viewModel) }
                 // On the node that TalkBack focuses (the focusable one). TalkBack cannot reach the tap halves.
@@ -525,29 +528,52 @@ private val ReaderState.Page.left get() = if (half && rightIndex != topIndex) to
 private const val A4_PORTRAIT = 210f / 297f
 
 /**
- * A tap of a finger on the left half turns back, and on the right half turns forward. A swipe to the left turns forward,
+ * A tap of a finger on the left half turns back, and on the right half turns forward. With [taps] at the edges, only a
+ * tap in the outer [EDGE] at each side turns; with [taps] off, no tap turns. A swipe to the left turns forward,
  * and to the right back. A swipe down or up does not turn. A swipe that starts in the system's [edges] does not turn
  * either: there it shows the system bars or goes Back. The pen writes and never turns, also where no ink can go (a half
  * view).
  */
-private fun Modifier.tapToTurn(viewModel: ReaderViewModel, edges: WindowInsets) = pointerInput(viewModel) {
-    awaitEachGesture {
-        val down = awaitFirstDown()
-        if (down.type == PointerType.Stylus || down.type == PointerType.Eraser) return@awaitEachGesture
-        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-        up.consume()
-        val moved = up.position - down.position
-        when {
-            // A tap that slides a little in a hurry is still a tap.
-            moved.getDistance() < SWIPE.toPx() ->
-                if (up.position.x < size.width / 2) viewModel.previous() else viewModel.next()
+private fun Modifier.tapToTurn(viewModel: ReaderViewModel, taps: TapTurns, edges: WindowInsets) =
+    pointerInput(viewModel, taps) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            if (down.type == PointerType.Stylus || down.type == PointerType.Eraser) return@awaitEachGesture
+            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+            up.consume()
+            val moved = up.position - down.position
+            when {
+                // A tap that slides a little in a hurry is still a tap.
+                moved.getDistance() < SWIPE.toPx() -> tap(up.position.x, size.width.toFloat(), zone(taps), viewModel)
 
-            inEdges(down.position, edges) -> Unit
+                inEdges(down.position, edges) -> Unit
 
-            abs(moved.x) > abs(moved.y) -> if (moved.x < 0) viewModel.next() else viewModel.previous()
+                abs(moved.x) > abs(moved.y) -> if (moved.x < 0) viewModel.next() else viewModel.previous()
+            }
         }
     }
+
+/** The width at each side where a tap turns: half the reader, a strip at the edge, or none. */
+private fun PointerInputScope.zone(taps: TapTurns) = when (taps) {
+    TapTurns.HALVES -> size.width / 2f
+    TapTurns.EDGES -> min(EDGE.toPx(), size.width * EDGE_AT_MOST)
+    TapTurns.OFF -> 0f
 }
+
+private fun tap(x: Float, width: Float, zone: Float, viewModel: ReaderViewModel) {
+    when {
+        x < zone -> viewModel.previous()
+        x > width - zone -> viewModel.next()
+    }
+}
+
+/**
+ * With taps at the edges, the strip at each side where a tap turns: about 2 cm, as wide as a thumb at the edge of the
+ * tablet. Not a share of the width: with two pages side by side, a share would cover the notes. On a narrow phone, a
+ * quarter of the width at most.
+ */
+private val EDGE = 120.dp
+private const val EDGE_AT_MOST = 0.25f
 
 private fun PointerInputScope.inEdges(at: Offset, edges: WindowInsets) =
     at.x < edges.getLeft(this, LayoutDirection.Ltr) ||

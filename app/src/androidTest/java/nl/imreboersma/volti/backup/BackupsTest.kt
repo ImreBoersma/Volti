@@ -31,6 +31,7 @@ import nl.imreboersma.volti.data.NAME_CORRECTIONS
 import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.TAP_TURNS
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
@@ -122,6 +123,7 @@ class BackupsTest {
             it[TWO_PAGES] = false
             it[INVERTED] = true
             it[TOOLBAR_PLACE] = "LEFT"
+            it[TAP_TURNS] = "EDGES"
             it[TOOLBAR_TOOLS] = "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER"
             it[PEN_COLORS] = PenColor.entries.reversed().joinToString(",") { c -> c.name }
             it[STAMPS] = "-Jump," + Symbol.entries.joinToString(",") { s -> s.name }
@@ -200,6 +202,7 @@ class BackupsTest {
         assertEquals("two pages off", false, prefs[TWO_PAGES])
         assertEquals("white on black", true, prefs[INVERTED])
         assertEquals("the toolbar at the left", "LEFT", prefs[TOOLBAR_PLACE])
+        assertEquals("taps at the edges", "EDGES", prefs[TAP_TURNS])
         assertEquals("my tools", "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER", prefs[TOOLBAR_TOOLS])
         assertEquals("my colours", PenColor.entries.reversed().joinToString(",") { it.name }, prefs[PEN_COLORS])
         assertEquals("my symbols", "-Jump," + Symbol.entries.joinToString(",") { it.name }, prefs[STAMPS])
@@ -362,6 +365,18 @@ class BackupsTest {
             val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(toolbarPlace = place))
             tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
             assertEquals("$place", "RIGHT", tablet.prefs.data.first()[TOOLBAR_PLACE])
+        }
+    }
+
+    /** A backup without taps, or with taps from a newer Volti, leaves the ones I chose here. */
+    @Test
+    fun tapTurnsTheBackupDoesNotHaveStay() = runBlocking {
+        val tablet = Tablet("here")
+        tablet.prefs.edit { it[TAP_TURNS] = "OFF" }
+        for (taps in listOf(null, "CORNERS")) {
+            val content = BackupContent(BACKUP_FORMAT, 0, settings = BackupSettings(tapTurns = taps))
+            tablet.restore(zip(BACKUP_JSON to encodeBackup(content).encodeToByteArray()))
+            assertEquals("$taps", "OFF", tablet.prefs.data.first()[TAP_TURNS])
         }
     }
 

@@ -296,6 +296,11 @@
     <string name="reading">Reading</string>
     <string name="crop_margins">Crop margins</string>
     <string name="crop_margins_detail">Leave out the white around the music, the same for every page of a part, so the notes are bigger.</string>
+    <string name="tap_turns">Tap to turn</string>
+    <string name="tap_turns_detail">Where a tap on the part turns the page. Halves: the left half turns back, the right half forward. Edges: only a tap near the left or right edge. A swipe and a pedal always turn.</string>
+    <string name="tap_turns_halves">Halves</string>
+    <string name="tap_turns_edges">Edges</string>
+    <string name="tap_turns_off">Off</string>
     <string name="half_page_turns">Half-page turns</string>
     <string name="half_page_turns_detail">Turn the top half of the page first, so the end of one page and the start of the next show together. With two pages, the left page turns first.</string>
     <string name="two_pages">Two pages side by side</string>

@@ -20,7 +20,27 @@ data class ReaderSettings(
     val toolbarPlace: ToolbarPlace = ToolbarPlace.BOTTOM,
     /** The tools of the toolbar in my order, each shown or hidden (#119). Done is not in it: it is always last. */
     val toolbarTools: List<ToolChoice> = ToolbarTool.of(null),
+    /** Where a tap on the score turns the page (#121). */
+    val tapTurns: TapTurns = TapTurns.HALVES,
 )
+
+/** Where a tap of a finger on the score turns the page. A swipe and the pedal always turn. */
+enum class TapTurns {
+    /** A tap on the left half turns back, on the right half forward. */
+    HALVES,
+
+    /** Only a tap near the left or the right edge: a stray tap on the notes, or a hand that holds the tablet, does not. */
+    EDGES,
+
+    /** No tap turns. */
+    OFF,
+    ;
+
+    companion object {
+        /** An unknown name, from a newer Volti or a broken backup, is the halves. */
+        fun of(stored: String?): TapTurns = entries.firstOrNull { it.name == stored } ?: HALVES
+    }
+}
 
 /** A tool of the annotation toolbar that I can hide and move (#119). */
 enum class ToolbarTool {
@@ -96,6 +116,7 @@ internal val NAME_FORMAT = stringPreferencesKey("name_format")
 internal val INVERTED = booleanPreferencesKey("inverted_score")
 internal val TOOLBAR_PLACE = stringPreferencesKey("toolbar_place")
 internal val TOOLBAR_TOOLS = stringPreferencesKey("toolbar_tools")
+internal val TAP_TURNS = stringPreferencesKey("tap_turns")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
@@ -110,6 +131,7 @@ class ReaderSettingsStore(context: Context) {
             inverted = it[INVERTED] ?: ReaderSettings().inverted,
             toolbarPlace = ToolbarPlace.of(it[TOOLBAR_PLACE]),
             toolbarTools = ToolbarTool.of(it[TOOLBAR_TOOLS]),
+            tapTurns = TapTurns.of(it[TAP_TURNS]),
         )
     }
 
@@ -123,6 +145,10 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setTwoPages(on: Boolean) {
         store.edit { it[TWO_PAGES] = on }
+    }
+
+    suspend fun setTapTurns(taps: TapTurns) {
+        store.edit { it[TAP_TURNS] = taps.name }
     }
 
     suspend fun setToolbarPlace(place: ToolbarPlace) {

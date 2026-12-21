@@ -36,6 +36,7 @@ import nl.imreboersma.volti.data.PixelSize
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ScoreDocument
+import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.blue
 import nl.imreboersma.volti.data.green
 import nl.imreboersma.volti.data.red
@@ -240,8 +241,17 @@ class ReaderViewModel @JvmOverloads constructor(
     private val _inverted = MutableStateFlow(false)
     val inverted: StateFlow<Boolean> = _inverted
 
+    private val _tapTurns = MutableStateFlow(TapTurns.HALVES)
+
+    /** Where a tap turns the page (#121). */
+    val tapTurns: StateFlow<TapTurns> = _tapTurns
+
     init {
-        viewModelScope.launch { _inverted.value = loadSettings().inverted }
+        viewModelScope.launch {
+            val settings = loadSettings()
+            _inverted.value = settings.inverted
+            _tapTurns.value = settings.tapTurns
+        }
     }
 
     /**

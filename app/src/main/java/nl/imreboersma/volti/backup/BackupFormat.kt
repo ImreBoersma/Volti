@@ -149,6 +149,8 @@ data class BackupSettings(
     val penColors: String? = null,
     /** The symbols that the toolbar shows, in my order (#120). An older Volti leaves it out. */
     val stamps: String? = null,
+    /** Where a tap turns the page (#121). An older Volti leaves it out. */
+    val tapTurns: String? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */
