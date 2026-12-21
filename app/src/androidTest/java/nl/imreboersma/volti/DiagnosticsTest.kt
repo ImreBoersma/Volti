@@ -26,7 +26,8 @@ class DiagnosticsTest {
         while (System.currentTimeMillis() < deadline && !(log.exists() && log.readText().contains("T Stroke $mark"))) {
             Thread.sleep(50)
         }
-        val text = log.readText()
+        // The file can roll over to volti.1.log between the two lines.
+        val text = File(log.parentFile, "volti.1.log").takeIf { it.exists() }?.readText().orEmpty() + log.readText()
         assertTrue("the warning", text.contains(" W Can't test $mark\njava.io.IOException: No disk"))
         assertTrue("the trace", text.contains(" T Stroke $mark lifted"))
     }
