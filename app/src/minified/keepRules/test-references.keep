@@ -3857,9 +3857,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.EnsembleFile {
     #noinspection ShrinkerUnresolvedReference
-    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, java.lang.String, boolean, java.lang.Long, boolean, boolean, java.lang.String, boolean, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, java.lang.String, boolean, java.lang.Long, boolean, boolean, java.lang.String, boolean, java.lang.String, nl.imreboersma.volti.db.NameParts, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.db.EnsembleFile copy$default(nl.imreboersma.volti.db.EnsembleFile, long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, java.lang.String, boolean, java.lang.Long, boolean, boolean, java.lang.String, boolean, java.lang.String, int, java.lang.Object);
+    nl.imreboersma.volti.db.EnsembleFile copy$default(nl.imreboersma.volti.db.EnsembleFile, long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, java.lang.String, boolean, java.lang.Long, boolean, boolean, java.lang.String, boolean, java.lang.String, nl.imreboersma.volti.db.NameParts, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getChanged();
     #noinspection ShrinkerUnresolvedReference
@@ -3880,6 +3880,8 @@
     boolean getMine();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getName();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.db.NameParts getParts();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getScoreKey();
     #noinspection ShrinkerUnresolvedReference
@@ -3904,7 +3906,9 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object previousOf(java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.Object rename(java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
+    java.lang.Object rename(java.lang.String, java.lang.String, nl.imreboersma.volti.db.NameParts, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object rename$default(nl.imreboersma.volti.db.EnsembleFileDao, java.lang.String, java.lang.String, nl.imreboersma.volti.db.NameParts, kotlin.coroutines.Continuation, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object replace(long, kotlin.jvm.functions.Function1, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
@@ -3915,6 +3919,11 @@
     kotlinx.coroutines.flow.Flow shown(long);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object versionsInUse(kotlin.coroutines.Continuation);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.db.NameParts {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.String, java.lang.String, java.lang.String, java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.NewFiles {

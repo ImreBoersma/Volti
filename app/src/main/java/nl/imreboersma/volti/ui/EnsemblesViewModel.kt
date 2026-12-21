@@ -43,6 +43,7 @@ import nl.imreboersma.volti.data.sortedByPlace
 import nl.imreboersma.volti.data.suggested
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.DriveProblem
 import nl.imreboersma.volti.drive.ImportProgress
@@ -332,8 +333,8 @@ class EnsembleViewModel(app: Application, private val handle: SavedStateHandle) 
     }
 
     /** My name for [file]. Null: its file name again. */
-    fun rename(file: EnsembleFile, name: String?) {
-        Writes.launch { db.files().rename(file.fileId, name) }
+    fun rename(file: EnsembleFile, name: String?, parts: NameParts?) {
+        Writes.launch { db.files().rename(file.fileId, name, parts) }
     }
 
     /** Deletes an imported file, also from its setlists, with its marks. */

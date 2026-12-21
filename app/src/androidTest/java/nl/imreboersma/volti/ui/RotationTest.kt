@@ -118,11 +118,12 @@ class RotationTest {
         val tester = openEnsemble(landscape = false)
         compose.onNodeWithContentDescription("More for Bolero - Horn 1").performClick()
         compose.onNodeWithText("Rename").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(field).performTextReplacement("Bolero, 2nd")
+        val title = field and hasText("Title")
+        compose.waitUntil(5_000) { compose.onAllNodes(title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(title).performTextReplacement("Bolero, 2nd")
         tester.turn()
-        compose.waitUntil(10_000) { compose.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(field).assertTextContains("Bolero, 2nd")
+        compose.waitUntil(10_000) { compose.onAllNodes(title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(title).assertTextContains("Bolero, 2nd")
     }
 
     @Test

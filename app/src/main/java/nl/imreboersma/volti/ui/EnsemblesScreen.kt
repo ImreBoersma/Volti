@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.EnsembleRow
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.WALK_LIMIT
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
@@ -554,8 +555,8 @@ private fun FileDialogs(
             if (file == null) {
                 LaunchedEffect(fileId) { onRenaming(null) } // Gone meanwhile.
             } else {
-                RenameFile(file, viewModel.names, onSave = { name ->
-                    viewModel.rename(file, name)
+                RenameFile(file, viewModel.names, onSave = { name, parts ->
+                    viewModel.rename(file, name, parts)
                     onRenaming(null)
                 }, onCancel = { onRenaming(null) })
             }
@@ -661,6 +662,7 @@ private fun ScoresList(
     val open = viewModel::open
     val isNew = { file: EnsembleFile -> file.addedAt != null && file.addedAt > since }
     val foldersOf = { file: EnsembleFile -> file.folders.takeIf { it.isNotEmpty() }?.joinToString(" / ") }
+    val format = rememberNameFormat() ?: NameFormat.COMPOSER_TITLE_PART
     val rowFor = @Composable { file: EnsembleFile, folders: String? ->
         PartRow(
             file,
@@ -672,6 +674,7 @@ private fun ScoresList(
             onMine = { viewModel.setMine(file, it) },
             onRename = { onRename(file.fileId) },
             onDelete = { onDelete(file.fileId) },
+            format = format,
         )
     }
     // Pulled: sync now, also if it synced a moment ago. The title gives the same action.

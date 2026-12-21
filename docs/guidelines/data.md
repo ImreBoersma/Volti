@@ -8,7 +8,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 
 - ensembles
 - which files are mine
-- my names for files
+- my names for files, in one line and in their pieces (title, composer, arranger, instrument)
 - marks (strokes, symbols, and jumps)
 - setlists
 - which version I last saw.

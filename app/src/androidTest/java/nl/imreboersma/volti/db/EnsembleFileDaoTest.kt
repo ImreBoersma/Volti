@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.setlist.PieceKey
+import nl.imreboersma.volti.setlist.Setlist
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The database version the app is at now: every migration test ends there. */
-private const val LATEST = 16
+private const val LATEST = 17
 
 @RunWith(AndroidJUnit4::class)
 class EnsembleFileDaoTest {
@@ -53,6 +54,18 @@ class EnsembleFileDaoTest {
         val shown = files.shown(id).first()
         assertEquals("only the file the update kept", listOf("a"), shown.map { it.fileId })
         assertEquals("its folders, read back", listOf("Hoorn", "Oud"), shown.single().folders)
+    }
+
+    /** Rename in a setlist starts from the pieces of my name, so a save there keeps the arranger. */
+    @Test
+    fun aPieceInASetlistHasThePiecesOfMyName() = runBlocking {
+        val id = ensemble()
+        files.save(listOf(file(id, "a")))
+        val parts = NameParts("Farandole", "Bizet", "Smith", "Hoorn 1")
+        files.rename("a", "Bizet - Farandole - Hoorn 1", parts)
+        val setlist = db.setlists().add(Setlist(ensembleId = id, name = "Concert", createdAt = 1))
+        db.setlists().addPieces(setlist, listOf(PieceKey(id, "a")))
+        assertEquals(parts, db.setlists().pieces(setlist).first().single().file?.parts)
     }
 
     @Test
@@ -323,6 +336,31 @@ class EnsembleFileDaoTest {
                     "the symbol as it was",
                     listOf("Fermata", null),
                     it.row("SELECT symbol, text FROM annotation_symbol"),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /** A name I gave before version 17 stays, without its pieces. Rename splits it again by my format. */
+    @Test
+    fun aNameHasNoPiecesAfterVersion17() {
+        val name = "migration-parts"
+        migrations.createDatabase(name, 16).use {
+            it.execSQL(
+                "INSERT INTO file_name (fileKey, name) VALUES (?, 'Bolero - Hoorn 1')",
+                arrayOf(fileKey("fileA")),
+            )
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, 17, true).use {
+                assertEquals(
+                    "the name as it was",
+                    listOf("Bolero - Hoorn 1", null, null, null, null),
+                    it.row(
+                        "SELECT name, parts_title, parts_composer, parts_arranger, parts_instrument FROM file_name",
+                    ),
                 )
             }
         } finally {

@@ -91,7 +91,8 @@ class NameLearningTest {
     private fun waitFor(matcher: SemanticsMatcher) =
         compose.waitUntil(20_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun field(holding: String) = hasSetTextAction() and hasText(holding)
+    private fun field(label: String, holding: String) =
+        hasSetTextAction() and hasText(label) and hasText(holding, substring = true)
 
     @Test
     fun theNextScanHasWhatICorrected() {
@@ -114,17 +115,16 @@ class NameLearningTest {
         // The stamp is larger than the title, so Rename takes it as the title. I type the title.
         compose.onNodeWithContentDescription("More for Farandole - Hoorn 1").performClick()
         compose.onNodeWithText("Rename").performClick()
-        waitFor(field("Georges Bizet - $STAMP - F Horn"))
-        compose.onNode(
-            field("Georges Bizet - $STAMP - F Horn"),
-        ).performTextReplacement("Georges Bizet - Farandole - F Horn")
+        waitFor(field("Title", STAMP))
+        compose.onNode(field("Title", STAMP)).performTextReplacement("Farandole")
         compose.onNode(hasText("Rename") and hasClickAction()).performClick()
         waitFor(hasText("Georges Bizet - Farandole - F Horn") and hasSetTextAction().not())
 
         // The next scan: the stamp is left out, so the title is the title.
         compose.onNodeWithContentDescription("More for Carmen - Hoorn 1").performClick()
         compose.onNodeWithText("Rename").performClick()
-        waitFor(field("Georges Bizet - Carmen - F Horn"))
+        waitFor(field("Title", "Carmen"))
+        waitFor(field("Composer", "Georges Bizet"))
     }
 
     private companion object {

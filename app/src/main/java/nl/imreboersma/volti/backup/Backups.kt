@@ -45,6 +45,7 @@ import nl.imreboersma.volti.data.withCorrections
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.FileName
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.DownloadRejected
@@ -198,7 +199,10 @@ class Backups(
                     )
                 },
                 files = dao.files().map { it.toBackup() },
-                names = dao.names().map { BackupName(it.fileKey, it.name) },
+                names = dao.names().map { n ->
+                    val p = n.parts
+                    BackupName(n.fileKey, n.name, p?.title, p?.composer, p?.arranger, p?.instrument)
+                },
                 symbols = dao.symbols().map {
                     BackupSymbol(
                         it.id,
@@ -262,7 +266,20 @@ class Backups(
                 file.merged(old[id to file.fileId], id, here)
             },
         )
-        dao.upsertNames(content.names.map { FileName(it.fileKey, it.name) })
+        dao.upsertNames(
+            content.names.map { n ->
+                // Pieces without a title are not from my backups: the name alone, as from an older Volti.
+                val parts = n.title?.takeIf { it.isNotBlank() }?.let {
+                    NameParts(
+                        it,
+                        n.composer,
+                        n.arranger,
+                        n.instrument,
+                    )
+                }
+                FileName(n.fileKey, n.name, parts)
+            },
+        )
         dao.ensembles().forEach { db.files().applyNames(it.id) } // A name belongs to the file, in every ensemble.
         dao.upsertStrokes(strokes)
         dao.upsertSymbols(

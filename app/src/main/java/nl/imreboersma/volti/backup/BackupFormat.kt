@@ -79,8 +79,16 @@ data class BackupFile(
     val localMd5: String? = null,
 )
 
+/** My name for a file, and its pieces from Rename (#126). An older Volti leaves the pieces out. */
 @Serializable
-data class BackupName(val fileKey: String, val name: String)
+data class BackupName(
+    val fileKey: String,
+    val name: String,
+    val title: String? = null,
+    val composer: String? = null,
+    val arranger: String? = null,
+    val instrument: String? = null,
+)
 
 @Serializable
 data class BackupSymbol(
@@ -202,7 +210,7 @@ internal fun BackupContent.check() {
         ensembles.all { text(it.name, it.instrument, it.colour) && driveIds(it.folderId, it.resourceKey) } &&
         ensembles.mapNotNull { it.folderId }.let { it.size == it.toSet().size } &&
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
-        names.all { text(it.fileKey, it.name) } &&
+        names.all { text(it.fileKey, it.name, it.title, it.composer, it.arranger, it.instrument) } &&
         marksFit() &&
         setlists.all { s -> text(s.name) && s.pieces.all { text(it.fileId) } } &&
         (settings.forgotten + settings.nameStamps + settings.nameCorrections).all { text(it) }

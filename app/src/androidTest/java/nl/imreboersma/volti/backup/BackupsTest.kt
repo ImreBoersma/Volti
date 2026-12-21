@@ -39,6 +39,7 @@ import nl.imreboersma.volti.data.WIFI_ONLY
 import nl.imreboersma.volti.data.correctionEntry
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.PdfStore
 import nl.imreboersma.volti.setlist.PieceKey
@@ -103,7 +104,7 @@ class BackupsTest {
             localMd5 = pdfMd5, mine = true, decided = true, imported = true,
         )
         db.files().save(listOf(drive, imported))
-        db.files().rename(drive.fileId, "Bolero, 1st horn")
+        db.files().rename(drive.fileId, "Ravel - Bolero - Hoorn 1", NameParts("Bolero", "Ravel", "Smith", "Hoorn 1"))
         db.annotations().add(
             listOf(AnnotationStroke("s1", drive.scoreKey, 2, PenColor.Red.argb, 3f, byteArrayOf(1, 2, 3))),
         )
@@ -162,7 +163,8 @@ class BackupsTest {
         val files = fresh.db.backups().files().associateBy { it.fileId }
         val bolero = files.getValue("driveFile1")
         assertTrue("my Drive part, mine", bolero.mine && bolero.decided)
-        assertEquals("with my name for it", "Bolero, 1st horn", bolero.displayName)
+        assertEquals("with my name for it", "Ravel - Bolero - Hoorn 1", bolero.displayName)
+        assertEquals("and its pieces", NameParts("Bolero", "Ravel", "Smith", "Hoorn 1"), bolero.parts)
         assertEquals("not downloaded yet: it comes from Drive", null, bolero.localMd5)
         val canon = files.getValue("local-uuid")
         assertEquals("the imported part, with its PDF", pdfMd5, canon.localMd5)

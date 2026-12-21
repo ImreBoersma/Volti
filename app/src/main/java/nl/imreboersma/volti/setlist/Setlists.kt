@@ -124,7 +124,9 @@ interface SetlistDao {
             "f.folders AS file_folders, f.md5 AS file_md5, f.size AS file_size, f.localMd5 AS file_localMd5, " +
             "f.seenMd5 AS file_seenMd5, f.removed AS file_removed, f.addedAt AS file_addedAt, f.mine AS file_mine, " +
             "f.decided AS file_decided, f.previousMd5 AS file_previousMd5, f.imported AS file_imported, " +
-            "f.displayName AS file_displayName " +
+            "f.displayName AS file_displayName, f.parts_title AS file_parts_title, " +
+            "f.parts_composer AS file_parts_composer, f.parts_arranger AS file_parts_arranger, " +
+            "f.parts_instrument AS file_parts_instrument " +
             "FROM setlist_entry e LEFT JOIN ensemble n ON n.id = e.ensembleId " +
             "LEFT JOIN ensemble_file f ON f.ensembleId = e.ensembleId AND f.fileId = e.fileId " +
             "WHERE e.setlistId = :setlistId ORDER BY e.position",

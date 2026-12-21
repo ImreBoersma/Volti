@@ -54,12 +54,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.allParts
 import nl.imreboersma.volti.data.myParts
 import nl.imreboersma.volti.data.searchEverywhere
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.shownColour
 import nl.imreboersma.volti.drive.DriveProblem
@@ -155,8 +157,8 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
         }
     }
 
-    fun rename(file: EnsembleFile, name: String?) {
-        Writes.launch { db.files().rename(file.fileId, name) }
+    fun rename(file: EnsembleFile, name: String?, parts: NameParts?) {
+        Writes.launch { db.files().rename(file.fileId, name, parts) }
     }
 
     fun delete(file: EnsembleFile) {
@@ -299,8 +301,8 @@ private fun PartDialogs(
             if (file == null) {
                 LaunchedEffect(key) { onRenaming(null) } // Gone in the meantime, or not found now.
             } else {
-                RenameFile(file, viewModel.names, onSave = { name ->
-                    viewModel.rename(file, name)
+                RenameFile(file, viewModel.names, onSave = { name, parts ->
+                    viewModel.rename(file, name, parts)
                     onRenaming(null)
                 }, onCancel = { onRenaming(null) })
             }
@@ -348,6 +350,7 @@ private fun PartsList(
         }
         return
     }
+    val format = rememberNameFormat() ?: NameFormat.COMPOSER_TITLE_PART
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         // The same part can be in two ensembles.
         itemsIndexed(list, key = { _, item -> "${item.file.ensembleId}:${item.file.fileId}" }) { i, part ->
@@ -364,6 +367,7 @@ private fun PartsList(
                     onRename = { onRename("${file.ensembleId}:${file.fileId}") },
                     onDelete = { onDelete("${file.ensembleId}:${file.fileId}") },
                     colour = part.colour,
+                    format = format,
                 )
                 if (i < list.lastIndex) HorizontalDivider()
             }

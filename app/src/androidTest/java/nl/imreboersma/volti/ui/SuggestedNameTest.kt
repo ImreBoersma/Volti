@@ -116,7 +116,8 @@ class SuggestedNameTest {
         compose.onNodeWithText("Rename").performClick()
     }
 
-    private fun field(holding: String) = hasSetTextAction() and hasText(holding)
+    private fun field(label: String, holding: String) =
+        hasSetTextAction() and hasText(label) and hasText(holding, substring = true)
 
     /** The instrument in Volti's language. Dutch writes a voice and an instrument as one word. */
     @Test
@@ -136,18 +137,20 @@ class SuggestedNameTest {
     fun renameOpensWithTheNameFromTheFirstPage() {
         showPart("text/credits.pdf", "scan_0042.pdf")
         openRename("scan_0042")
-        waitFor(field("Georges Bizet - Farandole - F Horn"))
+        waitFor(field("Title", "Farandole"))
+        compose.onNode(field("Composer", "Georges Bizet")).assertExists()
+        compose.onNode(field("Instrument", "F Horn")).assertExists()
         // Without PDF text (hasText), OCR reads this PDF too.
         compose.onNodeWithText(if (hasText) "From the first page" else "Read from the scan: check it").assertExists()
 
         // A name of my own, saved. Rename later shows it, and the suggestion never replaces it.
-        compose.onNode(field("Georges Bizet - Farandole - F Horn")).performTextReplacement("Farandole 2e hoorn")
+        compose.onNode(field("Title", "Farandole")).performTextReplacement("Farandole 2e")
         compose.onNode(hasText("Rename") and hasClickAction()).performClick()
-        waitFor(hasText("Farandole 2e hoorn") and hasSetTextAction().not())
-        openRename("Farandole 2e hoorn")
-        waitFor(field("Farandole 2e hoorn"))
+        waitFor(hasText("Georges Bizet - Farandole 2e - F Horn") and hasSetTextAction().not())
+        openRename("Georges Bizet - Farandole 2e - F Horn")
+        waitFor(field("Title", "Farandole 2e"))
         Thread.sleep(2_000) // Time for a read, if one wrongly started.
-        compose.onNode(field("Farandole 2e hoorn")).assertExists()
+        compose.onNode(field("Title", "Farandole 2e")).assertExists()
     }
 
     /** A first page without a title gives no name. The file name stays, and Rename stops saying that it reads. */
@@ -158,7 +161,8 @@ class SuggestedNameTest {
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasText("Reading the first page…")).fetchSemanticsNodes().isEmpty()
         }
-        compose.onNode(field("Farandole - Hoorn in F")).assertExists()
+        compose.onNode(field("Title", "Farandole")).assertExists()
+        compose.onNode(field("Instrument", "Hoorn in F")).assertExists()
         compose.onNodeWithText("From the file name").assertExists()
     }
 
@@ -167,9 +171,9 @@ class SuggestedNameTest {
     fun aNameFromAScanAsksMeToCheckIt() {
         showPart(creditsScan(), "scan_0043.pdf")
         openRename("scan_0043")
-        waitFor(field("Georges Bizet - Farandole - F Horn"))
+        waitFor(field("Title", "Farandole"))
         compose.onNodeWithText("Read from the scan: check it").assertExists()
-        compose.onNode(field("Georges Bizet - Farandole - F Horn")).performTextReplacement("Farandole - F Horn")
+        compose.onNode(field("Composer", "Georges Bizet")).performTextReplacement("")
         compose.onNodeWithText("Read from the scan: check it").assertDoesNotExist()
     }
 }

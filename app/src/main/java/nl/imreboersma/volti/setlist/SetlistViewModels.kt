@@ -25,6 +25,7 @@ import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.savedOrNull
 import nl.imreboersma.volti.data.sortedByPlace
 import nl.imreboersma.volti.db.Ensemble
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.NameSuggestions
@@ -160,8 +161,8 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
     }
 
     /** My name for the file of the piece, wherever it shows. Null gives its file name again. */
-    fun renameFile(fileId: String, name: String?) {
-        Writes.launch { files.rename(fileId, name) }
+    fun renameFile(fileId: String, name: String?, parts: NameParts?) {
+        Writes.launch { files.rename(fileId, name, parts) }
     }
 
     fun rename(name: String) {

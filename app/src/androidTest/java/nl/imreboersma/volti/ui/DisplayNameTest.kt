@@ -1,6 +1,9 @@
 package nl.imreboersma.volti.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,12 +26,14 @@ import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.setlist.PieceKey
 import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,8 +63,9 @@ class DisplayNameTest {
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) { shows(text) }
 
-    /** The field of the dialogue, found by what it holds. The search field of the ensemble is editable too. */
-    private fun nameField(holding: String) = compose.onNode(hasSetTextAction() and hasText(holding))
+    /** The field of the dialogue with [label] (Title, Composer, Arranger, Instrument), and what it holds. */
+    private fun nameField(label: String, holding: String = "") =
+        compose.onNode(hasSetTextAction() and hasText(label) and hasText(holding, substring = true))
 
     /** The confirm button of the dialogue. Its title says Rename too, but I can click only the button. */
     private fun renameButton() = compose.onNode(hasText("Rename") and hasClickAction())
@@ -92,14 +99,33 @@ class DisplayNameTest {
 
         compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F").performClick()
         compose.onNodeWithText("Rename").performClick()
-        waitFor("Farandole - Hoorn in F") // Starts from the cleaned file name.
-        nameField(holding = "Farandole - Hoorn in F").performTextReplacement("Bizet - Farandole - F Horn 1")
+        // Starts from the cleaned file name, in its pieces.
+        compose.waitUntil(10_000) { runCatching { nameField("Title", "Farandole").assertExists() }.isSuccess }
+        nameField("Instrument", "Hoorn in F").assertExists()
+        // Without a title there is no name to save. "Use the file name" is the way back to the file name.
+        nameField("Title").performTextReplacement("")
+        renameButton().assertIsNotEnabled()
+        nameField("Title").performTextReplacement("Farandole")
+        nameField("Composer").performTextReplacement("Bizet")
+        nameField("Arranger").performTextReplacement("Smith")
+        nameField("Instrument").performTextReplacement("F Horn 1")
         renameButton().performClick()
         waitFor("Bizet - Farandole - F Horn 1")
+        // #126: the title large, and under it the composer, the arranger and the instrument.
+        waitFor("Bizet · arr. Smith · F Horn 1")
+        val title = compose.onNode(hasText("Bizet - Farandole - F Horn 1"), useUnmergedTree = true)
+            .fetchSemanticsNode().layout().layoutInput.text.text
+        // The cloud in front of a part that is not here is in the layout too.
+        assertTrue("the title is the large text: $title", title.endsWith("Farandole") && "Bizet" !in title)
         assertEquals(
             "my name for the part, stored",
             "Bizet - Farandole - F Horn 1",
             runBlocking { db.files().all(ensemble).single().displayName },
+        )
+        assertEquals(
+            "its pieces, stored",
+            NameParts("Farandole", "Bizet", "Smith", "F Horn 1"),
+            runBlocking { db.files().all(ensemble).single().parts },
         )
 
         compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
@@ -137,7 +163,7 @@ class DisplayNameTest {
         waitFor("Farandole-Hoorn_in_F")
         compose.onNodeWithContentDescription("More for Farandole-Hoorn_in_F").performClick()
         compose.onNodeWithText("Rename").performClick()
-        waitFor("Farandole - Hoorn in F")
+        compose.waitUntil(10_000) { runCatching { nameField("Title", "Farandole").assertExists() }.isSuccess }
         renameButton().performClick()
         compose.waitUntil(
             10_000,
@@ -148,4 +174,11 @@ class DisplayNameTest {
             runBlocking { db.files().all(ensemble).single().displayName },
         )
     }
+}
+
+/** What [this] Text draws, from its layout. */
+private fun SemanticsNode.layout(): TextLayoutResult {
+    val layouts = mutableListOf<TextLayoutResult>()
+    config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+    return layouts.single()
 }

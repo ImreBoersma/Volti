@@ -249,7 +249,12 @@
     <string name="from_first_page">Uit de eerste pagina</string>
     <string name="from_scan">Gelezen uit de scan: controleer het</string>
     <string name="from_file_name">Uit de bestandsnaam</string>
-    <string name="rename_part_label">Naam, bijv. Bizet - Farandole - Hoorn in F 1</string>
+    <!-- Before the arranger, under the title of a part: "Bizet · arr. Smith · Hoorn 1". -->
+    <string name="arranged_by">arr. %1$s</string>
+    <string name="name_title">Titel</string>
+    <string name="name_composer">Componist</string>
+    <string name="name_arranger">Arrangeur</string>
+    <string name="name_instrument">Instrument</string>
     <string name="file_name">Bestand: %1$s</string>
     <string name="use_file_name">Bestandsnaam gebruiken</string>
 

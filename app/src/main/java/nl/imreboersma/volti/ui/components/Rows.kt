@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,8 +61,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.nameParts
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.drive.SyncState
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.theme.CreamFaded
@@ -84,6 +88,7 @@ fun PartRow(
     modifier: Modifier = Modifier,
     problem: String? = null,
     colour: VoltiColour? = null,
+    format: NameFormat = NameFormat.COMPOSER_TITLE_PART,
 ) {
     val downloaded = file.localMd5 != null
     Row(
@@ -96,7 +101,7 @@ fun PartRow(
         // Not on the device yet: faded, with a cloud in front of the name (PartText), so it shows at a glance and not by
         // colour alone. There is no text for it at the end, where it took the room of the name on a phone.
         val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
-        PartText(file, folders, colour, problem, faded = if (downloaded) Color.Unspecified else faded)
+        PartText(file, folders, colour, problem, format, faded = if (downloaded) Color.Unspecified else faded)
         PartStatus(file, new, download)
         ToggleChip(
             file.mine,
@@ -196,11 +201,15 @@ fun ListItemRow(
 private const val CLOUD = "cloud"
 
 /**
- * The names of the parts that are here start at the left edge. A part that is not here has a small cloud in the line of
- * its name, so only its first line moves.
+ * The title of the piece, large, so that I find the piece first (#126). Under it, small: the composer, the arranger and
+ * the instrument. The names of the parts that are here start at the left edge. A part that is not here has a small
+ * cloud in the line of its title, so only its first line moves.
  */
 @Composable
-private fun PartName(file: EnsembleFile, faded: Color) {
+private fun PartName(file: EnsembleFile, format: NameFormat, faded: Color) {
+    val parts = file.nameParts(format)
+    val arranged = parts.arranger?.let { stringResource(R.string.arranged_by, it) }
+    val under = listOfNotNull(parts.composer, arranged, parts.instrument).joinToString(" · ")
     val notHere = stringResource(
         device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
     )
@@ -212,7 +221,7 @@ private fun PartName(file: EnsembleFile, faded: Color) {
                 appendInlineContent(CLOUD, notHere)
                 append(" ")
             }
-            append(file.shownName)
+            append(parts.title)
         },
         style = MaterialTheme.typography.bodyLarge,
         color = faded,
@@ -224,14 +233,23 @@ private fun PartName(file: EnsembleFile, faded: Color) {
             },
         ),
         onTextLayout = { layout = it },
-        // The name alone: the cloud puts its alternate text into the string. The cloud as words, for the tests too.
-        // Its layout stays readable, so a test can count its lines.
+        // The whole name in one line, as I gave it, not the alternate text of the cloud that the string holds. The
+        // cloud as words. Its layout stays readable, so a test can count its lines.
         modifier = Modifier.clearAndSetSemantics {
             text = AnnotatedString(file.shownName)
             if (!here) contentDescription = notHere
             getTextLayoutResult { layouts -> layout?.let(layouts::add) != null }
         },
     )
+    if (under.isNotEmpty()) {
+        Text(
+            under,
+            style = MaterialTheme.typography.bodySmall,
+            color = faded.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+            maxLines = NAME_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it is not here yet. */
@@ -241,10 +259,11 @@ private fun RowScope.PartText(
     folders: String?,
     colour: VoltiColour?,
     problem: String?,
+    format: NameFormat,
     faded: Color,
 ) {
     Column(modifier = Modifier.weight(1f)) {
-        PartName(file, faded)
+        PartName(file, format, faded)
         folders?.let {
             // The ensemble's colour in front, where the list holds more than one: which orchestra, at a glance.
             Row(
@@ -465,7 +484,8 @@ internal fun PartRowPreview() = PreviewSurface {
         )
         HorizontalDivider()
     }
-    row(previewPart("Bolero - Hoorn 1", mine = true), false, null)
+    val arranged = NameParts("Bolero", "Ravel", "Smith", "Hoorn 1")
+    row(previewPart("Ravel - Bolero - Hoorn 1", mine = true).copy(parts = arranged), false, null)
     row(previewPart("Farandole - Hoorn 1", mine = true, changed = true), false, null)
     row(previewPart("Er is nog zomer - Hoorn 1"), true, null)
     row(previewPart("Danse macabre - Hoorn 1", here = false), false, null)

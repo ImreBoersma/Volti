@@ -27,14 +27,15 @@ import nl.imreboersma.volti.data.partNotation
 import nl.imreboersma.volti.data.readCredits
 import nl.imreboersma.volti.data.scanLine
 import nl.imreboersma.volti.db.EnsembleFile
+import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.render.openIsolated
 
 /**
- * What Rename suggests for [fileId]: [name], or null when the page gives none. Until [done], Volti still reads. [scan]:
- * OCR read the name from a picture, so it can have a wrong letter, and I check it. Then [read] is what OCR read, before
- * my corrections, and [format] made [name] of it: what I save teaches Rename.
+ * What Rename suggests for [fileId]: [name] and its [parts], or null when the page gives none. Until [done], Volti still
+ * reads. [scan]: OCR read the name from a picture, so it can have a wrong letter, and I check it. Then [read] is what OCR
+ * read, before my corrections, and [format] made [name] of it: what I save teaches Rename.
  */
 data class NameSuggestion(
     val fileId: String,
@@ -43,6 +44,7 @@ data class NameSuggestion(
     val scan: Boolean = false,
     val read: Credits? = null,
     val format: NameFormat = NameFormat.COMPOSER_TITLE_PART,
+    val parts: NameParts? = null,
 )
 
 /**
@@ -83,6 +85,7 @@ class NameSuggestions(
                 scan = scan,
                 read = named?.takeIf { scan },
                 format = format,
+                parts = shown?.title?.let { NameParts(it, shown.composer ?: shown.artist, shown.arranger, shown.part) },
             )
         }
     }

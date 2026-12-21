@@ -7,6 +7,7 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.DeleteTable
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -114,6 +115,8 @@ data class EnsembleFile(
      * name. This is a copy of the [FileName] for this file, which outlives this row.
      */
     val displayName: String? = null,
+    /** The pieces of my own name (#126), from Rename. Null for a name from before, and for its file name. */
+    @Embedded(prefix = "parts_") val parts: NameParts? = null,
 ) {
     /** The name that it shows: mine, else the file name without ".pdf" (every part is a PDF, so it tells nothing). */
     val shownName get() = displayName ?: name.replace(PDF_SUFFIX, "")
@@ -129,7 +132,25 @@ data class EnsembleFile(
  * file in another ensemble, or in this ensemble when I add it again, has the name too.
  */
 @Entity(tableName = "file_name")
-data class FileName(@PrimaryKey val fileKey: String, val name: String)
+data class FileName(
+    @PrimaryKey val fileKey: String,
+    val name: String,
+    @Embedded(prefix = "parts_") val parts: NameParts? = null,
+)
+
+/**
+ * My name for a part, in its pieces (#126): in a list, the title is the large text and the rest is under it. [title]
+ * is never empty.
+ */
+data class NameParts(
+    val title: String,
+    val composer: String? = null,
+    val arranger: String? = null,
+    val instrument: String? = null,
+)
+
+/** The row of [FileName] for the row of ensemble_file that a query changes. */
+private const val NAME_OF = "FROM file_name WHERE fileKey = 'file:' || ensemble_file.fileId"
 
 private val PDF_SUFFIX = Regex("""\.pdf$""", RegexOption.IGNORE_CASE)
 
@@ -276,8 +297,18 @@ interface EnsembleFileDao {
     @Query("DELETE FROM ensemble_file WHERE ensembleId = :ensembleId AND fileId = :fileId")
     suspend fun remove(ensembleId: Long, fileId: String)
 
-    @Query("UPDATE ensemble_file SET displayName = :name WHERE fileId = :fileId")
-    suspend fun showName(fileId: String, name: String?)
+    @Query(
+        "UPDATE ensemble_file SET displayName = :name, parts_title = :title, parts_composer = :composer, " +
+            "parts_arranger = :arranger, parts_instrument = :instrument WHERE fileId = :fileId",
+    )
+    suspend fun showName(
+        fileId: String,
+        name: String?,
+        title: String?,
+        composer: String?,
+        arranger: String?,
+        instrument: String?,
+    )
 
     @Upsert
     suspend fun keepName(name: FileName)
@@ -287,17 +318,19 @@ interface EnsembleFileDao {
 
     /** Every row of ensemble [ensembleId] with my name for its file. This includes the rows that a sync just made. */
     @Query(
-        "UPDATE ensemble_file SET displayName = (SELECT name FROM file_name WHERE fileKey = 'file:' " +
-            "|| ensemble_file.fileId) " +
-            "WHERE ensembleId = :ensembleId",
+        "UPDATE ensemble_file SET displayName = (SELECT name $NAME_OF), " +
+            "parts_title = (SELECT parts_title $NAME_OF), parts_composer = (SELECT parts_composer $NAME_OF), " +
+            "parts_arranger = (SELECT parts_arranger $NAME_OF), parts_instrument = (SELECT parts_instrument " +
+            "$NAME_OF) WHERE ensembleId = :ensembleId",
     )
     suspend fun applyNames(ensembleId: Long)
 
     /** My name for file [fileId], in every ensemble it is in, as its marks are. Null goes back to its file name. */
     @Transaction
-    suspend fun rename(fileId: String, name: String?) {
-        if (name == null) forgetName(fileKey(fileId)) else keepName(FileName(fileKey(fileId), name))
-        showName(fileId, name)
+    suspend fun rename(fileId: String, name: String?, parts: NameParts? = null) {
+        if (name == null) forgetName(fileKey(fileId)) else keepName(FileName(fileKey(fileId), name, parts))
+        val kept = parts.takeIf { name != null }
+        showName(fileId, name, kept?.title, kept?.composer, kept?.arranger, kept?.instrument)
     }
 
     /** Every version that a row still needs on the tablet. */
@@ -335,7 +368,7 @@ interface EnsembleFileDao {
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
         Setlist::class, SetlistEntry::class, AnnotationJump::class, AnnotationSplit::class,
     ],
-    version = 16,
+    version = 17,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -352,6 +385,7 @@ interface EnsembleFileDao {
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 15, spec = HalfTurnLinesByBothPages::class),
         AutoMigration(from = 15, to = 16),
+        AutoMigration(from = 16, to = 17),
     ],
 )
 @TypeConverters(Converters::class)

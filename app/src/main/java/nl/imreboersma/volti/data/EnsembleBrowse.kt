@@ -35,12 +35,17 @@ fun existingPath(files: List<EnsembleFile>, path: List<String>): List<String> {
 
 /**
  * The PDFs in the whole ensemble that match [query], as the library searches. Every word is in my name for it, its
- * file name or a folder on the path, case and accents ignored. By folder, then name.
+ * arranger, its file name or a folder on the path, case and accents ignored. By folder, then name.
  */
 fun searchEnsemble(files: List<EnsembleFile>, query: String): List<EnsembleFile> {
     val words = searchWords(query)
     return sortedByPlace(
-        files.filter { matchesWords(words, (it.folders + it.name + listOfNotNull(it.displayName)).map(::searchable)) },
+        files.filter {
+            matchesWords(
+                words,
+                (it.folders + it.name + listOfNotNull(it.displayName, it.parts?.arranger)).map(::searchable),
+            )
+        },
     )
 }
 
@@ -80,7 +85,7 @@ fun searchEverywhere(parts: List<PartIn>, query: String, mine: (EnsembleFile) ->
             (
                 listOf(
                     it.ensemble,
-                ) + it.file.folders + it.file.name + listOfNotNull(it.file.displayName)
+                ) + it.file.folders + it.file.name + listOfNotNull(it.file.displayName, it.file.parts?.arranger)
                 ).map(::searchable),
         )
     }
