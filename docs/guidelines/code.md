@@ -79,7 +79,7 @@ Volti does not use:
 - **Expression bodies for single-expression functions.** Use `when`, not chains of `if`/`else`.
 - **Plain functions for stateless transformations** (`data/`). Use classes for state with a lifecycle (ViewModels, `Syncer`, `PdfStore`). Use `map`, `filter` and `groupBy`, not loops that change a list.
 - **Extension functions** for behaviour on types that Volti does not own (`Modifier.zoomToAnnotate`, `DrawScope.drawSymbol`). Use an extension function, not a utility class.
-- **Composition over inheritance.** A class holds what it uses (`PartOpener` in two ViewModels). It does not use a shared base class.
+- **Composition over inheritance.** A class holds what it uses (`PartOpener` in three ViewModels). It does not use a shared base class.
 - **`object` for a stateless singleton** (`VoltiIcons`, `Space`, `MarkWrites`). Use a companion `get(context)` for a singleton that needs a `Context`.
 - **`require()` for arguments, `check()` for state.** Use them where a wrong value is a programming error, not input.
 - **Scope functions (`let`, `apply`, `also`, `run`) at most two deep.** If you need more levels, give the value a name.

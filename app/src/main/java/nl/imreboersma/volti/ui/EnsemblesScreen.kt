@@ -174,7 +174,7 @@ private fun AddError(problem: AddProblem) {
  */
 @Composable
 fun EnsembleScreen(
-    onOpenScore: (uri: String, scoreKey: String) -> Unit,
+    onOpenScore: (ToOpen) -> Unit,
     setlists: @Composable ColumnScope.() -> Unit = {},
     onBack: () -> Unit,
     viewModel: EnsembleViewModel = viewModel(),

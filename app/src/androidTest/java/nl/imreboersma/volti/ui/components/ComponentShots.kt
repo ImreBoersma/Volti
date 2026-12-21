@@ -24,6 +24,7 @@ import nl.imreboersma.volti.annotate.ToolbarPreview
 import nl.imreboersma.volti.setlist.PieceRowPreview
 import nl.imreboersma.volti.setlist.SetlistBannerPreview
 import nl.imreboersma.volti.ui.CornerButtonPreview
+import nl.imreboersma.volti.ui.PieceTitlePreview
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +52,7 @@ class ComponentShots {
         "Toolbar" to { ToolbarPreview() },
         "ReaderMessages" to { ReaderMessagesPreview() },
         "CornerButton" to { CornerButtonPreview() },
+        "PieceTitle" to { PieceTitlePreview() },
         "PieceRow" to { PieceRowPreview() },
         "SetlistBanner" to { SetlistBannerPreview() },
     )

@@ -77,6 +77,7 @@ import nl.imreboersma.volti.ui.HomeScreen
 import nl.imreboersma.volti.ui.ImportIntoScreen
 import nl.imreboersma.volti.ui.PageJump
 import nl.imreboersma.volti.ui.PartsScreen
+import nl.imreboersma.volti.ui.PieceTitle
 import nl.imreboersma.volti.ui.ReaderScreen
 import nl.imreboersma.volti.ui.ReaderState
 import nl.imreboersma.volti.ui.ReaderViewModel
@@ -124,6 +125,8 @@ data class SetlistPieces(val setlistId: Long)
  * version before a change, which I open to compare my marks with. [fromEnd]: open at the last page. [setlistId] and
  * [position]: the score is piece [position] of that setlist. A turn past its ends opens the next or previous piece
  * (the reader itself does not know this; see `setlist/`). [skipped]: why Volti skipped the pieces before this one.
+ * [ensembleId]: the score is a part of that ensemble, opened from the ensemble or from my parts. The title at the top
+ * then lists my other parts in it.
  */
 @Serializable
 data class Reader(
@@ -134,6 +137,7 @@ data class Reader(
     val setlistId: Long? = null,
     val position: Int = 0,
     val skipped: List<Skip> = emptyList(),
+    val ensembleId: Long? = null,
 )
 
 /** [Reader.skipped] goes in the route as JSON. Every `toRoute<Reader>` on a SavedStateHandle gets this. */
@@ -338,13 +342,8 @@ private fun NavGraphBuilder.parts(navController: NavHostController) {
     composable<Parts> { entry ->
         PartsScreen(
             search = entry.toRoute<Parts>().search,
-            onOpenScore = { uri, scoreKey ->
-                if (entry.lifecycle.currentState.isAtLeast(
-                        Lifecycle.State.RESUMED,
-                    )
-                ) {
-                    navController.navigate(Reader(uri, scoreKey))
-                }
+            onOpenScore = {
+                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(it.reader())
             },
             onBack = dropUnlessSettled { navController.popBackStack() },
         )
@@ -411,10 +410,8 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
         }
         var naming by rememberSaveable { mutableStateOf(false) } // A new setlist's name: kept across a rotation.
         EnsembleScreen(
-            onOpenScore = { uri, scoreKey ->
-                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    navController.navigate(Reader(uri, scoreKey))
-                }
+            onOpenScore = {
+                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navController.navigate(it.reader())
             },
             // Its setlists above (or beside) its scores, from setlist/: the ensemble screen only gives them room.
             setlists = {
@@ -445,6 +442,9 @@ private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewMode
     }
     LaunchedEffect(reader, annotations) { annotations.jumpStart.collect { reader.findingTarget = it != null } }
 }
+
+/** Another piece in place of the one in the reader. Back thus still goes to the list where I opened the first. */
+private fun NavHostController.replaceReader(next: Reader) = navigate(next) { popUpTo<Reader> { inclusive = true } }
 
 /** The reader with my annotations over it and, for a piece of a setlist, the way on to the next piece. */
 @Composable
@@ -503,6 +503,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
             )
             // Not over the annotation toolbar, which is at the bottom too.
             if (!annotating) setlist?.let { SetlistLine(it) }
+            if (!annotating) PieceTitle(reader::step, onOpen = navController::replaceReader)
         },
         onEdge = setlist?.let { player ->
             { step ->
@@ -511,9 +512,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
                     step,
                 ) { next ->
                     entry.lifecycle.withResumed {
-                        navController.navigate(
-                            next,
-                        ) { popUpTo<Reader> { inclusive = true } }
+                        navController.replaceReader(next)
                     }
                 }
             }

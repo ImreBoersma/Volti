@@ -263,15 +263,19 @@ private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel): Modifier {
  * up. One press is one turn, so a pedal that I hold down does not skip pages. The reader still takes its repeats, so
  * they do not move the focus. The reader ignores all other keys, so Esc goes Back (see `MainActivity`).
  */
-private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel): Boolean {
+private fun pageTurnKey(event: KeyEvent, viewModel: ReaderViewModel) = turnKey(event, viewModel::step)
+
+/**
+ * True for a key that turns the page (a pedal, a keyboard), and then [turn] gets the direction once for each press:
+ * true is forward.
+ */
+internal fun turnKey(event: KeyEvent, turn: (forward: Boolean) -> Unit): Boolean {
     val forward = when (event.key) {
         Key.PageDown, Key.DirectionRight, Key.DirectionDown, Key.Spacebar -> true
         Key.PageUp, Key.DirectionLeft, Key.DirectionUp -> false
         else -> return false
     }
-    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
-        if (forward) viewModel.next() else viewModel.previous()
-    }
+    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) turn(forward)
     return true
 }
 
@@ -334,7 +338,7 @@ fun CornerButton(
 }
 
 /** How much of a corner button shows. It is enough to find it at a glance, but not enough to hide a clef. */
-private const val FAINT = 0.4f
+internal const val FAINT = 0.4f
 
 /**
  * The page on screen. In a half turn, the top of the screen already shows the top of the next page, over this page,

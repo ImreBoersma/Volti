@@ -185,7 +185,7 @@ class PartsViewModel(app: Application, private val handle: SavedStateHandle) : A
 @Composable
 fun PartsScreen(
     search: Boolean,
-    onOpenScore: (uri: String, scoreKey: String) -> Unit,
+    onOpenScore: (ToOpen) -> Unit,
     onBack: () -> Unit,
     viewModel: PartsViewModel = viewModel(),
 ) {

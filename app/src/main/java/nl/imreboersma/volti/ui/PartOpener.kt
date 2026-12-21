@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.DriveProblem
@@ -25,8 +26,10 @@ data class OpenProblem(val ensembleId: Long, val fileId: String, val problem: Dr
     fun isFor(file: EnsembleFile) = file.ensembleId == ensembleId && file.fileId == fileId
 }
 
-/** A part ready to open in the reader: its PDF on the device and its marks' key. */
-data class ToOpen(val uri: String, val scoreKey: String)
+/** A part of ensemble [ensembleId] ready to open in the reader: its PDF on the device and its marks' key. */
+data class ToOpen(val uri: String, val scoreKey: String, val ensembleId: Long) {
+    fun reader() = Reader(uri, scoreKey, ensembleId = ensembleId)
+}
 
 /**
  * Opens a part of an ensemble for a screen that lists parts: the parts of one ensemble, or my parts from every
@@ -69,7 +72,11 @@ class PartOpener(
                     onProblem(OpenProblem(file.ensembleId, file.fileId, problem))
                 }
 
-                here != null -> _toOpen.value = ToOpen(Uri.fromFile(syncer.fileFor(here)).toString(), file.scoreKey)
+                here != null -> _toOpen.value = ToOpen(
+                    Uri.fromFile(syncer.fileFor(here)).toString(),
+                    file.scoreKey,
+                    file.ensembleId,
+                )
             }
         }
     }
@@ -110,14 +117,14 @@ class PartOpener(
 
 /** Opens what [opener] has ready, with [onOpen], while this screen is the one I see. */
 @Composable
-fun OpenWhenReady(opener: PartOpener, onOpen: (uri: String, scoreKey: String) -> Unit) {
+fun OpenWhenReady(opener: PartOpener, onOpen: (ToOpen) -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val open by rememberUpdatedState(onOpen)
     LaunchedEffect(opener, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             opener.toOpen.filterNotNull().collect {
                 opener.opened()
-                open(it.uri, it.scoreKey)
+                open(it)
             }
         }
     }

@@ -1590,6 +1590,8 @@
     #noinspection ShrinkerUnresolvedReference
     androidx.navigation.NavGraph getGraph();
     #noinspection ShrinkerUnresolvedReference
+    androidx.navigation.NavBackStackEntry getPreviousBackStackEntry();
+    #noinspection ShrinkerUnresolvedReference
     boolean popBackStack();
     #noinspection ShrinkerUnresolvedReference
     boolean popBackStack(int, boolean);
@@ -3143,11 +3145,22 @@
     java.util.List sharedPdfs(android.content.Intent);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.Parts {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.Reader {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.String, java.lang.String, boolean, boolean, java.lang.Long, int, java.util.List, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.String, java.lang.String, boolean, boolean, java.lang.Long, int, java.util.List, java.lang.Long, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Long getEnsembleId();
     #noinspection ShrinkerUnresolvedReference
     int getPosition();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getScoreKey();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Long getSetlistId();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.SetlistPieces {
@@ -4331,6 +4344,11 @@
 -keep class nl.imreboersma.volti.ui.PageJump {
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String, int, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderPiecesKt {
+    #noinspection ShrinkerUnresolvedReference
+    void PieceTitlePreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderScreenKt {

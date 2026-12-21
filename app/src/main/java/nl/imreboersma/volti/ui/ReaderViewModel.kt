@@ -459,6 +459,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
     fun previous() = turn(-1)
 
+    /** A turn from a key: [forward] is next, else previous. */
+    fun step(forward: Boolean) = if (forward) next() else previous()
+
     private fun turn(delta: Int) {
         if (findingTarget) return turnPlain(delta)
         if (_state.value !is ReaderState.Page) return

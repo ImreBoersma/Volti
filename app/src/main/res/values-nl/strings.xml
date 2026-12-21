@@ -39,6 +39,8 @@
     <string name="add_an_ensemble">Ensemble toevoegen</string>
     <string name="sign_in_to_drive">Inloggen bij Google Drive</string>
     <string name="try_again">Opnieuw proberen</string>
+    <!-- The title at the top of the reader: a tap opens the list of the other pieces. -->
+    <string name="other_pieces">Een andere partij openen</string>
     <string name="downloading">Downloaden…</string>
     <string name="removed_from_drive">Verwijderd uit Google Drive</string>
     <string name="your_parts">Jouw partijen</string>

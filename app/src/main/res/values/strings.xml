@@ -39,6 +39,8 @@
     <string name="add_an_ensemble">Add an ensemble</string>
     <string name="sign_in_to_drive">Sign in to Google Drive</string>
     <string name="try_again">Try again</string>
+    <!-- The title at the top of the reader: a tap opens the list of the other pieces. -->
+    <string name="other_pieces">Open another part</string>
     <string name="downloading">Downloading…</string>
     <string name="removed_from_drive">Removed from Google Drive</string>
     <string name="your_parts">Your parts</string>
