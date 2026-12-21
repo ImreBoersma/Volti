@@ -4,18 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -39,11 +41,18 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.VoltiColour
 import nl.imreboersma.volti.db.EnsembleFile
@@ -78,15 +87,9 @@ fun PartRow(
             .clickable { onOpen(file) }
             .padding(vertical = if (folders == null) Space.s4 else Space.s3),
     ) {
-        // Not on the device yet: a cloud in front, and faded, so it shows at a glance and not by colour alone. TalkBack
-        // reads the cloud as words. There is no text for it at the end, where it took the room of the name on a phone.
+        // Not on the device yet: faded, with a cloud in front of the name (PartText), so it shows at a glance and not by
+        // colour alone. There is no text for it at the end, where it took the room of the name on a phone.
         val faded = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) InkFaded else CreamFaded
-        val notHere = stringResource(
-            device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
-        )
-        Box(modifier = Modifier.padding(end = Space.s3).size(24.dp), contentAlignment = Alignment.Center) {
-            if (!downloaded) Icon(VoltiIcons.Cloud, contentDescription = notHere, tint = faded)
-        }
         PartText(file, folders, colour, problem, faded = if (downloaded) Color.Unspecified else faded)
         PartStatus(file, new, download)
         ToggleChip(
@@ -184,6 +187,8 @@ fun ListItemRow(
     }
 }
 
+private const val CLOUD = "cloud"
+
 /** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it is not here yet. */
 @Composable
 private fun RowScope.PartText(
@@ -193,13 +198,35 @@ private fun RowScope.PartText(
     problem: String?,
     faded: Color,
 ) {
+    val notHere = stringResource(
+        device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
+    )
+    val here = file.localMd5 != null
     Column(modifier = Modifier.weight(1f)) {
+        // The names of the parts that are here start at the left edge. A part that is not here has a small cloud in
+        // the line of its name, so only its first line moves.
         Text(
-            file.shownName,
+            buildAnnotatedString {
+                if (!here) {
+                    appendInlineContent(CLOUD, notHere)
+                    append(" ")
+                }
+                append(file.shownName)
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = faded,
             maxLines = NAME_LINES,
             overflow = TextOverflow.Ellipsis,
+            inlineContent = mapOf(
+                CLOUD to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+                    Icon(VoltiIcons.Cloud, null, Modifier.fillMaxSize(), tint = faded)
+                },
+            ),
+            // The name alone: the cloud puts its alternate text into the string. The cloud as words, for the tests too.
+            modifier = Modifier.clearAndSetSemantics {
+                text = AnnotatedString(file.shownName)
+                if (!here) contentDescription = notHere
+            },
         )
         folders?.let {
             // The ensemble's colour in front, where the list holds more than one: which orchestra, at a glance.

@@ -258,6 +258,7 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - The musician asked for three things: names of parts that start at the left, the title of the piece as the large text with the composer or arranger and the instrument under it, and a list in the reader to go to another piece. The steps: #125, #126 and #127. M24 comes after M23.
 - Volti keeps the title, composer, arranger and instrument of a part apart (#126), not only one name. Only then the arranger can show, and a name that I typed in my own way does not break into wrong pieces when the list draws it. A name from before is split once by the name format. A name that does not fit stays whole as the title.
 - The list in the reader (#127) holds only my parts in the ensemble, not every PDF: an ensemble can have hundreds of parts for other instruments. From a setlist it holds the pieces of the setlist, in their order. It opens from the title at the top, next to Back, and hides with Back in stage mode.
+- The cloud of a part that is not here (#125) is a small icon in the line of its name, as large as the text, not a column of its own. The names of the parts that are here start at the left edge. Only the first line of a name with a cloud moves; a second line starts at the left again. A part that is not here stays faded too, so it does not show by the cloud alone.
 
 ## No work only for TalkBack (2026-12-21)
 
