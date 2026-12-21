@@ -31,7 +31,7 @@
     <string name="toolbar_left">Links</string>
     <string name="toolbar_right">Rechts</string>
     <string name="appearance_section_detail">Taal, namen van partijen</string>
-    <string name="ensembles_section_detail">Namen, wat je speelt, kleuren</string>
+    <string name="ensembles_section_detail">Namen, wat je speelt, kleuren, downloads</string>
     <string name="learning_section_detail">Je partijen, namen van scans</string>
     <string name="backup_section_detail">Back-up maken en terugzetten</string>
     <string name="ensembles">Ensembles</string>
@@ -74,6 +74,10 @@
         <item quantity="one">Bijgewerkt. %1$s partij kon niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s bestanden en mappen: de partijen het diepst in de map zijn weggelaten</item>
         <item quantity="other">Bijgewerkt. %1$s partijen konden niet worden gedownload; dat wordt de volgende keer opnieuw geprobeerd. Gestopt bij %2$s bestanden en mappen: de partijen het diepst in de map zijn weggelaten</item>
     </plurals>
+    <plurals name="sync_up_to_date_waiting">
+        <item quantity="one">Bijgewerkt. %1$s partij wacht op wifi</item>
+        <item quantity="other">Bijgewerkt. %1$s partijen wachten op wifi</item>
+    </plurals>
     <string name="sync_not_yet">Nog niet gesynchroniseerd</string>
     <string name="sync_nothing_yet_sentence">Nog niets gesynchroniseerd.</string>
     <string name="synced_just_now">Zojuist gesynchroniseerd</string>
@@ -109,6 +113,7 @@
     <string name="drive_not_shared">Dit Google-account kan die map niet zien. Is hij met je gedeeld?</string>
     <string name="drive_not_a_folder">De link is naar een bestand, niet naar een map.</string>
     <string name="drive_error">Google Drive gaf een foutmelding (%1$d). Probeer het later opnieuw.</string>
+    <string name="file_waits_for_wifi">Deze partij wacht op wifi. Tik er nog een keer op om hem nu via mobiele data te downloaden.</string>
     <string name="file_unreachable">Kon Google Drive niet bereiken om deze partij te downloaden.</string>
     <string name="file_no_space">Niet genoeg vrije ruimte om deze partij te downloaden. Maak ruimte vrij en probeer het opnieuw.</string>
     <string name="file_too_large">Deze partij is groter dan %1$s MB, te groot om te downloaden.</string>
@@ -123,6 +128,7 @@
     <string name="skipped_gone">Het staat niet meer in Google Drive.</string>
     <string name="skipped_import_gone">De geïmporteerde partij is weg.</string>
     <string name="skipped_drive_error">Google Drive gaf een foutmelding (%1$d).</string>
+    <string name="skipped_waits_for_wifi">Het wacht op wifi.</string>
     <string name="skipped_not_downloaded">Het kon niet worden gedownload.</string>
     <string name="skipped_no_space">Het kon niet worden gedownload: niet genoeg vrije ruimte.</string>
     <string name="skipped_too_long">Het downloaden duurde te lang.</string>
@@ -273,6 +279,8 @@
     <string name="reading">Lezen</string>
     <string name="crop_margins">Marges bijsnijden</string>
     <string name="crop_margins_detail">Laat het wit rond de muziek weg, gelijk voor elke pagina van een partij, zodat de noten groter worden.</string>
+    <string name="wifi_only">Downloads alleen via wifi</string>
+    <string name="wifi_only_detail">Op mobiele data kijkt Volti nog steeds wat er veranderd is, maar partijen wachten op wifi. Om één partij nu te downloaden, tik je er twee keer op.</string>
     <string name="tap_turns">Omslaan met een tik</string>
     <string name="tap_turns_detail">Waar een tik op de partij de pagina omslaat. Helften: de linkerhelft slaat terug, de rechterhelft verder. Randen: alleen een tik bij de linker- of rechterrand. Vegen en een pedaal slaan altijd om.</string>
     <string name="tap_turns_halves">Helften</string>

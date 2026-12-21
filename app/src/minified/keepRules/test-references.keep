@@ -3508,7 +3508,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3671,9 +3671,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, nl.imreboersma.volti.data.TapTurns, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, nl.imreboersma.volti.data.TapTurns, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
@@ -3690,6 +3690,8 @@
     java.util.List getToolbarTools();
     #noinspection ShrinkerUnresolvedReference
     boolean getTwoPages();
+    #noinspection ShrinkerUnresolvedReference
+    boolean getWifiOnly();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettingsKt {
@@ -3707,6 +3709,8 @@
     androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_TOOLS();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getWIFI_ONLY();
     #noinspection ShrinkerUnresolvedReference
     java.util.List inOrder(java.util.List, java.util.List);
     #noinspection ShrinkerUnresolvedReference
@@ -3736,6 +3740,8 @@
     java.lang.Object setToolbarTools(java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setTwoPages(boolean, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setWifiOnly(boolean, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ScoreDocument { *; }
@@ -3997,6 +4003,11 @@
     nl.imreboersma.volti.drive.DriveProblem$Unreachable INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.drive.DriveProblem$WaitsForWifi {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.drive.DriveProblem$WaitsForWifi INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.DriveProblem
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.ImportProgress {
@@ -4053,9 +4064,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState$Done {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, int, boolean);
-    #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, int, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, int, boolean, int, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncState$Downloading {
@@ -4110,15 +4119,23 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object delete(nl.imreboersma.volti.db.EnsembleFile, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object fetch$default(nl.imreboersma.volti.drive.Syncer, long, java.lang.String, boolean, boolean, kotlin.coroutines.Continuation, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
     java.io.File fileFor(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.StateFlow getDownloading();
     #noinspection ShrinkerUnresolvedReference
     kotlin.jvm.functions.Function0 getFreeBytes$app();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.drive.Syncer$Imports getImports();
     #noinspection ShrinkerUnresolvedReference
+    kotlin.jvm.functions.Function0 getMetered$app();
+    #noinspection ShrinkerUnresolvedReference
     long getStallMs$app();
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.StateFlow getStates();
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.jvm.functions.Function1 getWhenFree$app();
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(nl.imreboersma.volti.db.Ensemble, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
@@ -4126,7 +4143,11 @@
     #noinspection ShrinkerUnresolvedReference
     void setFreeBytes$app(kotlin.jvm.functions.Function0);
     #noinspection ShrinkerUnresolvedReference
+    void setMetered$app(kotlin.jvm.functions.Function0);
+    #noinspection ShrinkerUnresolvedReference
     void setStallMs$app(long);
+    #noinspection ShrinkerUnresolvedReference
+    void setWhenFree$app(kotlin.jvm.functions.Function1);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.drive.SyncerKt {
@@ -4254,6 +4275,8 @@
     nl.imreboersma.volti.setlist.SkipReason TooSlow;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason Unreachable;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason WaitsForWifi;
     #noinspection ShrinkerUnresolvedReference
     kotlin.enums.EnumEntries getEntries();
     #noinspection ShrinkerUnresolvedReference

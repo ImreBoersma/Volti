@@ -23,6 +23,9 @@ sealed interface DriveProblem {
     /** An imported file whose PDF is not on the device any more. */
     data object ImportGone : DriveProblem
 
+    /** Downloads only on Wi-Fi is on, and the network costs data (#122). */
+    data object WaitsForWifi : DriveProblem
+
     /** The download arrived, but the device did not accept it: no space, too large, not a PDF, damaged. */
     data class Rejected(val reason: Rejection) : DriveProblem
 

@@ -64,6 +64,7 @@ enum class SkipReason {
     TooSlow,
     NotOpened,
     NoSpace,
+    WaitsForWifi,
 }
 
 /** A skipped piece: its name (null when its file is gone), why, and Google Drive's answer for a [SkipReason.DriveError]. */
@@ -75,6 +76,7 @@ internal fun DriveProblem.skipReason(): Pair<SkipReason, Int> = when (this) {
     DriveProblem.SignedOut -> SkipReason.SignedOut to 0
     DriveProblem.FileGone -> SkipReason.Gone to 0
     DriveProblem.ImportGone -> SkipReason.ImportGone to 0
+    DriveProblem.WaitsForWifi -> SkipReason.WaitsForWifi to 0
     is DriveProblem.DriveError -> SkipReason.DriveError to status
     is DriveProblem.Rejected -> (if (reason == Rejection.NoSpace) SkipReason.NoSpace else SkipReason.NotDownloaded) to 0
     DriveProblem.NotShared, DriveProblem.NotAFolder -> SkipReason.NotDownloaded to 0

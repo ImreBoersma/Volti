@@ -376,7 +376,7 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                     }
                 }
 
-                SettingsSection.ENSEMBLES -> ensembleItems(ensembles, withImports, viewModel)
+                SettingsSection.ENSEMBLES -> ensembleItems(ensembles, withImports, settings.wifiOnly, viewModel)
 
                 SettingsSection.LEARNING -> {
                     learnedItems(learned, onForget = viewModel::forget, onRemember = viewModel::remember)
@@ -389,12 +389,24 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
     }
 }
 
-/** My ensembles with their names, what I play in each, their colours, and how to remove one. */
+/** Downloads only on Wi-Fi, then my ensembles with their names, what I play in each, their colours, and how to remove one. */
 private fun LazyListScope.ensembleItems(
     ensembles: List<Ensemble>?,
     withImports: Set<Long>,
+    wifiOnly: Boolean,
     viewModel: SettingsViewModel,
 ) {
+    // Parts can be large: on mobile data they wait for Wi-Fi, unless I open one.
+    item {
+        ListCard(Modifier.padding(bottom = Space.s4)) {
+            SwitchRow(
+                title = stringResource(R.string.wifi_only),
+                detail = stringResource(R.string.wifi_only_detail),
+                checked = wifiOnly,
+                onChange = { on -> viewModel.setReading { setWifiOnly(on) } },
+            )
+        }
+    }
     if (ensembles?.isEmpty() == true) {
         item {
             Text(

@@ -151,6 +151,8 @@ data class BackupSettings(
     val stamps: String? = null,
     /** Where a tap turns the page (#121). An older Volti leaves it out. */
     val tapTurns: String? = null,
+    /** Downloads only on Wi-Fi (#122). An older Volti leaves it out. */
+    val wifiOnly: Boolean? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

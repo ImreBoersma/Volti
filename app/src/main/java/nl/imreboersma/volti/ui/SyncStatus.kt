@@ -77,7 +77,10 @@ fun syncText(res: Resources, state: SyncState, lastSynced: Long?, now: Long): St
     }
 }
 
-/** A finished sync: up to date, and what it could not download or reach (a folder too big to list completely). */
+/**
+ * A finished sync: up to date, and what it could not download or reach (a folder too big to list completely), or what
+ * waits for Wi-Fi. Parts that are left out count more than parts that wait.
+ */
 private fun doneText(res: Resources, state: SyncState.Done): String = when {
     state.noSpace -> res.getQuantityString(R.plurals.sync_up_to_date_no_space, state.failed, count(res, state.failed))
 
@@ -91,6 +94,12 @@ private fun doneText(res: Resources, state: SyncState.Done): String = when {
     state.failed > 0 -> res.getQuantityString(R.plurals.sync_up_to_date_failed, state.failed, count(res, state.failed))
 
     state.stopped -> res.getString(R.string.sync_up_to_date_stopped, count(res, DRIVE_WALK_LIMIT))
+
+    state.waiting > 0 -> res.getQuantityString(
+        R.plurals.sync_up_to_date_waiting,
+        state.waiting,
+        count(res, state.waiting),
+    )
 
     else -> res.getString(R.string.sync_up_to_date)
 }
@@ -108,7 +117,8 @@ fun syncProblemText(res: Resources, problem: DriveProblem): String = when (probl
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
 
     // Not from a sync, which handles folders. The wording is for a file.
-    DriveProblem.FileGone, DriveProblem.ImportGone, is DriveProblem.Rejected -> fileProblemText(res, problem)
+    DriveProblem.FileGone, DriveProblem.ImportGone, DriveProblem.WaitsForWifi, is DriveProblem.Rejected ->
+        fileProblemText(res, problem)
 }
 
 /** Why Volti could not open a file that I tapped (or that a setlist reached). */
@@ -120,6 +130,8 @@ fun fileProblemText(res: Resources, problem: DriveProblem): String = when (probl
     DriveProblem.FileGone -> res.getString(R.string.file_gone)
 
     DriveProblem.ImportGone -> res.getString(R.string.file_import_gone)
+
+    DriveProblem.WaitsForWifi -> res.getString(R.string.file_waits_for_wifi)
 
     is DriveProblem.DriveError -> res.getString(R.string.drive_error, problem.status)
 
@@ -152,6 +164,7 @@ fun skippedText(res: Resources, skip: Skip): String {
         SkipReason.ImportGone -> res.getString(R.string.skipped_import_gone)
         SkipReason.DriveError -> res.getString(R.string.skipped_drive_error, skip.status)
         SkipReason.NotDownloaded -> res.getString(R.string.skipped_not_downloaded)
+        SkipReason.WaitsForWifi -> res.getString(R.string.skipped_waits_for_wifi)
         SkipReason.NoSpace -> res.getString(R.string.skipped_no_space)
         SkipReason.TooSlow -> res.getString(R.string.skipped_too_long)
         SkipReason.NotOpened -> res.getString(R.string.skipped_not_opened)

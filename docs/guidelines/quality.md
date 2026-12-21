@@ -47,7 +47,7 @@ Annotation mode also stays on or off. Volti reloads only what it must reload. (`
 
 ## Privacy and security
 
-**The permission list stays as it is: `INTERNET`, nothing else.** Files come through the system folder picker. Drive access comes through Google's authorisation flow. A new permission needs a decision in `docs/decisions.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
+**The permission list stays as it is: `INTERNET` and `ACCESS_NETWORK_STATE`, nothing else.** `ACCESS_NETWORK_STATE` is only to know if the network costs data, for downloads only on Wi-Fi (#122). Files come through the system folder picker. Drive access comes through Google's authorisation flow. A new permission needs a decision in `docs/decisions.md` first. (`Minimize_Permissions`, `Runtime_Permissions`)
 
 **Every component sets `android:exported` explicitly.** Only `MainActivity` is exported. (`Component_Export`)
 

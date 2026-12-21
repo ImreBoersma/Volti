@@ -5,8 +5,9 @@
     <!-- Only for Google's Drive API (milestone 3): HTTPS, and only while the library is open. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- ONNX Runtime (the OCR of scans) asks for this only for its telemetry, which Volti does not send. -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- Only to know if the network costs data, for downloads only on Wi-Fi (#122). ONNX Runtime asks for it too, for
+         its telemetry, which Volti switches off. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

@@ -52,8 +52,11 @@ class PartOpener(
         opening[key] = scope.launch {
             // Through the store's lock also when it is here, so a sync cannot delete it between the tap and the reader.
             if (file.localMd5 == null) fetching += key
+            // The second tap on a part that waits for Wi-Fi downloads it on mobile data.
+            val anyway = key == waiting
+            waiting = null
             val problem = try {
-                syncer.fetch(file.ensembleId, file.fileId, open = true)
+                syncer.fetch(file.ensembleId, file.fileId, open = true, anyway)
             } finally {
                 fetching -= key
             }
@@ -61,7 +64,11 @@ class PartOpener(
             if (key != latest) return@launch // I tapped another in the meantime. That one opens. This one is here now.
             val here = db.files().all(file.ensembleId).firstOrNull { it.fileId == file.fileId }?.seenMd5
             when {
-                problem != null -> onProblem(OpenProblem(file.ensembleId, file.fileId, problem))
+                problem != null -> {
+                    if (problem == DriveProblem.WaitsForWifi) waiting = key
+                    onProblem(OpenProblem(file.ensembleId, file.fileId, problem))
+                }
+
                 here != null -> _toOpen.value = ToOpen(Uri.fromFile(syncer.fileFor(here)).toString(), file.scoreKey)
             }
         }
@@ -72,6 +79,7 @@ class PartOpener(
         opening.values.toList().forEach { it.cancel() }
         opening.clear()
         latest = null
+        waiting = null // A tap after I come back asks again.
         _toOpen.value = null
     }
 
@@ -89,6 +97,9 @@ class PartOpener(
     }
 
     private val fetching = mutableSetOf<Pair<Long, String>>()
+
+    /** The part that said it waits for Wi-Fi. A tap on it again downloads it now. */
+    private var waiting: Pair<Long, String>? = null
 
     /** The file that I tapped last. Only it opens, also when the download of another file that I tapped ends first. */
     private var latest: Pair<Long, String>? = null

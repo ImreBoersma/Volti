@@ -20,6 +20,9 @@ data class ReaderSettings(
     val toolbarPlace: ToolbarPlace = ToolbarPlace.BOTTOM,
     /** The tools of the toolbar in my order, each shown or hidden (#119). Done is not in it: it is always last. */
     val toolbarTools: List<ToolChoice> = ToolbarTool.of(null),
+    /** Parts download only on a network that does not cost data (#122). */
+    val wifiOnly: Boolean = false,
+
     /** Where a tap on the score turns the page (#121). */
     val tapTurns: TapTurns = TapTurns.HALVES,
 )
@@ -117,6 +120,7 @@ internal val INVERTED = booleanPreferencesKey("inverted_score")
 internal val TOOLBAR_PLACE = stringPreferencesKey("toolbar_place")
 internal val TOOLBAR_TOOLS = stringPreferencesKey("toolbar_tools")
 internal val TAP_TURNS = stringPreferencesKey("tap_turns")
+internal val WIFI_ONLY = booleanPreferencesKey("wifi_only")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
@@ -132,6 +136,7 @@ class ReaderSettingsStore(context: Context) {
             toolbarPlace = ToolbarPlace.of(it[TOOLBAR_PLACE]),
             toolbarTools = ToolbarTool.of(it[TOOLBAR_TOOLS]),
             tapTurns = TapTurns.of(it[TAP_TURNS]),
+            wifiOnly = it[WIFI_ONLY] ?: ReaderSettings().wifiOnly,
         )
     }
 
@@ -145,6 +150,10 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setTwoPages(on: Boolean) {
         store.edit { it[TWO_PAGES] = on }
+    }
+
+    suspend fun setWifiOnly(on: Boolean) {
+        store.edit { it[WIFI_ONLY] = on }
     }
 
     suspend fun setTapTurns(taps: TapTurns) {

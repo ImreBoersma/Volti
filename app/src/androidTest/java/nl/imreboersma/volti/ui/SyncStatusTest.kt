@@ -75,6 +75,11 @@ class SyncStatusTest {
             "Up to date. Not enough free space to download 3 parts; they are tried again next time",
             syncText(res, SyncState.Done(stopped = false, failed = 3, noSpace = true), now, now),
         )
+        assertEquals(
+            "parts that wait for Wi-Fi (#122)",
+            "Up to date. 2 parts wait for Wi-Fi",
+            syncText(res, SyncState.Done(stopped = false, failed = 0, waiting = 2), now, now),
+        )
     }
 
     @Test
@@ -199,6 +204,7 @@ class SyncStatusTest {
             DriveProblem.DriveError(500) to "Google Drive answered with an error (500). Try again later.",
             DriveProblem.FileGone to "This part isn't in Google Drive any more.",
             DriveProblem.ImportGone to "This imported part is gone. Import it again.",
+            DriveProblem.WaitsForWifi to "This part waits for Wi-Fi. Tap it again to download it now on mobile data.",
         )
         sync.forEach { (problem, text) -> assertEquals("sync: $problem", text, syncProblemText(res, problem)) }
         val file = sync + mapOf(DriveProblem.Unreachable to "Couldn't reach Google Drive to download this part.")
@@ -256,6 +262,7 @@ class SyncStatusTest {
                 SkipReason.TooSlow -> "Downloading it took too long."
                 SkipReason.NotOpened -> "It couldn't be opened."
                 SkipReason.NoSpace -> "It couldn't be downloaded: not enough free space."
+                SkipReason.WaitsForWifi -> "It waits for Wi-Fi."
             }
             assertEquals("$why", "Farandole skipped. $expected", skippedText(res, Skip("Farandole", why, 503)))
         }

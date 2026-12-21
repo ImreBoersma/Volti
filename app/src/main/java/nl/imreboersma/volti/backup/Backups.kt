@@ -38,6 +38,7 @@ import nl.imreboersma.volti.data.TWO_PAGES
 import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.ToolbarPlace
 import nl.imreboersma.volti.data.ToolbarTool
+import nl.imreboersma.volti.data.WIFI_ONLY
 import nl.imreboersma.volti.data.correctionOf
 import nl.imreboersma.volti.data.stored
 import nl.imreboersma.volti.data.withCorrections
@@ -243,6 +244,7 @@ class Backups(
         this[PEN_COLORS],
         this[STAMPS],
         this[TAP_TURNS],
+        this[WIFI_ONLY],
     )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
@@ -367,6 +369,7 @@ class Backups(
             settings.halfPageTurns?.let { p[HALF_PAGE_TURNS] = it }
             settings.twoPages?.let { p[TWO_PAGES] = it }
             settings.inverted?.let { p[INVERTED] = it }
+            settings.wifiOnly?.let { p[WIFI_ONLY] = it }
             restoreChoices(p, settings)
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }

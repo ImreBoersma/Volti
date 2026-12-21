@@ -31,7 +31,7 @@
     <string name="toolbar_left">Left</string>
     <string name="toolbar_right">Right</string>
     <string name="appearance_section_detail">Language, names of parts</string>
-    <string name="ensembles_section_detail">Names, what you play, colours</string>
+    <string name="ensembles_section_detail">Names, what you play, colours, downloads</string>
     <string name="learning_section_detail">Your parts, names from scans</string>
     <string name="backup_section_detail">Back up and restore</string>
     <string name="ensembles">Ensembles</string>
@@ -76,6 +76,10 @@
         <item quantity="one">Up to date. %1$s part couldn\'t be downloaded; it is tried again next time. Stopped at %2$s files and folders: the parts deepest in the folder are left out</item>
         <item quantity="other">Up to date. %1$s parts couldn\'t be downloaded; they are tried again next time. Stopped at %2$s files and folders: the parts deepest in the folder are left out</item>
     </plurals>
+    <plurals name="sync_up_to_date_waiting">
+        <item quantity="one">Up to date. %1$s part waits for Wi-Fi</item>
+        <item quantity="other">Up to date. %1$s parts wait for Wi-Fi</item>
+    </plurals>
     <string name="sync_not_yet">Not synced yet</string>
     <string name="sync_nothing_yet_sentence">Nothing synced yet.</string>
     <!-- As a label, on its own: no full stop. -->
@@ -114,6 +118,7 @@
     <string name="drive_not_a_folder">The link is to a file, not a folder.</string>
     <!-- %1$d: an HTTP status, such as 503. -->
     <string name="drive_error">Google Drive answered with an error (%1$d). Try again later.</string>
+    <string name="file_waits_for_wifi">This part waits for Wi-Fi. Tap it again to download it now on mobile data.</string>
     <string name="file_unreachable">Couldn\'t reach Google Drive to download this part.</string>
     <string name="file_no_space">Not enough free space to download this part. Free up space and try again.</string>
     <string name="file_too_large">This part is larger than %1$s MB, too large to download.</string>
@@ -128,6 +133,7 @@
     <string name="skipped_gone">It isn\'t in Google Drive any more.</string>
     <string name="skipped_import_gone">Its imported part is gone.</string>
     <string name="skipped_drive_error">Google Drive answered with an error (%1$d).</string>
+    <string name="skipped_waits_for_wifi">It waits for Wi-Fi.</string>
     <string name="skipped_not_downloaded">It couldn\'t be downloaded.</string>
     <string name="skipped_no_space">It couldn\'t be downloaded: not enough free space.</string>
     <string name="skipped_too_long">Downloading it took too long.</string>
@@ -296,6 +302,8 @@
     <string name="reading">Reading</string>
     <string name="crop_margins">Crop margins</string>
     <string name="crop_margins_detail">Leave out the white around the music, the same for every page of a part, so the notes are bigger.</string>
+    <string name="wifi_only">Downloads on Wi-Fi only</string>
+    <string name="wifi_only_detail">On mobile data, Volti still checks for changes, but parts wait for Wi-Fi. To download one part now, tap it twice.</string>
     <string name="tap_turns">Tap to turn</string>
     <string name="tap_turns_detail">Where a tap on the part turns the page. Halves: the left half turns back, the right half forward. Edges: only a tap near the left or right edge. A swipe and a pedal always turn.</string>
     <string name="tap_turns_halves">Halves</string>

@@ -24,6 +24,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +40,7 @@ import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.annotate.MarkWrites
 import nl.imreboersma.volti.backup.Backups
 import nl.imreboersma.volti.data.FolderStore
+import nl.imreboersma.volti.data.WIFI_ONLY
 import nl.imreboersma.volti.data.dataStore
 import nl.imreboersma.volti.data.notSaved
 import nl.imreboersma.volti.db.Ensemble
@@ -62,9 +67,10 @@ sealed interface SyncState {
 
     /**
      * [stopped]: the folder was too big to list completely. [failed]: the downloads that the next sync tries again.
-     * [noSpace]: they failed because the device is full.
+     * [noSpace]: they failed because the device is full. [waiting]: the downloads that wait for Wi-Fi (#122).
      */
-    data class Done(val stopped: Boolean, val failed: Int, val noSpace: Boolean = false) : SyncState
+    data class Done(val stopped: Boolean, val failed: Int, val noSpace: Boolean = false, val waiting: Int = 0) :
+        SyncState
     data class Failed(val problem: DriveProblem) : SyncState
 }
 
@@ -158,6 +164,33 @@ class Syncer private constructor(context: Context) {
         storage.getAllocatableBytes(storage.getUuidForPath(files))
     }
     private val store = PdfStore(File(files, "drive")) { freeBytes() }
+    private val network = Metered(app)
+
+    /** The network costs data. A test sets mobile data here. */
+    internal var metered: () -> Boolean = { network.now() }
+
+    /** Downloads only on Wi-Fi is on, and the network costs data. The list still syncs. */
+    private suspend fun waitsForWifi() = app.dataStore.data.first()[WIFI_ONLY] == true && metered()
+
+    /** Calls its argument once, when a network that does not cost data comes. A test calls it itself. */
+    internal var whenFree: (() -> Unit) -> Unit = { network.whenFree(it) }
+
+    /**
+     * Wi-Fi came, or I turned downloads on Wi-Fi only off. The next sync runs, also if one ran a moment ago: else it
+     * would still say that parts wait.
+     */
+    private var resync = false
+
+    /**
+     * When Wi-Fi comes, the sync of the ensembles that I see downloads what waits. While I read, or while Volti is not
+     * on the screen, nothing syncs: the next sync does it.
+     */
+    private fun waitForWifi() = whenFree {
+        scope.launch {
+            val shown = owner
+            if (shown == null) resync = true else sync(asked, shown, force = true)
+        }
+    }
 
     /** One sync, or clean-up, at a time. They share the store, and clean-up deletes what is not in use. */
     private val storeLock = Mutex()
@@ -194,6 +227,11 @@ class Syncer private constructor(context: Context) {
         // After a day, Volti deletes the copies of shares that I never imported or discarded (the process ended at
         // the question).
         scope.launch(Dispatchers.IO) { store.clearIncoming(olderThan = System.currentTimeMillis() - INCOMING_KEPT_MS) }
+        // When I turn downloads on Wi-Fi only off, the parts that wait come with the next sync.
+        scope.launch {
+            app.dataStore.data.map { it[WIFI_ONLY] == true }.distinctUntilChanged().drop(1)
+                .collect { on -> if (!on) resync = true }
+        }
     }
 
     /**
@@ -201,11 +239,13 @@ class Syncer private constructor(context: Context) {
      * ensembles that synced recently.
      */
     fun sync(ids: List<Long>, owner: Any, force: Boolean = false) {
+        val forced = force || resync
+        resync = false
         // Volti syncs these already (a second pull, or the library goes to the screen of an ensemble). Continue,
         // because a new start discards the file that is halfway through its download.
         if (job?.isActive == true && asked.containsAll(ids)) {
             this.owner = owner
-            if (force) again = (again + ids).distinct()
+            if (forced) again = (again + ids).distinct()
             return
         }
         job?.cancel()
@@ -213,7 +253,7 @@ class Syncer private constructor(context: Context) {
         asked = ids
         again = emptyList()
         this.owner = owner
-        job = scope.launch { syncAll(ids, force) }
+        job = scope.launch { syncAll(ids, forced) }
             .also { it.invokeOnCompletion { stopped -> if (stopped == null) scope.launch { syncAgain() } } }
     }
 
@@ -320,7 +360,7 @@ class Syncer private constructor(context: Context) {
      * is here.
      */
     @Suppress("TooGenericExceptionCaught") // Play services and the network fail in their own ways.
-    suspend fun fetch(ensembleId: Long, fileId: String, open: Boolean): DriveProblem? = try {
+    suspend fun fetch(ensembleId: Long, fileId: String, open: Boolean, anyway: Boolean = false): DriveProblem? = try {
         // If the file is here and I only open it, Volti does not need Google. Thus it works offline.
         val file = storeLock.withLock {
             db.files().all(ensembleId).firstOrNull { it.fileId == fileId }?.also { file ->
@@ -336,14 +376,7 @@ class Syncer private constructor(context: Context) {
             file?.imported == true -> DriveProblem.ImportGone
 
             // An import was only ever on this device.
-            else -> {
-                if (open) mine.reading(true) // To open: my parts' downloads wait, and it is not downloaded twice.
-                try {
-                    fetchWithAccess(ensembleId, fileId, open, retry = true)
-                } finally {
-                    if (open) mine.reading(false)
-                }
-            }
+            else -> fromDrive(ensembleId, fileId, open, anyway)
         }
     } catch (e: CancellationException) {
         throw e
@@ -408,14 +441,30 @@ class Syncer private constructor(context: Context) {
 
     /**
      * When I mark a file mine, Volti downloads it now, not at the next sync. This is here, so it continues when I
-     * leave the screen. Not when I unmarked it meanwhile. A full device or a sign-in stops the rest. The next sync
+     * leave the screen. Not when I unmarked it meanwhile. A full device, a sign-in or mobile data with downloads only
+     * on Wi-Fi stops the rest. The next sync
      * tries them, and says why they did not download.
      */
     internal val mine = MineDownloads(scope) { ensembleId, fileId ->
         transfers.withLock {
             val still = db.files().all(ensembleId).any { it.fileId == fileId && it.mine }
             val problem = if (still) fetch(ensembleId, fileId, open = false) else null
-            problem != DriveProblem.SignedOut && problem != DriveProblem.Rejected(Rejection.NoSpace)
+            problem !in setOf(
+                DriveProblem.SignedOut,
+                DriveProblem.Rejected(Rejection.NoSpace),
+                DriveProblem.WaitsForWifi,
+            )
+        }
+    }
+
+    /** Only a part that I open, and then tap again ([anyway]), comes over mobile data when downloads wait for Wi-Fi. */
+    private suspend fun fromDrive(ensembleId: Long, fileId: String, open: Boolean, anyway: Boolean): DriveProblem? {
+        if (!anyway && waitsForWifi()) return DriveProblem.WaitsForWifi.also { if (!open) waitForWifi() }
+        if (open) mine.reading(true) // To open: my parts' downloads wait, and it is not downloaded twice.
+        return try {
+            fetchWithAccess(ensembleId, fileId, open, retry = true)
+        } finally {
+            if (open) mine.reading(false)
         }
     }
 
@@ -609,31 +658,22 @@ class Syncer private constructor(context: Context) {
         val todo = listed.todo
         if (todo.isEmpty()) return SyncState.Done(listed.stopped, 0)
         val api = DriveApi(token)
-        val files = db.files()
         var failed = 0
         var noSpace = false
-        for ((i, file) in todo.withIndex()) {
+        var waiting = 0
+        for (i in todo.indices) {
+            // Checked for each part: when I leave the Wi-Fi of the hall, the rest does not come over mobile data.
+            if (waiting == 0 && !noSpace && waitsForWifi()) {
+                waiting = todo.size - i
+                waitForWifi()
+            }
             // Full, so the rest would not fit either. They wait for the next sync, and Volti says the device is full.
-            if (noSpace) {
-                failed++
+            if (noSpace || waiting > 0) {
+                if (noSpace) failed++
                 continue
             }
             try {
-                transfers.withLock {
-                    set(
-                        id,
-                        SyncState.Downloading(
-                            i,
-                            todo.size,
-                            file.fileId,
-                            todo.drop(i + 1).mapTo(HashSet()) { it.fileId },
-                        ),
-                    )
-                    // The transfer runs without the store's lock, so a file that I open meanwhile does not wait.
-                    val now = files.all(id).firstOrNull { it.fileId == file.fileId }
-                    // Not "unless it is here": a row can say so after a power cut. download() skips what is here.
-                    if (now != null && now.md5 == file.md5) download(api, now)
-                }
+                downloadOne(api, todo, i)
             } catch (e: DriveException) {
                 if (e.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw e // Start again with a new token.
                 Diagnostics.w("Can't download a file: Google Drive answered ${e.status}", e)
@@ -645,7 +685,18 @@ class Syncer private constructor(context: Context) {
             }
         }
         synced(id)
-        return SyncState.Done(listed.stopped, failed, noSpace)
+        return SyncState.Done(listed.stopped, failed, noSpace, waiting)
+    }
+
+    /** Part [i] of [todo], in turn with the other transfers. */
+    private suspend fun downloadOne(api: DriveApi, todo: List<EnsembleFile>, i: Int) = transfers.withLock {
+        val file = todo[i]
+        val id = file.ensembleId
+        set(id, SyncState.Downloading(i, todo.size, file.fileId, todo.drop(i + 1).mapTo(HashSet()) { it.fileId }))
+        // The transfer runs without the store's lock, so a file that I open meanwhile does not wait.
+        val now = db.files().all(id).firstOrNull { it.fileId == file.fileId }
+        // Not "unless it is here": a row can say so after a power cut. download() skips what is here.
+        if (now != null && now.md5 == file.md5) download(api, now)
     }
 
     /** An ensemble is done. Volti deletes what nothing needs now, and records that the ensemble synced now. */
