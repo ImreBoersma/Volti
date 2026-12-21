@@ -51,6 +51,9 @@ class JumpTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
+    val marks = StandardMarkChoices()
+
+    @get:Rule
     val tmp = TemporaryFolder()
 
     private lateinit var nav: NavHostController

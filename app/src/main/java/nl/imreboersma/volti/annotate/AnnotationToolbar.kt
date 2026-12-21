@@ -99,6 +99,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.ToolbarPlace
+import nl.imreboersma.volti.data.shownItems
 import nl.imreboersma.volti.ui.CornerButton
 import nl.imreboersma.volti.ui.PageOverlay
 import nl.imreboersma.volti.ui.Region
@@ -138,11 +139,12 @@ fun BoxScope.AnnotationControls(
     val color by viewModel.color.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
     val settings by viewModel.toolbar.collectAsStateWithLifecycle()
+    val marks by viewModel.marks.collectAsStateWithLifecycle()
     // A row of choices shows only while I choose, and only one at a time. More would cover more music than necessary.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
     val choosingColor = open == Choosing.Colour
-    // Back (and Esc) does what Done does. It ends the annotation, and does not leave the score. Only while the reader
+    // Back (and Esc) does what Done does. It ends the annotation and does not leave the score. Only while the reader
     // is the resumed screen. A second Back during the crossfade away from it must still reach the screen before.
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     BackHandler(enabled = resumed) {
@@ -157,7 +159,7 @@ fun BoxScope.AnnotationControls(
         StampChoices(viewModel, tool, color, choosing, onTurn, onClose = { open = Choosing.Nothing }, panel)
         if (choosingColor) {
             // A colour applies to the symbols too. The next symbol that I stamp takes it.
-            ColourChooser(color, onPick = { pen ->
+            ColourChooser(color, marks.colors.shownItems(), onPick = { pen ->
                 viewModel.pickColor(pen)
                 open = Choosing.Nothing
             }, modifier = panel)
@@ -166,7 +168,7 @@ fun BoxScope.AnnotationControls(
     val toolbar: @Composable () -> Unit = {
         Toolbar(
             viewModel,
-            settings?.toolbarTools.orEmpty().filter { it.shown }.map { it.tool },
+            settings?.toolbarTools.orEmpty().shownItems(),
             ToolState(tool, color, canUndo, open),
             onOpen = { open = it },
             panel,
@@ -375,11 +377,18 @@ private fun StampChoices(
     modifier: Modifier = Modifier,
 ) {
     val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
+    val marks by viewModel.marks.collectAsStateWithLifecycle()
     when {
-        choosing && (tool is Tool.Stamp || tool == Tool.Jump) -> StampChooser(tool, Color(color.argb), onPick = {
-            viewModel.pick(it)
-            onClose()
-        }, modifier = modifier)
+        choosing && (tool is Tool.Stamp || tool == Tool.Jump) -> StampChooser(
+            tool,
+            marks.stamps.shownItems(),
+            Color(color.argb),
+            onPick = {
+                viewModel.pick(it)
+                onClose()
+            },
+            modifier = modifier,
+        )
 
         jumpStart != null ->
             JumpTarget(onTurn, viewModel::cancelJump, modifier.padding(horizontal = Space.s4, vertical = Space.s2))
@@ -413,15 +422,24 @@ internal fun DrawScope.drawStamp(tool: Tool, center: Offset, size: Float, ink: C
     if (tool is Tool.Stamp) drawSymbol(tool.symbol, center, size, ink) else drawJumpEnd(true, null, center, size, ink)
 }
 
-/** The symbols to stamp, and the jump, on paper: a black one shows on a dark surround too. One scroll row: low. */
+/**
+ * The [stamps] that I keep (symbols and the jump), on paper: a black one shows on a dark surround too. One scroll row:
+ * low.
+ */
 @Composable
-private fun StampChooser(picked: Tool, ink: Color, onPick: (Tool) -> Unit, modifier: Modifier = Modifier) {
+private fun StampChooser(
+    picked: Tool,
+    stamps: List<Tool>,
+    ink: Color,
+    onPick: (Tool) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalReaderColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s1),
         modifier = modifier.horizontalScroll(rememberScrollState()).padding(Space.s2),
     ) {
-        (Symbol.entries.map { Tool.Stamp(it) } + Tool.Jump).forEach { symbol ->
+        stamps.forEach { symbol ->
             val isPicked = picked == symbol
             val label = stringResource(stampLabel(symbol))
             Canvas(
@@ -528,7 +546,7 @@ internal fun Swatch(pen: PenColor, picked: Boolean) {
     )
 }
 
-/** The toolbar's buttons and the six pen colours, on the reader's surround, as over a page. */
+/** The toolbar's buttons and the pen colours, on the reader's surround, as over a page. */
 @ComponentPreviews
 @Composable
 internal fun ToolbarPreview() = PreviewSurface {
@@ -577,7 +595,7 @@ internal fun ReaderMessagesPreview() = PreviewSurface {
         modifier = Modifier.background(colors.surround).padding(Space.s2),
     ) {
         MarksNotSaved(MarkProblem.Full, panel.padding(horizontal = Space.s4, vertical = Space.s2))
-        StampChooser(Tool.Stamp(Symbol.Fermata), Color(PenColor.Black.argb), onPick = {}, modifier = panel)
+        StampChooser(Tool.Stamp(Symbol.Fermata), STAMP_TOOLS, Color(PenColor.Black.argb), onPick = {}, modifier = panel)
         JumpTarget(onTurn = {}, onCancel = {}, panel.padding(horizontal = Space.s4, vertical = Space.s2))
     }
 }

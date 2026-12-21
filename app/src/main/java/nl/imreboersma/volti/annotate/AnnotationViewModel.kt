@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ToolChoice
 import nl.imreboersma.volti.data.ToolbarTool
+import nl.imreboersma.volti.data.shownItems
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.fileIdOf
 import nl.imreboersma.volti.db.localKey
@@ -116,16 +118,22 @@ sealed interface Tool {
 /**
  * The tool that I start with, and that a second tap on a tool goes back to: the pen. When I hid the pen, the first
  * tool that I kept. Without one, the pen, so that the pen on the glass still writes. Symbols starts with the symbol
- * that I stamped last, not with the jump: a jump that I did not choose would start at my first tap on the page.
+ * that I stamped last, not with the jump: a jump that I did not choose would start at my first tap on the page. Of
+ * the [stamps] that I keep, the first symbol, if the last one was the jump. When I keep only the jump, the pen.
  */
-internal fun List<ToolChoice>.home(lastStamp: Tool): Tool {
-    val shown = filter { it.shown }.map { it.tool }
+internal fun List<ToolChoice>.home(lastStamp: Tool, stamps: List<Tool> = STAMP_TOOLS): Tool {
+    val shown = shownItems()
     if (ToolbarTool.PEN in shown) return Tool.Pen
     return when (shown.firstOrNull { it != ToolbarTool.UNDO }) {
         ToolbarTool.HIGHLIGHTER -> Tool.Highlighter
+
         ToolbarTool.TEXT -> Tool.Text
-        ToolbarTool.SYMBOLS -> lastStamp.takeIf { it is Tool.Stamp } ?: Tool.Stamp(Symbol.Breath)
+
+        ToolbarTool.SYMBOLS -> lastStamp.takeIf { it is Tool.Stamp } ?: stamps.firstOrNull { it is Tool.Stamp }
+            ?: Tool.Pen
+
         ToolbarTool.ERASER -> Tool.Eraser
+
         else -> Tool.Pen
     }
 }
@@ -164,7 +172,19 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The tool that I start with, and that a second tap on a tool goes back to (see [List.home]). */
-    val home: Tool get() = toolbar.value?.toolbarTools.orEmpty().home(lastStamp)
+    val home: Tool get() = toolbar.value?.toolbarTools.orEmpty().home(stamp, marks.value.stamps.shownItems())
+
+    private val marksStore = MarkChoicesStore(app)
+
+    /** The pen colours and the symbols that the toolbar shows, in my order (#120). */
+    val marks: StateFlow<MarkChoices> = marksStore.choices
+        .stateIn(viewModelScope, SharingStarted.Eagerly, MarkChoices.of(null, null))
+
+    /** The symbol that Symbols starts with: the one that I stamped last, if I keep it. Else the first that I keep. */
+    val stamp: Tool get() = marks.value.stamps.shownItems().let { kept ->
+        lastStamp.takeIf { it in kept }
+            ?: kept.first()
+    }
 
     private val _strokes = MutableStateFlow<Map<Int, List<Drawn>>>(emptyMap())
 
@@ -251,12 +271,25 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
         // Known at once, not after the marks are read. Before that, the previous version would offer Annotate.
         if (route.previous) _change.value = ScoreChange.ShowingPrevious
         // The colour that I used last, unless I picked a colour while Volti read it.
-        viewModelScope.launch { penColors.last().let { if (!picked) _color.value = it } }
+        viewModelScope.launch {
+            val last = penColors.last()
+            val kept = marksStore.choices.first().colors.shownItems()
+            if (!picked && last in kept) _color.value = last
+        }
+        // When I hide the colour of the pen, the pen takes the first colour that I keep. The same for the symbol.
+        viewModelScope.launch {
+            marks.collect { choices ->
+                val kept = choices.colors.shownItems()
+                if (_color.value !in kept) _color.value = kept.first()
+                val tool = _tool.value
+                if (tool in STAMP_TOOLS && tool !in choices.stamps.shownItems()) _tool.value = stamp
+            }
+        }
         // Settings came after Annotate (or Android stopped Volti while I annotated), or I hid the tool that I use: the
         // tool goes back to the home tool, so that a button always shows which tool I use.
         viewModelScope.launch {
             toolbar.filterNotNull().collect { settings ->
-                val shown = settings.toolbarTools.filter { it.shown }.map { it.tool }
+                val shown = settings.toolbarTools.shownItems()
                 if (_annotating.value && _tool.value.button !in shown) _tool.value = home
             }
         }

@@ -2039,6 +2039,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object random(java.util.Collection, kotlin.random.Random);
     #noinspection ShrinkerUnresolvedReference
+    java.util.List reversed(java.lang.Iterable);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object single(java.util.List);
     #noinspection ShrinkerUnresolvedReference
     java.util.List sorted(java.lang.Iterable);
@@ -3318,6 +3320,37 @@
     androidx.ink.strokes.Stroke getStroke();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.MarkChoices {
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getColors();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getStamps();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.MarkChoicesKt {
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List colorsOf(java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getPEN_COLORS();
+    #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getSTAMPS();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getSTAMP_TOOLS();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List stampsOf(java.lang.String);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.MarkChoicesStore {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(android.content.Context);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object changeColors(kotlin.jvm.functions.Function1, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object changeStamps(kotlin.jvm.functions.Function1, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    kotlinx.coroutines.flow.Flow getChoices();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.MarkProblem {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.MarkProblem Full;
@@ -3353,6 +3386,8 @@
     nl.imreboersma.volti.annotate.PenColor Red;
     #noinspection ShrinkerUnresolvedReference
     int getArgb();
+    #noinspection ShrinkerUnresolvedReference
+    kotlin.enums.EnumEntries getEntries();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.PenColorStore {
@@ -3406,9 +3441,19 @@
     nl.imreboersma.volti.annotate.Tool$Highlighter INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool$Jump {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.annotate.Tool$Jump INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.Tool$Pen {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.annotate.Tool$Pen INSTANCE;
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.Tool$Stamp {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(nl.imreboersma.volti.annotate.Symbol);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.Tool$Text {
@@ -3463,7 +3508,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3485,6 +3530,13 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.PendingRestore
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.Choice {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.data.Choice copy$default(nl.imreboersma.volti.data.Choice, java.lang.Object, boolean, int, java.lang.Object);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object getItem();
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Credits {
     #noinspection ShrinkerUnresolvedReference
@@ -3651,6 +3703,10 @@
     androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_TOOLS();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTWO_PAGES();
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List inOrder(java.util.List, java.util.List);
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List shownItems(java.util.List);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String stored(java.util.List);
 }

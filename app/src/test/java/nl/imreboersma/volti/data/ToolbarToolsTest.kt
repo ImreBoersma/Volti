@@ -40,8 +40,8 @@ class ToolbarToolsTest {
 
     @Test
     fun aToolMovesOnePlace() {
-        assertEquals(listOf(HIGHLIGHTER, PEN), standard.moved(HIGHLIGHTER, -1).take(2).map { it.tool })
-        assertEquals(listOf(HIGHLIGHTER, PEN), standard.moved(PEN, 1).take(2).map { it.tool })
+        assertEquals(listOf(HIGHLIGHTER, PEN), standard.moved(HIGHLIGHTER, -1).take(2).map { it.item })
+        assertEquals(listOf(HIGHLIGHTER, PEN), standard.moved(PEN, 1).take(2).map { it.item })
         assertEquals("the first stays first", standard, standard.moved(PEN, -1))
         assertEquals("the last stays last", standard, standard.moved(UNDO, 1))
     }

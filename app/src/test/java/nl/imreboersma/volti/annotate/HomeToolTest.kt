@@ -21,6 +21,14 @@ class HomeToolTest {
     @Test
     fun symbolsDoNotStartWithAJump() = assertEquals(Tool.Stamp(Symbol.Breath), home("-PEN,SYMBOLS", last = Tool.Jump))
 
+    /** #120: of the symbols that I keep. A jump that I did not choose does not start, so with only the jump, the pen. */
+    @Test
+    fun symbolsStartWithASymbolThatIKeep() {
+        val tools = ToolbarTool.of("-PEN,SYMBOLS")
+        assertEquals(Tool.Stamp(Symbol.Flat), tools.home(Tool.Jump, listOf(Tool.Jump, Tool.Stamp(Symbol.Flat))))
+        assertEquals(Tool.Pen, tools.home(Tool.Jump, listOf(Tool.Jump)))
+    }
+
     /** The pen on the glass still writes. */
     @Test
     fun thePenWhenOnlyUndoOrNothingShows() {

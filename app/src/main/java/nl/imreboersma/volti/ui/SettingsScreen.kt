@@ -90,6 +90,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.annotate.MarkChoices
+import nl.imreboersma.volti.annotate.MarkChoicesStore
 import nl.imreboersma.volti.data.Credits
 import nl.imreboersma.volti.data.EnsembleColours
 import nl.imreboersma.volti.data.Learned
@@ -190,6 +192,17 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** The ensembles that hold parts I imported. When I remove one, Volti says that those parts go permanently. */
     val withImports: StateFlow<Set<Long>> = VoltiDatabase.get(app).files().withImports().map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val marks = MarkChoicesStore(app)
+
+    /** The pen colours and the symbols that the toolbar shows (#120). */
+    val markChoices: StateFlow<MarkChoices> =
+        marks.choices.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MarkChoices.of(null, null))
+
+    /** A change to the colours or the symbols of the toolbar. */
+    fun setMarks(change: suspend MarkChoicesStore.() -> Unit) {
+        Writes.launch { marks.change() }
+    }
 
     /** A change to how the reader shows a score, or to how Rename names a part. */
     fun setReading(change: suspend ReaderSettingsStore.() -> Unit) {
@@ -318,6 +331,7 @@ private fun SectionList(selected: SettingsSection?, onOpen: (SettingsSection) ->
 @Composable
 private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, backup: BackupViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val markChoices by viewModel.markChoices.collectAsStateWithLifecycle()
     val ensembles by viewModel.ensembles.collectAsStateWithLifecycle()
     val withImports by viewModel.withImports.collectAsStateWithLifecycle()
     val learned by viewModel.learned.collectAsStateWithLifecycle()
@@ -343,6 +357,11 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                         }
                     }
                     toolItems(settings.toolbarTools) { change -> viewModel.setReading { changeToolbarTools(change) } }
+                    markChoiceItems(
+                        markChoices,
+                        { change -> viewModel.setMarks { changeColors(change) } },
+                        { change -> viewModel.setMarks { changeStamps(change) } },
+                    )
                 }
 
                 SettingsSection.APPEARANCE -> {

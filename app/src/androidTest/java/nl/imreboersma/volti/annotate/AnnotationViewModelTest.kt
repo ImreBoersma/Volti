@@ -25,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
@@ -32,6 +33,10 @@ import java.util.UUID
 /** Stamps and strokes through the ViewModel: place, erase, undo, and what reaches the database. */
 @RunWith(AndroidJUnit4::class)
 class AnnotationViewModelTest {
+    // The colour that I pick stays only while the toolbar shows it.
+    @get:Rule
+    val marks = StandardMarkChoices()
+
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
     private val db = VoltiDatabase.get(app)
     private val key = "test:" + UUID.randomUUID()

@@ -30,14 +30,14 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.iconGlyph
 
-/** The six pen colours, open beside the toolbar when I choose one. */
+/** The pen [colours] that I keep, open beside the toolbar when I choose one. */
 @Composable
-internal fun ColourChooser(color: PenColor, onPick: (PenColor) -> Unit, modifier: Modifier) {
+internal fun ColourChooser(color: PenColor, colors: List<PenColor>, onPick: (PenColor) -> Unit, modifier: Modifier) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s1),
         modifier = modifier.selectableGroup().horizontalScroll(rememberScrollState()).padding(Space.s2),
     ) {
-        PenColor.entries.forEach { pen ->
+        colors.forEach { pen ->
             val picked = color == pen
             val label = stringResource(pen.label)
             Box(
@@ -90,7 +90,7 @@ private fun ToolFor(tool: ToolbarTool, viewModel: AnnotationViewModel, state: To
         onOpen(Choosing.Nothing)
     }
     when (tool) {
-        // The pen, and its colour. Its six choices open beside the toolbar, as the symbols do, so there are few things
+        // The pen, and its colour. Its choices open beside the toolbar, as the symbols do, so there are few things
         // on the music at a time.
         ToolbarTool.PEN -> PenColourButton(state.color, choosingColor, picked = state.tool == Tool.Pen) {
             viewModel.pick(Tool.Pen)
@@ -113,7 +113,7 @@ private fun ToolFor(tool: ToolbarTool, viewModel: AnnotationViewModel, state: To
 
         ToolbarTool.SYMBOLS -> SymbolsButton(
             state.tool.takeIf { it is Tool.Stamp || it == Tool.Jump },
-            viewModel.lastStamp,
+            viewModel.stamp,
             viewModel::pick,
             onOpen,
             { viewModel.home },

@@ -20,6 +20,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 - the pen colour that I picked last (`pen_color`)
 - the format of the names that Rename suggests (`name_format`)
 - the edge of the screen where the toolbar for marks is (`toolbar_place`), and its tools in my order, each shown or hidden (`toolbar_tools`)
+- the pen colours and the symbols that the toolbar shows, in my order (`pen_colors`, `stamps`)
 - what Rename learned from my names for scans: the lines it leaves out (`name_stamps`) and my corrections (`name_corrections`)
 - the folder that Volti read in place before imports (`folder_uri`, until Volti imports it).
 

@@ -30,6 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.annotate.InkReady
+import nl.imreboersma.volti.annotate.StandardMarkChoices
 import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.ToolbarTool
@@ -50,6 +51,9 @@ import java.io.File
 class ReaderInputTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val marks = StandardMarkChoices()
 
     @get:Rule
     val tmp = TemporaryFolder()

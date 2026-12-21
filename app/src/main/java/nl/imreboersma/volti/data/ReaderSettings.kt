@@ -33,30 +33,48 @@ enum class ToolbarTool {
     ;
 
     companion object {
-        /**
-         * The stored tools, as "PEN,-TEXT,…": my order, with a minus in front of a hidden tool. A name that this Volti
-         * does not know is left out. A tool that the text does not have, new in a newer Volti, shows at the end.
-         */
-        fun of(stored: String?): List<ToolChoice> {
-            val read = stored.orEmpty().split(',').mapNotNull { name ->
-                entries.firstOrNull { it.name == name.removePrefix("-") }?.let { ToolChoice(it, !name.startsWith("-")) }
-            }.distinctBy { it.tool }
-            return read + entries.filter { tool -> read.none { it.tool == tool } }.map { ToolChoice(it) }
-        }
+        /** The stored tools, as "PEN,-TEXT,…" (see [choicesOf]). */
+        fun of(stored: String?): List<ToolChoice> = choicesOf(stored, entries) { it.name }
     }
 }
 
-data class ToolChoice(val tool: ToolbarTool, val shown: Boolean = true)
+/** One of a set that I show or hide, and put in my order: the tools (#119), the pen colours and the symbols (#120). */
+data class Choice<T>(val item: T, val shown: Boolean = true)
 
-/** As [ToolbarTool.of] reads it. */
-fun List<ToolChoice>.stored() = joinToString(",") { (if (it.shown) "" else "-") + it.tool.name }
+typealias ToolChoice = Choice<ToolbarTool>
 
-/** [tool] one place up ([by] -1) or down ([by] 1). At the first or the last place, it stays. */
-fun List<ToolChoice>.moved(tool: ToolbarTool, by: Int): List<ToolChoice> {
-    val index = indexOfFirst { it.tool == tool }
+/**
+ * The stored choices, as "A,-B,…": my order, with a minus in front of a hidden one. A name that this Volti does not
+ * know is left out. One of [all] that the text does not have, new in a newer Volti, shows at the end.
+ */
+fun <T> choicesOf(stored: String?, all: List<T>, name: (T) -> String): List<Choice<T>> {
+    val read = stored.orEmpty().split(',').mapNotNull { text ->
+        all.firstOrNull { name(it) == text.removePrefix("-") }?.let { Choice<T>(it, !text.startsWith("-")) }
+    }.distinctBy { it.item }
+    return read + all.filter { item -> read.none { it.item == item } }.map { Choice<T>(it) }
+}
+
+/** As [choicesOf] reads it. */
+fun <T> List<Choice<T>>.stored(name: (T) -> String) = joinToString(",") { (if (it.shown) "" else "-") + name(it.item) }
+
+fun List<ToolChoice>.stored() = stored { it.name }
+
+/** The ones that show, in my order. */
+fun <T> List<Choice<T>>.shownItems() = filter { it.shown }.map { it.item }
+
+/** [item] one place up ([by] -1) or down ([by] 1). At the first or the last place, it stays. */
+fun <T> List<Choice<T>>.moved(item: T, by: Int): List<Choice<T>> {
+    val index = indexOfFirst { it.item == item }
     if (index < 0 || index + by !in indices) return this
     return toMutableList().apply { add(index + by, removeAt(index)) }
 }
+
+/** In [order], as I dropped them after a drag. One that is not in it stays at the end. */
+fun <T> List<Choice<T>>.inOrder(order: List<T>) =
+    sortedBy { choice -> order.indexOf(choice.item).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+
+/** [item] shown or hidden. */
+fun <T> List<Choice<T>>.shown(item: T, shown: Boolean) = map { if (it.item == item) it.copy(shown = shown) else it }
 
 /** The edge of the screen where the annotation toolbar is: my hand or my bow does not cover the music there. */
 enum class ToolbarPlace {

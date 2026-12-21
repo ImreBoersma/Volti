@@ -35,6 +35,7 @@ import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.ToolChoice
 import nl.imreboersma.volti.data.ToolbarTool
 import nl.imreboersma.volti.data.moved
+import nl.imreboersma.volti.data.shown
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.cardRow
@@ -65,12 +66,12 @@ internal fun LazyListScope.toolItems(
             modifier = Modifier.padding(start = Space.s4, top = Space.s4, bottom = Space.s2).semantics { heading() },
         )
     }
-    itemsIndexed(tools, key = { _, item -> item.tool }) { i, choice ->
-        val tool = choice.tool
+    itemsIndexed(tools, key = { _, item -> item.item }) { i, choice ->
+        val tool = choice.item
         ToolRow(
             choice,
             stringResource(R.string.tool_position, i + 1, tools.size),
-            onShow = { shown -> onChange { now -> now.map { if (it.tool == tool) it.copy(shown = shown) else it } } },
+            onShow = { shown -> onChange { it.shown(tool, shown) } },
             onUp = { onChange { it.moved(tool, -1) } }.takeIf { i > 0 },
             onDown = { onChange { it.moved(tool, 1) } }.takeIf { i < tools.lastIndex },
             modifier = Modifier.cardRow(first = i == 0, last = i == tools.lastIndex),
@@ -108,7 +109,7 @@ private fun ToolRow(
     onDown: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val name = stringResource(choice.tool.label)
+    val name = stringResource(choice.item.label)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

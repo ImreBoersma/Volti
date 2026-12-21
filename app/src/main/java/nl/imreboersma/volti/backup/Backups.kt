@@ -16,7 +16,12 @@ import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.MarkWrites
 import nl.imreboersma.volti.annotate.PEN_COLOR
+import nl.imreboersma.volti.annotate.PEN_COLORS
 import nl.imreboersma.volti.annotate.PenColor
+import nl.imreboersma.volti.annotate.STAMPS
+import nl.imreboersma.volti.annotate.colorsOf
+import nl.imreboersma.volti.annotate.stampName
+import nl.imreboersma.volti.annotate.stampsOf
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
 import nl.imreboersma.volti.data.HALF_PAGE_TURNS
@@ -232,6 +237,8 @@ class Backups(
         this[INVERTED],
         this[TOOLBAR_PLACE],
         this[TOOLBAR_TOOLS],
+        this[PEN_COLORS],
+        this[STAMPS],
     )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
@@ -360,6 +367,8 @@ class Backups(
             settings.toolbarPlace?.takeIf { ToolbarPlace.of(it).name == it }?.let { p[TOOLBAR_PLACE] = it }
             // Read as this Volti reads it: a tool that it does not know is left out.
             settings.toolbarTools?.let { p[TOOLBAR_TOOLS] = ToolbarTool.of(it).stored() }
+            settings.penColors?.let { p[PEN_COLORS] = colorsOf(it).stored { c -> c.name } }
+            settings.stamps?.let { p[STAMPS] = stampsOf(it).stored(::stampName) }
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }
             settings.penColor?.takeIf { PenColor.of(it) != null }?.let { p[PEN_COLOR] = it }

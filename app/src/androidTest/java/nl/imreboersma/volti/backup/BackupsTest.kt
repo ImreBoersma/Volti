@@ -19,7 +19,10 @@ import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.annotate.PEN_COLOR
+import nl.imreboersma.volti.annotate.PEN_COLORS
 import nl.imreboersma.volti.annotate.PenColor
+import nl.imreboersma.volti.annotate.STAMPS
+import nl.imreboersma.volti.annotate.Symbol
 import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.data.CROP_MARGINS
 import nl.imreboersma.volti.data.FORGOTTEN
@@ -120,6 +123,8 @@ class BackupsTest {
             it[INVERTED] = true
             it[TOOLBAR_PLACE] = "LEFT"
             it[TOOLBAR_TOOLS] = "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER"
+            it[PEN_COLORS] = PenColor.entries.reversed().joinToString(",") { c -> c.name }
+            it[STAMPS] = "-Jump," + Symbol.entries.joinToString(",") { s -> s.name }
             it[NAME_FORMAT] = NameFormat.TITLE_PART.name
             it[PEN_COLOR] = PenColor.Blue.argb
             it[FORGOTTEN] = setOf("horn\u0000concert")
@@ -196,6 +201,8 @@ class BackupsTest {
         assertEquals("white on black", true, prefs[INVERTED])
         assertEquals("the toolbar at the left", "LEFT", prefs[TOOLBAR_PLACE])
         assertEquals("my tools", "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER", prefs[TOOLBAR_TOOLS])
+        assertEquals("my colours", PenColor.entries.reversed().joinToString(",") { it.name }, prefs[PEN_COLORS])
+        assertEquals("my symbols", "-Jump," + Symbol.entries.joinToString(",") { it.name }, prefs[STAMPS])
         assertEquals("the format of names", NameFormat.TITLE_PART.name, prefs[NAME_FORMAT])
         assertEquals("the pen colour", PenColor.Blue.argb, prefs[PEN_COLOR])
         assertEquals("the forgotten words", setOf("horn\u0000concert"), prefs[FORGOTTEN])

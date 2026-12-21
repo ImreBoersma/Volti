@@ -15,7 +15,7 @@
     <string name="back_to_settings">Back to Settings</string>
     <string name="reading_section_detail">Margins, page turns, two pages</string>
     <string name="marks_section">Marks</string>
-    <string name="annotate_section_detail">Place and buttons of the toolbar</string>
+    <string name="annotate_section_detail">Place, buttons, colours and symbols of the toolbar</string>
     <string name="pen">Pen</string>
     <string name="toolbar_tools">Buttons</string>
     <string name="toolbar_tools_detail">Done is always last.</string>
@@ -24,6 +24,10 @@
     <string name="standard_toolbar">Reset buttons</string>
     <!-- The place of a button in the toolbar, for TalkBack: "3 of 6". -->
     <string name="tool_position">%1$d of %2$d</string>
+    <string name="pen_colors">Pen colours</string>
+    <string name="mark_choices_detail">Tap one to show or hide it in the toolbar. Drag the handle to change the order. At least one stays.</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
     <string name="toolbar">Toolbar</string>
     <string name="toolbar_bottom">Bottom</string>
     <string name="toolbar_left">Left</string>

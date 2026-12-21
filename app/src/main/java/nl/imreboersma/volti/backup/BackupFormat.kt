@@ -145,6 +145,10 @@ data class BackupSettings(
     val toolbarPlace: String? = null,
     /** The tools of the toolbar, as ReaderSettings stores them (#119). An older Volti leaves it out. */
     val toolbarTools: String? = null,
+    /** The pen colours that the toolbar shows, in my order (#120). An older Volti leaves it out. */
+    val penColors: String? = null,
+    /** The symbols that the toolbar shows, in my order (#120). An older Volti leaves it out. */
+    val stamps: String? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */
