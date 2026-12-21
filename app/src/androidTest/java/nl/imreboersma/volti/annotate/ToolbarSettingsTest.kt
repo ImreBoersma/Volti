@@ -9,7 +9,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -235,7 +234,7 @@ class ToolbarSettingsTest {
         store.changeStamps { now -> now.map { it.copy(shown = it.item in stamps) }.inOrder(stamps) }
     }
 
-    /** #120: in Settings, a tap hides a colour, the last one stays, and a drag or TalkBack moves one. */
+    /** #120: in Settings, a tap hides a colour, the last one stays, and a drag of its handle moves one. */
     @Test
     fun settingsHidesAndMovesAColour() {
         keep(colors = listOf(PenColor.Black, PenColor.Red), stamps = STAMP_TOOLS)
@@ -248,8 +247,7 @@ class ToolbarSettingsTest {
         compose.onNode(hasText("Black") and hasClickAction()).assertIsNotEnabled() // The last one stays.
         compose.onNode(red).performClick()
         colorsUntil("red shown") { it.shownItems() == listOf(PenColor.Black, PenColor.Red) }
-        // A drag of the handle of Red onto Black.
-        // The handle is left of the name, and only for a finger: TalkBack does not see it.
+        // A drag of the handle of Red (left of its name) onto Black.
         val black = compose.onNode(hasText("Black") and hasClickAction()).getBoundsInRoot()
         val from = compose.onNode(red).getBoundsInRoot()
         val by = black.left - from.left
@@ -259,14 +257,6 @@ class ToolbarSettingsTest {
             up()
         }
         colorsUntil("red dragged first") { c -> c.map { it.item }.take(2) == listOf(PenColor.Red, PenColor.Black) }
-        // TalkBack: Red one place later again.
-        val firstActions = compose.onNode(red).fetchSemanticsNode()
-            .config[SemanticsActions.CustomActions].map { it.label }
-        assertEquals("the first one only moves later", listOf("Move later"), firstActions)
-        val action = compose.onNode(red).fetchSemanticsNode()
-            .config[SemanticsActions.CustomActions].first()
-        compose.runOnUiThread { action.action() }
-        colorsUntil("red moved later") { c -> c.map { it.item }.take(2) == listOf(PenColor.Black, PenColor.Red) }
     }
 
     private fun colorsUntil(what: String, done: (List<Choice<PenColor>>) -> Boolean) = try {

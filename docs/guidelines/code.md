@@ -167,7 +167,7 @@ testing.md says what gets a test. These are the rules for the code:
   - PDFs made in the test.
 
   Test each migration from the version before it.
-- **UI tests find by text, content description, or role** (`onNodeWithText`, `hasContentDescription`), as TalkBack does. They never find by position. They wait for a state (`waitUntil`), and they do not sleep. Investigate a flaky test. Do not retry it.
+- **UI tests find by text, content description, or role** (`onNodeWithText`, `hasContentDescription`), as a user reads them. They never find by position. They wait for a state (`waitUntil`), and they do not sleep. Investigate a flaky test. Do not retry it.
 - **On a failure, the instrumented run keeps what the screen showed.** It keeps the focus, a screenshot and the log (`ci-local.sh`).
 - **`runBlocking<Unit>` for a test or `@After` that returns a value otherwise.** JUnit needs `void`.
 - **Instrumented tests run against the minified build.** After a test uses new app code, run `scripts/trace-test-references.sh`.

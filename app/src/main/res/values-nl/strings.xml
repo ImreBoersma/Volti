@@ -26,8 +26,6 @@
     <string name="tool_position">%1$d van %2$d</string>
     <string name="pen_colors">Penkleuren</string>
     <string name="mark_choices_detail">Tik erop om hem in de werkbalk te tonen of te verbergen. Sleep aan de greep om de volgorde te veranderen. Er blijft er minstens één.</string>
-    <string name="move_earlier">Verplaats naar voren</string>
-    <string name="move_later">Verplaats naar achteren</string>
     <string name="toolbar">Werkbalk</string>
     <string name="toolbar_bottom">Onder</string>
     <string name="toolbar_left">Links</string>

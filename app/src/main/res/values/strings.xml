@@ -26,8 +26,6 @@
     <string name="tool_position">%1$d of %2$d</string>
     <string name="pen_colors">Pen colours</string>
     <string name="mark_choices_detail">Tap one to show or hide it in the toolbar. Drag the handle to change the order. At least one stays.</string>
-    <string name="move_earlier">Move earlier</string>
-    <string name="move_later">Move later</string>
     <string name="toolbar">Toolbar</string>
     <string name="toolbar_bottom">Bottom</string>
     <string name="toolbar_left">Left</string>

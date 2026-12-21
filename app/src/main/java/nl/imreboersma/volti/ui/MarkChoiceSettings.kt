@@ -43,13 +43,10 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -61,7 +58,6 @@ import nl.imreboersma.volti.annotate.drawStamp
 import nl.imreboersma.volti.annotate.stampLabel
 import nl.imreboersma.volti.data.Choice
 import nl.imreboersma.volti.data.inOrder
-import nl.imreboersma.volti.data.moved
 import nl.imreboersma.volti.data.shown
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
@@ -177,7 +173,7 @@ private class ChipDrag<T> {
 
 /**
  * The [choices] as chips in my order. While I drag a handle, the chip follows my finger, and the others make room
- * where it is. The new order goes to the store when I let go. TalkBack moves a chip with its actions instead.
+ * where it is. The new order goes to the store when I let go.
  */
 @Composable
 private fun <T> ChoiceChips(
@@ -201,18 +197,15 @@ private fun <T> ChoiceChips(
             .padding(horizontal = Space.s4)
             .pointerInput(rtl) { dragByHandle(drag, rtl, { now }) { dropped -> change { it.inOrder(dropped) } } },
     ) {
-        (drag.order ?: choices).forEachIndexed { i, choice ->
+        (drag.order ?: choices).forEach { choice ->
             val item = choice.item
             key(item) {
                 val dragged = drag.dragging == item
                 ChoiceChip(
                     name(item),
                     choice,
-                    stringResource(R.string.tool_position, i + 1, choices.size),
                     canHide = !one,
                     onChange = onChange,
-                    first = i == 0,
-                    last = i == choices.lastIndex,
                     icon = { ink -> icon(item, ink) },
                     modifier = Modifier
                         .onGloballyPositioned { drag.bounds[item] = it.boundsInParent() }
@@ -251,25 +244,19 @@ private suspend fun <T> PointerInputScope.dragByHandle(
 
 /**
  * One chip: the handle, then the colour or symbol and its name. On: filled, with a check, as [ToggleChip] is. The
- * last one that shows ([canHide] false) does not go off. TalkBack reads its [position] and moves it with the actions
- * of the chip, as the handle is only for a finger.
+ * last one that shows ([canHide] false) does not go off.
  */
 @Composable
 private fun <T> ChoiceChip(
     label: String,
     choice: Choice<T>,
-    position: String,
     canHide: Boolean,
     onChange: ChoiceChange<T>,
-    first: Boolean,
-    last: Boolean,
     icon: @Composable (ink: Color) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
-    val earlier = stringResource(R.string.move_earlier)
-    val later = stringResource(R.string.move_later)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -294,15 +281,6 @@ private fun <T> ChoiceChip(
                     enabled = canHide || !choice.shown,
                     role = Role.Checkbox,
                 ) { on -> onChange { it.shown(choice.item, on) } }
-                .semantics {
-                    stateDescription = position
-                    customActions = listOfNotNull(
-                        CustomAccessibilityAction(earlier) { onChange { it.moved(choice.item, -1) }.let { true } }
-                            .takeIf { !first },
-                        CustomAccessibilityAction(later) { onChange { it.moved(choice.item, 1) }.let { true } }
-                            .takeIf { !last },
-                    )
-                }
                 .padding(end = Space.s3),
         ) {
             val ink = if (choice.shown) scheme.onSecondaryContainer else scheme.onSurface

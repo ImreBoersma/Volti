@@ -63,7 +63,7 @@ In that case, the commit or the issue of the bug says why.
 - a dialogue that the test confirms, and a dialogue that the test cancels
 - a mark that the test draws, and that is still there after the test leaves the reader.
 
-Find nodes as TalkBack does, by text or content description. Never find them only by test tag. A test that finds a button by its label also checks the label.
+Find nodes as a user reads them, by text or content description. Never find them only by test tag. A test that finds a button by its label also checks the label.
 
 **No screenshot tests.** Check layout, colours, and text that wraps on the emulator, in these conditions:
 

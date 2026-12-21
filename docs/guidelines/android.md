@@ -100,13 +100,15 @@ The reader is the exception for scroll. Its pages turn by pedal, key or tap. A s
 
 `readerColorsOn` already selects ink or cream by contrast. Check new colours in `ui/theme` against the two schemes.
 
-**Every control has a label for TalkBack.** Icons and custom drawings get a `contentDescription` or an `onClickLabel`. Decorative images get `contentDescription = null`. Show a selection with a semantic (`selected`, `Role.RadioButton`), not only with a thicker border.
+**No work only for TalkBack** (decided 2026-12-21). A blind musician does not read a score from a screen. Do not add custom accessibility actions, spoken positions or other routes that only a screen reader uses, and do not check new screens with TalkBack. The low-vision musician is the one to design for: text size, contrast, touch targets and the white on black of the reader.
 
-**No action only by gesture.** Every gesture has another route. The reader gives the next page and the previous page as accessibility actions (`customActions`), in addition to the tap halves. Each item that a swipe removes also has a button.
+**Every control has a label.** Icons and custom drawings get a `contentDescription` or an `onClickLabel`. The tests find controls by it, and the toolbar shows it on a long press. Decorative images get `contentDescription = null`. Show a selection with a semantic (`selected`, `Role.RadioButton`), not only with a thicker border.
+
+**No action only by gesture.** Every gesture has another route, for a keyboard and a switch. The reader gives the next page and the previous page as accessibility actions (`customActions`), in addition to the tap halves. Each item that a swipe removes also has a button.
 
 **Colour is never the only signal.** A pen colour has a name. "new" and "changed" are words, not only a colour.
 
-Check new screens with TalkBack and the Accessibility Scanner on the emulator.
+Check new screens with the Accessibility Scanner on the emulator.
 
 ## Settings
 
@@ -129,10 +131,9 @@ Check new screens with TalkBack and the Accessibility Scanner on the emulator.
 ## Not yet following this
 
 - The reader draws its corner buttons (Back, Annotate) at 40%, the ring and the icon too. On paper, their contrast is less than 3:1, and they are on top of the notes. The musician asked for faint buttons that are always there, not buttons that hide after 3 seconds (2026-12-03).
-- Zoom for annotation is only a gesture with two fingers. With TalkBack, a keyboard or a switch, it is not possible to enlarge the page. We removed the Zoom in and Whole page buttons on 2026-12-03, because the musician asked for it. The buttons used toolbar space on top of the music for an action that two fingers can do.
+- Zoom for annotation is only a gesture with two fingers. With a keyboard or a switch, it is not possible to enlarge the page. We removed the Zoom in and Whole page buttons on 2026-12-03, because the musician asked for it. The buttons used toolbar space on top of the music for an action that two fingers can do.
 
 Still to check by hand:
 
 - a pedal
-- TalkBack. Also check the line of a half turn (Line up / Line down) and the position that TalkBack gives for the line.
 - the edge stroke on a device with three-button navigation. The test skips on that device.
