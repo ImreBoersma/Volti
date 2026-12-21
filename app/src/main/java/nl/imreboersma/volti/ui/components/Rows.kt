@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +47,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,6 +195,45 @@ fun ListItemRow(
 
 private const val CLOUD = "cloud"
 
+/**
+ * The names of the parts that are here start at the left edge. A part that is not here has a small cloud in the line of
+ * its name, so only its first line moves.
+ */
+@Composable
+private fun PartName(file: EnsembleFile, faded: Color) {
+    val notHere = stringResource(
+        device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
+    )
+    val here = file.localMd5 != null
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        buildAnnotatedString {
+            if (!here) {
+                appendInlineContent(CLOUD, notHere)
+                append(" ")
+            }
+            append(file.shownName)
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        color = faded,
+        maxLines = NAME_LINES,
+        overflow = TextOverflow.Ellipsis,
+        inlineContent = mapOf(
+            CLOUD to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(VoltiIcons.Cloud, null, Modifier.fillMaxSize(), tint = faded)
+            },
+        ),
+        onTextLayout = { layout = it },
+        // The name alone: the cloud puts its alternate text into the string. The cloud as words, for the tests too.
+        // Its layout stays readable, so a test can count its lines.
+        modifier = Modifier.clearAndSetSemantics {
+            text = AnnotatedString(file.shownName)
+            if (!here) contentDescription = notHere
+            getTextLayoutResult { layouts -> layout?.let(layouts::add) != null }
+        },
+    )
+}
+
 /** A part's name, where it is, and what is wrong with it or about it: faded ([faded]) while it is not here yet. */
 @Composable
 private fun RowScope.PartText(
@@ -198,36 +243,8 @@ private fun RowScope.PartText(
     problem: String?,
     faded: Color,
 ) {
-    val notHere = stringResource(
-        device().pick(R.string.not_on_this_tablet, R.string.not_on_this_phone, R.string.not_on_this_device),
-    )
-    val here = file.localMd5 != null
     Column(modifier = Modifier.weight(1f)) {
-        // The names of the parts that are here start at the left edge. A part that is not here has a small cloud in
-        // the line of its name, so only its first line moves.
-        Text(
-            buildAnnotatedString {
-                if (!here) {
-                    appendInlineContent(CLOUD, notHere)
-                    append(" ")
-                }
-                append(file.shownName)
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = faded,
-            maxLines = NAME_LINES,
-            overflow = TextOverflow.Ellipsis,
-            inlineContent = mapOf(
-                CLOUD to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
-                    Icon(VoltiIcons.Cloud, null, Modifier.fillMaxSize(), tint = faded)
-                },
-            ),
-            // The name alone: the cloud puts its alternate text into the string. The cloud as words, for the tests too.
-            modifier = Modifier.clearAndSetSemantics {
-                text = AnnotatedString(file.shownName)
-                if (!here) contentDescription = notHere
-            },
-        )
+        PartName(file, faded)
         folders?.let {
             // The ensemble's colour in front, where the list holds more than one: which orchestra, at a glance.
             Row(
