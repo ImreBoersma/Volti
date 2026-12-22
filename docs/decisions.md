@@ -193,6 +193,13 @@ Decided on 2026-12-22:
 - Anyone with Volti can open it. A player of the same orchestra has the parts already, through the orchestra's Drive folder, and Volti suggests their own part for each piece. A piece that the receiver does not have stays in the setlist as its title, until they have a part for it.
 - A piece is found by its title, then by its composer: not by a folder or a file name, because orchestras keep their folders in different ways (a folder for each piece, one folder, or a folder for each instrument). The title is compared without capitals, accents and punctuation.
 
+Decided on 2026-12-22, for opening a shared setlist (#137, #138):
+
+- Open with and Share also take `application/json` and `application/octet-stream`. Chat and mail apps often hand a file over as "some file", without its type. So Volti is in the list for more files than before. Volti reads the start of each file: a shared setlist opens as a setlist, and any other file goes to the import, which refuses a file that is not a PDF, with a message. This is the door in quality.md: it only opens a setlist to confirm or imports a PDF, and never deletes or changes anything without me.
+- My parts that I marked as mine come first. When none of them has the title, Volti looks in all parts of all ensembles. When more than one part has the title (and the composer, when the file has one), I pick one. I confirm the whole setlist once.
+- A piece that I have no part for stays in the setlist, in its place, as its title (#138). The setlist screen shows it as not in my parts. When I later have a part with its title, I tap the piece and pick the part. The player skips a piece without a part, as it skips a part that is gone.
+- The new setlist belongs to the ensemble that most of its parts come from. It also shows in every other ensemble that it holds parts from, as every setlist does.
+
 ## Milestone 18: composer, arranger or artist (2026-12-07)
 
 - What Volti reads from the PDF only fills in Rename. I check the name and save it. Volti does not change a name without me, because a wrong guess in the library or a setlist is hard to see.
