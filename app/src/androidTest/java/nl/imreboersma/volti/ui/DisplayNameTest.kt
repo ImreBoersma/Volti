@@ -132,7 +132,7 @@ class DisplayNameTest {
         waitFor("Bizet - Farandole - F Horn 1") // The setlist shows it by my name too.
 
         compose.onNodeWithContentDescription("More for Bizet - Farandole - F Horn 1").performClick()
-        compose.onAllNodesWithText("Rename").onLast().performClick() // The menu's, on top of the setlist's own Rename.
+        compose.onNodeWithText("Rename").performClick()
         compose.onNodeWithText("Use the file name").performClick()
         waitFor("Farandole-Hoorn_in_F")
         assertEquals("back to the file name", null, runBlocking { db.files().all(ensemble).single().displayName })

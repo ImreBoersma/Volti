@@ -7,6 +7,8 @@
     <string name="not_now">Niet nu</string>
     <string name="save">Opslaan</string>
     <string name="rename">Hernoemen</string>
+    <string name="share">Delen</string>
+    <string name="share_failed">Kon het bestand om te delen niet maken. Maak ruimte vrij en probeer het opnieuw.</string>
     <!-- Delete (gone from this device) and Remove (it still exists elsewhere) stay two verbs: verwijderen, weghalen. Wissen only empties a field. -->
     <string name="delete">Verwijderen</string>
     <string name="remove">Weghalen</string>

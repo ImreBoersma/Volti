@@ -35,6 +35,8 @@ All three are in internal storage. Backup and device transfer do not include the
 
 **The diagnostic log (`volti.log`)** is in Volti's folder in `Android/data` (`getExternalFilesDir`), not in internal storage, so that `adb pull /sdcard/Android/data/<application id>/files/volti.log` gets it from every build, also one that is not debuggable. No other app can read that folder. It holds Volti's warnings and errors and the trace of annotating, two files of at most 512 KB. A `content://` URI (from the folder, with the names of my folders and files) goes in only as a hash. It is never in a backup, and nothing sends it anywhere. The rules of [messages.md](messages.md) apply: no names, accounts or tokens.
 
+**A shared setlist** is in the cache (`cache/shared/`), only the last one that I shared, so the app that I shared it with can read it. It has the names of the setlist and its pieces, and nothing else. A `FileProvider` gives only that folder, and only to the app of that share.
+
 **Everything works in aeroplane mode.** I need no network to do these things:
 
 - read

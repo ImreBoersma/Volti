@@ -1,6 +1,8 @@
 package nl.imreboersma.volti.setlist
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -13,14 +15,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.EnsembleFiles
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.data.NaturalOrder
 import nl.imreboersma.volti.data.PartIn
+import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.savedOrNull
 import nl.imreboersma.volti.data.sortedByPlace
@@ -29,6 +36,8 @@ import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.NameSuggestions
+import java.io.File
+import java.io.IOException
 
 /**
  * Setlists, and how to make a new one. In the library, all of them. In the screen of an ensemble, the setlists made
@@ -160,6 +169,49 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
         }
     }
 
+    private val sharing = Mutex()
+
+    /** True when Volti could not write the file to share. It stays until the next share. */
+    private val _shareFailed = MutableStateFlow(false)
+    val shareFailed: StateFlow<Boolean> = _shareFailed.asStateFlow()
+
+    /**
+     * The setlist as a small file to send, with a message that lists its pieces. Null during a share that is not done
+     * yet, so a second tap does not delete the file of the first. Only the last shared file stays in the cache, and
+     * the other app reads it from there: an app that reads it after the next share gets nothing.
+     */
+    suspend fun shareIntent(): Intent? {
+        if (!sharing.tryLock()) return null
+        try {
+            val app = getApplication<Application>()
+            val shared = sharedSetlist(
+                setlist.filterNotNull().first().name,
+                pieces.filterNotNull().first(),
+                ReaderSettingsStore(app).settings.first().nameFormat,
+            )
+            val file = withContext(Dispatchers.IO) {
+                try {
+                    val dir = File(app.cacheDir, SHARED_DIR).apply { deleteRecursively() }.apply { mkdirs() }
+                    File(dir, shared.fileName()).apply { writeText(encodeSharedSetlist(shared)) }
+                } catch (e: IOException) { // A full device: the name is short, so that is the only cause.
+                    Diagnostics.w("Can't write the shared setlist", e)
+                    null
+                }
+            }
+            _shareFailed.value = file == null
+            file ?: return null
+            val send = Intent(Intent.ACTION_SEND)
+                .setType(SHARED_SETLIST_TYPE)
+                .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(app, "${app.packageName}.shared", file))
+                .putExtra(Intent.EXTRA_SUBJECT, shared.name)
+                .putExtra(Intent.EXTRA_TEXT, shared.message())
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            return Intent.createChooser(send, null)
+        } finally {
+            sharing.unlock()
+        }
+    }
+
     /** My name for the file of the piece, wherever it shows. Null gives its file name again. */
     fun renameFile(fileId: String, name: String?, parts: NameParts?) {
         Writes.launch { files.rename(fileId, name, parts) }
@@ -185,6 +237,9 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
 }
 
 private const val SHOW_ALL = "showAllSetlists"
+
+/** In the cache: the setlist I shared last. `shared_paths.xml` gives only this folder to the other app. */
+private const val SHARED_DIR = "shared"
 
 /** The id of the ensemble in its route ([EnsembleFiles.id]). The route of the library has none. */
 private const val ENSEMBLE_ID = "id"

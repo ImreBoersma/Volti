@@ -7,7 +7,6 @@ These subjects are not in the document, because Volti has none of them:
 - notifications
 - audio
 - video
-- share from Volti to other apps
 - WebViews
 - sign-in with passwords
 - payments
@@ -85,6 +84,8 @@ The name and the MIME type that the sender claims have no effect. A new way to b
 **Another app can fail in any way.** The `query` and `openInputStream` of a provider can return null, throw or stall. Catch the error for each file. Volti does not import that file, but it imports the other files and tells me which file failed (`Rejection`). Volti never crashes. A Drive response that does not parse becomes a `DriveProblem`, not a crash.
 
 **An intent filter is a door.** A new action, MIME type or exported component needs a decision in `docs/decisions.md`. Intents from outside only import files. They never delete, change settings or start a sync.
+
+**Volti shares only a setlist, and only its names** (#136). Share writes `cache/shared/<setlist name>.volti`, with the names of the setlist and its pieces. `SharedFileProvider` is not exported. It gives only that folder, and only to the app that I picked, with a read grant for that share. The next share deletes the file. No PDF, no file name and no mark leaves Volti this way.
 
 ### Backup: a deliberate exception
 

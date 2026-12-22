@@ -40,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.data.PartIn
@@ -215,13 +218,23 @@ fun SetlistScreen(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var renamingFile by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    // Not the ViewModel's scope: the share ends with this screen, so it never starts from an activity that is gone.
+    val scope = rememberCoroutineScope()
+    val shareFailed by viewModel.shareFailed.collectAsStateWithLifecycle()
+    fun share() {
+        scope.launch { viewModel.shareIntent()?.let(context::startActivity) }
+    }
 
     SetlistBody(
         name = setlist?.name.orEmpty(),
         pieces = pieces,
         downloading = downloading,
         problem = problem,
+        shareFailed = shareFailed,
         onBack = onBack,
+        // Only with a piece that has a name: a gone file has none.
+        onShare = ::share.takeIf { pieces.orEmpty().any { it.file != null } },
         onRename = { renaming = true },
         onDelete = { deleting = true },
         onPlay = { viewModel.play(onPlay) },
@@ -253,7 +266,9 @@ private fun SetlistBody(
     pieces: List<SetlistPiece>?,
     downloading: Set<String>,
     problem: PlayProblem?,
+    shareFailed: Boolean,
     onBack: () -> Unit,
+    onShare: (() -> Unit)?,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onPlay: () -> Unit,
@@ -284,7 +299,7 @@ private fun SetlistBody(
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
-            SetlistTitle(name = name, onBack = onBack, onRename = onRename, onDelete = onDelete)
+            SetlistTitle(name, shareFailed, onBack, onShare, onRename, onDelete)
             SetlistButtons(canPlay = !pieces.isNullOrEmpty(), onPlay = onPlay, onAdd = onAdd)
             problem?.let { PlayProblemText(it) }
             if (pieces?.isEmpty() == true) {
@@ -414,21 +429,39 @@ private fun SetlistDialogs(
     }
 }
 
-/** The setlist's name, with Back before it and Rename and Delete after it. */
+/** The setlist's name, with Back before it and a menu after it: Share, Rename, Delete. Under it, why Share failed. */
 @Composable
-private fun SetlistTitle(name: String, onBack: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Back to where I came from: the library or an ensemble.
-        AppBackButton(onBack, stringResource(R.string.back))
-        Text(
-            name,
-            style = MaterialTheme.typography.headlineLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onRename) { Text(stringResource(R.string.rename)) }
-        TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+private fun SetlistTitle(
+    name: String,
+    shareFailed: Boolean,
+    onBack: () -> Unit,
+    onShare: (() -> Unit)?,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Back to where I came from: the library or an ensemble.
+            AppBackButton(onBack, stringResource(R.string.back))
+            Text(
+                name,
+                style = MaterialTheme.typography.headlineLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // In a menu, so the name keeps its space in a narrow window. Share sends the names of the pieces to another
+            // player, as a small file. They open it with their own parts.
+            MoreMenu(
+                stringResource(R.string.more_for, name),
+                listOfNotNull(
+                    onShare?.let { stringResource(R.string.share) to it },
+                    stringResource(R.string.rename) to onRename,
+                    stringResource(R.string.delete) to onDelete,
+                ),
+            )
+        }
+        if (shareFailed) Text(stringResource(R.string.share_failed), color = MaterialTheme.colorScheme.error)
     }
 }
 

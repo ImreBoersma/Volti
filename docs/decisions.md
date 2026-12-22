@@ -189,7 +189,7 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 Decided on 2026-12-22:
 
 - A setlist travels as a small file through Share: WhatsApp, mail or Nearby Share. The receiver taps it, and Volti opens it. It needs no network of Volti's own and no new permission, and it uses the Share and Open with that Volti already has for PDFs. Volti still never writes to a Drive folder.
-- The file has the name of the setlist and, for each piece in order, its title, composer, arranger and artist. It has no PDFs and no names of my files. A part belongs to the orchestra that bought it, or to the player who imported it, and its licence is for that player. Volti does not pass sheet music on.
+- The file has the name of the setlist and, for each piece in order, its title, composer and arranger, as my list shows them. Volti keeps an artist as the composer. It has no PDFs and no names of my files. A part belongs to the orchestra that bought it, or to the player who imported it, and its licence is for that player. Volti does not pass sheet music on.
 - Anyone with Volti can open it. A player of the same orchestra has the parts already, through the orchestra's Drive folder, and Volti suggests their own part for each piece. A piece that the receiver does not have stays in the setlist as its title, until they have a part for it.
 - A piece is found by its title, then by its composer: not by a folder or a file name, because orchestras keep their folders in different ways (a folder for each piece, one folder, or a folder for each instrument). The title is compared without capitals, accents and punctuation.
 

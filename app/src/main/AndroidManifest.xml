@@ -65,6 +65,20 @@
         </activity>
 
         <!--
+            A setlist that I share (#136): the other app reads only that file, for as long as it has the share. Not
+            exported, and no permission.
+        -->
+        <provider
+            android:name=".setlist.SharedFileProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_paths" />
+        </provider>
+
+        <!--
             PDFium parses untrusted files. It runs here, in its own process with no permissions and no access
             to the folder grant: it only gets the file descriptor the app hands it. A crash or hang kills this
             process, not the app.
