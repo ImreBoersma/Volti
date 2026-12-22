@@ -222,6 +222,11 @@
     int getIntValue();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.LongState {
+    #noinspection ShrinkerUnresolvedReference
+    long getLongValue();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MonotonicFrameClock$DefaultImpls {
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object fold(androidx.compose.runtime.MonotonicFrameClock, java.lang.Object, kotlin.jvm.functions.Function2);
@@ -243,6 +248,11 @@
 -keep class androidx.compose.runtime.MutableIntState {
     #noinspection ShrinkerUnresolvedReference
     void setIntValue(int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.MutableLongState {
+    #noinspection ShrinkerUnresolvedReference
+    void setLongValue(long);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MutableState {
@@ -291,6 +301,11 @@
 -keep class androidx.compose.runtime.SnapshotIntStateKt {
     #noinspection ShrinkerUnresolvedReference
     androidx.compose.runtime.MutableIntState mutableIntStateOf(int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.SnapshotLongStateKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.runtime.MutableLongState mutableLongStateOf(long);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.SnapshotMutationPolicy
@@ -2480,6 +2495,8 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(java.lang.String);
     #noinspection ShrinkerUnresolvedReference
+    boolean containsMatchIn(java.lang.CharSequence);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String replace(java.lang.CharSequence, java.lang.String);
 }
 #noinspection ShrinkerUnresolvedReference
@@ -3739,6 +3756,8 @@
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTAP_TURNS();
     #noinspection ShrinkerUnresolvedReference
+    androidx.datastore.preferences.core.Preferences$Key getTIME_AND_BATTERY();
+    #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_PLACE();
     #noinspection ShrinkerUnresolvedReference
     androidx.datastore.preferences.core.Preferences$Key getTOOLBAR_TOOLS();
@@ -4435,11 +4454,6 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState
 #noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.ui.ReaderStatusKt {
-    #noinspection ShrinkerUnresolvedReference
-    void TimeAndBatteryPreview(androidx.compose.runtime.Composer, int);
-}
-#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderTextsKt {
     #noinspection ShrinkerUnresolvedReference
     java.lang.String markProblemText(android.content.res.Resources, nl.imreboersma.volti.annotate.MarkProblem, nl.imreboersma.volti.ui.Device);
@@ -4510,6 +4524,13 @@
     java.lang.String syncText(android.content.res.Resources, nl.imreboersma.volti.drive.SyncState, java.lang.Long, long);
     #noinspection ShrinkerUnresolvedReference
     java.lang.String synced(android.content.res.Resources, long, long, boolean);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.TimeAndBatteryKt {
+    #noinspection ShrinkerUnresolvedReference
+    void TimeAndBattery(androidx.compose.ui.Modifier, long, androidx.compose.runtime.Composer, int, int);
+    #noinspection ShrinkerUnresolvedReference
+    void TimeAndBatteryPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.components.ButtonsKt {
