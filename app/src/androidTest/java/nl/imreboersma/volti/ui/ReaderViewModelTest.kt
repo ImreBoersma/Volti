@@ -219,7 +219,8 @@ class ReaderViewModelTest {
         awaitPage(1)
         onMain { vm.next() }
         awaitPage(2)
-        onMain {} // The ViewModel saves the page on the main thread, after the turn.
+        // The ViewModel saves the page on the main thread, after it shows the page: wait until it is saved.
+        runBlocking { withTimeout(10.seconds) { while (savedPage(handle) != 2) delay(10.milliseconds) } }
         store.clear() // Android stops Volti. Only its saved state is left.
 
         viewModel(handle = handle, standInUi = false) { FakeDocument(pageCount = 5) }
@@ -563,6 +564,13 @@ class ReaderViewModelTest {
 
     /** Taps arrive on the main thread. In these tests, turns do too. */
     private fun onMain(block: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(block)
+
+    /** The page in [handle], read on the main thread, as Android reads it when it stops Volti. */
+    private fun savedPage(handle: SavedStateHandle): Int? {
+        var page: Int? = null
+        onMain { page = handle["readerPage"] }
+        return page
+    }
 
     @Test
     fun halfPageTurnsGoThroughTheTopHalfOfTheNextPage() {
