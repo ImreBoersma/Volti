@@ -6,10 +6,14 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -54,7 +58,10 @@ class OpenAfterTurnTest {
             val received = syncer.imports.receive(listOf(Uri.fromFile(file))).await()
             syncer.imports.import(ensemble, emptyList(), received, replace = false).await()
         }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Turn test").fetchSemanticsNodes().isNotEmpty() }
+        // Other tests can leave ensembles in the library: then mine is further down the list.
+        val library = hasScrollToNodeAction()
+        compose.waitUntil(10_000) { compose.onAllNodes(library).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(library).onFirst().performScrollToNode(hasText("Turn test"))
         compose.onNodeWithText("Turn test").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Turn part").fetchSemanticsNodes().isNotEmpty() }
         // A busy storage. The part opens only after the tablet turned.
