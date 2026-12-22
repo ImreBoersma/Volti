@@ -82,6 +82,7 @@ class AnnotationInputTest {
     // The taps between buttons are measured on the toolbar at the bottom.
     private val wasPlace = runBlocking { readerSettings.settings.first().toolbarPlace }
     private val wasTools = runBlocking { readerSettings.settings.first().toolbarTools }
+    private val wasCropped = runBlocking { readerSettings.settings.first().cropMargins }
 
     @Before
     fun openAScore() {
@@ -89,6 +90,9 @@ class AnnotationInputTest {
             readerSettings.setInverted(false)
             readerSettings.setToolbarPlace(ToolbarPlace.BOTTOM)
             readerSettings.setToolbarTools(ToolbarTool.of(null)) // Every tool, in the standard order.
+            // The whole page, with its paper around the block, also where the page fills the width of a portrait
+            // window. A crop leaves only about 3% of the width as paper left of the block (#124).
+            readerSettings.setCropMargins(false)
         }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
@@ -121,6 +125,7 @@ class AnnotationInputTest {
             readerSettings.setInverted(wasInverted)
             readerSettings.setToolbarPlace(wasPlace)
             readerSettings.setToolbarTools(wasTools)
+            readerSettings.setCropMargins(wasCropped)
         }
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
