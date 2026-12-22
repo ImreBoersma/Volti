@@ -47,8 +47,8 @@ done
 "$ADB" -s "$SERIAL" shell settings put global hide_error_dialogs 1
 
 # As CI would: Volti without data from a run before. A run that stopped during a test left what that test made (#135).
-"$ADB" -s "$SERIAL" uninstall nl.imreboersma.volti.debug >/dev/null 2>&1 || true
-"$ADB" -s "$SERIAL" uninstall nl.imreboersma.volti.debug.test >/dev/null 2>&1 || true
+# Clear, not uninstall: a new install gets a new user, and its folder in Android/data is then not its own.
+"$ADB" -s "$SERIAL" shell pm clear nl.imreboersma.volti.debug >/dev/null 2>&1 || true
 
 echo "== Instrumented tests"
 d=app/build/reports/androidTests/connected
