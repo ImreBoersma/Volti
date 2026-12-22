@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -147,15 +148,24 @@ internal fun ControlsPreview() = PreviewSurface {
 /**
  * A chip that is on or off ("Your part", "All parts"). On: filled ink (cream on the dark theme) with a check in front,
  * so it says so without colour, and not in the blue of actions or of "New". Off: a dark outline and ink words.
+ * [tickOnly]: only the check, also when off, where the words take the room of more important text. Then filled or
+ * outlined says it. The words stay its label.
  */
 @Composable
-fun ToggleChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
+fun ToggleChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    tickOnly: Boolean = false,
+) {
     val scheme = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = if (selected) {
+        // The check in the place of the words, so it is in the middle of the chip.
+        label = { if (tickOnly) Icon(VoltiIcons.Check, contentDescription = null) else Text(label) },
+        leadingIcon = if (selected && !tickOnly) {
             { Icon(VoltiIcons.Check, contentDescription = null) } // The chip's state says it to TalkBack.
         } else {
             null
@@ -167,7 +177,7 @@ fun ToggleChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: 
             selectedLeadingIconColor = scheme.onSecondaryContainer,
         ),
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = scheme.outline),
-        modifier = modifier,
+        modifier = if (tickOnly) modifier.semantics { contentDescription = label } else modifier,
     )
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -70,21 +71,47 @@ fun PartRow(
     colour: VoltiColour? = null,
     format: NameFormat = NameFormat.COMPOSER_TITLE_PART,
 ) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // On a narrow list at a large font, the words of the chip took nearly all the room of the name (#133).
+        val tickOnly = maxWidth / LocalDensity.current.fontScale < ROOM_FOR_WORDS
+        PartLine(file, folders, download, new, tickOnly, onOpen, onMine, onRename, onDelete, problem, colour, format)
+    }
+}
+
+/** The line of a part in [PartRow]: its name, its status, the "Your part" chip and its menu. */
+@Composable
+private fun PartLine(
+    file: EnsembleFile,
+    folders: String?,
+    download: Download?,
+    new: Boolean,
+    tickOnly: Boolean,
+    onOpen: (EnsembleFile) -> Unit,
+    onMine: (Boolean) -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    problem: String?,
+    colour: VoltiColour?,
+    format: NameFormat,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clickable { onOpen(file) }
             .padding(vertical = if (folders == null) Space.s4 else Space.s3),
     ) {
         // There is no text at the end for a part that is not here, where it took the room of the name on a phone.
-        PartText(file, folders, colour, problem, format, faded = nameColour(file))
+        // A large font on a narrow list needs a third line for a title of two words, also with only the check.
+        val lines = if (tickOnly) NAME_LINES + 1 else NAME_LINES
+        PartText(file, folders, colour, problem, format, nameColour(file), lines)
         PartStatus(file, new, download)
         ToggleChip(
             file.mine,
             { onMine(!file.mine) },
             stringResource(R.string.your_part),
             Modifier.padding(start = Space.s3),
+            tickOnly = tickOnly,
         )
         // A Drive file comes and goes with the folder. Only what I imported is mine to delete.
         MoreMenu(
@@ -96,6 +123,12 @@ fun PartRow(
         )
     }
 }
+
+/**
+ * The width of a list of parts, at font scale 1, from which the "Your part" chip shows its words. A phone (about
+ * 336 dp) shows them at the normal font. A tablet shows them also at the largest font.
+ */
+private val ROOM_FOR_WORDS = 300.dp
 
 /** A folder in an ensemble, as a path reads: bold, with a trailing slash. */
 @Composable
@@ -184,9 +217,10 @@ private fun RowScope.PartText(
     problem: String?,
     format: NameFormat,
     faded: Color,
+    titleLines: Int,
 ) {
     Column(modifier = Modifier.weight(1f)) {
-        PartName(file, format, faded)
+        PartName(file, format, faded, titleLines)
         folders?.let {
             // The ensemble's colour in front, where the list holds more than one: which orchestra, at a glance.
             Row(

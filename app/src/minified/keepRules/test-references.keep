@@ -102,6 +102,11 @@
     androidx.compose.foundation.layout.BoxScopeInstance INSTANCE;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.foundation.layout.SizeKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.ui.Modifier width?3ABfNKs(androidx.compose.ui.Modifier, float);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.foundation.text.TextAutoSize
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.material3.TextKt {
@@ -207,6 +212,11 @@
     void DisposableEffect(java.lang.Object, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.FloatState {
+    #noinspection ShrinkerUnresolvedReference
+    float getFloatValue();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.IntState {
     #noinspection ShrinkerUnresolvedReference
     int getIntValue();
@@ -225,6 +235,11 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MonotonicFrameClock { *; }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.MutableFloatState {
+    #noinspection ShrinkerUnresolvedReference
+    void setFloatValue(float);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.MutableIntState {
     #noinspection ShrinkerUnresolvedReference
     void setIntValue(int);
@@ -233,6 +248,11 @@
 -keep class androidx.compose.runtime.MutableState {
     #noinspection ShrinkerUnresolvedReference
     void setValue(java.lang.Object);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class androidx.compose.runtime.PrimitiveSnapshotStateKt {
+    #noinspection ShrinkerUnresolvedReference
+    androidx.compose.runtime.MutableFloatState mutableFloatStateOf(float);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class androidx.compose.runtime.ProvidableCompositionLocal {
@@ -3818,6 +3838,8 @@
     nl.imreboersma.volti.data.ToolbarTool$Companion Companion;
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.data.VoltiColour
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.Writes INSTANCE;
@@ -3869,6 +3891,8 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.EnsembleFile {
+    #noinspection ShrinkerUnresolvedReference
+    int $stable;
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String, java.lang.String, java.lang.String, java.util.List, java.lang.String, long, java.lang.String, java.lang.String, boolean, java.lang.Long, boolean, boolean, java.lang.String, boolean, java.lang.String, nl.imreboersma.volti.db.NameParts, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
@@ -4494,11 +4518,15 @@
     void ControlsPreview(androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.components.Download
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.components.RowsKt {
     #noinspection ShrinkerUnresolvedReference
     void CardRowsPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
     void ListRowsPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    void PartRow(nl.imreboersma.volti.db.EnsembleFile, boolean, java.lang.String, nl.imreboersma.volti.ui.components.Download, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.ui.Modifier, java.lang.String, nl.imreboersma.volti.data.VoltiColour, nl.imreboersma.volti.data.NameFormat, androidx.compose.runtime.Composer, int, int, int);
     #noinspection ShrinkerUnresolvedReference
     void PartRowPreview(androidx.compose.runtime.Composer, int);
 }

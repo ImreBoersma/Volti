@@ -55,7 +55,12 @@ internal fun nameColour(file: EnsembleFile): Color = when {
  * cloud in the line of its title, so only its first line moves.
  */
 @Composable
-internal fun PartName(file: EnsembleFile, format: NameFormat, faded: Color = nameColour(file)) {
+internal fun PartName(
+    file: EnsembleFile,
+    format: NameFormat,
+    faded: Color = nameColour(file),
+    titleLines: Int = NAME_LINES,
+) {
     val parts = file.nameParts(format)
     val arranged = parts.arranger?.let { stringResource(R.string.arranged_by, it) }
     val under = listOfNotNull(parts.composer, arranged, parts.instrument).joinToString(" · ")
@@ -74,7 +79,7 @@ internal fun PartName(file: EnsembleFile, format: NameFormat, faded: Color = nam
         },
         style = MaterialTheme.typography.bodyLarge,
         color = faded,
-        maxLines = NAME_LINES,
+        maxLines = titleLines,
         overflow = TextOverflow.Ellipsis,
         inlineContent = mapOf(
             CLOUD to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
