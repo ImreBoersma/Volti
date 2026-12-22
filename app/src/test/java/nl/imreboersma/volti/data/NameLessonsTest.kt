@@ -37,6 +37,17 @@ class NameLessonsTest {
         )
     }
 
+    /** #113: Rename shows "John Mccartney". "John McCartney" is a correction; the same line all in capitals is not. */
+    @Test
+    fun aChangeOfTheCapitalsIsACorrection() {
+        val read = Credits(composer = "John Mccartney", title = "Yesterday", part = "F Horn")
+        assertEquals(
+            Lessons(corrections = mapOf("john mccartney" to "John McCartney")),
+            lessons(read, COMPOSER_TITLE_PART, emptyMap(), "John McCartney - Yesterday - F Horn"),
+        )
+        assertEquals(Lessons(), lessons(read, COMPOSER_TITLE_PART, emptyMap(), "JOHN MCCARTNEY - YESTERDAY - F Horn"))
+    }
+
     /** A part number is right for one part only, so it must not go to the next part. */
     @Test
     fun thePartTeachesNothing() {

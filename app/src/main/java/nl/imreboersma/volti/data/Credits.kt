@@ -221,5 +221,14 @@ fun readCredits(lines: List<TextLine>, scan: Boolean = false): Credits {
         }
     }
     val composer = labelled ?: names.firstOrNull { !scan || ' ' in it } ?: names.firstOrNull()
-    return Credits(composer, arranger, artist, title?.text, part?.text?.replace(OCR_FLAT, "$1b"))
+    // OCR keeps the capitals of the print, and a title in capitals is not how I name a part. A band keeps its own:
+    // "ABBA".
+    val case: (String?) -> String? = { text -> if (scan) text?.let(::ocrCase) else text }
+    return Credits(
+        case(composer),
+        case(arranger),
+        case(artist),
+        case(title?.text),
+        part?.text?.replace(OCR_FLAT, "$1b"),
+    )
 }

@@ -115,8 +115,9 @@ class NameLearningTest {
         // The stamp is larger than the title, so Rename takes it as the title. I type the title.
         compose.onNodeWithContentDescription("More for Farandole - Hoorn 1").performClick()
         compose.onNodeWithText("Rename").performClick()
-        waitFor(field("Title", STAMP))
-        compose.onNode(field("Title", STAMP)).performTextReplacement("Farandole")
+        // Rename shows it with the capitals of a title (#113).
+        waitFor(field("Title", "Orkest Archief Zuid"))
+        compose.onNode(field("Title", "Orkest Archief Zuid")).performTextReplacement("Farandole")
         compose.onNode(hasText("Rename") and hasClickAction()).performClick()
         waitFor(hasText("Georges Bizet - Farandole - F Horn") and hasSetTextAction().not())
 

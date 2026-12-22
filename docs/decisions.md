@@ -278,3 +278,10 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - It is on by default, with a switch in Settings > Reading. The switch is in the backup. TalkBack reads it as text, as it reads any text; no work for it (2026-12-21).
 - A device that gives no battery value shows only the time.
 - No new permission and no background work: the reader reads the time and the battery again at each full minute, only while it shows. The battery is the capacity that `BatteryManager` gives, not a receiver for each change.
+
+## The capitals of a name from a scan (2026-12-22)
+
+- OCR keeps the capitals of the print, and many prints have the title or the composer in capitals. Rename gives a title and a name read from a scan the capitals of a title: "DANSE MACABRE" becomes "Danse Macabre", "LUDWIG VAN BEETHOVEN" becomes "Ludwig van Beethoven" (#113). Short words (de, van, the, of, des, von…) are in lower case except as the first word. Roman numerals up to 39 and catalogue letters (BWV, KV) stay in capitals.
+- Only a line that OCR read all in capitals or all in lower case changes. A line in mixed case stays as the print has it, because there the capitals are usually right: "McCartney". The musician chose this over a change of each line.
+- When I change only the capitals of what Rename shows ("John Mccartney" to "John McCartney"), Rename learns it as a correction, as it learns a misread letter. A line that I type all in capitals or all in lower case teaches nothing, because Rename shows it with the capitals of a title anyway.
+- Accepted: "JOHN MCCARTNEY" in capitals becomes "John Mccartney" until I correct it once. The part (the instrument) and the artist keep what OCR read, because a band often has its name in capitals ("ABBA"). The text of a PDF that is not a scan keeps its capitals.

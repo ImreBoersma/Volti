@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.map
 /** A line as Volti compares it: "Kopieren  verboden" and "KOPIEREN VERBODEN" are the same line. */
 fun scanLine(text: String) = text.trim().replace(Regex("""\s+"""), " ").lowercase()
 
+/** A line as Rename shows it from a scan: "J0HN  SM1TH" is "J0hn Sm1th" (#113). */
+private fun asShown(text: String) = ocrCase(text.trim().replace(Regex("""\s+"""), " "))
+
 /** What Volti learns when I save a name that Rename read from a scan: stamps it left out, and corrections. */
 data class Lessons(val stamps: Set<String> = emptySet(), val corrections: Map<String, String> = emptyMap())
 
@@ -85,8 +88,10 @@ private enum class Change { NONE, CORRECTION, OTHER_LINE }
 /** What it means that I saved [new] where OCR read [old], and Rename showed it with my [corrections]. */
 private fun change(old: String, new: String, corrections: Map<String, String>): Change {
     val (was, now) = scanLine(old) to scanLine(new)
+    // With the capitals, so that "Mccartney" to "McCartney" is a correction too. Not a line all in capitals: Rename
+    // shows it with the capitals of a title anyway.
     return when {
-        now == scanLine(corrections[was] ?: old) -> Change.NONE
+        asShown(new) == asShown(corrections[was] ?: old) -> Change.NONE
         now == was -> Change.CORRECTION
         was in now || now in was -> Change.NONE
         alike(old, new) >= ALIKE -> Change.CORRECTION
@@ -108,16 +113,18 @@ internal fun correctionOf(entry: String) = entry.split(
 ).takeIf { it.size == 2 }?.let { it[0] to it[1] }
 
 /**
- * [entries] with [added]. An added correction replaces the one of the same text. A correction back to what OCR read
+ * [entries] with [added]. An added correction replaces the one of the same text. A correction back to what Rename shows
  * removes it.
  */
 internal fun withCorrections(entries: Set<String>, added: Map<String, String>): Set<String> =
     entries.filterTo(HashSet()) { correctionOf(it)?.first !in added } +
-        added.filter { (wrong, right) ->
-            scanLine(
+        // Back to what Rename shows for that text: then there is nothing to correct.
+        added.filter { (wrong, right) -> asShown(right) != asShown(wrong) }.map { (wrong, right) ->
+            correctionEntry(
+                wrong,
                 right,
-            ) != wrong
-        }.map { (wrong, right) -> correctionEntry(wrong, right) }
+            )
+        }
 
 /** What Rename learned from me, on this device only. Settings shows it, and I can forget each item. */
 class NameLearning(context: Context, private val store: DataStore<Preferences> = context.applicationContext.dataStore) {

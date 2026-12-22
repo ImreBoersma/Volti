@@ -245,6 +245,27 @@ class CreditsTest {
         assertEquals("1st Bb TRUMPET", readCredits(page, scan = true).part)
     }
 
+    /** #113: OCR keeps the capitals of the print. A scan gets the capitals of a title and a name, a PDF keeps its own. */
+    @Test
+    fun aScanInCapitalsGetsTheCaseOfATitle() {
+        val page = listOf(
+            line("DANSE MACABRE", 0.4f, 0.03f, height = 0.03f),
+            line("CAMILLE SAINT-SAËNS", 0.7f, 0.06f),
+            line("arr. JAN DE VRIES", 0.7f, 0.08f),
+            line("Horn 1", 0.05f, 0.09f),
+        )
+        assertEquals(
+            Credits(
+                composer = "Camille Saint-Saëns",
+                arranger = "Jan de Vries",
+                title = "Danse Macabre",
+                part = "Horn 1",
+            ),
+            readCredits(page, scan = true),
+        )
+        assertEquals("DANSE MACABRE", readCredits(page).title)
+    }
+
     /** A large word at the side that is not a known stamp is not the title. A small word in the middle is not either. */
     @Test
     fun theTitleIsTheLargeLineInTheMiddle() {
