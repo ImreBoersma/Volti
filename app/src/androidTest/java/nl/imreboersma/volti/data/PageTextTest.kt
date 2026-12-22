@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.data
 
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
@@ -57,6 +58,19 @@ class PageTextTest {
         assertEquals(Credits(composer = "Georges Bizet", title = "Farandole", part = "Horn in F"), credits)
     }
 
+    /** #113: the red stamp of the orchestra that bought the part covers the composer. OCR still reads the composer. */
+    @Test
+    fun aColoredStampOverTheComposerIsLeftOut() {
+        val file = File(tmp.root, "stamped.pdf").apply { writeBytes(creditsScan(colorStamp = "ORKEST")) }
+        val credits = openIsolated(instrumentation.targetContext, Uri.fromFile(file)).use {
+            readCredits(
+                it.readText(0),
+                scan = true,
+            )
+        }
+        assertEquals("Georges Bizet", credits.composer)
+    }
+
     @Test
     fun aFloodOfTextStaysSmall() {
         val lines = openIsolated(
@@ -81,9 +95,10 @@ private const val SCAN_HEIGHT = 1754
 
 /**
  * A scanned first page of [title], Horn in F, by Georges Bizet: one picture, so the PDF has no text. [stamp]: a large
- * stamp above the title, as a library or an orchestra presses on its copies.
+ * stamp above the title, as a library or an orchestra presses on its copies. [colorStamp]: a red stamp over the
+ * composer.
  */
-fun creditsScan(title: String = "Farandole", stamp: String? = null): ByteArray {
+fun creditsScan(title: String = "Farandole", stamp: String? = null, colorStamp: String? = null): ByteArray {
     val picture = Bitmap.createBitmap(SCAN_WIDTH, SCAN_HEIGHT, Bitmap.Config.ARGB_8888).applyCanvas {
         drawColor(Color.WHITE)
         val ink = Paint().apply { isAntiAlias = true }
@@ -101,6 +116,13 @@ fun creditsScan(title: String = "Farandole", stamp: String? = null): ByteArray {
         drawText("Horn in F", 80f, 260f + below, ink)
         ink.textAlign = Paint.Align.RIGHT
         drawText("Georges Bizet", SCAN_WIDTH - 80f, 260f + below, ink)
+        if (colorStamp != null) {
+            ink.color = Color.rgb(200, 30, 40)
+            // Ink on paper: the black under the stamp stays black.
+            ink.blendMode = BlendMode.MULTIPLY
+            ink.textSize = 60f
+            drawText(colorStamp, SCAN_WIDTH - 120f, 275f + below, ink)
+        }
     }
     return java.io.ByteArrayOutputStream().also { out ->
         PdfDocument().apply {

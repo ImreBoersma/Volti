@@ -34,6 +34,16 @@ private const val RED = 16
 private const val CHANNELS = 3
 private const val MAX_LEVEL = 255f
 
+/** A pixel whose colours differ by more than this is coloured ink, not black or grey. */
+private const val COLORED = 60
+private const val WHITE = -1
+
+/** A block that is less wide than this many times its height can be two lines of a name. */
+private const val TWO_LINES = 8
+
+/** A grey level darker than this is ink. */
+private const val INK = 128
+
 /** The mean and spread of each colour (blue, green, red) that the detection model was trained with. */
 private val DETECT_MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
 private val DETECT_SPREAD = floatArrayOf(0.229f, 0.224f, 0.225f)
@@ -60,29 +70,74 @@ class Ocr(assets: AssetManager) : Closeable {
 
     /**
      * The lines of text in [image], a part of a page that starts at its top and is [share] of its height. The places
-     * are fractions of the whole page, as the text of a PDF gives them.
+     * are fractions of the whole page, as the text of a PDF gives them. It makes the coloured ink in [image] white.
      */
     fun lines(image: Bitmap, share: Float): List<TextLine> {
+        removeColor(image)
         val (map, width, height) = probabilities(image)
         val scaleX = image.width / width.toFloat()
         val scaleY = image.height / height.toFloat()
-        return textRegions(map, width, height, MAX_TEXT_LINES).mapNotNull { region ->
+        return textRegions(map, width, height, MAX_TEXT_LINES).flatMap { region ->
             val box = PixelBox(
                 (region.left * scaleX).toInt(),
                 (region.top * scaleY).toInt(),
                 ceil(region.right * scaleX).toInt().coerceAtMost(image.width),
                 ceil(region.bottom * scaleY).toInt().coerceAtMost(image.height),
             )
-            val (text, sure) = readLine(image, box)
-            if (sure < SURE || text.isEmpty()) return@mapNotNull null
-            TextLine(
-                text,
-                box.left / image.width.toFloat(),
-                box.top / image.height.toFloat() * share,
-                box.height / image.height.toFloat() * share,
-                box.width / image.width.toFloat(),
-            )
+            val line = sureLine(image, box, share)
+            // OCR can find two lines close together as one block, for example a grey stamp just under the composer.
+            // Then OCR reads each half alone.
+            if (line != null || box.height < box.width / TWO_LINES) {
+                listOfNotNull(line)
+            } else {
+                val middle = emptiestRow(image, box)
+                listOfNotNull(
+                    sureLine(image, box.copy(bottom = middle), share),
+                    sureLine(image, box.copy(top = middle), share),
+                )
+            }
         }
+    }
+
+    /** The row of [box] where two lines found as one meet: see [cutRow]. */
+    private fun emptiestRow(image: Bitmap, box: PixelBox): Int {
+        val row = IntArray(box.width)
+        val ink = IntArray(box.height) { y ->
+            image.getPixels(row, 0, box.width, box.left, box.top + y, box.width, 1)
+            row.count { (it shr GREEN and BYTE) < INK }
+        }
+        return box.top + cutRow(ink)
+    }
+
+    /** The line in [box], or null when the model is not sure of it. */
+    private fun sureLine(image: Bitmap, box: PixelBox, share: Float): TextLine? {
+        val (text, sure) = readLine(image, box)
+        if (sure < SURE || text.isEmpty()) return null
+        return TextLine(
+            text,
+            box.left / image.width.toFloat(),
+            box.top / image.height.toFloat() * share,
+            box.height / image.height.toFloat() * share,
+            box.width / image.width.toFloat(),
+        )
+    }
+
+    /**
+     * Makes the coloured ink in [image] white. A stamp of the orchestra that bought the part is often red, blue or
+     * green, and it can cover the composer. The print is black, and black under the stamp stays black.
+     */
+    private fun removeColor(image: Bitmap) {
+        val pixels = IntArray(image.width * image.height).also {
+            image.getPixels(it, 0, image.width, 0, 0, image.width, image.height)
+        }
+        for (i in pixels.indices) {
+            val p = pixels[i]
+            val r = p shr RED and BYTE
+            val g = p shr GREEN and BYTE
+            val b = p and BYTE
+            if (maxOf(r, g, b) - minOf(r, g, b) > COLORED) pixels[i] = WHITE
+        }
+        image.setPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
     }
 
     /** The probability of text for each pixel of [image], scaled to fit the detection model. */

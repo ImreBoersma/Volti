@@ -105,3 +105,14 @@ fun decodeText(probabilities: FloatArray, steps: Int, classes: Int, letters: Lis
     }
     return text.toString().trim() to if (count == 0) 0f else sure / count
 }
+
+private const val THIRD = 3
+
+/**
+ * Where to cut a block that is two lines found as one: the row with the least ink in its middle third, from the ink in
+ * each row, top first. A row from the top of the block.
+ */
+fun cutRow(inkPerRow: IntArray): Int {
+    val third = inkPerRow.size / THIRD
+    return (third until inkPerRow.size - third).minBy { inkPerRow[it] }
+}

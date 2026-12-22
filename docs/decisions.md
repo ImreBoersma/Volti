@@ -285,3 +285,10 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - Only a line that OCR read all in capitals or all in lower case changes. A line in mixed case stays as the print has it, because there the capitals are usually right: "McCartney". The musician chose this over a change of each line.
 - When I change only the capitals of what Rename shows ("John Mccartney" to "John McCartney"), Rename learns it as a correction, as it learns a misread letter. A line that I type all in capitals or all in lower case teaches nothing, because Rename shows it with the capitals of a title anyway.
 - Accepted: "JOHN MCCARTNEY" in capitals becomes "John Mccartney" until I correct it once. The part (the instrument) and the artist keep what OCR read, because a band often has its name in capitals ("ABBA"). The text of a PDF that is not a scan keeps its capitals.
+
+## A stamp over the composer on a scan (2026-12-22)
+
+- The stamp of the orchestra that bought a part can cover the composer or the arranger, and then OCR reads the stamp in the name (#113). Before OCR reads the top of a scan, Volti makes coloured ink white: a pixel whose red, green and blue differ by more than 60 of 255. The print is black, and a stamp is often red, blue or green. Black under the stamp stays black.
+- OCR can find a name and the stamp just under it as one block of two lines, and then it reads neither. When OCR is not sure of a block that is less wide than 8 times its height, it cuts the block at the row with the least ink in its middle third, and reads each half.
+- Measured on the musician's 31 scans (`scripts/ocr-bench.sh`): 103 of 124 fields exact before, 107 after, and no scan worse. A threshold from 35 to 60 gives the same score. A threshold of 90 is worse.
+- Not done: a grey stamp that touches the black print. Making light grey white fixed one scan and made three others worse. Accepted: text printed in colour is not there for OCR. Then Rename shows the file name, as for a part that OCR cannot read.

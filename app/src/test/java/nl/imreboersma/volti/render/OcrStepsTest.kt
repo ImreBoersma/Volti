@@ -69,4 +69,14 @@ class OcrStepsTest {
     fun noLettersIsNotSure() {
         assertEquals("" to 0f, decodeText(floatArrayOf(1f, 0f, 1f, 0f), 2, 2, listOf("a")))
     }
+
+    /** #113: a name and a stamp just under it, found as one block, are cut where the rows have no ink. */
+    @Test
+    fun twoLinesAreCutWhereTheyMeet() {
+        assertEquals(4, cutRow(intArrayOf(5, 9, 8, 7, 1, 6, 9, 8, 5)))
+        // The gap at the edge is the margin of one line, not where two lines meet.
+        assertEquals(3, cutRow(intArrayOf(0, 9, 9, 2, 3, 9, 9, 9, 0)))
+        assertEquals(0, cutRow(intArrayOf(4)))
+        assertEquals(1, cutRow(intArrayOf(4, 2, 4)))
+    }
 }
