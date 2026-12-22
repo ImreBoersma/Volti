@@ -292,3 +292,9 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - OCR can find a name and the stamp just under it as one block of two lines, and then it reads neither. When OCR is not sure of a block that is less wide than 8 times its height, it cuts the block at the row with the least ink in its middle third, and reads each half.
 - Measured on the musician's 31 scans (`scripts/ocr-bench.sh`): 103 of 124 fields exact before, 107 after, and no scan worse. A threshold from 35 to 60 gives the same score. A threshold of 90 is worse.
 - Not done: a grey stamp that touches the black print. Making light grey white fixed one scan and made three others worse. Accepted: text printed in colour is not there for OCR. Then Rename shows the file name, as for a part that OCR cannot read.
+
+## The part of a flexible band (2026-12-22)
+
+- Music for a flexible band says the number of the part ("PART 2 Bb"). The line under it lists the instruments that can play it (#113). Rename takes a short line "Part", "Partie" or "Stimme" with a number at the side of the page as the part. This line comes before a line that names an instrument. A "Part I" in the middle, under the title, is a part of the work and does not count.
+- OCR reads the 1 of "PART 1" as a small i or l. Rename makes it a 1.
+- Measured with `scripts/ocr-bench.sh --parse` on the musician's scans: 114 of 124 fields exact before, 116 after, no scan worse.

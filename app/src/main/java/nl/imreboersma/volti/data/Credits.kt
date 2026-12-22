@@ -169,6 +169,15 @@ private fun isAPart(text: String) = text.replace(WORK_NUMBER, "").let { rest ->
 /** A flat that OCR read as a dollar sign: "B$ TRUMPET". */
 private val OCR_FLAT = Regex("""\b([BbEe])\$""")
 
+/**
+ * The part of music for a flexible band: "PART 2 Bb". The line under it lists the instruments that can play it. I play
+ * the part by its number. OCR reads a 1 as a small i or l, and a flat as a dollar sign.
+ */
+private val FLEX_PART = Regex("""(part|partie|stimme)\s+([1-9]|(?-i:[il]))\s*[a-g]?[b$♭]?""", RegexOption.IGNORE_CASE)
+
+/** The 1 of "PART 1" that OCR read as an i or an l. */
+private val OCR_ONE = Regex("""(?<=\s)[il](?=\s|$)""")
+
 /** A subtitle such as "Solo for Trumpet" names an instrument, but it is not the part. */
 private val FOR = Regex("""\b(for|voor)\b""", RegexOption.IGNORE_CASE)
 
@@ -201,7 +210,7 @@ private const val CENTRE_MARGIN = 1e-4f
  * Finds the composer, the arranger, the artist, the title and the part in the text of a first page. Words such as
  * "arr." or "Music by" say what a name is. Without them, the composer is a name at the top right, the title is the
  * largest line in the middle of the top (see [titleOf]), and the part is a line at the top that names an instrument,
- * the leftmost first. [scan]: OCR read the page. A scan has stamps, so a single word in capitals at the right is a
+ * the leftmost first. A short line "Part 2 Bb" at the side is the part before a line that names an instrument. [scan]: OCR read the page. A scan has stamps, so a single word in capitals at the right is a
  * place, not a composer, a full name comes first, and the title is in the middle.
  */
 fun readCredits(lines: List<TextLine>, scan: Boolean = false): Credits {
@@ -213,9 +222,8 @@ fun readCredits(lines: List<TextLine>, scan: Boolean = false): Credits {
     val artist = top.firstNotNullOfOrNull { ARTIST.find(it.text)?.groupValues?.last()?.let(::name) }
     val free = top.filter { line -> listOf(ARRANGER, COMPOSER, ARTIST).none { it.containsMatchIn(line.text) } }
     val title = titleOf(free, top, scan)
-    val part = free.filter { it !== title && !FOR.containsMatchIn(it.text) && parseInstrument(it.text).family != null }
-        .minByOrNull { it.left }
-    val names = (free - setOfNotNull(title, part)).mapNotNull {
+    val (part, partLine) = partOf(free, title)
+    val names = (free - setOfNotNull(title, partLine)).mapNotNull {
         name(it.text)?.takeIf { name ->
             it.left >= RIGHT_HALF && looksLikeAName(name) && (!scan || ' ' in name || name != name.uppercase())
         }
@@ -231,4 +239,19 @@ fun readCredits(lines: List<TextLine>, scan: Boolean = false): Credits {
         case(title?.text),
         part?.text?.replace(OCR_FLAT, "$1b"),
     )
+}
+
+/**
+ * The part in [free], and the line it comes from. A short line "Part 2 Bb" at the side first, else the leftmost line
+ * that names an instrument and is not the [title].
+ */
+private fun partOf(free: List<TextLine>, title: TextLine?): Pair<TextLine?, TextLine?> {
+    // At the side: "Part I" in the middle under the title is a part of the work, not my part.
+    val flexible = free.firstOrNull {
+        it !== title && FLEX_PART.matches(it.text) && abs(it.left + it.width / 2 - PAGE_CENTRE) > TITLE_OFF_CENTRE
+    }
+    if (flexible != null) return flexible.copy(text = flexible.text.replace(OCR_ONE, "1")) to flexible
+    val line = free.filter { it !== title && !FOR.containsMatchIn(it.text) && parseInstrument(it.text).family != null }
+        .minByOrNull { it.left }
+    return line to line
 }

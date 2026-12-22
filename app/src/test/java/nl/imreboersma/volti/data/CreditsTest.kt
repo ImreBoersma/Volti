@@ -238,6 +238,29 @@ class CreditsTest {
         assertEquals(Credits(title = "Horn Concerto No. 4", part = "Horn in F"), readCredits(concerto))
     }
 
+    /** A part for a flexible band says its voice, with the instruments that can play it under it (#113). */
+    @Test
+    fun aFlexiblePartIsItsVoice() {
+        val page = listOf(
+            line("CHORALE", 0.4f, 0.03f, height = 0.03f),
+            line("PART 2 Bb", 0.03f, 0.05f),
+            line("Clarinet, Trumpet, Flugel Horn", 0.03f, 0.08f),
+        )
+        assertEquals("PART 2 Bb", readCredits(page, scan = true).part)
+        val one = listOf(line("CHORALE", 0.4f, 0.03f, height = 0.03f), line("PART i Bb", 0.03f, 0.05f))
+        assertEquals("OCR reads the 1 as an i", "PART 1 Bb", readCredits(one, scan = true).part)
+        val show = listOf(line("Part of the Show", 0.4f, 0.03f, height = 0.03f), line("Horn 1", 0.05f, 0.09f))
+        assertEquals("Horn 1", readCredits(show).part)
+        val flat = listOf(line("CHORALE", 0.4f, 0.03f, height = 0.03f), line("PART 2 B$", 0.03f, 0.05f))
+        assertEquals("PART 2 Bb", readCredits(flat, scan = true).part)
+        val oratorio = listOf(
+            line("MESSIAH", 0.4f, 0.03f, height = 0.03f),
+            line("Part I", 0.47f, 0.07f),
+            line("Violin I", 0.05f, 0.09f),
+        )
+        assertEquals("a part of the work in the middle is not my part", "Violin I", readCredits(oratorio).part)
+    }
+
     /** OCR reads a flat as a dollar sign. The part gets its flat back. */
     @Test
     fun aFlatReadAsADollarIsAFlat() {
