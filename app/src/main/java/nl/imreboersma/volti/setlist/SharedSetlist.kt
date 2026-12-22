@@ -7,7 +7,10 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.data.NameFormat
+import nl.imreboersma.volti.data.PartIn
 import nl.imreboersma.volti.data.nameParts
+import nl.imreboersma.volti.data.searchable
+import nl.imreboersma.volti.db.NameParts
 
 /**
  * The format of a shared setlist. It goes one higher with every change that an older Volti cannot read. A backup is
@@ -45,11 +48,16 @@ fun encodeSharedSetlist(setlist: SharedSetlist): String = json.encodeToString(se
 
 fun decodeSharedSetlist(text: String): SharedSetlist = json.decodeFromString(text)
 
-/** [pieces] by my names for them. A piece whose file is gone from its ensemble has no name, so it is not shared. */
+/**
+ * [pieces] by my names for them, and a piece that is only a name by that name. A piece whose file is gone from its
+ * ensemble has no name, so it is not shared.
+ */
 fun sharedSetlist(name: String, pieces: List<SetlistPiece>, format: NameFormat) = SharedSetlist(
     SHARED_SETLIST_FORMAT,
     name,
-    pieces.mapNotNull { it.file?.nameParts(format) }.map { SharedPiece(it.title, it.composer, it.arranger) },
+    pieces.mapNotNull { piece ->
+        piece.file?.nameParts(format)?.let { SharedPiece(it.title, it.composer, it.arranger) } ?: piece.name
+    },
 )
 
 /** The message with the file, for a player who reads it before they open it: the name, then a numbered list. */
@@ -72,4 +80,28 @@ private const val MAX_FILE_NAME = 60
  */
 class SharedFileProvider : FileProvider() {
     override fun getType(uri: Uri): String = SHARED_SETLIST_TYPE // It has nothing else (shared_paths.xml).
+}
+
+/** For a compare: no capitals, no accents, no punctuation. "Händel: Hallelujah!" is the same as "handel hallelujah". */
+private fun comparable(text: String) = searchable(text).split(NOT_A_WORD).filter { it.isNotEmpty() }.joinToString(" ")
+
+private val NOT_A_WORD = Regex("""[^\p{L}\p{N}]+""")
+
+/** [parts] by their title, to compare: made once for all pieces of a setlist, not once for each piece. */
+fun partsByTitle(parts: List<PartIn>, format: NameFormat): Map<String, List<Pair<PartIn, NameParts>>> =
+    parts.map { it to it.file.nameParts(format) }.groupBy { comparable(it.second.title) }
+
+/**
+ * My parts of this piece, from [byTitle] ([partsByTitle]): by its title, then by its composer, when both have one. The
+ * parts that I marked as mine, when one of them has the title. Else all of them, and I pick.
+ */
+fun SharedPiece.partsIn(byTitle: Map<String, List<Pair<PartIn, NameParts>>>): List<PartIn> {
+    val named = byTitle[comparable(title)].orEmpty()
+    val composer = composer?.let(::comparable)
+    val same = named.filter { (_, name) ->
+        composer == null || name.composer == null ||
+            comparable(name.composer) == composer
+    }
+        .ifEmpty { named }.map { it.first }
+    return same.filter { it.file.mine }.ifEmpty { same }
 }

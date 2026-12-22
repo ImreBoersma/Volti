@@ -1,6 +1,7 @@
 package nl.imreboersma.volti.setlist
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -218,6 +219,8 @@ fun SetlistScreen(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var renamingFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) } // A piece that is only a name: its fileId.
+    val named by viewModel.partsForNamed.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Not the ViewModel's scope: the share ends with this screen, so it never starts from an activity that is gone.
     val scope = rememberCoroutineScope()
@@ -234,7 +237,7 @@ fun SetlistScreen(
         shareFailed = shareFailed,
         onBack = onBack,
         // Only with a piece that has a name: a gone file has none.
-        onShare = ::share.takeIf { pieces.orEmpty().any { it.file != null } },
+        onShare = ::share.takeIf { pieces.orEmpty().any { it.file != null || it.name != null } },
         onRename = { renaming = true },
         onDelete = { deleting = true },
         onPlay = { viewModel.play(onPlay) },
@@ -242,7 +245,10 @@ fun SetlistScreen(
         onOrder = { viewModel.order(it) },
         onRemove = { viewModel.remove(it) },
         onRenameFile = { renamingFile = it },
+        // Pick my part only for a piece that is only a name, and only when a part has its title.
+        pickPart = { fileId -> { picking = fileId }.takeIf { named?.containsKey(fileId) == true } },
     )
+    picking?.let { PickPartFor(it, pieces, named, viewModel::pickPart, onClose = { picking = null }) }
     SetlistDialogs(
         viewModel = viewModel,
         name = setlist?.name.orEmpty(),
@@ -276,6 +282,7 @@ private fun SetlistBody(
     onOrder: (List<PieceKey>) -> Unit,
     onRemove: (PieceKey) -> Unit,
     onRenameFile: (fileId: String) -> Unit,
+    pickPart: (fileId: String) -> (() -> Unit)?,
 ) {
     // The order on screen. One state for the life of the screen, so a drag always works on the current list. It
     // follows the stored order, except during a drag. An update then (a sync) must not move the piece under my
@@ -294,17 +301,15 @@ private fun SetlistBody(
         saving = order.map { it.key }
         onOrder(order.map { it.key })
     }
-    // The ensemble shows on each piece only when the pieces come from more than one. Else every row says the same.
-    val mixed = order.map { it.ensembleId }.distinct().size > 1
+    // The ensemble shows on each piece only when the pieces come from more than one. Else every row says the same. A
+    // gone piece or a name has no ensemble to count.
+    val mixed = order.filter { it.file != null }.map { it.ensembleId }.distinct().size > 1
 
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(padding).padding(Space.s4)) {
             SetlistTitle(name, shareFailed, onBack, onShare, onRename, onDelete)
             SetlistButtons(canPlay = !pieces.isNullOrEmpty(), onPlay = onPlay, onAdd = onAdd)
-            problem?.let { PlayProblemText(it) }
-            if (pieces?.isEmpty() == true) {
-                Text(stringResource(R.string.no_pieces), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            PlayProblemText(problem, empty = pieces?.isEmpty() == true)
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 PieceRows(
                     order = order,
@@ -314,6 +319,7 @@ private fun SetlistBody(
                     mixed = mixed,
                     onRemove = onRemove,
                     onRename = onRenameFile,
+                    pickPart = pickPart,
                     onMove = { index, to ->
                         order = order.moved(index, to)
                         save()
@@ -482,20 +488,16 @@ private fun SetlistButtons(canPlay: Boolean, onPlay: () -> Unit, onAdd: () -> Un
     }
 }
 
-/** Why Play did not start, or which pieces it skipped. */
+/** Why Play did not start, or which pieces it skipped. Under it, that the setlist is [empty]. */
 @Composable
-private fun PlayProblemText(problem: PlayProblem) {
-    val text = when (problem) {
+private fun PlayProblemText(problem: PlayProblem?, empty: Boolean) {
+    val res = LocalResources.current
+    when (problem) {
+        null -> null
         PlayProblem.NoPieces -> stringResource(R.string.setlist_no_pieces)
-
-        is PlayProblem.Skipped -> problem.skipped.map { skip ->
-            skippedText(
-                LocalResources.current,
-                skip,
-            )
-        }.joinToString("\n")
-    }
-    Text(text, color = MaterialTheme.colorScheme.error)
+        is PlayProblem.Skipped -> problem.skipped.joinToString("\n") { skippedText(res, it) }
+    }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (empty) Text(stringResource(R.string.no_pieces), color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The pieces in [order]. I drag the handle of a piece to move it. The piece under my finger follows it by [offset]. */
@@ -508,6 +510,7 @@ private fun PieceRows(
     mixed: Boolean,
     onRemove: (PieceKey) -> Unit,
     onRename: (fileId: String) -> Unit,
+    pickPart: (fileId: String) -> (() -> Unit)?,
     onMove: (index: Int, to: Int) -> Unit,
     onDragStart: (PieceKey) -> Unit,
     onDrag: (PieceKey, y: Float) -> Unit,
@@ -523,6 +526,7 @@ private fun PieceRows(
                 mixed = mixed,
                 onRemove = { onRemove(piece.key) },
                 onRename = { onRename(piece.fileId) },
+                onPickPart = pickPart(piece.fileId),
                 onMove = { to -> onMove(index, to) },
                 last = order.lastIndex,
                 index = index,
@@ -559,6 +563,7 @@ private fun PieceRow(
     last: Int,
     onRemove: () -> Unit,
     onRename: () -> Unit,
+    onPickPart: (() -> Unit)?,
     onMove: (Int) -> Unit,
     handle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -590,22 +595,37 @@ private fun PieceRow(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.width(32.dp),
         )
-        PieceName(piece, downloading, mixed, Modifier.weight(1f))
-        PieceMenu(file, onRemove, onRename)
+        PieceName(piece, downloading, mixed, onPickPart, Modifier.weight(1f))
+        PieceMenu(file?.shownName ?: piece.name?.title, file != null, onRemove, onRename, onPickPart)
     }
 }
 
-/** The name of the piece. Under it, why it cannot be played, or else its ensemble (when mixed) and folders. */
+/**
+ * The name of the piece. Under it, why it cannot be played, or else its ensemble (when mixed) and folders. A piece that
+ * is only a name says that I have no part for it, or that I can pick my part now ([onPickPart]).
+ */
 @Composable
-private fun PieceName(piece: SetlistPiece, downloading: Boolean, mixed: Boolean, modifier: Modifier = Modifier) {
+private fun PieceName(
+    piece: SetlistPiece,
+    downloading: Boolean,
+    mixed: Boolean,
+    onPickPart: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val file = piece.file
-    Column(modifier = modifier) {
+    val pick = stringResource(R.string.pick_your_part)
+    // A tap on a piece that is only a name picks my part, as the menu does.
+    Column(
+        modifier = modifier.then(onPickPart?.let { Modifier.clickable(onClickLabel = pick, onClick = it) } ?: Modifier),
+    ) {
         Text(
-            file?.shownName ?: stringResource(R.string.no_longer_in_drive),
+            file?.shownName ?: piece.name?.title ?: stringResource(R.string.no_longer_in_drive),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         val note = when {
+            piece.name != null -> if (onPickPart != null) pick else stringResource(R.string.not_in_your_parts)
+
             file == null -> null
 
             file.removed -> stringResource(R.string.removed_from_drive)
@@ -638,20 +658,24 @@ private fun PieceName(piece: SetlistPiece, downloading: Boolean, mixed: Boolean,
     }
 }
 
-/** A piece's menu: Rename its file, Remove from setlist. */
+/**
+ * A piece's menu, for the piece [name] (null when its file is gone): Rename its file (only when it [hasFile]), or pick
+ * my part for a piece that is only a name. Remove from setlist.
+ */
 @Composable
-private fun PieceMenu(file: EnsembleFile?, onRemove: () -> Unit, onRename: () -> Unit) {
+private fun PieceMenu(
+    name: String?,
+    hasFile: Boolean,
+    onRemove: () -> Unit,
+    onRename: () -> Unit,
+    onPickPart: (() -> Unit)?,
+) {
     MoreMenu(
-        if (file == null) {
-            stringResource(
-                R.string.more_for_piece,
-            )
-        } else {
-            stringResource(R.string.more_for, file.shownName)
-        },
+        name?.let { stringResource(R.string.more_for, it) } ?: stringResource(R.string.more_for_piece),
         // A piece whose file is gone has no name left to give.
         listOfNotNull(
-            (stringResource(R.string.rename) to onRename).takeIf { file != null },
+            (stringResource(R.string.rename) to onRename).takeIf { hasFile },
+            onPickPart?.let { stringResource(R.string.pick_your_part) to it },
             stringResource(R.string.remove_from_setlist) to onRemove,
         ),
     )
@@ -795,10 +819,59 @@ internal fun PieceRowPreview() = PreviewSurface {
         piece(0, "Kerstmedley - Hoorn 1"),
         piece(1, "Stille Nacht - Hoorn 1", here = false),
         piece(2, null),
+        SetlistPiece(0, "title:preview", 3, null, null, SharedPiece("Harbour Lights")),
     ).forEachIndexed { i, p ->
         PieceRow(
-            downloading = false, number = i + 1, piece = p, mixed = true, index = i, last = 2,
-            onRemove = {}, onRename = {}, onMove = {}, handle = { DragHandle(Modifier) },
+            downloading = false, number = i + 1, piece = p, mixed = true, index = i, last = 3,
+            onRemove = {}, onRename = {}, onPickPart = null, onMove = {}, handle = { DragHandle(Modifier) },
         )
     }
+}
+
+/**
+ * Pick my part for [fileId], a piece that is only a name, from the parts in [named]. Nothing while they load (after
+ * process death too). Closed when the piece got a part meanwhile, or its parts are gone.
+ */
+@Composable
+private fun PickPartFor(
+    fileId: String,
+    pieces: List<SetlistPiece>?,
+    named: Map<String, List<PartIn>>?,
+    onPick: (named: PieceKey, part: PieceKey) -> Unit,
+    onClose: () -> Unit,
+) {
+    if (pieces == null || named == null) return
+    val piece = pieces.firstOrNull { it.fileId == fileId }
+    val name = piece?.name
+    val parts = named[fileId]
+    if (name == null || parts == null) {
+        LaunchedEffect(fileId) { onClose() }
+        return
+    }
+    PickPart(name.title, parts, onPick = { onPick(piece.key, PieceKey(it.file.ensembleId, it.file.fileId)) }, onClose)
+}
+
+/** The [parts] that have the title [title]. I tap mine. */
+@Composable
+internal fun PickPart(title: String, parts: List<PartIn>, onPick: (PartIn) -> Unit, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.your_part_for, title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                parts.forEach { part ->
+                    ListItemRow(
+                        part.file.shownName,
+                        onClick = {
+                            onClose()
+                            onPick(part)
+                        },
+                        detail = part.ensemble,
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
 }

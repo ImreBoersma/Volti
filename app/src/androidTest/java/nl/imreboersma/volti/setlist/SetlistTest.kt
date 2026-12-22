@@ -117,6 +117,74 @@ class SetlistTest {
         }
     }
 
+    /** A piece from a shared setlist that I have no part for keeps its name and its place, until I pick my part. */
+    @Test
+    fun aPieceThatIsOnlyANameKeepsItsPlaceUntilIPickMyPart() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, VoltiDatabase::class.java).build()
+        try {
+            val ensemble = db.ensembles().add(Ensemble(name = "E", instrument = "Horn", folderId = "folderAAAAAA"))
+            db.files().save(listOf(file(ensemble, "a"), file(ensemble, "b"), file(ensemble, "mine")))
+            val named = titleKey()
+            val name = SharedPiece("Harbour Lights", "Ana Ruiz")
+            val dao = db.setlists()
+            val setlist = dao.addWithPieces(
+                Setlist(ensembleId = ensemble, name = "Shared", createdAt = 1),
+                listOf(
+                    SetlistEntry(0, ensemble, "a", 0),
+                    SetlistEntry(0, named.ensembleId, named.fileId, 0, name),
+                    SetlistEntry(0, ensemble, "b", 0),
+                ),
+            )
+            dao.addPieces(setlist, listOf(PieceKey(ensemble, "mine")))
+            dao.reorder(setlist, listOf("b", "a").map { PieceKey(ensemble, it) } + named)
+            val pieces = dao.pieces(setlist).first()
+            assertEquals("in my order", listOf("b", "a", named.fileId, "mine"), pieces.map { it.fileId })
+            assertEquals("still its name, with no file", name to null, pieces[2].name to pieces[2].file)
+
+            dao.pickPart(setlist, named, PieceKey(ensemble, "mine"))
+            assertEquals("my part in its place, once", listOf("b", "a", "mine"), dao.fileIds(setlist))
+            assertEquals("no name left", emptyList<SetlistEntry>(), dao.named(setlist))
+        } finally {
+            db.close()
+        }
+    }
+
+    /** The piece says that I can pick my part, and the part I pick takes its place. */
+    @Test
+    fun iPickMyPartForAPieceThatIsOnlyAName() {
+        val db = VoltiDatabase.get(context)
+        val named = titleKey()
+        val setlist = runBlocking {
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            val harbour = file(ensemble, "harbour").copy(name = "Ana Ruiz - Harbour Lights - Horn 1.pdf")
+            db.files().save(listOf(file(ensemble, "one"), harbour))
+            db.setlists().addWithPieces(
+                Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1),
+                listOf(
+                    SetlistEntry(0, ensemble, "one", 0),
+                    SetlistEntry(0, named.ensembleId, named.fileId, 0, SharedPiece("harbour lights")),
+                ),
+            )
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Pick your part").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Pick your part").performClick() // A tap on the piece.
+        compose.onNodeWithText("Ana Ruiz - Harbour Lights - Horn 1").performClick()
+        compose.waitUntil(10_000) { runBlocking { db.setlists().fileIds(setlist).last() != named.fileId } }
+        val stored = runBlocking { db.setlists().fileIds(setlist) }
+        assertEquals("my part in the place of the name", listOf("one", "harbour"), stored)
+    }
+
     @Test
     fun anImportedPartLeavesItsSetlistsWithItsEnsemble() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, VoltiDatabase::class.java).build()

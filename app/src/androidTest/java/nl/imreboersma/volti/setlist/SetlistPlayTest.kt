@@ -243,7 +243,7 @@ class SetlistPlayTest {
     ).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun aPieceThatIsGoneIsSkippedSayingWhyAndTheEndIsSaid() {
+    fun piecesThatAreGoneOrNotMineAreSkippedSayingWhyAndTheEndIsSaid() {
         val setlist = runBlocking {
             val ensemble = db.ensembles().add(
                 Ensemble(
@@ -254,8 +254,9 @@ class SetlistPlayTest {
             )
             db.files().save(listOf(piece(ensemble, "only", pages = 2)))
             db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
-                // "gone" left the ensemble.
+                // "gone" left the ensemble. "Harbour Lights" came in a shared setlist, and I have no part for it (#138).
                 db.setlists().setPieces(it, listOf("gone", "only").map { PieceKey(ensemble, it) })
+                db.setlists().addEntries(listOf(SetlistEntry(it, 0, "title:a", -1, SharedPiece("Harbour Lights"))))
             }
         }
         runBlocking { nl.imreboersma.volti.data.ReaderSettingsStore(context).setHalfPageTurns(false) }
@@ -268,7 +269,8 @@ class SetlistPlayTest {
         compose.onNodeWithText("Play").performClick()
 
         waitFor("Page 1 of 2")
-        assertEquals("the gone piece skipped: the second playing", 1, reader()?.position)
+        assertEquals("the two pieces skipped: the third playing", 2, reader()?.position)
+        compose.waitUntil(10_000) { saying("Harbour Lights skipped. You have no part for it.") }
         compose.waitUntil(10_000) { saying("A piece skipped. It isn't in Google Drive any more.") }
         turn(forward = true)
         waitFor("Page 2 of 2")

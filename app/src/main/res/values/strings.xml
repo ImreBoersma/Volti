@@ -142,6 +142,7 @@
     <string name="skipped_no_space">It couldn\'t be downloaded: not enough free space.</string>
     <string name="skipped_too_long">Downloading it took too long.</string>
     <string name="skipped_not_opened">It couldn\'t be opened.</string>
+    <string name="skipped_no_part">You have no part for it.</string>
     <!-- %1$s: the piece's name. Followed by the sentence that says why. -->
     <string name="skipped_named">%1$s skipped.</string>
     <string name="skipped_unnamed">A piece skipped.</string>
@@ -417,6 +418,9 @@
     <string name="rename_setlist">Rename setlist</string>
     <string name="delete_setlist_text">Only the setlist goes; its parts stay in their ensembles.</string>
     <string name="no_longer_in_drive">No longer in Google Drive</string>
+    <string name="not_in_your_parts">Not in your parts</string>
+    <string name="pick_your_part">Pick your part</string>
+    <string name="your_part_for">Your part for %1$s</string>
     <string name="more_for_piece">More for this piece</string>
     <string name="remove_from_setlist">Remove from the setlist</string>
     <string name="drag_to_move">Drag to move</string>

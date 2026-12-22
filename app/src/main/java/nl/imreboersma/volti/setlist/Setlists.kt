@@ -15,6 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
+import java.util.UUID
 
 /**
  * A concert or a rehearsal: pieces in the order I play them, from any of my ensembles. [ensembleId]: the ensemble
@@ -43,6 +44,8 @@ data class Setlist(
 /**
  * A piece in a setlist: file [fileId] of ensemble [ensembleId], at [position] (0 first). A piece is in a setlist once.
  * No foreign key to the file: a sync replaces an ensemble's rows, and that must not remove pieces from setlists.
+ * [name]: only for a piece from a shared setlist that I have no part for (#138). It has no ensemble and no file
+ * ([titleKey]), and it keeps its place until I pick a part for it.
  */
 @Entity(
     tableName = "setlist_entry",
@@ -63,10 +66,17 @@ data class SetlistEntry(
     ) val ensembleId: Long,
     val fileId: String,
     val position: Int,
+    @Embedded(prefix = "name_") val name: SharedPiece? = null,
 )
 
 /** Which file a piece is: the same Drive file can be in two ensembles. */
 data class PieceKey(val ensembleId: Long, val fileId: String)
+
+/** A new key for a piece that is only its name. No file and no ensemble have it. */
+fun titleKey() = PieceKey(0, TITLE_PREFIX + UUID.randomUUID())
+
+/** The start of the file id of a piece that is only a name. */
+const val TITLE_PREFIX = "title:"
 
 /**
  * A setlist's piece with its file as it is now, and its ensemble's name. [file] is null when the file is gone from the
@@ -78,6 +88,8 @@ data class SetlistPiece(
     val position: Int,
     val ensembleName: String?,
     @Embedded(prefix = "file_") val file: EnsembleFile?,
+    /** Only a name, from a shared setlist: I have no part for it yet. */
+    @Embedded(prefix = "name_") val name: SharedPiece? = null,
 ) {
     val key get() = PieceKey(ensembleId, fileId)
 }
@@ -126,7 +138,8 @@ interface SetlistDao {
             "f.decided AS file_decided, f.previousMd5 AS file_previousMd5, f.imported AS file_imported, " +
             "f.displayName AS file_displayName, f.parts_title AS file_parts_title, " +
             "f.parts_composer AS file_parts_composer, f.parts_arranger AS file_parts_arranger, " +
-            "f.parts_instrument AS file_parts_instrument " +
+            "f.parts_instrument AS file_parts_instrument, " +
+            "e.name_title AS name_title, e.name_composer AS name_composer, e.name_arranger AS name_arranger " +
             "FROM setlist_entry e LEFT JOIN ensemble n ON n.id = e.ensembleId " +
             "LEFT JOIN ensemble_file f ON f.ensembleId = e.ensembleId AND f.fileId = e.fileId " +
             "WHERE e.setlistId = :setlistId ORDER BY e.position",
@@ -160,12 +173,31 @@ interface SetlistDao {
     @Insert
     suspend fun addEntries(entries: List<SetlistEntry>)
 
-    /** The setlist's pieces, in this order, all at one time. */
+    @Query("SELECT * FROM setlist_entry WHERE setlistId = :setlistId AND name_title IS NOT NULL")
+    suspend fun named(setlistId: Long): List<SetlistEntry>
+
+    /** The setlist's pieces, in this order, all at one time. A piece that is only a name keeps its name. */
     @Transaction
     suspend fun setPieces(setlistId: Long, keys: List<PieceKey>) {
+        val names = named(setlistId).associate { PieceKey(it.ensembleId, it.fileId) to it.name }
         clear(setlistId)
-        addEntries(keys.distinct().mapIndexed { i, key -> SetlistEntry(setlistId, key.ensembleId, key.fileId, i) })
+        addEntries(
+            keys.distinct().mapIndexed { i, key -> SetlistEntry(setlistId, key.ensembleId, key.fileId, i, names[key]) },
+        )
     }
+
+    /** A setlist with [pieces], in their order: parts, and names of pieces that I have no part for. */
+    @Transaction
+    suspend fun addWithPieces(setlist: Setlist, pieces: List<SetlistEntry>): Long {
+        val id = add(setlist)
+        addEntries(pieces.mapIndexed { i, piece -> piece.copy(setlistId = id, position = i) })
+        return id
+    }
+
+    /** My part [part] in the place of [named], a piece that was only a name. The part is in the setlist once. */
+    @Transaction
+    suspend fun pickPart(setlistId: Long, named: PieceKey, part: PieceKey) =
+        setPieces(setlistId, keys(setlistId).map { if (it == named) part else it })
 
     // Each change starts from the stored pieces, in one transaction. Thus two quick changes cannot undo each other.
 

@@ -4262,7 +4262,11 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object add(nl.imreboersma.volti.setlist.Setlist, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object addEntries(java.util.List, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object addPieces(long, java.util.List, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object addWithPieces(nl.imreboersma.volti.setlist.Setlist, java.util.List, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow all();
     #noinspection ShrinkerUnresolvedReference
@@ -4272,7 +4276,11 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object keys(long, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object named(long, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow observe(long);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object pickPart(long, nl.imreboersma.volti.setlist.PieceKey, nl.imreboersma.volti.setlist.PieceKey, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.Flow pieces(long);
     #noinspection ShrinkerUnresolvedReference
@@ -4287,7 +4295,13 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistEntry {
     #noinspection ShrinkerUnresolvedReference
+    <init>(long, long, java.lang.String, int, nl.imreboersma.volti.setlist.SharedPiece);
+    #noinspection ShrinkerUnresolvedReference
+    <init>(long, long, java.lang.String, int, nl.imreboersma.volti.setlist.SharedPiece, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.String getFileId();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SharedPiece getName();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistPiece {
@@ -4297,6 +4311,8 @@
     nl.imreboersma.volti.db.EnsembleFile getFile();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getFileId();
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SharedPiece getName();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SetlistPlayerKt {
@@ -4318,6 +4334,11 @@
 -keep class nl.imreboersma.volti.setlist.SetlistScreensKt {
     #noinspection ShrinkerUnresolvedReference
     void PieceRowPreview(androidx.compose.runtime.Composer, int);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.SetlistsKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.PieceKey titleKey();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SharedPiece {
@@ -4349,6 +4370,8 @@
     nl.imreboersma.volti.setlist.SkipReason Gone;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason ImportGone;
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SkipReason NoPart;
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.setlist.SkipReason NoSpace;
     #noinspection ShrinkerUnresolvedReference

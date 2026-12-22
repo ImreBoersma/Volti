@@ -5,15 +5,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.TEXT_MARK
 import nl.imreboersma.volti.drive.isDriveId
+import nl.imreboersma.volti.setlist.TITLE_PREFIX
 
 /**
  * The format of the [BACKUP_JSON] of a backup. It goes one higher with every change that an older Volti cannot read.
  * Volti reads an older file as it is. It refuses a newer file whole, and never reads half of it. 2: jumps (2026-12-03),
  * which a Volti of format 1 would ignore without a word. 3: where the line of a half turn falls on each page
  * (2026-12-03), the same. 4: texts on the page (2026-12-08), which a Volti of format 3 would keep as a mark without its
- * text.
+ * text. 5: a setlist piece that is only a name (2026-12-22), which a Volti of format 4 would keep without its name.
  */
-const val BACKUP_FORMAT = 4
+const val BACKUP_FORMAT = 5
 
 /** In the .volti zip: everything I made, as JSON. */
 const val BACKUP_JSON = "backup.json"
@@ -130,8 +131,15 @@ data class BackupSetlist(
     val pieces: List<BackupPiece> = emptyList(),
 )
 
+/** A part of a setlist, or ([title] not null) a piece that is only a name, from a shared setlist. */
 @Serializable
-data class BackupPiece(val ensemble: Long, val fileId: String)
+data class BackupPiece(
+    val ensemble: Long,
+    val fileId: String,
+    val title: String? = null,
+    val composer: String? = null,
+    val arranger: String? = null,
+)
 
 /**
  * The settings that are mine to keep: the switches of the reader, the last pen colour, the words I told Volti to
@@ -215,10 +223,14 @@ internal fun BackupContent.check() {
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
         names.all { text(it.fileKey, it.name, it.title, it.composer, it.arranger, it.instrument) } &&
         marksFit() &&
-        setlists.all { s -> text(s.name) && s.pieces.all { text(it.fileId) } } &&
+        setlists.all { s -> text(s.name) && s.pieces.all { it.fits() } } &&
         (settings.forgotten + settings.nameStamps + settings.nameCorrections).all { text(it) }
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "A field out of bounds")
 }
+
+/** A name only on a piece that is only a name: a real part with a name would say that I have no part for it. */
+private fun BackupPiece.fits() =
+    text(fileId, title, composer, arranger) && (title == null || fileId.startsWith(TITLE_PREFIX))
 
 private fun BackupContent.marksFit() = symbols.all {
     text(

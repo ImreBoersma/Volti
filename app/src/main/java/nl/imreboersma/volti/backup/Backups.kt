@@ -54,6 +54,7 @@ import nl.imreboersma.volti.drive.PdfStore
 import nl.imreboersma.volti.drive.Rejection
 import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistEntry
+import nl.imreboersma.volti.setlist.SharedPiece
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -225,7 +226,9 @@ class Backups(
                         setlist.name,
                         setlist.createdAt,
                         setlist.ensembleId,
-                        pieces[setlist.id].orEmpty().map { BackupPiece(it.ensembleId, it.fileId) },
+                        pieces[setlist.id].orEmpty().map {
+                            BackupPiece(it.ensembleId, it.fileId, it.name?.title, it.name?.composer, it.name?.arranger)
+                        },
                     )
                 },
                 settings = settings.toBackup(),
@@ -360,7 +363,8 @@ class Backups(
         val dao = db.backups()
         val here = dao.setlists()
         val ensembles = dao.ensembles().mapTo(HashSet()) { it.id }
-        val waiting = dao.entries().filter { it.ensembleId !in ensembles }.groupBy { it.setlistId }
+        // Not a piece that is only a name: it has no ensemble, but it waits for nothing.
+        val waiting = dao.entries().filter { it.ensembleId !in ensembles && it.name == null }.groupBy { it.setlistId }
         for (backup in setlists) {
             val id = here.firstOrNull { it.name == backup.name && it.createdAt == backup.createdAt }?.id
                 ?: dao.insert(
@@ -370,11 +374,20 @@ class Backups(
                         createdAt = backup.createdAt,
                     ),
                 )
-            val pieces = backup.pieces.map { (ids[it.ensemble] ?: NO_ENSEMBLE) to it.fileId }
-            val inBackup = pieces.mapTo(HashSet()) { it.second }
-            val kept = waiting[id].orEmpty().filter { it.fileId !in inBackup }.map { it.ensembleId to it.fileId }
+            val pieces = backup.pieces.map {
+                val name = it.title?.let { title -> SharedPiece(title, it.composer, it.arranger) }
+                SetlistEntry(id, ids[it.ensemble] ?: NO_ENSEMBLE, it.fileId, 0, name)
+            }
+            val inBackup = pieces.mapTo(HashSet()) { it.fileId }
+            val kept = waiting[id].orEmpty().filter { it.fileId !in inBackup }
             dao.clearPieces(id)
-            dao.insertPieces((pieces + kept).distinct().mapIndexed { i, (e, f) -> SetlistEntry(id, e, f, i) })
+            dao.insertPieces(
+                (pieces + kept).distinctBy { it.ensembleId to it.fileId }.mapIndexed { i, entry ->
+                    entry.copy(
+                        position = i,
+                    )
+                },
+            )
         }
     }
 

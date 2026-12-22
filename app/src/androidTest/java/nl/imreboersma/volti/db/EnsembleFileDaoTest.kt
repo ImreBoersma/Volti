@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The database version the app is at now: every migration test ends there. */
-private const val LATEST = 17
+private const val LATEST = 18
 
 @RunWith(AndroidJUnit4::class)
 class EnsembleFileDaoTest {
@@ -336,6 +336,27 @@ class EnsembleFileDaoTest {
                     "the symbol as it was",
                     listOf("Fermata", null),
                     it.row("SELECT symbol, text FROM annotation_symbol"),
+                )
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /** A setlist piece from before version 18 is a part, with no name of its own (#138). */
+    @Test
+    fun aSetlistPieceHasNoNameAfterVersion18() {
+        val name = "migration-setlist-names"
+        migrations.createDatabase(name, 17).use {
+            it.execSQL("INSERT INTO setlist (id, ensembleId, name, createdAt) VALUES (1, NULL, 'Concert', 1)")
+            it.execSQL("INSERT INTO setlist_entry (setlistId, ensembleId, fileId, position) VALUES (1, 0, 'fileA', 0)")
+        }
+        try {
+            migrations.runMigrationsAndValidate(name, 18, true).use {
+                assertEquals(
+                    "the piece as it was",
+                    listOf("fileA", null, null, null),
+                    it.row("SELECT fileId, name_title, name_composer, name_arranger FROM setlist_entry"),
                 )
             }
         } finally {

@@ -65,6 +65,9 @@ enum class SkipReason {
     NotOpened,
     NoSpace,
     WaitsForWifi,
+
+    /** A piece of a shared setlist that I have no part for (#138). */
+    NoPart,
 }
 
 /** A skipped piece: its name (null when its file is gone), why, and Google Drive's answer for a [SkipReason.DriveError]. */
@@ -96,7 +99,7 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
     var position = from + step
     while (position in pieces.indices) {
         val piece = pieces[position]
-        var problem: Pair<SkipReason, Int>? = SkipReason.Gone to 0
+        var problem: Pair<SkipReason, Int>? = (if (piece.name != null) SkipReason.NoPart else SkipReason.Gone) to 0
         if (piece.file != null) {
             // In a list. An empty list means that the piece is reached. No list at all means too slow.
             val reached = withTimeoutOrNull(REACH_TIMEOUT) {
@@ -124,7 +127,7 @@ suspend fun findPiece(app: Application, setlistId: Long, from: Int, step: Int): 
             return Reached(reader, skipped)
         }
         val (why, status) = problem ?: (SkipReason.NotOpened to 0)
-        skipped += Skip(piece.file?.shownName, why, status)
+        skipped += Skip(piece.file?.shownName ?: piece.name?.title, why, status)
         position += step
     }
     return Reached(null, skipped)

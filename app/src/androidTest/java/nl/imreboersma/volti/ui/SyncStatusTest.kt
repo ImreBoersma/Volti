@@ -263,6 +263,7 @@ class SyncStatusTest {
                 SkipReason.NotOpened -> "It couldn't be opened."
                 SkipReason.NoSpace -> "It couldn't be downloaded: not enough free space."
                 SkipReason.WaitsForWifi -> "It waits for Wi-Fi."
+                SkipReason.NoPart -> "You have no part for it."
             }
             assertEquals("$why", "Farandole skipped. $expected", skippedText(res, Skip("Farandole", why, 503)))
         }

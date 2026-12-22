@@ -45,6 +45,8 @@ import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.drive.PdfStore
 import nl.imreboersma.volti.setlist.PieceKey
 import nl.imreboersma.volti.setlist.Setlist
+import nl.imreboersma.volti.setlist.SetlistEntry
+import nl.imreboersma.volti.setlist.SharedPiece
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -121,6 +123,9 @@ class BackupsTest {
         db.annotations().setSplit(AnnotationSplit(drive.scoreKey, 3, 4, 0.4f))
         val setlist = db.setlists().add(Setlist(ensembleId = harmonie, name = "Concert", createdAt = 42))
         db.setlists().addPieces(setlist, listOf(PieceKey(imports, imported.fileId), PieceKey(harmonie, drive.fileId)))
+        db.setlists().addEntries(
+            listOf(SetlistEntry(setlist, 0, "title:a", 2, SharedPiece("Harbour Lights", "Ana Ruiz"))),
+        )
         prefs.edit {
             it[CROP_MARGINS] = false
             it[TWO_PAGES] = false
@@ -197,8 +202,13 @@ class BackupsTest {
         assertEquals("the setlist, with its ensemble", "Concert" to harmonie.id, setlist.name to setlist.ensembleId)
         assertEquals(
             "its pieces, in order",
-            listOf("local-uuid", "driveFile1"),
+            listOf("local-uuid", "driveFile1", "title:a"),
             fresh.db.backups().entries().map { it.fileId },
+        )
+        assertEquals(
+            "a piece that is only a name keeps it",
+            SharedPiece("Harbour Lights", "Ana Ruiz"),
+            fresh.db.backups().entries().last().name,
         )
         assertSettings(fresh.prefs.data.first())
     }
@@ -324,6 +334,25 @@ class BackupsTest {
         assertTrue(
             "still in the setlist",
             tablet.db.backups().entries().any { it.fileId == "fromARemovedEnsemble" },
+        )
+    }
+
+    /** A name that I picked a part for, in the backup: a restore does not bring the name back next to the part. */
+    @Test
+    fun aNameIPickedAPartForDoesntComeBack() = runBlocking {
+        val tablet = Tablet("named")
+        tablet.fill()
+        val setlist = tablet.db.backups().setlists().single().id
+        val dao = tablet.db.setlists()
+        dao.pickPart(setlist, PieceKey(0, "title:a"), PieceKey(999, "picked"))
+        val backup = tablet.backUp()
+        dao.removePiece(setlist, PieceKey(999, "picked")) // Here, the name again, as before the pick.
+        dao.addEntries(listOf(SetlistEntry(setlist, 0, "title:a", 9, SharedPiece("Harbour Lights"))))
+        tablet.restore(backup)
+        assertEquals(
+            "the part of the backup, and no name",
+            listOf("local-uuid", "driveFile1", "picked"),
+            dao.fileIds(setlist),
         )
     }
 

@@ -168,6 +168,7 @@ fun skippedText(res: Resources, skip: Skip): String {
         SkipReason.NoSpace -> res.getString(R.string.skipped_no_space)
         SkipReason.TooSlow -> res.getString(R.string.skipped_too_long)
         SkipReason.NotOpened -> res.getString(R.string.skipped_not_opened)
+        SkipReason.NoPart -> res.getString(R.string.skipped_no_part)
     }
     return "$which $why" // Two sentences.
 }

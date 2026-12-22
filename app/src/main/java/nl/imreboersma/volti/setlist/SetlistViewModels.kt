@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -122,6 +124,32 @@ class SetlistViewModel(app: Application, handle: SavedStateHandle) : AndroidView
                 .map { PartIn(it, ensemble.name) }
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * For each piece that is only a name (#138), by its fileId: the parts that have its title, to pick from. Only the
+     * pieces with a part. Null until Volti looked.
+     */
+    val partsForNamed: StateFlow<Map<String, List<PartIn>>?> = combine(
+        pieces,
+        db.ensembles().all(),
+        files.everywhere(),
+        ReaderSettingsStore(app).settings.map { it.nameFormat }.distinctUntilChanged(),
+    ) { pieces, ensembles, all, format ->
+        val named = pieces?.filter { it.name != null } ?: return@combine null
+        val inList = pieces.mapTo(HashSet()) { it.key }
+        val names = ensembles.associate { it.id to it.name }
+        val parts = all.filter {
+            !it.removed && it.ensembleId in names && PieceKey(it.ensembleId, it.fileId) !in inList
+        }
+            .map { PartIn(it, names.getValue(it.ensembleId)) }
+        val byTitle = if (named.isEmpty()) emptyMap() else partsByTitle(parts, format)
+        named.associate { it.fileId to it.name!!.partsIn(byTitle) }.filterValues { it.isNotEmpty() }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** My [part] in the place of [named], a piece that was only a name. */
+    fun pickPart(named: PieceKey, part: PieceKey) {
+        Writes.launch { dao.pickPart(setlistId, named, part) }
+    }
 
     /** At the end, in the order given. */
     fun add(keys: List<PieceKey>) {

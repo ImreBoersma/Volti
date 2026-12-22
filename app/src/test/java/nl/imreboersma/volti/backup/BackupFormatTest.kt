@@ -75,6 +75,26 @@ class BackupFormatTest {
         }
     }
 
+    /** A name only on a piece that is only a name, and not too long: the file is from outside. */
+    @Test
+    fun aPieceWithANameThatDoesntFitIsNoBackup() {
+        val fits = BackupPiece(0, "title:a", "Harbour Lights")
+        fun content(piece: BackupPiece) = BackupContent(
+            BACKUP_FORMAT,
+            0,
+            setlists = listOf(BackupSetlist("S", 0, pieces = listOf(piece))),
+        )
+        content(fits).check()
+        listOf(fits.copy(title = "x".repeat(10_000)), fits.copy(fileId = "driveFile1")).forEach { piece ->
+            try {
+                content(piece).check()
+                fail("took $piece")
+            } catch (e: BackupRejected) {
+                assertEquals(BackupProblem.NotABackup, e.problem)
+            }
+        }
+    }
+
     private fun refused(problem: BackupProblem, text: String) {
         try {
             decodeBackup(text)

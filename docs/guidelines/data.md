@@ -10,7 +10,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 - which files are mine
 - my names for files, in one line and in their pieces (title, composer, arranger, instrument)
 - marks (strokes, symbols, and jumps)
-- setlists
+- setlists, with their pieces: my parts, and the names of pieces from a shared setlist that I have no part for (`setlist_entry.name_*`, no ensemble, a file id `title:<uuid>` that no file has)
 - which version I last saw.
 
 **DataStore (`settings`)** holds only settings and small preferences:
