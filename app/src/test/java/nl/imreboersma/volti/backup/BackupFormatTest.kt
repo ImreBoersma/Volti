@@ -2,6 +2,7 @@ package nl.imreboersma.volti.backup
 
 import nl.imreboersma.volti.annotate.TEXT_MARK
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -11,12 +12,25 @@ class BackupFormatTest {
         val content = BackupContent(
             BACKUP_FORMAT,
             made = 1,
-            ensembles = listOf(BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", colour = "Ochre")),
+            ensembles = listOf(BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", color = "Ochre")),
             files = listOf(BackupFile(1, "f", name = "Bolero.pdf", md5 = "a".repeat(32), size = 9, mine = true)),
             jumps = listOf(BackupJump("j", "file:f", 4, 1f, 2f, 1, 3f, 4f, 0)),
             settings = BackupSettings(cropMargins = false, forgotten = setOf("horn\u0000concert")),
         )
         assertEquals(content, decodeBackup(encodeBackup(content)))
+    }
+
+    /** The colour of an ensemble has the field name "colour" in every backup, also after the code became American. */
+    @Test
+    fun theColourOfAnEnsembleKeepsItsFieldName() {
+        val content = BackupContent(
+            BACKUP_FORMAT,
+            1,
+            ensembles = listOf(BackupEnsemble(1, "H", "Horn", color = "Ochre")),
+        )
+        val written = encodeBackup(content)
+        assertTrue("written as colour, as older backups have it", """"colour":"Ochre"""" in written)
+        assertEquals("and read from it", "Ochre", decodeBackup(written).ensembles.single().color)
     }
 
     @Test

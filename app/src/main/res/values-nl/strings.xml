@@ -323,10 +323,10 @@
     <!-- Marks. -->
     <string name="zoomed_in">Ingezoomd</string>
     <string name="annotate">Aantekenen</string>
-    <string name="choose_pen_colour">Kleur van de pen kiezen</string>
-    <string name="pen_colour">Penkleur, %1$s</string>
-    <string name="colours_shown">Kleuren zichtbaar</string>
-    <string name="colours_hidden">Kleuren verborgen</string>
+    <string name="choose_pen_color">Kleur van de pen kiezen</string>
+    <string name="pen_color">Penkleur, %1$s</string>
+    <string name="colors_shown">Kleuren zichtbaar</string>
+    <string name="colors_hidden">Kleuren verborgen</string>
     <string name="symbols">Symbolen</string>
     <string name="highlighter">Markeerstift</string>
     <string name="text">Tekst</string>
@@ -341,15 +341,15 @@
     <string name="marks_full_phone">Kan je aantekeningen niet opslaan: deze telefoon is vol. Maak ruimte vrij, anders zijn de aantekeningen die je nu maakt weg als de partij sluit.</string>
     <string name="marks_full_device">Kan je aantekeningen niet opslaan: dit apparaat is vol. Maak ruimte vrij, anders zijn de aantekeningen die je nu maakt weg als de partij sluit.</string>
     <string name="marks_unwritable">Kan je aantekeningen niet opslaan. De aantekeningen die je nu maakt zijn weg als de partij sluit.</string>
-    <string name="colour_black">Zwart</string>
-    <string name="colour_red">Rood</string>
-    <string name="colour_blue">Blauw</string>
-    <string name="colour_green">Groen</string>
-    <string name="colour_orange">Oranje</string>
-    <string name="colour_purple">Paars</string>
-    <string name="colour_ochre">Oker</string>
+    <string name="color_black">Zwart</string>
+    <string name="color_red">Rood</string>
+    <string name="color_blue">Blauw</string>
+    <string name="color_green">Groen</string>
+    <string name="color_orange">Oranje</string>
+    <string name="color_purple">Paars</string>
+    <string name="color_ochre">Oker</string>
     <!-- Above the colours an ensemble can have, in Settings. -->
-    <string name="ensemble_colour">Kleur</string>
+    <string name="ensemble_color">Kleur</string>
     <string name="jump">Sprong</string>
     <string name="jump_where_to">Tik nu waar de sprong heen gaat. Op een andere pagina? Blader daar eerst heen.</string>
     <string name="symbol_breath">Ademteken</string>

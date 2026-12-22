@@ -81,7 +81,7 @@ class SettingsDraftTest {
 
     /** One colour of several: TalkBack says it as a choice of one, not a checkbox. */
     @Test
-    fun anEnsemblesColourIsAChoiceOfOne() {
+    fun anEnsemblesColorIsAChoiceOfOne() {
         runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
         compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
         compose.openSettingsSection("Ensembles")

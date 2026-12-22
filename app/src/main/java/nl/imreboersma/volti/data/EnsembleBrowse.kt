@@ -1,6 +1,6 @@
 package nl.imreboersma.volti.data
 
-import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.VoltiColor
 import nl.imreboersma.volti.db.EnsembleFile
 
 /** What an ensemble's folder shows: its subfolders, then its PDFs. */
@@ -70,7 +70,7 @@ fun cleanName(fileName: String): String {
 }
 
 /** A part and the name of the ensemble it is in: how a list across ensembles shows it. */
-data class PartIn(val file: EnsembleFile, val ensemble: String, val colour: VoltiColour? = null)
+data class PartIn(val file: EnsembleFile, val ensemble: String, val color: VoltiColor? = null)
 
 /**
  * The parts in every ensemble that match [query], as the search of an ensemble does. Its name counts as one more

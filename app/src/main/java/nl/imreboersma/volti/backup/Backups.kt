@@ -47,7 +47,7 @@ import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.FileName
 import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.db.VoltiDatabase
-import nl.imreboersma.volti.db.shownColour
+import nl.imreboersma.volti.db.shownColor
 import nl.imreboersma.volti.drive.DownloadRejected
 import nl.imreboersma.volti.drive.PdfStore
 import nl.imreboersma.volti.drive.Rejection
@@ -195,7 +195,7 @@ class Backups(
                         it.folderId,
                         it.resourceKey,
                         it.lookedAt,
-                        it.shownColour.name,
+                        it.shownColor.name,
                     )
                 },
                 files = dao.files().map { it.toBackup() },
@@ -328,7 +328,7 @@ class Backups(
                         name = backup.name,
                         instrument = backup.instrument,
                         resourceKey = backup.resourceKey ?: same.resourceKey,
-                        colour = backup.colour ?: same.colour,
+                        color = backup.color ?: same.color,
                     ),
                 )
                 same.id
@@ -340,7 +340,7 @@ class Backups(
                         folderId = backup.folderId,
                         resourceKey = backup.resourceKey,
                         lookedAt = backup.lookedAt,
-                        colour = backup.colour,
+                        color = backup.color,
                     ),
                 )
             }

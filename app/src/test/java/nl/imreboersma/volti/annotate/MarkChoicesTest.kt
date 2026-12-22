@@ -10,7 +10,7 @@ import org.junit.Test
 /** #120: the pen colours and the symbols that the toolbar shows, in my order. */
 class MarkChoicesTest {
     @Test
-    fun nothingStoredIsEveryColourAndSymbol() {
+    fun nothingStoredIsEveryColorAndSymbol() {
         assertEquals(PenColor.entries, colorsOf(null).shownItems())
         assertEquals(STAMP_TOOLS, stampsOf(null).shownItems())
     }

@@ -43,7 +43,7 @@ private const val CLOUD = "cloud"
  * ([PartName]), so it shows at a glance and not by colour alone. Unspecified for a part that is here.
  */
 @Composable
-internal fun nameColour(file: EnsembleFile): Color = when {
+internal fun nameColor(file: EnsembleFile): Color = when {
     file.localMd5 != null -> Color.Unspecified
     MaterialTheme.colorScheme.background.luminance() > 0.5f -> InkFaded
     else -> CreamFaded
@@ -58,7 +58,7 @@ internal fun nameColour(file: EnsembleFile): Color = when {
 internal fun PartName(
     file: EnsembleFile,
     format: NameFormat,
-    faded: Color = nameColour(file),
+    faded: Color = nameColor(file),
     titleLines: Int = NAME_LINES,
 ) {
     val parts = file.nameParts(format)

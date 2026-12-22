@@ -17,15 +17,15 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.VoltiColor
 import nl.imreboersma.volti.ui.theme.fill
 import nl.imreboersma.volti.ui.theme.onEnsembleFill
 
 /** An ensemble's colour with its first letter on it, in front of its name: which one, at a glance. */
 @Composable
-fun EnsembleBadge(name: String, colour: VoltiColour, modifier: Modifier = Modifier) {
+fun EnsembleBadge(name: String, color: VoltiColor, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
-    Badge(colour.fill(dark), modifier) {
+    Badge(color.fill(dark), modifier) {
         Text(
             initial(name),
             color = onEnsembleFill(dark),
@@ -59,9 +59,9 @@ private fun Badge(fill: Color, modifier: Modifier, content: @Composable () -> Un
 
 /** A part's ensemble's colour, small, before where it is. */
 @Composable
-internal fun EnsembleDot(colour: VoltiColour) {
+internal fun EnsembleDot(color: VoltiColor) {
     val dark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
-    Box(Modifier.size(DOT).clip(MaterialTheme.shapes.extraSmall).background(colour.fill(dark)))
+    Box(Modifier.size(DOT).clip(MaterialTheme.shapes.extraSmall).background(color.fill(dark)))
 }
 
 private val BADGE = 40.dp

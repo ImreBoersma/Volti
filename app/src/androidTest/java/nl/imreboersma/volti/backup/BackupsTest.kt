@@ -92,7 +92,7 @@ class BackupsTest {
     /** One tablet with one of everything: a Drive ensemble, an imported part, marks, a name, a setlist, settings. */
     private suspend fun Tablet.fill(): Pair<Long, EnsembleFile> {
         val harmonie = db.ensembles().add(Ensemble(name = "Harmonie", instrument = "Horn 1", folderId = "folderAAAAAA"))
-        db.ensembles().setColour(harmonie, "Purple")
+        db.ensembles().setColor(harmonie, "Purple")
         val imports = db.ensembles().add(Ensemble(name = "Strijkers", instrument = "Viool 2"))
         store.fileFor(pdfMd5).apply { parentFile!!.mkdirs() }.writeBytes(pdf)
         val drive = EnsembleFile(
@@ -158,7 +158,7 @@ class BackupsTest {
         assertEquals(
             "the ensemble, its folder and colour",
             "folderAAAAAA" to "Purple",
-            harmonie.folderId to harmonie.colour,
+            harmonie.folderId to harmonie.color,
         )
         val files = fresh.db.backups().files().associateBy { it.fileId }
         val bolero = files.getValue("driveFile1")

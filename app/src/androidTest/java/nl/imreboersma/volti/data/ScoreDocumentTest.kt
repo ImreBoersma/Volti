@@ -206,7 +206,7 @@ class ScoreDocumentTest {
     }
 
     @Test
-    fun theIsolatedRendererReadsAYellowedPagesPaperColour() {
+    fun theIsolatedRendererReadsAYellowedPagesPaperColor() {
         // A page filled with yellowed paper and a black block, through the isolated renderer like the app.
         val file = File(tmp.root, "yellowed.pdf")
         val pdf = PdfDocument()

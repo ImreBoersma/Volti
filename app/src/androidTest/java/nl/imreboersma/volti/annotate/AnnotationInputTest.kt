@@ -474,7 +474,7 @@ class AnnotationInputTest {
 
     /** From a symbol, the pen colour returns me to the pen. It opens the colours, and a second tap closes them. */
     @Test
-    fun theColourAfterASymbolIsThePen() {
+    fun theColorAfterASymbolIsThePen() {
         pickFermata()
         compose.onNodeWithContentDescription("Pen colour", substring = true).performClick()
         compose.onNodeWithContentDescription("Pen colour", substring = true).performClick()

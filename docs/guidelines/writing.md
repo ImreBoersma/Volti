@@ -62,6 +62,8 @@ A comment says why, from the musician's side, as in `CLAUDE.md`. The rules above
 /** The suggested parts are all ticked. I untick the parts that are not mine. */
 ```
 
+A comment is in British English ("colour"), as the docs are. A name in the code that the comment refers to keeps its American spelling ([code.md](code.md)): "the colour of [VoltiColor]".
+
 ## Not yet following this
 
 Nothing known.

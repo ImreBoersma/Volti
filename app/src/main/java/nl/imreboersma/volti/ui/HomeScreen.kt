@@ -66,7 +66,7 @@ import nl.imreboersma.volti.data.folderName
 import nl.imreboersma.volti.data.pdfsIn
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
-import nl.imreboersma.volti.db.shownColour
+import nl.imreboersma.volti.db.shownColor
 import nl.imreboersma.volti.drive.ImportProgress
 import nl.imreboersma.volti.drive.ImportStep
 import nl.imreboersma.volti.drive.SyncState
@@ -414,7 +414,7 @@ private fun EnsembleRow(ensemble: Ensemble, new: Int, syncState: SyncState, onOp
         ensemble.name,
         onClick = onOpen,
         subtitle = ensemble.instrument,
-        leading = { EnsembleBadge(ensemble.name, ensemble.shownColour) },
+        leading = { EnsembleBadge(ensemble.name, ensemble.shownColor) },
         detail = if (ensemble.folderId == null) {
             stringResource(R.string.imported_parts_only)
         } else {

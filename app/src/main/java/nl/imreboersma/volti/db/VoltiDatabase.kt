@@ -31,8 +31,8 @@ import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
 import nl.imreboersma.volti.backup.BackupDao
-import nl.imreboersma.volti.data.EnsembleColours
-import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.EnsembleColors
+import nl.imreboersma.volti.data.VoltiColor
 import nl.imreboersma.volti.setlist.Setlist
 import nl.imreboersma.volti.setlist.SetlistDao
 import nl.imreboersma.volti.setlist.SetlistEntry
@@ -53,13 +53,13 @@ data class Ensemble(
     val lastSynced: Long? = null,
     /** When I last left the ensemble's screen. The files added after that are new. */
     val lookedAt: Long? = null,
-    /** The colour I chose for it, a [VoltiColour] name. Null means the next colour in line when I added it. */
-    @ColumnInfo(defaultValue = "NULL") val colour: String? = null,
+    /** The colour I chose for it, a [VoltiColor] name. Null means the next colour in line when I added it. */
+    @ColumnInfo(name = "colour", defaultValue = "NULL") val color: String? = null, // Stored with its old name.
 )
 
 /** The colour I chose, so I know my ensembles at a glance. Else the next colour in the order that I added them. */
-val Ensemble.shownColour: VoltiColour
-    get() = EnsembleColours.firstOrNull { it.name == colour } ?: EnsembleColours[(id - 1).mod(EnsembleColours.size)]
+val Ensemble.shownColor: VoltiColor
+    get() = EnsembleColors.firstOrNull { it.name == color } ?: EnsembleColors[(id - 1).mod(EnsembleColors.size)]
 
 /** How many files are new in an ensemble. A new file came after I last looked. */
 data class NewFiles(val ensembleId: Long, val count: Int)
@@ -210,8 +210,8 @@ interface EnsembleDao {
     @Query("UPDATE ensemble SET name = :name, instrument = :instrument WHERE id = :id")
     suspend fun rename(id: Long, name: String, instrument: String)
 
-    @Query("UPDATE ensemble SET colour = :colour WHERE id = :id")
-    suspend fun setColour(id: Long, colour: String)
+    @Query("UPDATE ensemble SET colour = :color WHERE id = :id")
+    suspend fun setColor(id: Long, color: String)
 
     @Query(
         "SELECT f.ensembleId AS ensembleId, COUNT(*) AS count FROM ensemble_file f JOIN ensemble e " +

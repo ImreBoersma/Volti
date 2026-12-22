@@ -93,7 +93,7 @@ import nl.imreboersma.volti.R
 import nl.imreboersma.volti.annotate.MarkChoices
 import nl.imreboersma.volti.annotate.MarkChoicesStore
 import nl.imreboersma.volti.data.Credits
-import nl.imreboersma.volti.data.EnsembleColours
+import nl.imreboersma.volti.data.EnsembleColors
 import nl.imreboersma.volti.data.Learned
 import nl.imreboersma.volti.data.Lessons
 import nl.imreboersma.volti.data.NameFormat
@@ -103,13 +103,13 @@ import nl.imreboersma.volti.data.ReaderSettings
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.TapTurns
 import nl.imreboersma.volti.data.ToolbarPlace
-import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.VoltiColor
 import nl.imreboersma.volti.data.Writes
 import nl.imreboersma.volti.data.instrumentGroup
 import nl.imreboersma.volti.data.partNotation
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.VoltiDatabase
-import nl.imreboersma.volti.db.shownColour
+import nl.imreboersma.volti.db.shownColor
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.ui.components.AppBackButton
 import nl.imreboersma.volti.ui.components.ChoiceRow
@@ -216,8 +216,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         Writes.launch { dao.rename(ensemble.id, name.trim(), instrument.trim()) }
     }
 
-    fun setColour(ensemble: Ensemble, colour: VoltiColour) {
-        Writes.launch { dao.setColour(ensemble.id, colour.name) }
+    fun setColor(ensemble: Ensemble, color: VoltiColor) {
+        Writes.launch { dao.setColor(ensemble.id, color.name) }
     }
 
     /** The ensemble goes, and the PDFs that only it needed. Volti does not change Drive. */
@@ -422,7 +422,7 @@ private fun LazyListScope.ensembleItems(
                 ensemble,
                 hasImports = ensemble.id in withImports,
                 onSave = viewModel::rename,
-                onColour = viewModel::setColour,
+                onColor = viewModel::setColor,
                 onRemove = viewModel::remove,
             )
             if (i < shown.lastIndex) HorizontalDivider()
@@ -648,7 +648,7 @@ private fun EnsembleSettings(
     ensemble: Ensemble,
     hasImports: Boolean,
     onSave: (Ensemble, String, String) -> Unit,
-    onColour: (Ensemble, VoltiColour) -> Unit,
+    onColor: (Ensemble, VoltiColor) -> Unit,
     onRemove: (Ensemble) -> Unit,
 ) {
     val nameDraft = rememberSaveable(ensemble.id, ensemble.name) { mutableStateOf(ensemble.name) }
@@ -683,7 +683,7 @@ private fun EnsembleSettings(
                 modifier = Modifier.weight(1f),
             )
         }
-        EnsembleColourChoice(ensemble.shownColour) { onColour(ensemble, it) }
+        EnsembleColorChoice(ensemble.shownColor) { onColor(ensemble, it) }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             PrimaryButton(
                 onClick = { onSave(ensemble, name, instrument) },
@@ -707,22 +707,22 @@ private fun EnsembleSettings(
 
 /** The colours that an ensemble can have, each with its name. A tap gives it that colour at once, as a switch does. */
 @Composable
-private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> Unit) {
+private fun EnsembleColorChoice(chosen: VoltiColor, onPick: (VoltiColor) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() <= 0.5f
     Column(verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         Text(
-            stringResource(R.string.ensemble_colour),
+            stringResource(R.string.ensemble_color),
             style = MaterialTheme.typography.labelLarge,
             color = scheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.selectableGroup()) {
-            EnsembleColours.forEach { colour ->
-                val picked = colour == chosen
+            EnsembleColors.forEach { color ->
+                val picked = color == chosen
                 FilterChip(
                     selected = picked,
-                    onClick = { onPick(colour) },
-                    label = { Text(stringResource(colour.label)) },
+                    onClick = { onPick(color) },
+                    label = { Text(stringResource(color.label)) },
                     // One colour of several. It is a choice of one, not the checkbox that a filter chip says it is.
                     modifier = Modifier.semantics { role = Role.RadioButton },
                     // The colour itself in front, with a check on the current colour. The fill of the chip is not the
@@ -730,7 +730,7 @@ private fun EnsembleColourChoice(chosen: VoltiColour, onPick: (VoltiColour) -> U
                     leadingIcon = {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(SWATCH).clip(CircleShape).background(colour.fill(dark)),
+                            modifier = Modifier.size(SWATCH).clip(CircleShape).background(color.fill(dark)),
                         ) {
                             if (picked) {
                                 Icon(VoltiIcons.Check, contentDescription = null, tint = onEnsembleFill(dark))

@@ -2,32 +2,31 @@ package nl.imreboersma.volti.data
 
 import nl.imreboersma.volti.annotate.PenColor
 import nl.imreboersma.volti.db.Ensemble
-import nl.imreboersma.volti.db.shownColour
+import nl.imreboersma.volti.db.shownColor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class VoltiColourTest {
-    private fun ensemble(id: Long, colour: String? = null) = Ensemble(
+class VoltiColorTest {
+    private fun ensemble(id: Long, color: String? = null) = Ensemble(
         id = id,
         name = "E$id",
         instrument = "Hoorn",
-        colour = colour,
+        color = color,
     )
 
     @Test
-    fun aNewEnsembleGetsTheNextColourInLine() {
+    fun aNewEnsembleGetsTheNextColorInLine() {
         assertEquals(
-            listOf(VoltiColour.Blue, VoltiColour.Ochre, VoltiColour.Green, VoltiColour.Purple, VoltiColour.Blue),
-            (1L..5L).map { ensemble(it).shownColour },
+            listOf(VoltiColor.Blue, VoltiColor.Ochre, VoltiColor.Green, VoltiColor.Purple, VoltiColor.Blue),
+            (1L..5L).map { ensemble(it).shownColor },
         )
     }
 
     @Test
-    fun theColourIChoseIsKept() = assertEquals(VoltiColour.Green, ensemble(1, "Green").shownColour)
+    fun theColorIChoseIsKept() = assertEquals(VoltiColor.Green, ensemble(1, "Green").shownColor)
 
     @Test
-    fun aColourAnEnsembleCantHaveIsTheNextInLineInstead() =
-        assertEquals(VoltiColour.Blue, ensemble(1, "Red").shownColour)
+    fun aColorAnEnsembleCantHaveIsTheNextInLineInstead() = assertEquals(VoltiColor.Blue, ensemble(1, "Red").shownColor)
 
     /** Marks store their colour as ARGB. A pen colour's value must never change, or old marks lose their name. */
     @Test

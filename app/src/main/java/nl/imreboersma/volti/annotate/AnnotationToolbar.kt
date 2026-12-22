@@ -143,7 +143,7 @@ fun BoxScope.AnnotationControls(
     // A row of choices shows only while I choose, and only one at a time. More would cover more music than necessary.
     var open by rememberSaveable { mutableStateOf(Choosing.Nothing) }
     val choosing = open == Choosing.Symbol
-    val choosingColor = open == Choosing.Colour
+    val choosingColor = open == Choosing.Color
     // Back (and Esc) does what Done does. It ends the annotation and does not leave the score. Only while the reader
     // is the resumed screen. A second Back during the crossfade away from it must still reach the screen before.
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
@@ -159,7 +159,7 @@ fun BoxScope.AnnotationControls(
         StampChoices(viewModel, tool, color, choosing, onTurn, onClose = { open = Choosing.Nothing }, panel)
         if (choosingColor) {
             // A colour applies to the symbols too. The next symbol that I stamp takes it.
-            ColourChooser(color, marks.colors.shownItems(), onPick = { pen ->
+            ColorChooser(color, marks.colors.shownItems(), onPick = { pen ->
                 viewModel.pickColor(pen)
                 open = Choosing.Nothing
             }, modifier = panel)
@@ -527,7 +527,7 @@ private val BELOW_CORNER_BUTTONS = Space.s3 + TouchTarget + Space.s3
 private val SWATCH_RING = 6.dp
 
 /** Which row of choices shows beside the toolbar: at most one. */
-internal enum class Choosing { Nothing, Symbol, Colour }
+internal enum class Choosing { Nothing, Symbol, Color }
 
 /** A colour as a 36 dp circle in its 48 dp target; the picked one with a thick ring. */
 @Composable

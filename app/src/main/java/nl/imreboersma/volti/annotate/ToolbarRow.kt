@@ -30,9 +30,9 @@ import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.iconGlyph
 
-/** The pen [colours] that I keep, open beside the toolbar when I choose one. */
+/** The pen [colors] that I keep, open beside the toolbar when I choose one. */
 @Composable
-internal fun ColourChooser(color: PenColor, colors: List<PenColor>, onPick: (PenColor) -> Unit, modifier: Modifier) {
+internal fun ColorChooser(color: PenColor, colors: List<PenColor>, onPick: (PenColor) -> Unit, modifier: Modifier) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s1),
         modifier = modifier.selectableGroup().horizontalScroll(rememberScrollState()).padding(Space.s2),
@@ -82,7 +82,7 @@ internal data class ToolState(val tool: Tool, val color: PenColor, val canUndo: 
 
 @Composable
 private fun ToolFor(tool: ToolbarTool, viewModel: AnnotationViewModel, state: ToolState, onOpen: (Choosing) -> Unit) {
-    val choosingColor = state.open == Choosing.Colour
+    val choosingColor = state.open == Choosing.Color
 
     // A second tap goes back to the pen (or, when I hid it, to the first tool that I kept).
     fun toggle(it: Tool) {
@@ -92,9 +92,9 @@ private fun ToolFor(tool: ToolbarTool, viewModel: AnnotationViewModel, state: To
     when (tool) {
         // The pen, and its colour. Its choices open beside the toolbar, as the symbols do, so there are few things
         // on the music at a time.
-        ToolbarTool.PEN -> PenColourButton(state.color, choosingColor, picked = state.tool == Tool.Pen) {
+        ToolbarTool.PEN -> PenColorButton(state.color, choosingColor, picked = state.tool == Tool.Pen) {
             viewModel.pick(Tool.Pen)
-            onOpen(if (choosingColor) Choosing.Nothing else Choosing.Colour)
+            onOpen(if (choosingColor) Choosing.Nothing else Choosing.Color)
         }
 
         ToolbarTool.HIGHLIGHTER -> ToolButton(
@@ -156,18 +156,18 @@ private fun Flow(upright: Boolean, modifier: Modifier, buttons: @Composable () -
 
 /** The colour of the pen as a swatch. A tap opens or closes the six colours to choose from. */
 @Composable
-private fun PenColourButton(color: PenColor, choosingColor: Boolean, picked: Boolean, onClick: () -> Unit) {
-    val penColour = stringResource(R.string.pen_colour, stringResource(color.label))
-    val colours = stringResource(if (choosingColor) R.string.colours_shown else R.string.colours_hidden)
+private fun PenColorButton(color: PenColor, choosingColor: Boolean, picked: Boolean, onClick: () -> Unit) {
+    val penColor = stringResource(R.string.pen_color, stringResource(color.label))
+    val colors = stringResource(if (choosingColor) R.string.colors_shown else R.string.colors_hidden)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(TouchTarget)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.choose_pen_colour), onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.choose_pen_color), onClick = onClick)
             .semantics {
-                contentDescription = penColour
-                stateDescription = colours
+                contentDescription = penColor
+                stateDescription = colors
             },
     ) { Swatch(color, picked = picked) }
 }

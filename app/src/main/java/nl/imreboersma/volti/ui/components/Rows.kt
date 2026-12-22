@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
 import nl.imreboersma.volti.data.NameFormat
-import nl.imreboersma.volti.data.VoltiColour
+import nl.imreboersma.volti.data.VoltiColor
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.drive.SyncState
@@ -68,13 +68,13 @@ fun PartRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     problem: String? = null,
-    colour: VoltiColour? = null,
+    color: VoltiColor? = null,
     format: NameFormat = NameFormat.COMPOSER_TITLE_PART,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // On a narrow list at a large font, the words of the chip took nearly all the room of the name (#133).
         val tickOnly = maxWidth / LocalDensity.current.fontScale < ROOM_FOR_WORDS
-        PartLine(file, folders, download, new, tickOnly, onOpen, onMine, onRename, onDelete, problem, colour, format)
+        PartLine(file, folders, download, new, tickOnly, onOpen, onMine, onRename, onDelete, problem, color, format)
     }
 }
 
@@ -91,7 +91,7 @@ private fun PartLine(
     onRename: () -> Unit,
     onDelete: () -> Unit,
     problem: String?,
-    colour: VoltiColour?,
+    color: VoltiColor?,
     format: NameFormat,
 ) {
     Row(
@@ -104,7 +104,7 @@ private fun PartLine(
         // There is no text at the end for a part that is not here, where it took the room of the name on a phone.
         // A large font on a narrow list needs a third line for a title of two words, also with only the check.
         val lines = if (tickOnly) NAME_LINES + 1 else NAME_LINES
-        PartText(file, folders, colour, problem, format, nameColour(file), lines)
+        PartText(file, folders, color, problem, format, nameColor(file), lines)
         PartStatus(file, new, download)
         ToggleChip(
             file.mine,
@@ -213,7 +213,7 @@ fun ListItemRow(
 private fun RowScope.PartText(
     file: EnsembleFile,
     folders: String?,
-    colour: VoltiColour?,
+    color: VoltiColor?,
     problem: String?,
     format: NameFormat,
     faded: Color,
@@ -227,7 +227,7 @@ private fun RowScope.PartText(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
-                colour?.let { EnsembleDot(it) }
+                color?.let { EnsembleDot(it) }
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
@@ -437,7 +437,7 @@ internal fun PartRowPreview() = PreviewSurface {
             onMine = {},
             onRename = {},
             onDelete = {},
-            colour = VoltiColour.Blue,
+            color = VoltiColor.Blue,
         )
         HorizontalDivider()
     }
@@ -469,7 +469,7 @@ internal fun ListRowsPreview() = PreviewSurface {
         "Koperensemble",
         onClick = {},
         subtitle = "Hoorn 1",
-        leading = { EnsembleBadge("Koperensemble", VoltiColour.Ochre) },
+        leading = { EnsembleBadge("Koperensemble", VoltiColor.Ochre) },
         detail = "Synced 4 min ago",
         trailing = { StatusLabel("2 new") },
     )

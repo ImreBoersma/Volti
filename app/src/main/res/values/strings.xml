@@ -348,11 +348,11 @@
     <!-- Marks. -->
     <string name="zoomed_in">Zoomed in</string>
     <string name="annotate">Annotate</string>
-    <string name="choose_pen_colour">Choose the pen\'s colour</string>
+    <string name="choose_pen_color">Choose the pen\'s colour</string>
     <!-- %1$s: the colour's name. -->
-    <string name="pen_colour">Pen colour, %1$s</string>
-    <string name="colours_shown">Colours shown</string>
-    <string name="colours_hidden">Colours hidden</string>
+    <string name="pen_color">Pen colour, %1$s</string>
+    <string name="colors_shown">Colours shown</string>
+    <string name="colors_hidden">Colours hidden</string>
     <string name="symbols">Symbols</string>
     <string name="highlighter">Highlighter</string>
     <string name="text">Text</string>
@@ -367,15 +367,15 @@
     <string name="marks_full_phone">Can\'t save your marks: this phone is full. Free up space, or the marks you make now are gone when the part closes.</string>
     <string name="marks_full_device">Can\'t save your marks: this device is full. Free up space, or the marks you make now are gone when the part closes.</string>
     <string name="marks_unwritable">Can\'t save your marks. The marks you make now are gone when the part closes.</string>
-    <string name="colour_black">Black</string>
-    <string name="colour_red">Red</string>
-    <string name="colour_blue">Blue</string>
-    <string name="colour_green">Green</string>
-    <string name="colour_orange">Orange</string>
-    <string name="colour_purple">Purple</string>
-    <string name="colour_ochre">Ochre</string>
+    <string name="color_black">Black</string>
+    <string name="color_red">Red</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_ochre">Ochre</string>
     <!-- Above the colours an ensemble can have, in Settings. -->
-    <string name="ensemble_colour">Colour</string>
+    <string name="ensemble_color">Colour</string>
     <string name="jump">Jump</string>
     <string name="jump_where_to">Now tap where the jump goes to. On another page? Turn to it first.</string>
     <string name="symbol_breath">Breath mark</string>

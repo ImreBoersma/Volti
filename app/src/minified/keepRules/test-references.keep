@@ -3838,7 +3838,7 @@
     nl.imreboersma.volti.data.ToolbarTool$Companion Companion;
 }
 #noinspection ShrinkerUnresolvedReference
--keep class nl.imreboersma.volti.data.VoltiColour
+-keep class nl.imreboersma.volti.data.VoltiColor
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.Writes {
     #noinspection ShrinkerUnresolvedReference
@@ -3858,7 +3858,7 @@
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Long, java.lang.Long, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.String getColour();
+    java.lang.String getColor();
     #noinspection ShrinkerUnresolvedReference
     java.lang.String getFolderId();
     #noinspection ShrinkerUnresolvedReference
@@ -3887,7 +3887,7 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object rename(long, java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
-    java.lang.Object setColour(long, java.lang.String, kotlin.coroutines.Continuation);
+    java.lang.Object setColor(long, java.lang.String, kotlin.coroutines.Continuation);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.db.EnsembleFile {
@@ -4526,7 +4526,7 @@
     #noinspection ShrinkerUnresolvedReference
     void ListRowsPreview(androidx.compose.runtime.Composer, int);
     #noinspection ShrinkerUnresolvedReference
-    void PartRow(nl.imreboersma.volti.db.EnsembleFile, boolean, java.lang.String, nl.imreboersma.volti.ui.components.Download, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.ui.Modifier, java.lang.String, nl.imreboersma.volti.data.VoltiColour, nl.imreboersma.volti.data.NameFormat, androidx.compose.runtime.Composer, int, int, int);
+    void PartRow(nl.imreboersma.volti.db.EnsembleFile, boolean, java.lang.String, nl.imreboersma.volti.ui.components.Download, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.ui.Modifier, java.lang.String, nl.imreboersma.volti.data.VoltiColor, nl.imreboersma.volti.data.NameFormat, androidx.compose.runtime.Composer, int, int, int);
     #noinspection ShrinkerUnresolvedReference
     void PartRowPreview(androidx.compose.runtime.Composer, int);
 }

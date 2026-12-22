@@ -75,6 +75,7 @@ Volti does not use:
   - `camelCase` for functions and properties.
   - `PascalCase` for classes.
   - `UPPER_CASE` for constants.
+  - American spelling, as Android and Compose have it: `color`, `VoltiColor`, `setColor`. Comments and the text in the app stay in British English ([writing.md](writing.md)). A stored name keeps its spelling. The Room column `colour` and the backup field `colour` stay. Use `@ColumnInfo(name = …)` or `@SerialName`. A change needs a migration and a new backup format (#132).
 - **`val` over `var`, immutable collections over mutable ones.** Use data classes for values (`PartIn`, `PieceKey`, `Signals`). A `var` is local, or it is state with a reason in its comment.
 - **Expression bodies for single-expression functions.** Use `when`, not chains of `if`/`else`.
 - **Plain functions for stateless transformations** (`data/`). Use classes for state with a lifecycle (ViewModels, `Syncer`, `PdfStore`). Use `map`, `filter` and `groupBy`, not loops that change a list.

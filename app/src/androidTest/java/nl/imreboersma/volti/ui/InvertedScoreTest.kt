@@ -121,7 +121,7 @@ class InvertedScoreTest {
 
     /** I draw with white on black. The stroke keeps the colour I chose, not the cream that it shows in. */
     @Test
-    fun aStrokeKeepsMyColour() {
+    fun aStrokeKeepsMyColor() {
         val file = score()
         val key = "local:" + MessageDigest.getInstance(
             "MD5",
@@ -162,13 +162,13 @@ class InvertedScoreTest {
                 event.recycle()
             }
         val db = VoltiDatabase.get(compose.activity)
-        fun colours() = db.openHelper.readableDatabase.query(
+        fun colors() = db.openHelper.readableDatabase.query(
             "SELECT color FROM annotation_stroke WHERE scoreKey = ?",
             arrayOf(key),
         ).use { c -> buildList { while (c.moveToNext()) add(c.getInt(0)) } }
         try {
-            compose.waitUntil(5_000) { colours().isNotEmpty() }
-            assertEquals(listOf(pen.argb), colours())
+            compose.waitUntil(5_000) { colors().isNotEmpty() }
+            assertEquals(listOf(pen.argb), colors())
         } finally {
             db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(key))
         }

@@ -134,7 +134,7 @@ class MarginsTest {
     }
 
     @Test
-    fun thePaperColourIsThePapersNotTheInks() {
+    fun thePaperColorIsThePapersNotTheInks() {
         val white = page { it.block(10, 12, 90, 88) } // Lots of ink: the paper is still white.
         assertEquals("white paper under lots of ink", this.white, paperColor(white))
         val yellowed = 0xffeee2be.toInt()

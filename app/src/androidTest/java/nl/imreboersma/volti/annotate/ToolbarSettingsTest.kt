@@ -171,7 +171,7 @@ class ToolbarSettingsTest {
 
     /** #120: only the colours and the symbols that I keep, in my order. The pen takes the first colour that I keep. */
     @Test
-    fun theToolbarShowsOnlyMyColoursAndSymbolsInMyOrder() {
+    fun theToolbarShowsOnlyMyColorsAndSymbolsInMyOrder() {
         keep(colors = listOf(PenColor.Blue, PenColor.Red), stamps = listOf(Tool.Jump, Tool.Stamp(Symbol.Fermata)))
         annotate()
         compose.onNode(hasContentDescription("Pen colour, Blue")).performClick()
@@ -191,7 +191,7 @@ class ToolbarSettingsTest {
 
     /** #120: a mark in a colour that I hid keeps its colour. */
     @Test
-    fun aMarkInAColourThatIHidStillShows() {
+    fun aMarkInAColorThatIHidStillShows() {
         keep(colors = listOf(PenColor.Black), stamps = STAMP_TOOLS)
         runBlocking { settings.setInverted(false) } // The green as it is on paper.
         val file = score()
@@ -236,7 +236,7 @@ class ToolbarSettingsTest {
 
     /** #120: in Settings, a tap hides a colour, the last one stays, and a drag of its handle moves one. */
     @Test
-    fun settingsHidesAndMovesAColour() {
+    fun settingsHidesAndMovesAColor() {
         keep(colors = listOf(PenColor.Black, PenColor.Red), stamps = STAMP_TOOLS)
         compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Marks")).fetchSemanticsNodes().isNotEmpty() }

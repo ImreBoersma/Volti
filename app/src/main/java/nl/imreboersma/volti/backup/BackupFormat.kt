@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.backup
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.TEXT_MARK
@@ -44,7 +45,7 @@ data class BackupContent(
     val settings: BackupSettings = BackupSettings(),
 )
 
-/** An ensemble. [colour] is the colour it shows, so it looks the same after a restore that gives it a different id. */
+/** An ensemble. [color] is the colour it shows, so it looks the same after a restore that gives it a different id. */
 @Serializable
 data class BackupEnsemble(
     val key: Long,
@@ -53,7 +54,7 @@ data class BackupEnsemble(
     val folderId: String? = null,
     val resourceKey: String? = null,
     val lookedAt: Long? = null,
-    val colour: String? = null,
+    @SerialName("colour") val color: String? = null, // Stored with its old name.
 )
 
 /**
@@ -207,7 +208,7 @@ private const val MAX_FOLDERS = 64
  */
 internal fun BackupContent.check() {
     val ok = files.all { it.fits() } &&
-        ensembles.all { text(it.name, it.instrument, it.colour) && driveIds(it.folderId, it.resourceKey) } &&
+        ensembles.all { text(it.name, it.instrument, it.color) && driveIds(it.folderId, it.resourceKey) } &&
         ensembles.mapNotNull { it.folderId }.let { it.size == it.toSet().size } &&
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
         names.all { text(it.fileKey, it.name, it.title, it.composer, it.arranger, it.instrument) } &&

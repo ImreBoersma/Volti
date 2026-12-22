@@ -197,7 +197,7 @@ class AnnotationViewModelTest {
     }
 
     @Test
-    fun theNextScoreStartsWithTheColourUsedLast() = runBlocking<Unit> {
+    fun theNextScoreStartsWithTheColorUsedLast() = runBlocking<Unit> {
         val was = PenColorStore(app).last()
         val first = openDrive("file" + UUID.randomUUID().toString().take(8))
         try {
