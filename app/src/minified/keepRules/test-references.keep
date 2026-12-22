@@ -3541,7 +3541,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(java.lang.Boolean, java.lang.Boolean, java.lang.Integer, java.util.Set, java.lang.Boolean, java.lang.String, java.util.Set, java.util.Set, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.Boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupSummary {
@@ -3704,9 +3704,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
@@ -3717,6 +3717,8 @@
     nl.imreboersma.volti.data.NameFormat getNameFormat();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.TapTurns getTapTurns();
+    #noinspection ShrinkerUnresolvedReference
+    boolean getTimeAndBattery();
     #noinspection ShrinkerUnresolvedReference
     nl.imreboersma.volti.data.ToolbarPlace getToolbarPlace();
     #noinspection ShrinkerUnresolvedReference
@@ -3767,6 +3769,8 @@
     java.lang.Object setNameFormat(nl.imreboersma.volti.data.NameFormat, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setTapTurns(nl.imreboersma.volti.data.TapTurns, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setTimeAndBattery(boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setToolbarPlace(nl.imreboersma.volti.data.ToolbarPlace, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
@@ -4430,6 +4434,11 @@
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderStatusKt {
+    #noinspection ShrinkerUnresolvedReference
+    void TimeAndBatteryPreview(androidx.compose.runtime.Composer, int);
+}
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderTextsKt {
     #noinspection ShrinkerUnresolvedReference

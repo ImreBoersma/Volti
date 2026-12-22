@@ -246,11 +246,17 @@ class ReaderViewModel @JvmOverloads constructor(
     /** Where a tap turns the page (#121). */
     val tapTurns: StateFlow<TapTurns> = _tapTurns
 
+    private val _timeAndBattery = MutableStateFlow(false)
+
+    /** The time and the battery at the top (#107). */
+    val timeAndBattery: StateFlow<Boolean> = _timeAndBattery
+
     init {
         viewModelScope.launch {
             val settings = loadSettings()
             _inverted.value = settings.inverted
             _tapTurns.value = settings.tapTurns
+            _timeAndBattery.value = settings.timeAndBattery
         }
     }
 

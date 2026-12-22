@@ -271,3 +271,10 @@ A shared setlist carries piece names, not my files. The receiver's Volti suggest
 - On a narrow list at a large font, the "Your part" chip of a part shows only its check: filled when the part is mine, an outline when not (#133). The musician chose this over chips in a line under the name. With the words, the chips took nearly all the room of the name, and the title showed one letter. The chip keeps "Your part" as its label.
 - The limit is the room of the list, not the font scale alone: the chip shows its words when the list is 300 dp or wider at font scale 1. So a phone (a list of about 336 dp) shows only the check from font scale 1.15, and a tablet shows the words also at the largest font. With only the check, the title of a part can take three lines in place of two: a title of two words next to "Changed" needs them at font scale 2.0.
 - Accepted: an outline with a check is "not mine", so the check alone does not say it; filled or outlined does. And the empty list of my parts still says "tap “Your part”", while a large font on a phone shows only the check there.
+
+## The time and the battery in the reader (2026-12-22)
+
+- On stage the system bars are hidden, so the musician does not see the time or the battery. The reader shows them small and faint, centred under the row of Back and the title, for example "14:05 · 82%", in the 12 or 24 hour format of the system (#107). The musician chose the top centre. Under the row, and not in it, because in a narrow window the title reaches the centre.
+- It is on by default, with a switch in Settings > Reading. The switch is in the backup. TalkBack reads it as text, as it reads any text; no work for it (2026-12-21).
+- A device that gives no battery value shows only the time.
+- No new permission and no background work: the reader reads the time and the battery again at each full minute, only while it shows. The battery is the capacity that `BatteryManager` gives, not a receiver for each change.

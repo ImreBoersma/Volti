@@ -154,6 +154,7 @@ fun ReaderScreen(
     // White on black: the pages turn around in their own layer, so around them it is black, with cream on it.
     val inverted by viewModel.inverted.collectAsStateWithLifecycle()
     val taps by viewModel.tapTurns.collectAsStateWithLifecycle()
+    val timeAndBattery by viewModel.timeAndBattery.collectAsStateWithLifecycle()
     val around = if (inverted) readerColorsOn(Ink) else colors
     // The reader holds the keyboard focus, for the pedal. Also again after I typed a text, which took it.
     val focus = remember { FocusRequester() }
@@ -203,6 +204,7 @@ fun ReaderScreen(
                     contentAlignment = Alignment.Center,
                 ) { Pages(state, viewModel, overlay, enlarged, splits, onSplit) }
             }
+            if (timeAndBattery) TimeAndBattery(Modifier.align(Alignment.TopCenter))
             controls()
             BackButton(onBack, Modifier.align(Alignment.TopStart))
         }

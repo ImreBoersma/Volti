@@ -32,6 +32,7 @@ import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TAP_TURNS
+import nl.imreboersma.volti.data.TIME_AND_BATTERY
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
@@ -249,6 +250,7 @@ class Backups(
         this[STAMPS],
         this[TAP_TURNS],
         this[WIFI_ONLY],
+        this[TIME_AND_BATTERY],
     )
 
     /** The backup into the database. A part whose PDF Drive cannot give is accepted only with its PDF [here]. */
@@ -387,6 +389,7 @@ class Backups(
             settings.twoPages?.let { p[TWO_PAGES] = it }
             settings.inverted?.let { p[INVERTED] = it }
             settings.wifiOnly?.let { p[WIFI_ONLY] = it }
+            settings.timeAndBattery?.let { p[TIME_AND_BATTERY] = it }
             restoreChoices(p, settings)
             // A format that this Volti does not know, from a newer one, leaves mine.
             settings.nameFormat?.takeIf { s -> NameFormat.entries.any { it.name == s } }?.let { p[NAME_FORMAT] = it }

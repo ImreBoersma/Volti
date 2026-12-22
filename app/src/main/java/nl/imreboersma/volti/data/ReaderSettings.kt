@@ -25,6 +25,8 @@ data class ReaderSettings(
 
     /** Where a tap on the score turns the page (#121). */
     val tapTurns: TapTurns = TapTurns.HALVES,
+    /** The time and the battery, small at the top of the reader: the system bars are hidden on stage (#107). */
+    val timeAndBattery: Boolean = true,
 )
 
 /** Where a tap of a finger on the score turns the page. A swipe and the pedal always turn. */
@@ -121,6 +123,7 @@ internal val TOOLBAR_PLACE = stringPreferencesKey("toolbar_place")
 internal val TOOLBAR_TOOLS = stringPreferencesKey("toolbar_tools")
 internal val TAP_TURNS = stringPreferencesKey("tap_turns")
 internal val WIFI_ONLY = booleanPreferencesKey("wifi_only")
+internal val TIME_AND_BATTERY = booleanPreferencesKey("time_and_battery")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
@@ -137,6 +140,7 @@ class ReaderSettingsStore(context: Context) {
             toolbarTools = ToolbarTool.of(it[TOOLBAR_TOOLS]),
             tapTurns = TapTurns.of(it[TAP_TURNS]),
             wifiOnly = it[WIFI_ONLY] ?: ReaderSettings().wifiOnly,
+            timeAndBattery = it[TIME_AND_BATTERY] ?: ReaderSettings().timeAndBattery,
         )
     }
 
@@ -154,6 +158,10 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setWifiOnly(on: Boolean) {
         store.edit { it[WIFI_ONLY] = on }
+    }
+
+    suspend fun setTimeAndBattery(on: Boolean) {
+        store.edit { it[TIME_AND_BATTERY] = on }
     }
 
     suspend fun setTapTurns(taps: TapTurns) {

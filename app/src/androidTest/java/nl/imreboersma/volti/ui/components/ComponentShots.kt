@@ -25,6 +25,7 @@ import nl.imreboersma.volti.setlist.PieceRowPreview
 import nl.imreboersma.volti.setlist.SetlistBannerPreview
 import nl.imreboersma.volti.ui.CornerButtonPreview
 import nl.imreboersma.volti.ui.PieceTitlePreview
+import nl.imreboersma.volti.ui.TimeAndBatteryPreview
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +54,7 @@ class ComponentShots {
         "ReaderMessages" to { ReaderMessagesPreview() },
         "CornerButton" to { CornerButtonPreview() },
         "PieceTitle" to { PieceTitlePreview() },
+        "TimeAndBattery" to { TimeAndBatteryPreview() },
         "PieceRow" to { PieceRowPreview() },
         "SetlistBanner" to { SetlistBannerPreview() },
     )

@@ -162,6 +162,8 @@ data class BackupSettings(
     val tapTurns: String? = null,
     /** Downloads only on Wi-Fi (#122). An older Volti leaves it out. */
     val wifiOnly: Boolean? = null,
+    /** The time and the battery at the top of the reader (#107). An older Volti leaves it out. */
+    val timeAndBattery: Boolean? = null,
 )
 
 /** Why Volti cannot restore a file or write a backup. */

@@ -32,6 +32,7 @@ import nl.imreboersma.volti.data.NAME_FORMAT
 import nl.imreboersma.volti.data.NAME_STAMPS
 import nl.imreboersma.volti.data.NameFormat
 import nl.imreboersma.volti.data.TAP_TURNS
+import nl.imreboersma.volti.data.TIME_AND_BATTERY
 import nl.imreboersma.volti.data.TOOLBAR_PLACE
 import nl.imreboersma.volti.data.TOOLBAR_TOOLS
 import nl.imreboersma.volti.data.TWO_PAGES
@@ -127,6 +128,7 @@ class BackupsTest {
             it[TOOLBAR_PLACE] = "LEFT"
             it[TAP_TURNS] = "EDGES"
             it[WIFI_ONLY] = true
+            it[TIME_AND_BATTERY] = false
             it[TOOLBAR_TOOLS] = "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER"
             it[PEN_COLORS] = PenColor.entries.reversed().joinToString(",") { c -> c.name }
             it[STAMPS] = "-Jump," + Symbol.entries.joinToString(",") { s -> s.name }
@@ -208,6 +210,7 @@ class BackupsTest {
         assertEquals("the toolbar at the left", "LEFT", prefs[TOOLBAR_PLACE])
         assertEquals("taps at the edges", "EDGES", prefs[TAP_TURNS])
         assertEquals("downloads on Wi-Fi only", true, prefs[WIFI_ONLY])
+        assertEquals("no time and battery", false, prefs[TIME_AND_BATTERY])
         assertEquals("my tools", "UNDO,-PEN,HIGHLIGHTER,TEXT,SYMBOLS,ERASER", prefs[TOOLBAR_TOOLS])
         assertEquals("my colours", PenColor.entries.reversed().joinToString(",") { it.name }, prefs[PEN_COLORS])
         assertEquals("my symbols", "-Jump," + Symbol.entries.joinToString(",") { it.name }, prefs[STAMPS])

@@ -299,6 +299,8 @@
     <string name="two_pages_detail">Op een breed scherm, zoals een tablet op zijn kant, twee pagina\'s tegelijk tonen en er twee per keer omslaan.</string>
     <string name="inverted_score">Wit op zwart</string>
     <string name="inverted_score_detail">Voor een donker podium: de partij in crème op zwart. Je aantekeningen houden hun kleur, lichter.</string>
+    <string name="time_and_battery">Tijd en batterij</string>
+    <string name="time_and_battery_detail">Als een partij open is, verbergt Volti de systeembalken. Dit toont de tijd en de batterij, klein, bovenaan.</string>
     <string name="no_ensembles">Nog geen. Voeg er een toe vanuit de bibliotheek.</string>
     <string name="what_you_play">Wat je speelt</string>
     <string name="remove_title">%1$s weghalen?</string>

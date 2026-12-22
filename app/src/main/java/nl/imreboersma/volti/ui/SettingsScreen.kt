@@ -350,6 +350,7 @@ private fun SectionPage(section: SettingsSection, viewModel: SettingsViewModel, 
                         { on -> viewModel.setReading { setTwoPages(on) } },
                         { on -> viewModel.setReading { setInverted(on) } },
                         { taps -> viewModel.setReading { setTapTurns(taps) } },
+                        { on -> viewModel.setReading { setTimeAndBattery(on) } },
                     )
 
                 SettingsSection.MARKS -> {
@@ -447,6 +448,7 @@ private fun LazyListScope.readingItems(
     onTwoPages: (Boolean) -> Unit,
     onInverted: (Boolean) -> Unit,
     onTapTurns: (TapTurns) -> Unit,
+    onTimeAndBattery: (Boolean) -> Unit,
 ) {
     item {
         ListCard {
@@ -486,6 +488,13 @@ private fun LazyListScope.readingItems(
                 detail = stringResource(R.string.inverted_score_detail),
                 checked = settings.inverted,
                 onChange = onInverted,
+            )
+            HorizontalDivider()
+            SwitchRow(
+                title = stringResource(R.string.time_and_battery),
+                detail = stringResource(R.string.time_and_battery_detail),
+                checked = settings.timeAndBattery,
+                onChange = onTimeAndBattery,
             )
         }
     }

@@ -23,6 +23,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 - the pen colours and the symbols that the toolbar shows, in my order (`pen_colors`, `stamps`)
 - where a tap on the score turns the page: the halves, only at the edges, or no tap (`tap_turns`)
 - downloads only on Wi-Fi (`wifi_only`)
+- the time and the battery at the top of the reader (`time_and_battery`)
 - what Rename learned from my names for scans: the lines it leaves out (`name_stamps`) and my corrections (`name_corrections`)
 - the folder that Volti read in place before imports (`folder_uri`, until Volti imports it).
 
