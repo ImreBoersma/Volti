@@ -46,6 +46,9 @@
                 ensemble I pick, under the same limits as a download. No permission needed: the other app grants
                 read access to just that file. singleTask: one Volti, in its own task, also when shared from inside
                 another app; a share while Volti is open arrives through onNewIntent.
+                Also a shared setlist (#137): JSON, or "some file", as chat and mail apps often hand it over. Volti
+                reads the start of each file. A setlist opens to confirm, anything else goes to the import, which
+                refuses a file that is not a PDF (decisions.md, milestone 17).
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -53,6 +56,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="content" android:mimeType="application/pdf" />
+                <data android:scheme="content" android:mimeType="application/json" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -61,6 +66,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
 

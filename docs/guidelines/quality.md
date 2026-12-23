@@ -87,6 +87,8 @@ The name and the MIME type that the sender claims have no effect. A new way to b
 
 **Volti shares only a setlist, and only its names** (#136). Share writes `cache/shared/<setlist name>.volti`, with the names of the setlist and its pieces. `SharedFileProvider` is not exported. It gives only that folder, and only to the app that I picked, with a read grant for that share. The next share deletes the file. No PDF, no file name and no mark leaves Volti this way.
 
+**A shared setlist comes in through the same door as a PDF** (#137). Open with and Share also take `application/json` and `application/octet-stream`. Volti reads at most 64 kB of the start of each file: JSON opens as a setlist to check, from a copy in the cache (`opened/`) that Volti deletes when I make the setlist. One share opens at most 3 setlists. Anything else goes to the import, which refuses a file that is not a PDF. `readSharedSetlist` refuses a file without its kind, of a newer format, too large or with too many pieces, and cleans each name. Nothing changes until I tap Make setlist.
+
 ### Backup: a deliberate exception
 
 Google asks apps to keep data across backups and device transfers (`App_Data_Backup`). Volti does not do this. `data_extraction_rules.xml` excludes everything from cloud backup and from device-to-device transfer. I can download or import the scores again.

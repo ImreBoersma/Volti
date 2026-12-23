@@ -7,6 +7,7 @@ import nl.imreboersma.volti.db.NameParts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class SharedSetlistTest {
@@ -35,7 +36,7 @@ class SharedSetlistTest {
                     SharedPiece("Harbour Lights", "Ana Ruiz", "Tom Hale"),
                 ),
             ),
-            decodeSharedSetlist(text),
+            readSharedSetlist(text.encodeToByteArray()),
         )
         assertFalse("no file name", text.contains(".pdf") || text.contains("scan_0042"))
         assertFalse("no part", text.contains("Trumpet"))
@@ -123,5 +124,68 @@ class SharedSetlistTest {
             listOf(ruiz, noComposer),
             SharedPiece("Ave Maria", "Ana Ruiz").partsIn(partsByTitle(listOf(vos, ruiz, noComposer), format)),
         )
+    }
+
+    private fun refused(problem: SharedProblem, text: String) {
+        try {
+            readSharedSetlist(text.encodeToByteArray())
+            fail("read $text")
+        } catch (e: SharedRejected) {
+            assertEquals(text, problem, e.problem)
+        }
+    }
+
+    @Test
+    fun aFileThatIsNotASharedSetlistIsRefused() {
+        refused(SharedProblem.NotASetlist, "")
+        refused(SharedProblem.NotASetlist, "%PDF-1.4")
+        refused(SharedProblem.NotASetlist, "[1, 2]")
+        refused(SharedProblem.NotASetlist, """{"format": 1, "name": "S", "pieces": [""")
+        refused(SharedProblem.NotASetlist, """{"format": 1, "name": "S", "pieces": []}""") // No kind: some other JSON.
+        refused(SharedProblem.NotASetlist, """{"kind": "volti-setlist", "format": 1, "name": "S", "pieces": "x"}""")
+        refused(SharedProblem.NotASetlist, """{"kind": "volti-setlist", "format": 1, "pieces": []}""")
+        refused(SharedProblem.NotASetlist, """{"kind": "volti-setlist", "format": 1, "name": "  ", "pieces": []}""")
+        refused(
+            SharedProblem.NotASetlist,
+            """{"kind": "volti-setlist", "format": 1, "name": "S", "pieces": [{"title": "\u0000"}]}""",
+        )
+        try { // Bytes that are no text at all: each would be 3 bytes as text, but the file is small.
+            readSharedSetlist("{".encodeToByteArray() + ByteArray(30_000) { 0xFF.toByte() })
+            fail("read bytes")
+        } catch (e: SharedRejected) {
+            assertEquals(SharedProblem.NotASetlist, e.problem)
+        }
+    }
+
+    @Test
+    fun aNewerOrHugeSetlistIsRefused() {
+        refused(
+            SharedProblem.Newer,
+            """{"kind": "volti-setlist", "format": 2, "name": "S", "pieces": "a field of format 2"}""",
+        )
+        refused(SharedProblem.TooLarge, " ".repeat(MAX_SHARED_BYTES + 1))
+        val many = (1..501).joinToString(",") { """{"title": "P$it"}""" }
+        refused(SharedProblem.TooLarge, """{"kind": "volti-setlist", "format": 1, "name": "S", "pieces": [$many]}""")
+    }
+
+    @Test
+    fun theNamesLoseWhatTheyShouldNotHave() {
+        val text = """{"kind": "volti-setlist", "format": 1, "name": "Spring\nconcert\u202e", "newer": true,
+            "pieces": [{"title": "Morning Bells", "composer": " "}, {"title": "${"x".repeat(300)}"}]}"""
+        val read = readSharedSetlist(("\uFEFF" + text).encodeToByteArray())
+
+        assertEquals("one line, no direction mark", "Spring concert", read.name)
+        assertEquals(
+            "a blank composer is none, a long title is cut",
+            listOf(SharedPiece("Morning Bells"), SharedPiece("x".repeat(200))),
+            read.pieces,
+        )
+    }
+
+    @Test
+    fun aSetlistIsToldFromAPdfByItsStart() {
+        assertTrue("JSON", isSetlist("\uFEFF  {\"kind\"".encodeToByteArray()))
+        assertFalse("a PDF", isSetlist("%PDF-1.7".encodeToByteArray()))
+        assertFalse("nothing", isSetlist(ByteArray(0)))
     }
 }

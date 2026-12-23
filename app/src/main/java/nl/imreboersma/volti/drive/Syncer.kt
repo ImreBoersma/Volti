@@ -47,6 +47,10 @@ import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.db.localKey
+import nl.imreboersma.volti.setlist.MAX_SETLISTS
+import nl.imreboersma.volti.setlist.MAX_SHARED_BYTES
+import nl.imreboersma.volti.setlist.isSetlist
+import nl.imreboersma.volti.setlist.sharedSetlistDir
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -721,14 +725,79 @@ class Syncer private constructor(context: Context) {
         /** The question for [share] shows. */
         fun asked(share: Shared) = _shared.update { it - share }
 
+        private val _setlists = MutableStateFlow<List<String>>(emptyList())
+
         /**
-         * Copies the [uris] of a share, then gives it to [shared]. This is here, not in a screen, so a turn of the
-         * tablet or another screen does not lose it during the copy. [dropped]: more than the maximum for one share.
+         * Shared setlists that came in (#137), each as the name of its copy in [sharedSetlistDir]. Each waits until
+         * it is [opened], as [shared] does.
+         */
+        val setlists: StateFlow<List<String>> = _setlists.asStateFlow()
+
+        /** The setlist [name] shows, to check. */
+        fun opened(name: String) = _setlists.update { it - name }
+
+        /**
+         * Copies the [uris] of a share, then gives the setlists to [setlists] and the rest to [shared]. This is here,
+         * not in a screen, so a turn of the tablet or another screen does not lose it during the copy. [dropped]: more
+         * than the maximum for one share. Volti reads the start of each file: JSON is a shared setlist, at most
+         * [MAX_SETLISTS] of them. All else goes to the import, which refuses a file that is not a PDF.
          */
         fun share(uris: List<Uri>, dropped: Int, unreadable: List<String> = emptyList()) {
             scope.launch {
-                val received = receive(uris, unreadable = unreadable).await()
-                _shared.update { it + Shared(received.batch, dropped) }
+                val pdfs = mutableListOf<Uri>()
+                var more = dropped
+                var setlists = 0
+                for (uri in uris) {
+                    val start = startOf(uri)?.takeIf(::isSetlist)
+                    val kept = if (start != null && setlists < MAX_SETLISTS) keepSetlist(start) else null
+                    when {
+                        kept != null -> {
+                            setlists++
+                            _setlists.update { it + kept }
+                        }
+
+                        start != null && setlists == MAX_SETLISTS -> more++
+
+                        else -> pdfs += uri
+                    }
+                }
+                val onlySetlists = pdfs.isEmpty() && unreadable.isEmpty() && more == 0
+                if (onlySetlists && uris.isNotEmpty()) return@launch
+                val received = receive(pdfs, unreadable = unreadable).await()
+                _shared.update { it + Shared(received.batch, more) }
+            }
+        }
+
+        /**
+         * The start of [uri], up to one byte more than a shared setlist can have. Null when the other app fails or
+         * sends nothing for [stallMs]. The read runs separately, as in [receiveOne], because nothing can interrupt it.
+         */
+        @Suppress("TooGenericExceptionCaught") // Another app's provider can fail in any way: the import then says so.
+        private suspend fun startOf(uri: Uri): ByteArray? {
+            val reading = scope.async(Dispatchers.IO) {
+                app.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_SHARED_BYTES + 1) }
+            }
+            return try {
+                withTimeoutOrNull(stallMs) { reading.await() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Diagnostics.w("Can't read a shared file", e)
+                null
+            } finally {
+                if (!reading.isCompleted) reading.cancel()
+            }
+        }
+
+        /** A copy of a shared setlist in [sharedSetlistDir], by its new name. Null when the device is full. */
+        private suspend fun keepSetlist(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+            try {
+                val name = "${UUID.randomUUID()}.json"
+                File(sharedSetlistDir(app).apply { mkdirs() }, name).writeBytes(bytes)
+                name
+            } catch (e: IOException) {
+                Diagnostics.w("Can't keep a shared setlist", e)
+                null
             }
         }
 

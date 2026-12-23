@@ -1302,6 +1302,11 @@
     boolean setException(java.lang.Throwable);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class androidx.core.content.FileProvider {
+    #noinspection ShrinkerUnresolvedReference
+    android.net.Uri getUriForFile(android.content.Context, java.lang.String, java.io.File);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class androidx.core.os.ConfigurationCompat {
     #noinspection ShrinkerUnresolvedReference
     androidx.core.os.LocaleListCompat getLocales(android.content.res.Configuration);
@@ -4238,6 +4243,11 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.Line$Opening
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.setlist.OpenSharedKt {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.setlist.SharedSetlist readSharedSetlist(byte[]);
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.PieceKey {
     #noinspection ShrinkerUnresolvedReference
     <init>(long, java.lang.String);
@@ -4353,7 +4363,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.SharedSetlistKt {
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.setlist.SharedSetlist decodeSharedSetlist(java.lang.String);
+    java.lang.String encodeSharedSetlist(nl.imreboersma.volti.setlist.SharedSetlist);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.setlist.Skip {

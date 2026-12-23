@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationControls
@@ -65,6 +66,8 @@ import nl.imreboersma.volti.annotate.zoomToAnnotate
 import nl.imreboersma.volti.drive.Received
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.setlist.NewSetlist
+import nl.imreboersma.volti.setlist.OpenShared
+import nl.imreboersma.volti.setlist.OpenSharedScreen
 import nl.imreboersma.volti.setlist.SetlistLine
 import nl.imreboersma.volti.setlist.SetlistPlayerViewModel
 import nl.imreboersma.volti.setlist.SetlistScreen
@@ -215,7 +218,7 @@ class MainActivity : ComponentActivity() {
 fun fromAnotherApp(context: Context, uri: Uri): Boolean = uri.scheme == ContentResolver.SCHEME_CONTENT &&
     context.packageManager.resolveContentProvider(uri.authority.orEmpty(), 0)?.packageName != context.packageName
 
-/** The PDFs that an Open with or a Share gives to Volti. None for an ordinary start. */
+/** The files (PDFs, or a shared setlist) that an Open with or a Share gives to Volti. None for an ordinary start. */
 fun sharedPdfs(intent: Intent): List<Uri> = when (intent.action) {
     Intent.ACTION_VIEW -> listOfNotNull(intent.data)
     Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
@@ -247,7 +250,10 @@ private val UNREADABLE_SHARE = emptyList<Uri>()
 /** The maximum number of PDFs that one share brings in. A route carries them, and its saved state has a size limit. */
 const val MAX_SHARED = 50
 
-/** [shared]: PDFs shared with Volti, to import. Volti copies them at once, then asks me which ensemble they go into. */
+/**
+ * [shared]: files shared with Volti. Volti copies them at once. A shared setlist then opens, for me to check. For the
+ * PDFs, Volti asks me which ensemble they go into.
+ */
 @Composable
 fun VoltiApp(navController: NavHostController = rememberNavController(), shared: Flow<List<Uri>> = emptyFlow()) {
     val context = LocalContext.current
@@ -260,16 +266,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
             Syncer.get(context).imports.share(uris.take(MAX_SHARED), dropped, unreadable)
         }
     }
-    // Copied: which ensemble? Also a share that Volti copied while the tablet turned, or this screen was made again.
-    LaunchedEffect(Unit) {
-        val imports = Syncer.get(context).imports
-        imports.shared.collect { waiting ->
-            waiting.forEach {
-                navController.navigate(ImportInto(it.batch, it.dropped))
-                imports.asked(it)
-            }
-        }
-    }
+    AskForShares(navController)
     // Stage mode follows the current destination, not the lifetime of the reader screen. The old screen can stay
     // one frame after the switch, and its clean-up would then stop stage mode in the next reader.
     val entry by navController.currentBackStackEntryAsState()
@@ -297,6 +294,7 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
         addEnsemble(navController)
         importInto(navController, context)
         ensembleFiles(navController)
+        openShared(navController)
         composable<SetlistPieces> { entry ->
             SetlistScreen(
                 onPlay = { reader -> entry.lifecycle.withResumed { navController.navigate(reader) } },
@@ -305,6 +303,47 @@ fun VoltiApp(navController: NavHostController = rememberNavController(), shared:
             )
         }
         composable<Reader>(typeMap = ReaderTypes) { entry -> ReaderDestination(entry, navController) }
+    }
+}
+
+/** A shared setlist that came in, to check (#137). Added, the setlist takes its place. */
+private fun NavGraphBuilder.openShared(navController: NavHostController) {
+    composable<OpenShared> { entry ->
+        OpenSharedScreen(
+            // The setlist in place of the question: back from it goes to where I was.
+            onAdded = { id ->
+                entry.lifecycle.withResumed {
+                    navController.navigate(SetlistPieces(id)) { popUpTo<OpenShared> { inclusive = true } }
+                }
+            },
+            onBack = dropUnlessSettled { navController.popBackStack() },
+        )
+    }
+}
+
+/**
+ * What a share brought in, once Volti copied it: a PDF asks which ensemble it goes into, and a shared setlist opens, to
+ * check. Also a share that Volti copied while the tablet turned, or while this screen was made again.
+ */
+@Composable
+private fun AskForShares(navController: NavHostController) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val imports = Syncer.get(context).imports
+        launch {
+            imports.setlists.collect { waiting ->
+                waiting.forEach {
+                    navController.navigate(OpenShared(it))
+                    imports.opened(it)
+                }
+            }
+        }
+        imports.shared.collect { waiting ->
+            waiting.forEach {
+                navController.navigate(ImportInto(it.batch, it.dropped))
+                imports.asked(it)
+            }
+        }
     }
 }
 

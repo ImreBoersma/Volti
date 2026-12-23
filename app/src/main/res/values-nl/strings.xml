@@ -9,6 +9,12 @@
     <string name="rename">Hernoemen</string>
     <string name="share">Delen</string>
     <string name="share_failed">Kon het bestand om te delen niet maken. Maak ruimte vrij en probeer het opnieuw.</string>
+    <string name="shared_setlist">Gedeelde setlist</string>
+    <string name="shared_setlist_check">Een gedeelde setlist. Controleer je partij van elk stuk en maak dan de setlist. Een stuk waar je geen partij voor hebt, blijft als titel staan.</string>
+    <string name="shared_not_a_setlist">Kan dit bestand niet openen: het is geen setlist en geen pdf.</string>
+    <string name="shared_newer">Kan deze setlist niet openen: hij is gemaakt met een nieuwere Volti. Werk Volti bij en probeer het opnieuw.</string>
+    <string name="shared_too_large">Kan deze setlist niet openen: hij is te groot.</string>
+    <string name="shared_gone">Kan deze setlist niet openen: Volti heeft hem niet meer. Open hem opnieuw vanuit de app waarin je hem kreeg.</string>
     <!-- Delete (gone from this device) and Remove (it still exists elsewhere) stay two verbs: verwijderen, weghalen. Wissen only empties a field. -->
     <string name="delete">Verwijderen</string>
     <string name="remove">Weghalen</string>

@@ -42,11 +42,10 @@ data class SharedSetlist(
 @Serializable
 data class SharedPiece(val title: String, val composer: String? = null, val arranger: String? = null)
 
-private val json = Json { ignoreUnknownKeys = true }
+/** Also for reading a shared setlist ([readSharedSetlist]): a newer Volti can add a field. */
+internal val sharedJson = Json { ignoreUnknownKeys = true }
 
-fun encodeSharedSetlist(setlist: SharedSetlist): String = json.encodeToString(setlist)
-
-fun decodeSharedSetlist(text: String): SharedSetlist = json.decodeFromString(text)
+fun encodeSharedSetlist(setlist: SharedSetlist): String = sharedJson.encodeToString(setlist)
 
 /**
  * [pieces] by my names for them, and a piece that is only a name by that name. A piece whose file is gone from its

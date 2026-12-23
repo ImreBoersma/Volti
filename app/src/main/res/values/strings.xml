@@ -9,6 +9,12 @@
     <string name="rename">Rename</string>
     <string name="share">Share</string>
     <string name="share_failed">Couldn\'t make the file to share. Free up space and try again.</string>
+    <string name="shared_setlist">Shared setlist</string>
+    <string name="shared_setlist_check">A shared setlist. Check your part of each piece, then make the setlist. A piece you have no part for stays as its title.</string>
+    <string name="shared_not_a_setlist">Can\'t open this file: it isn\'t a setlist or a PDF.</string>
+    <string name="shared_newer">Can\'t open this setlist: it was made with a newer Volti. Update Volti and try again.</string>
+    <string name="shared_too_large">Can\'t open this setlist: it\'s too large.</string>
+    <string name="shared_gone">Can\'t open this setlist: Volti no longer has it. Open it again from the app you got it in.</string>
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
     <string name="settings">Settings</string>

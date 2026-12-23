@@ -106,7 +106,7 @@ class SetlistShareTest {
                     "Spring concert",
                     listOf(SharedPiece("Harbour Lights", "Ana Ruiz")),
                 ),
-                decodeSharedSetlist(text),
+                readSharedSetlist(text.encodeToByteArray()),
             )
         } finally {
             instrumentation.removeMonitor(monitor)

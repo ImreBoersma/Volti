@@ -158,12 +158,13 @@ fun UpRow(parent: String, onUp: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * A row that opens something: an ensemble, a setlist, my parts. [title] in bold, [subtitle] (what I play, where it
- * is from) under it, [detail] smaller below that (how it synced, when it was made). [trailing] at the end.
+ * is from) under it, [detail] smaller below that (how it synced, when it was made). [trailing] at the end. Without
+ * [onClick], the row only shows (a piece I have no part for).
  */
 @Composable
 fun ListItemRow(
     title: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onClickLabel: String? = null,
     subtitle: String? = null,
@@ -174,10 +175,16 @@ fun ListItemRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s3),
-        modifier = modifier.fillMaxWidth().clickable(
-            onClickLabel = onClickLabel,
-            onClick = onClick,
-        ).padding(vertical = Space.s3),
+        modifier = modifier.fillMaxWidth()
+            // One item for TalkBack, as a clickable row is.
+            .then(
+                if (onClick == null) {
+                    Modifier.semantics(mergeDescendants = true) {}
+                } else {
+                    Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
+                },
+            )
+            .padding(vertical = Space.s3),
     ) {
         leading?.invoke()
         Column(modifier = Modifier.weight(1f)) {
