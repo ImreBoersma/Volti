@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
@@ -160,7 +161,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
     val stamping = remember { mutableStateOf<Stamping?>(null) }
     // The whole page again when annotation stops, and after a turn (also a half turn). A new page starts whole.
     LaunchedEffect(annotating) { if (!annotating) zoom.reset() }
-    LaunchedEffect(pages.map { it.index to it.region }) {
+    LaunchedEffect(pages.map { Triple(it.index, it.region, it.area) }) {
         zoom.reset()
         zoom.allow(whole = pages.all { it.region == Region.Whole })
     }
@@ -177,21 +178,24 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             for ((index, geometry) in geometries) {
-                val toScreen = geometry.pageToScreen()
-                drawIntoCanvas { canvas ->
-                    // The renderer draws in the canvas's own coordinates. The transform only tells it the resolution.
-                    canvas.nativeCanvas.withMatrix(toScreen) {
-                        drawStrokes(strokes[index].orEmpty(), renderer, toScreen)
+                cutToItsLine(geometry) {
+                    val toScreen = geometry.pageToScreen()
+                    drawIntoCanvas { canvas ->
+                        // The renderer draws in the canvas's own coordinates. The transform only tells it the
+                        // resolution.
+                        canvas.nativeCanvas.withMatrix(toScreen) {
+                            drawStrokes(strokes[index].orEmpty(), renderer, toScreen)
+                        }
+                        drawnCounts.trace(index, strokes[index], annotating)
                     }
-                    drawnCounts.trace(index, strokes[index], annotating)
+                    // Not the text that I type or drag now: it shows where I have it.
+                    drawSymbols(
+                        symbols[index].orEmpty(),
+                        geometry,
+                        setOfNotNull(editing?.was?.id, stamping.value?.mark?.id),
+                    )
+                    drawJumps(jumps, jumpStart?.takeIf { it.page == index }, index, geometry, color)
                 }
-                // Not the text that I type or drag now: it shows where I have it.
-                drawSymbols(
-                    symbols[index].orEmpty(),
-                    geometry,
-                    setOfNotNull(editing?.was?.id, stamping.value?.mark?.id),
-                )
-                drawJumps(jumps, jumpStart?.takeIf { it.page == index }, index, geometry, color)
             }
         }
         // Input only after the score's identity and its stored strokes are here. Volti would lose a stroke before then.
@@ -199,7 +203,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
         val input = geometries.filterIndexed { i, _ -> pages[i].region == Region.Whole }
         if (input.isNotEmpty() && ready) InkInput(input, pages.any { it.slot != null }, viewModel, stamping)
         editing?.let { edit ->
-            val geometry = input.firstOrNull { it.first == edit.page }?.second ?: return@let
+            val geometry = input.holding(edit.page, edit.at) ?: return@let
             TextEditor(edit, geometry, box, viewModel)
         }
     }
@@ -290,9 +294,22 @@ private fun geometries(pages: List<PageOverlay>, box: IntSize, zoom: PageZoom) =
             zoom.offset.y,
             page.slot?.left ?: 0f,
             page.slot?.top ?: 0f,
+            page.lineShape,
         )
     }
 }
+
+/** A line of a page shows only the marks on that line. */
+private fun DrawScope.cutToItsLine(geometry: PageGeometry, draw: DrawScope.() -> Unit) {
+    if (geometry.shape == null) return draw()
+    val from = geometry.topLeft
+    val to = geometry.bottomRight
+    clipRect(from.x, from.y, to.x, to.y, block = draw)
+}
+
+/** The place on screen of [page] that shows [at]. Of the lines of a page, only the one with it, if on screen. */
+private fun List<Pair<Int, PageGeometry>>.holding(page: Int, at: Point) =
+    firstOrNull { (index, g) -> index == page && (g.shape == null || g.shows(g.toScreen(at))) }?.second
 
 /** The symbols and texts of a page, but not the texts in [hidden]. */
 private fun DrawScope.drawSymbols(marks: List<AnnotationSymbol>, geometry: PageGeometry, hidden: Set<String>) {
@@ -441,7 +458,7 @@ private fun InkInput(
 @Composable
 private fun StampPreview(stamping: Stamping, pages: List<Pair<Int, PageGeometry>>, viewModel: AnnotationViewModel) {
     val (page, at, tool, mark) = stamping
-    val geometry = pages.firstOrNull { it.first == page }?.second ?: return
+    val geometry = pages.holding(page, at) ?: return
     val color by viewModel.color.collectAsStateWithLifecycle()
     val jumpStart by viewModel.jumpStart.collectAsStateWithLifecycle()
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -523,8 +540,11 @@ private class PenGesture(
         }
     }
 
-    // The page that the gesture started on. With two pages, the one under the pen as it lands.
-    private var on: Int? = null
+    // The page that the gesture started on, as it lay then. With two pages, the one under the pen as it lands.
+    private var on: Pair<Int, PageGeometry>? = null
+
+    // In the view of the lines: how high and low on screen the lines of that page are. A mark stays on them.
+    private var within: ClosedFloatingPointRange<Float>? = null
 
     /**
      * Draws, erases or places a symbol with [event] into [ink], on the pages as [current] has them now. [cancelled]:
@@ -537,10 +557,12 @@ private class PenGesture(
             return
         }
         // The page where it started, also when the pen goes over the page beside it.
-        val (index, g) = current.pages.firstOrNull { it.first == on } ?: current.pages.first()
+        val (index, g) = checkNotNull(on)
+        // A turn under the pen. A stroke goes on where it started. Volti drops anything else: I cannot see it land.
+        val gone = current.pages.none { it == on }
         val change = event.changes.firstOrNull { it.id == id }
         when {
-            cancelled -> noMark(ink)
+            cancelled || (gone && stroke == null) -> noMark(ink)
             byFinger && event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2 -> noMark(ink)
             change == null || !change.pressed -> lift(change, ink, index, g)
             else -> move(change, ink, index, g)
@@ -551,7 +573,12 @@ private class PenGesture(
     private fun start(event: PointerEvent, ink: InProgressStrokesView, current: Shown) {
         val down = downOf(event, current.fingerDraws) ?: return // Not ours. The reader turns the page.
         val (index, g) = current.pageAt(down.position) ?: return
-        on = index
+        on = index to g
+        within = g.shape?.let {
+            val lines = current.pages.filter { it.first == index }.map { it.second }
+            // Just inside, so that the edge still counts as on the line.
+            lines.minOf { it.topLeft.y } + 1f..lines.maxOf { it.bottomRight.y } - 1f
+        }
         active = down.id
         byFinger = down.type == PointerType.Touch
         claimed = true
@@ -698,8 +725,8 @@ private class PenGesture(
                 // An event can repeat its last historical point as the current one. Ink refuses the
                 // same point twice, and the pen would crash the reader mid-stroke.
                 (
-                    change.historical.map { it.position to it.uptimeMillis } +
-                        (change.position to change.uptimeMillis)
+                    change.historical.map { held(it.position) to it.uptimeMillis } +
+                        (held(change.position) to change.uptimeMillis)
                     )
                     .distinct()
                     .forEach { (position, time) -> batch.add(input(g, position, time, change)) }
@@ -725,6 +752,7 @@ private class PenGesture(
     private fun end() {
         active = null
         on = null
+        within = null
         stroke = null
         stamping.value = null
         erasing = false
@@ -734,7 +762,7 @@ private class PenGesture(
 
     /** A point of the stroke, on the page, timed from the stroke's start. */
     private fun input(g: PageGeometry, position: Offset, time: Long, change: PointerInputChange) = StrokeInput().apply {
-        val page = g.toPage(Point(position.x, position.y))
+        val page = pagePoint(g, position)
         val touch = change.type == PointerType.Touch
         update(
             page.x,
@@ -754,7 +782,9 @@ private class PenGesture(
     }
 
     /** Where on the page [position] on the screen is. */
-    private fun pagePoint(g: PageGeometry, position: Offset) = g.toPage(Point(position.x, position.y))
+    private fun pagePoint(g: PageGeometry, position: Offset) = g.toPage(Point(position.x, held(position).y))
+
+    private fun held(position: Offset) = within?.let { Offset(position.x, position.y.coerceIn(it)) } ?: position
 
     /** Where a symbol lands for a touch at [position]. */
     private fun stampPoint(g: PageGeometry, position: Offset) = pagePoint(

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -200,6 +201,15 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
 
     /** In the order that I read them. This gives their numbers on the page and the order in which a turn takes them. */
     val jumps: StateFlow<List<AnnotationJump>> = _jumps.asStateFlow()
+
+    /** How far up and down my marks reach on each page (see [markReach]). */
+    val reach = combine(_strokes, _symbols, _jumps) { strokes, symbols, jumps ->
+        markReach(
+            strokes.mapValues { (_, list) -> list.map { it.points } },
+            symbols.values.flatten(),
+            jumps,
+        )
+    }
 
     private val _splits = MutableStateFlow<Map<Pair<Int, Int>, Float>>(emptyMap())
 

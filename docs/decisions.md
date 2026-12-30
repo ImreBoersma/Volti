@@ -346,3 +346,10 @@ The answers to the questions at the start of the milestone:
 - A button in the reader, next to Annotate, turns the view on and off. Volti remembers it for each part. Not a setting under Reading for all parts: some parts have small notes and others do not.
 - DataStore keeps which parts show in the view. It is not in the backup, as the other reader settings. After a restore, the musician turns the view on again.
 - Until [#145](https://github.com/ImreBoersma/Volti/issues/145), the view shows no marks and no `Annotate`. Until [#146](https://github.com/ImreBoersma/Volti/issues/146), a turn in the view does not follow a jump. The view does not use half-page turns or two pages: it already moves on by part of a page.
+
+Marks in the view ([#145](https://github.com/ImreBoersma/Volti/issues/145)):
+
+- Two fingers zoom in when I annotate, as on a page. Not without zoom: a note head in a line is still small for a pen.
+- The toolbar can cover the lowest line. The lines do not move when annotation starts. To reach that line, the musician turns a screenful (the line comes back at the top) or puts the toolbar at a side.
+- A mark outside every line shows too. The first line of a page stretches up, and the last one down, to hold the marks there. It can then show smaller. The lines do not change while the musician annotates, only at `Done`.
+- A stroke or symbol in the view stays on the lines of its page: it stops at the edge of the first and the last line on screen. Else it can land where I do not see it, or below the music of the page before.

@@ -84,7 +84,7 @@ sealed interface ReaderState {
     data class Lines(val strips: List<Strip>, val pageCount: Int) : ReaderState
 
     /** Line [at] of the score. [bitmap] is null when Volti could not render it. */
-    data class Strip(val at: LineAt, val bitmap: Bitmap?)
+    data class Strip(val at: LineAt, val bitmap: Bitmap?, val area: PageArea, val pageShape: Float)
 }
 
 /**
@@ -150,6 +150,9 @@ class ReaderViewModel @JvmOverloads constructor(
     private var lineAt = LineAt(handle.get<Int>(SAVED_PAGE) ?: 0, handle.get<Int>(SAVED_LINE) ?: 0)
     private var linesTop = 0
     private val pageLines = mutableMapOf<Int, PageLines>()
+
+    /** [markReach], on the PDF thread. */
+    private var reach = emptyMap<Int, ClosedFloatingPointRange<Float>>()
 
     /** Rendered lines: those on screen, on the screen before, and on the next one, so that a turn is at once. */
     private val strips = mutableMapOf<LineAt, Bitmap>()
@@ -535,11 +538,12 @@ class ReaderViewModel @JvmOverloads constructor(
      * target of a jump I set.
      */
     fun turnPlain(delta: Int) {
-        if (_state.value !is ReaderState.Page) return
+        if (_state.value !is ReaderState.Page && _state.value !is ReaderState.Lines) return
         sharpJob?.cancel()
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
+            if (linesView) return@onPdfThread turnLines(doc, delta, leave = false)
             val step = if (pairs) delta * 2 else delta
             if (size != null && turns.plain(step, pageCount)) showCurrent(doc, since = tapped)
         }
@@ -561,11 +565,34 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
-    private suspend fun turnLines(doc: ScoreDocument, delta: Int) {
+    /**
+     * How far up and down my marks reach on each page, in widths of the page (the annotations say). A line that does not
+     * hold them grows (M19).
+     */
+    var markReach: Map<Int, ClosedFloatingPointRange<Float>> = emptyMap()
+        set(value) {
+            field = value
+            onPdfThread {
+                val before = strips.keys.associateWith { areaOf(it) }
+                reach = value
+                val doc = document ?: return@onPdfThread
+                if (!linesView || size == null || before.all { (at, area) -> areaOf(at) == area }) return@onPdfThread
+                strips.clear()
+                showLines(doc)
+            }
+        }
+
+    /** What line [at] of a page that Volti already examined shows. */
+    private fun areaOf(at: LineAt): PageArea? {
+        val page = pageLines[at.page] ?: return null
+        return holding(page.areas, page.shape, reach[at.page]).getOrNull(at.line)
+    }
+
+    private suspend fun turnLines(doc: ScoreDocument, delta: Int, leave: Boolean = true) {
         val paging = paging(doc) ?: return
         val to = if (delta > 0) paging.forward(lineAt) else paging.back(lineAt)
         if (to == null) {
-            _edge.tryEmit(delta)
+            if (leave) _edge.tryEmit(delta)
             return
         }
         lineAt = to
@@ -579,7 +606,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val room = linesSize()?.let { it.height.toFloat() / it.width } ?: return null
         return LinePaging({ pageCount }, room, { linesOf(doc, it).areas.size }) { at ->
             val page = linesOf(doc, at.page)
-            val area = page.areas[at.line.coerceAtMost(page.areas.lastIndex)]
+            val area = checkNotNull(areaOf(at.copy(line = at.line.coerceAtMost(page.areas.lastIndex))))
             // A line, or a whole page without lines, is never higher than the screen: it renders smaller to fit.
             minOf(room, (area.bottom - area.top) / ((area.right - area.left) * page.shape))
         }
@@ -619,7 +646,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (at.page in brokenPages || at in brokenLines) return null
         // shortcut: a new bitmap for each line, no reuse as for pages. Reuse them if turns or memory suffer.
         return strips[at] ?: try {
-            doc.renderPage(at.page, size, area = page.areas[at.line]).also { strips[at] = it }
+            doc.renderPage(at.page, size, area = checkNotNull(areaOf(at))).also { strips[at] = it }
         } catch (e: Exception) {
             Diagnostics.w("Can't render page ${at.page + 1} of $uri", e)
             brokenLines += at
@@ -652,7 +679,10 @@ class ReaderViewModel @JvmOverloads constructor(
         goToALineThatIsThere(doc, paging)
         if (pageCount == 0) return run { _state.value = ReaderState.Failed() } // Not even a first page.
         val screen = paging.screen(lineAt)
-        val shown = screen.map { ReaderState.Strip(it, strip(doc, it)) }
+        val shown = screen.map {
+            val bitmap = strip(doc, it) // First: it examines the page.
+            ReaderState.Strip(it, bitmap, checkNotNull(areaOf(it)), linesOf(doc, it.page).shape)
+        }
         _state.update { it as? ReaderState.Failed ?: ReaderState.Lines(shown, pageCount) }
         turns.startAt(lineAt.page) // The page that shows when I go back to whole pages, also after Android stops me.
         val place = lineAt

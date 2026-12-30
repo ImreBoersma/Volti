@@ -27,6 +27,8 @@ data class PageGeometry(
     val panY: Float = 0f,
     val boxLeft: Float = 0f,
     val boxTop: Float = 0f,
+    /** For a line of a page: width over height of the whole page. The bitmap of a thin line is not exact enough. */
+    val shape: Float? = null,
 ) {
     /** On screen, the bitmap is fitted in the box as the reader draws it. */
     private val shown = fitted(bitmapWidth, bitmapHeight, boxWidth, boxHeight)
@@ -45,11 +47,15 @@ data class PageGeometry(
 
     /** The page's height in page units, from the shape of the bitmap and of the area it shows. */
     val pageHeight: Float
-        get() = PAGE_WIDTH * (bitmapHeight / (area.bottom - area.top)) / (bitmapWidth / (area.right - area.left))
+        get() = shape?.let { PAGE_WIDTH / it }
+            ?: (PAGE_WIDTH * (bitmapHeight / (area.bottom - area.top)) / (bitmapWidth / (area.right - area.left)))
 
     /** Whether [screen] is on the page as it shows: the part that the crop leaves, not the surround beside it. */
-    fun shows(screen: Point) = screen.x in left * zoom + panX..(left + shown.width) * zoom + panX &&
-        screen.y in top * zoom + panY..(top + shown.height) * zoom + panY
+    fun shows(screen: Point) = screen.x in topLeft.x..bottomRight.x && screen.y in topLeft.y..bottomRight.y
+
+    /** The corners of what shows, on screen. */
+    val topLeft get() = Point(left * zoom + panX, top * zoom + panY)
+    val bottomRight get() = Point((left + shown.width) * zoom + panX, (top + shown.height) * zoom + panY)
 
     fun toPage(screen: Point) = Point((screen.x - originX) / scale, (screen.y - originY) / scale)
 

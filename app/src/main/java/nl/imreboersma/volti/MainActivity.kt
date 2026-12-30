@@ -50,6 +50,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -515,6 +516,15 @@ private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewMode
             }
         }
     }
+    // Not while I annotate: the lines of the view must not move under my pen. Once at the start also then, when
+    // Android stopped Volti while I annotated.
+    LaunchedEffect(reader, annotations) {
+        annotations.ready.first { it }
+        reader.markReach = annotations.reach.first()
+        annotations.annotating.collectLatest { writing ->
+            if (!writing) annotations.reach.collect { reader.markReach = it }
+        }
+    }
     LaunchedEffect(reader, annotations) { annotations.jumpStart.collect { reader.findingTarget = it != null } }
 }
 
@@ -542,7 +552,6 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
     val view by remember(reader) { reader.state.map { it::class } }.collectAsStateWithLifecycle(
         ReaderState.Loading::class,
     )
-    val lines = view == ReaderState.Lines::class
     // Two fingers zoom in when I annotate. The reader only shows its page image enlarged.
     val zoom = remember { PageZoom() }
     ReaderScreen(
@@ -559,8 +568,6 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         controls = {
             AnnotationControls(
                 annotations,
-                // Marks do not show in the view of the lines yet (#145).
-                canStart = !lines && view != ReaderState.Loading::class,
                 onTurn = reader::turnPlain,
                 onOpenPrevious = { uri ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {

@@ -1,7 +1,25 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.data.PageArea
+
 /** Line [line] (from 0) of page [page] (from 0). */
 data class LineAt(val page: Int, val line: Int)
+
+/**
+ * [areas], the lines of a page of [shape] (width over height), with the first one stretched up and the last one down
+ * to hold marks that reach over [reach], in widths of the page.
+ */
+fun holding(areas: List<PageArea>, shape: Float, reach: ClosedFloatingPointRange<Float>?): List<PageArea> {
+    if (reach == null) return areas
+    val top = (reach.start * shape).coerceIn(0f, 1f)
+    val bottom = (reach.endInclusive * shape).coerceIn(0f, 1f)
+    return areas.mapIndexed { i, area ->
+        area.copy(
+            top = if (i == 0) minOf(area.top, top) else area.top,
+            bottom = if (i == areas.lastIndex) maxOf(area.bottom, bottom) else area.bottom,
+        )
+    }
+}
 
 /**
  * Which lines of a score make a screen in the system-by-system view. A screen holds the lines that fit, and always at

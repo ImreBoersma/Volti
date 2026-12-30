@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
@@ -118,6 +119,8 @@ data class PageOverlay(
     val bitmapHeight: Int,
     val region: Region,
     val slot: Rect? = null,
+    /** For a line of a page: width over height of the whole page. My marks are cut to the line. */
+    val lineShape: Float? = null,
 )
 
 /**
@@ -230,7 +233,7 @@ private fun Pages(
             modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
         )
 
-        is ReaderState.Lines -> LinesView(s)
+        is ReaderState.Lines -> LinesView(s, viewModel, overlay, enlarged)
 
         is ReaderState.Page -> if (s.pairs) {
             TwoPagesView(s, viewModel, overlay, enlarged)
@@ -280,38 +283,72 @@ private fun linesTop() = with(LocalDensity.current) { CORNER.roundToPx() } +
 
 /**
  * The lines on screen, from the top, each as Volti rendered it: as wide as the screen, or smaller when it is a whole
- * page.
+ * page. When I zoom in to annotate, they enlarge as one sheet, and [overlay] gets each, in its place on it.
  */
 @Composable
-private fun LinesView(state: ReaderState.Lines) {
+private fun LinesView(
+    state: ReaderState.Lines,
+    viewModel: ReaderViewModel,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
+    enlarged: () -> Enlarged,
+) {
     val res = LocalResources.current
     val density = LocalDensity.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = with(density) { linesTop().toDp() }),
-    ) {
-        state.strips.forEach { strip ->
-            val bitmap = strip.bitmap
-            val line = stringResource(
-                R.string.line_of_page,
-                count(res, strip.at.line + 1),
-                count(res, strip.at.page + 1),
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        // Where each line is, in whole pixels, so that the lines and their marks are in the same place.
+        var y = linesTop()
+        val placed = state.strips.map { strip ->
+            val across = strip.bitmap?.width ?: width
+            val high = strip.bitmap?.height ?: with(density) { TouchTarget.roundToPx() }
+            val x = (width - across) / 2
+            strip to Rect(x.toFloat(), y.toFloat(), (x + across).toFloat(), (y + high).toFloat()).also { y += high }
+        }
+        val lines = placed.mapNotNull { (strip, slot) ->
+            val bitmap = strip.bitmap ?: return@mapNotNull null
+            PageOverlay(
+                strip.at.page,
+                strip.area,
+                bitmap.width,
+                bitmap.height,
+                Region.Whole,
+                slot,
+                strip.pageShape,
             )
-            if (bitmap == null) {
-                Text(
-                    stringResource(R.string.cant_show_page, count(res, strip.at.page + 1)),
-                    color = LocalReaderColors.current.message,
-                )
-            } else {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = line,
-                    contentScale = ContentScale.Fit,
-                    modifier = with(density) { Modifier.size(bitmap.width.toDp(), bitmap.height.toDp()) },
-                )
+        }
+        val sharp = sharpWhenAtRest(lines, width.toFloat(), height.toFloat(), enlarged, viewModel)
+        val shown = state.strips.mapNotNull { it.bitmap } + sharp.map { it.bitmap }
+        Box(modifier = Modifier.fillMaxSize().tellsWhatShows(viewModel, shown)) {
+            Box(modifier = Modifier.fillMaxSize().enlargedPage(enlarged)) {
+                placed.forEach { (strip, slot) ->
+                    val at = Modifier.offset { IntOffset(slot.left.toInt(), slot.top.toInt()) }
+                    val bitmap = strip.bitmap
+                    if (bitmap == null) {
+                        Text(
+                            stringResource(R.string.cant_show_page, count(res, strip.at.page + 1)),
+                            color = LocalReaderColors.current.message,
+                            textAlign = TextAlign.Center,
+                            modifier = at.fillMaxWidth(),
+                        )
+                    } else {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = stringResource(
+                                R.string.line_of_page,
+                                count(res, strip.at.line + 1),
+                                count(res, strip.at.page + 1),
+                            ),
+                            contentScale = ContentScale.Fit,
+                            modifier = at.then(
+                                with(density) { Modifier.size(bitmap.width.toDp(), bitmap.height.toDp()) },
+                            ),
+                        )
+                    }
+                }
             }
+            SharpParts(sharp)
+            overlay(lines)
         }
     }
 }
@@ -427,9 +464,10 @@ private fun PageView(
     val split = { halfTurnLine?.split ?: MIDDLE }
     // The visible area, rendered sharp when the fingers rest. Not in a half turn, where nothing enlarges.
     val whole = Rect(0f, 0f, box.width.toFloat(), box.height.toFloat())
+    val region = if (page.half) Region.Bottom else Region.Whole
+    val shown = page.bitmap?.let { PageOverlay(page.index, page.area, it.width, it.height, region) }
     val sharp = sharpWhenAtRest(
-        if (page.half || box == IntSize.Zero) emptyList() else listOf(Triple(page.bitmap, page.index, whole)),
-        page.area,
+        if (page.half || box == IntSize.Zero) emptyList() else listOfNotNull(shown),
         whole.width,
         whole.height,
         enlarged,
@@ -441,10 +479,9 @@ private fun PageView(
             .onSizeChanged { box = it }
             .showsPages(page, viewModel, page.bitmaps + sharp.map { it.bitmap }),
     ) {
-        val region = if (page.half) Region.Bottom else Region.Whole
         PageImage(page.bitmap, page.index, region, pageModifier, split)
         SharpParts(sharp)
-        page.bitmap?.let { overlay(listOf(PageOverlay(page.index, page.area, it.width, it.height, region))) }
+        shown?.let { overlay(listOf(it)) }
         if (halfTurnLine != null) {
             NextPageTop(page, split, halfTurnLine.placed, enlarged, overlay)
             if (onSplit != null) halfTurnLine.Drag(onSplit)
@@ -452,24 +489,29 @@ private fun PageView(
     }
 }
 
-/**
- * Says which pages show, for accessibility services and for tests. Tells the ViewModel what is really on screen
- * ([shown]), so that it never draws into those bitmaps. Compose draws them when it records this frame. The screen shows
- * them after the render thread commits the frame. This runs when the page changes, not every frame. When the reader
- * draws no page any more (an error message, or I leave the reader), it says so when that frame is on screen. Then Volti
- * can use the last bitmaps again.
- */
+/** Says which pages show, for accessibility services and for tests. Also [tellsWhatShows]. */
 @Composable
 private fun Modifier.showsPages(page: ReaderState.Page, viewModel: ReaderViewModel, shown: List<Bitmap>): Modifier {
-    val view = LocalView.current
     val shownPage = shownPageText(page)
+    return semantics { stateDescription = shownPage }.tellsWhatShows(viewModel, shown)
+}
+
+/**
+ * Tells the ViewModel what is really on screen ([shown]), so that it never draws into those bitmaps. Compose draws them
+ * when it records this frame. The screen shows them after the render thread commits the frame. This runs when the page
+ * changes, not every frame. When the reader draws none any more (an error message, or I leave the reader), it says so
+ * when that frame is on screen. Then Volti can use the last bitmaps again.
+ */
+@Composable
+private fun Modifier.tellsWhatShows(viewModel: ReaderViewModel, shown: List<Bitmap>): Modifier {
+    val view = LocalView.current
     DisposableEffect(view) {
         onDispose {
             viewModel.onDrawn(emptyList())
             view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(emptyList()) }
         }
     }
-    return semantics { stateDescription = shownPage }.drawWithContent {
+    return drawWithContent {
         drawContent()
         viewModel.onDrawn(shown)
         view.viewTreeObserver.registerFrameCommitCallback { viewModel.onPresented(shown) }
@@ -515,7 +557,11 @@ private fun TwoPagesView(
             Triple(leftBitmap, leftIndex, slot(x, middle)),
             Triple(page.right, page.rightIndex, slot(middle, middle + shownHeight * rightShape)),
         )
-        val sharp = sharpWhenAtRest(pages, page.area, width, height, enlarged, viewModel)
+        val overlays = pages.mapNotNull { (bitmap, index, slot) ->
+            if (bitmap == null || index == null) return@mapNotNull null
+            PageOverlay(index, page.area, bitmap.width, bitmap.height, Region.Whole, slot)
+        }
+        val sharp = sharpWhenAtRest(overlays, width, height, enlarged, viewModel)
         Box(modifier = Modifier.fillMaxSize().showsPages(page, viewModel, page.bitmaps + sharp.map { it.bitmap })) {
             Box(modifier = Modifier.fillMaxSize().enlargedPage(enlarged)) {
                 for ((bitmap, index, slot) in pages) {
@@ -533,39 +579,33 @@ private fun TwoPagesView(
                 }
             }
             SharpParts(sharp)
-            overlay(
-                pages.mapNotNull { (bitmap, index, slot) ->
-                    if (bitmap == null || index == null) return@mapNotNull null
-                    PageOverlay(index, page.area, bitmap.width, bitmap.height, Region.Whole, slot)
-                },
-            )
+            overlay(overlays)
         }
     }
 }
 
 /**
- * With the pages enlarged (one, or two side by side), the visible area of each, rendered sharp when the fingers rest
- * on a [width] x [height] screen. Empty while they move, or at the whole page.
+ * With [pages] enlarged (pages, or lines), the visible area of each, rendered sharp when the fingers rest on a [width]
+ * x [height] screen. Empty while they move, or at the whole page.
  */
 @Composable
 private fun sharpWhenAtRest(
-    pages: List<Triple<Bitmap?, Int?, Rect>>,
-    area: PageArea,
+    pages: List<PageOverlay>,
     width: Float,
     height: Float,
     enlarged: () -> Enlarged,
     viewModel: ReaderViewModel,
 ): List<ReaderViewModel.Sharp> {
     var resting by remember { mutableStateOf<List<Pair<Int, SharpPart>>>(emptyList()) }
-    LaunchedEffect(pages, area, width, height) {
+    LaunchedEffect(pages, width, height) {
         snapshotFlow { enlarged() }.collectLatest { now ->
             resting = emptyList()
-            val parts = pages.mapNotNull { (bitmap, index, slot) ->
-                if (bitmap == null || index == null) return@mapNotNull null
+            val parts = pages.mapNotNull { page ->
+                val slot = page.slot ?: Rect(0f, 0f, width, height)
                 sharpPart(
-                    now, area, bitmap.width, bitmap.height, slot.width, slot.height, width, height, slot.left,
-                    slot.top,
-                )?.let { index to it }
+                    now, page.area, page.bitmapWidth, page.bitmapHeight, slot.width, slot.height, width, height,
+                    slot.left, slot.top,
+                )?.let { page.index to it }
             }
             if (parts.isNotEmpty()) delay(SHARPEN_AFTER)
             viewModel.sharpen(parts)

@@ -891,6 +891,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object get(androidx.compose.ui.semantics.SemanticsPropertyKey);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object getOrElse(androidx.compose.ui.semantics.SemanticsPropertyKey, kotlin.jvm.functions.Function0);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object getOrElseNullable(androidx.compose.ui.semantics.SemanticsPropertyKey, kotlin.jvm.functions.Function0);
     #noinspection ShrinkerUnresolvedReference
     boolean isClearingSemantics();

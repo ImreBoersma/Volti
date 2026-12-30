@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.data.PageArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -66,5 +67,16 @@ class LinePagingTest {
         }
         assertEquals(listOf(LineAt(0, 0), LineAt(1, 0)), paging.screen(LineAt(0, 0)))
         assertNull(paging.forward(LineAt(0, 0)))
+    }
+
+    @Test
+    fun theOuterLinesStretchToHoldMyMarks() {
+        val lines = listOf(PageArea(0f, 0.2f, 1f, 0.5f), PageArea(0f, 0.5f, 1f, 0.8f))
+        // A page half as wide as it is high: a mark 1.9 widths down is at 0.95 of the page.
+        assertEquals(
+            listOf(PageArea(0f, 0.05f, 1f, 0.5f), PageArea(0f, 0.5f, 1f, 0.95f)),
+            holding(lines, 0.5f, 0.1f..1.9f),
+        )
+        assertEquals(lines, holding(lines, 0.5f, 0.6f..1.2f))
     }
 }
