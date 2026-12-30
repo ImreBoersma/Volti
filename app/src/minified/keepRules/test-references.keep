@@ -4596,6 +4596,8 @@
 -keep class nl.imreboersma.volti.ui.components.ControlsKt {
     #noinspection ShrinkerUnresolvedReference
     void ControlsPreview(androidx.compose.runtime.Composer, int);
+    #noinspection ShrinkerUnresolvedReference
+    void SearchField(java.lang.String, kotlin.jvm.functions.Function1, java.lang.String, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.components.Download
