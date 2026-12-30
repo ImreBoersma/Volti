@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,7 +13,9 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -35,6 +38,7 @@ import kotlinx.coroutines.withTimeout
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.SetlistPieces
 import nl.imreboersma.volti.VoltiApp
+import nl.imreboersma.volti.data.setLinesView
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
@@ -90,7 +94,10 @@ class SetlistPlayTest {
             // Setlists outlive their ensemble now: this test's go with it.
             db.setlists().forEnsemble(ensemble.id).first().forEach { db.setlists().remove(it.id) }
             // So do the names I gave its parts: not left behind for the next run.
-            db.files().all(ensemble.id).forEach { db.files().forgetName(it.scoreKey) }
+            db.files().all(ensemble.id).forEach {
+                db.files().forgetName(it.scoreKey)
+                nl.imreboersma.volti.data.ReaderSettingsStore(context).setLinesView(it.scoreKey, false)
+            }
             Syncer.get(context).remove(ensemble) // With the PDFs written for it.
         }
     }
@@ -153,6 +160,51 @@ class SetlistPlayTest {
         compose.runOnUiThread { nav.popBackStack() } // Back goes to the setlist, not through the pieces played.
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
     }
+
+    /** #146: the view of the lines plays a setlist too. Its pedal goes past the last line into the next piece. */
+    @Test
+    fun inTheViewOfTheLinesThePedalPlaysOnIntoTheNextPiece() {
+        val setlist = runBlocking {
+            val ensemble = db.ensembles().add(
+                Ensemble(
+                    name = "Setlist play test",
+                    instrument = "Horn",
+                    folderId = "f" + UUID.randomUUID().toString().take(12),
+                ),
+            )
+            db.files().save(listOf(piece(ensemble, "first", pages = 2), piece(ensemble, "second", pages = 3)))
+            db.setlists().add(Setlist(ensembleId = ensemble, name = "Concert", createdAt = 1)).also {
+                db.setlists().setPieces(it, listOf("first", "second").map { PieceKey(ensemble, it) })
+            }
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(SetlistPieces(setlist)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Play").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Show the lines large").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Show the lines large").performClick()
+
+        // A page without staves is one line.
+        fun showsLineOf(page: Int) = compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Line 1 of page $page").fetchSemanticsNodes().isNotEmpty()
+        }
+        showsLineOf(1)
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        showsLineOf(2)
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        waitFor("Page 1 of 3") // The second piece, in its own view: whole pages.
+        assertEquals(1, reader()?.position)
+        pedal(KeyEvent.KEYCODE_PAGE_UP)
+        showsLineOf(2) // The first piece again, at its end.
+        assertEquals(0, reader()?.position)
+    }
+
+    private fun pedal(key: Int) = InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(key)
 
     /**
      * The check of #97: with two pages, a piece that ends on a left page has an empty right page. The next piece starts

@@ -63,6 +63,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.imreboersma.volti.annotate.AnnotationControls
 import nl.imreboersma.volti.annotate.AnnotationViewModel
+import nl.imreboersma.volti.annotate.PAGE_WIDTH
 import nl.imreboersma.volti.annotate.PageAnnotations
 import nl.imreboersma.volti.annotate.PageZoom
 import nl.imreboersma.volti.annotate.zoomToAnnotate
@@ -511,7 +512,9 @@ private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewMode
             annotations.ready.first { it }
             annotations.jumps.collect { jumps ->
                 reader.setJumps(
-                    jumps.map { PageJump(it.id, it.fromPage, it.toPage) },
+                    jumps.map {
+                        PageJump(it.id, it.fromPage, it.toPage, it.fromY / PAGE_WIDTH, it.toY / PAGE_WIDTH)
+                    },
                 )
             }
         }

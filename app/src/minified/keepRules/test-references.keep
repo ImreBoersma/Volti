@@ -4455,7 +4455,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.PageJump {
     #noinspection ShrinkerUnresolvedReference
-    <init>(java.lang.String, int, int);
+    <init>(java.lang.String, int, int, float, float, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderPiecesKt {
@@ -4561,6 +4561,8 @@
     void setLinesView(boolean);
     #noinspection ShrinkerUnresolvedReference
     void step(boolean);
+    #noinspection ShrinkerUnresolvedReference
+    void turnPlain(int);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.RemoveTextsKt {

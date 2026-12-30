@@ -158,6 +158,14 @@ class ReaderViewModel @JvmOverloads constructor(
     private val strips = mutableMapOf<LineAt, Bitmap>()
     private val brokenLines = mutableSetOf<LineAt>()
 
+    /** The lines on screen. */
+    private var shownLines = emptyList<LineAt>()
+
+    /** The jumps came in once. Later changes come while I annotate, and then the lines do not move. */
+    private var jumpsLoaded = false
+
+    private val lineJumps by lazy { LineJumps(turns) { page, at -> lineOf(checkNotNull(document), page, at) } }
+
     /** The window has room for two pages side by side (wide, and high enough to read two). */
     private var wide = false
 
@@ -232,8 +240,12 @@ class ReaderViewModel @JvmOverloads constructor(
                 viewModelScope.launch(Dispatchers.Main) { handle[SAVED_SPENT] = spent }
             }
             // Their targets are ready before the turn that needs them.
+            val first = !jumpsLoaded
+            jumpsLoaded = true
             val doc = document ?: return@launch
-            if (size != null && _state.value is ReaderState.Page) fillWindow(doc)
+            if (size == null) return@launch
+            if (_state.value is ReaderState.Page) fillWindow(doc)
+            if (first && linesView && jumps.isNotEmpty()) showLines(doc)
         }
     }
 
@@ -543,7 +555,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
-            if (linesView) return@onPdfThread turnLines(doc, delta, leave = false)
+            if (linesView) return@onPdfThread turnLines(doc, delta, plain = true)
             val step = if (pairs) delta * 2 else delta
             if (size != null && turns.plain(step, pageCount)) showCurrent(doc, since = tapped)
         }
@@ -557,6 +569,9 @@ class ReaderViewModel @JvmOverloads constructor(
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
             linesView = on
+            // A half turn that took a jump gives it back: the view of the lines takes it at its line.
+            if (on) turns.whole()
+            lineJumps.forget()
             // Where I am stays: the page of the top line, or the top of the page that shows.
             if (on) lineAt = LineAt(current, 0) else turns.startAt(if (pairs) current - current % 2 else current)
             window.clear()
@@ -576,9 +591,11 @@ class ReaderViewModel @JvmOverloads constructor(
                 val before = strips.keys.associateWith { areaOf(it) }
                 reach = value
                 val doc = document ?: return@onPdfThread
-                if (!linesView || size == null || before.all { (at, area) -> areaOf(at) == area }) return@onPdfThread
-                strips.clear()
-                showLines(doc)
+                if (!linesView || size == null) return@onPdfThread
+                // A line that holds a mark now, or a jump that I set or erased: it shows now, not at the next turn.
+                val grown = before.any { (at, area) -> areaOf(at) != area }
+                if (grown) strips.clear()
+                if (grown || paging(doc)?.screen(lineAt) != shownLines) showLines(doc)
             }
         }
 
@@ -588,15 +605,30 @@ class ReaderViewModel @JvmOverloads constructor(
         return holding(page.areas, page.shape, reach[at.page]).getOrNull(at.line)
     }
 
-    private suspend fun turnLines(doc: ScoreDocument, delta: Int, leave: Boolean = true) {
+    /** A screenful on, along a jump, or back. [plain]: past every jump and not out of the score. */
+    private suspend fun turnLines(doc: ScoreDocument, delta: Int, plain: Boolean = false) {
         val paging = paging(doc) ?: return
-        val to = if (delta > 0) paging.forward(lineAt) else paging.back(lineAt)
+        if (shownLines.isEmpty()) return
+        if (plain) lineJumps.forget()
+        val to = when {
+            !plain -> lineJumps.turn(paging, shownLines, delta > 0, pageCount)
+            delta > 0 -> paging.after(shownLines.last())
+            else -> paging.back(lineAt)
+        }
         if (to == null) {
-            if (leave) _edge.tryEmit(delta)
+            if (!plain) _edge.tryEmit(delta)
             return
         }
         lineAt = to
         showLines(doc)
+    }
+
+    /** The line of page [page] that is [at] widths of the page down. */
+    private fun lineOf(doc: ScoreDocument, page: Int, at: Float): LineAt {
+        val lines = linesOf(doc, page)
+        val down = at * lines.shape
+        val line = lines.areas.indices.firstOrNull { down < checkNotNull(areaOf(LineAt(page, it))).bottom }
+        return LineAt(page, line ?: lines.areas.lastIndex)
     }
 
     /** The width and the height that the lines can use. Null before the first size. */
@@ -604,12 +636,19 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private fun paging(doc: ScoreDocument): LinePaging? {
         val room = linesSize()?.let { it.height.toFloat() / it.width } ?: return null
-        return LinePaging({ pageCount }, room, { linesOf(doc, it).areas.size }) { at ->
-            val page = linesOf(doc, at.page)
-            val area = checkNotNull(areaOf(at.copy(line = at.line.coerceAtMost(page.areas.lastIndex))))
-            // A line, or a whole page without lines, is never higher than the screen: it renders smaller to fit.
-            minOf(room, (area.bottom - area.top) / ((area.right - area.left) * page.shape))
-        }
+        return LinePaging(
+            { pageCount },
+            room,
+            { linesOf(doc, it).areas.size },
+            // While I look for the target of a jump, every line shows.
+            cut = { !findingTarget && lineJumps.at(it, pageCount) != null },
+            height = { at ->
+                val page = linesOf(doc, at.page)
+                val area = checkNotNull(areaOf(at.copy(line = at.line.coerceAtMost(page.areas.lastIndex))))
+                // A line, or a whole page without lines, is never higher than the screen: it renders smaller to fit.
+                minOf(room, (area.bottom - area.top) / ((area.right - area.left) * page.shape))
+            },
+        )
     }
 
     /**
@@ -684,14 +723,19 @@ class ReaderViewModel @JvmOverloads constructor(
             ReaderState.Strip(it, bitmap, checkNotNull(areaOf(it)), linesOf(doc, it.page).shape)
         }
         _state.update { it as? ReaderState.Failed ?: ReaderState.Lines(shown, pageCount) }
+        shownLines = screen
         turns.startAt(lineAt.page) // The page that shows when I go back to whole pages, also after Android stops me.
         val place = lineAt
+        val spent = ArrayList(turns.spentJumps)
         viewModelScope.launch(Dispatchers.Main) {
+            handle[SAVED_SPENT] = spent
             handle[SAVED_PAGE] = place.page
             handle[SAVED_LINE] = place.line
         }
-        val next = paging.forward(lineAt)?.let(paging::screen).orEmpty()
-        val before = paging.back(lineAt)?.let(paging::screen).orEmpty()
+        // What a turn shows next: along the jump from the last line, or on.
+        val ahead = lineJumps.at(screen.last(), pageCount)?.let(lineJumps::target) ?: paging.forward(lineAt)
+        val next = ahead?.let(paging::screen).orEmpty()
+        val before = (lineJumps.returnsTo ?: paging.back(lineAt))?.let(paging::screen).orEmpty()
         strips.keys.retainAll((screen + next + before).toSet())
         for (at in next) {
             currentCoroutineContext().ensureActive()

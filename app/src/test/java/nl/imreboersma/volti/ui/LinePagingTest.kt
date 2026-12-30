@@ -7,7 +7,12 @@ import org.junit.Test
 
 class LinePagingTest {
     /** Pages with these numbers of lines, each line 1 high, on a screen [room] high. */
-    private fun paging(room: Float, vararg lines: Int) = LinePaging({ lines.size }, room, { lines[it] }, { 1f })
+    private fun paging(room: Float, vararg lines: Int) = LinePaging(
+        { lines.size },
+        room,
+        { lines[it] },
+        height = { 1f },
+    )
 
     private fun LinePaging.forwardFrom(start: LineAt) =
         generateSequence(start) { forward(it) }.take(50).map { screen(it) }.toList()
@@ -37,7 +42,7 @@ class LinePagingTest {
     @Test
     fun aWholePageTakesAScreenOfItsOwn() {
         val heights = mapOf(1 to 3f)
-        val paging = LinePaging({ 3 }, 3f, { if (it == 1) 1 else 2 }, { heights[it.page] ?: 1f })
+        val paging = LinePaging({ 3 }, 3f, { if (it == 1) 1 else 2 }, height = { heights[it.page] ?: 1f })
         val screens = generateSequence(LineAt(0, 0)) { paging.forward(it) }.map { paging.screen(it) }.toList()
         assertEquals("0.0 0.1 | 1.0 | 2.0 2.1", names(screens))
     }
@@ -78,5 +83,42 @@ class LinePagingTest {
             holding(lines, 0.5f, 0.1f..1.9f),
         )
         assertEquals(lines, holding(lines, 0.5f, 0.6f..1.2f))
+    }
+
+    @Test
+    fun aScreenEndsAtTheLineWithAJump() {
+        val paging = LinePaging({ 1 }, room = 4f, count = { 8 }, height = { 1f }, cut = { it.line == 2 })
+        assertEquals(listOf(0, 1, 2), paging.screen(LineAt(0, 0)).map { it.line })
+        // Back to a screen that reaches where I am: it does not start before the jump.
+        assertEquals(LineAt(0, 3), paging.endingAt(LineAt(0, 5)))
+    }
+
+    @Test
+    fun aJumpIsTakenOnceAndBackReturns() {
+        val turns = PageTurns()
+        turns.jumps = listOf(PageJump("coda", 0, 0, fromAt = 2f, toAt = 6f))
+        val jumps = LineJumps(turns) { page, at -> LineAt(page, at.toInt()) }
+        val paging = LinePaging({ 1 }, room = 4f, count = { 8 }, cut = { jumps.at(it, 1) != null }) { 1f }
+
+        val target = jumps.turn(paging, paging.screen(LineAt(0, 0)), forward = true, pageCount = 1)
+        assertEquals(LineAt(0, 6), target)
+        assertEquals(LineAt(0, 0), jumps.turn(paging, paging.screen(LineAt(0, 6)), forward = false, pageCount = 1))
+        assertEquals("cut again", 3, paging.screen(LineAt(0, 0)).size)
+        jumps.turn(paging, paging.screen(LineAt(0, 0)), forward = true, pageCount = 1)
+        jumps.forget()
+        assertEquals("taken: a full screen", 4, paging.screen(LineAt(0, 0)).size)
+    }
+
+    @Test
+    fun aTurnAfterAJumpIsErasedPassesNoLineThatIDidNotSee() {
+        val turns = PageTurns()
+        turns.jumps = listOf(PageJump("coda", 0, 0, fromAt = 2f, toAt = 6f))
+        val jumps = LineJumps(turns) { page, at -> LineAt(page, at.toInt()) }
+        val paging = LinePaging({ 1 }, room = 4f, count = { 8 }, cut = { jumps.at(it, 1) != null }) { 1f }
+        val shown = paging.screen(LineAt(0, 0))
+
+        turns.jumps = emptyList() // Erased. The screen still ends at line 3.
+
+        assertEquals(LineAt(0, 2), jumps.turn(paging, shown, forward = true, pageCount = 1))
     }
 }

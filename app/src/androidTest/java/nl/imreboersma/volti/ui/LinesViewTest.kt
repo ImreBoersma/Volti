@@ -24,8 +24,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.VoltiApp
+import nl.imreboersma.volti.annotate.PAGE_WIDTH
 import nl.imreboersma.volti.data.ReaderSettingsStore
 import nl.imreboersma.volti.data.setLinesView
+import nl.imreboersma.volti.db.VoltiDatabase
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,6 +37,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.MessageDigest
 
 /** The system-by-system view (M19): a part line by line, large, and the pedal goes on a screenful at a time. */
 @RunWith(AndroidJUnit4::class)
@@ -47,10 +50,14 @@ class LinesViewTest {
 
     private lateinit var nav: NavHostController
     private lateinit var score: Reader
+    private lateinit var scoreKey: String
 
     @After
     fun forgetTheView() = runBlocking {
-        ReaderSettingsStore(InstrumentationRegistry.getInstrumentation().targetContext).setLinesView(score.uri, false)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ReaderSettingsStore(context).setLinesView(score.uri, false)
+        VoltiDatabase.get(context).openHelper.writableDatabase
+            .execSQL("DELETE FROM annotation_jump WHERE id = 'lines-test'")
     }
 
     /** Pages in portrait, with [staves] on each. */
@@ -70,11 +77,25 @@ class LinesViewTest {
         }
         file.outputStream().use(doc::writeTo)
         doc.close()
+        val md5 = MessageDigest.getInstance("MD5").digest(file.readBytes())
+        scoreKey = "local:" + md5.joinToString("") { "%02x".format(it) }
         return Reader(Uri.fromFile(file).toString())
     }
 
-    private fun open(window: DpSize, staves: List<Int> = listOf(10, 3)) {
+    /** A jump from the middle staff line of [from] to that of [to], each a page and a staff from 0. */
+    private fun jump(from: Pair<Int, Int>, to: Pair<Int, Int>) {
+        fun down(staff: Int) = (60f + staff * 75f + 12f) * PAGE_WIDTH / 595f
+        VoltiDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext).openHelper.writableDatabase
+            .execSQL(
+                "INSERT INTO annotation_jump(id, scoreKey, fromPage, fromX, fromY, toPage, toX, toY, color) " +
+                    "VALUES ('lines-test', ?, ?, 500, ?, ?, 500, ?, 0)",
+                arrayOf<Any>(scoreKey, from.first, down(from.second), to.first, down(to.second)),
+            )
+    }
+
+    private fun open(window: DpSize, staves: List<Int> = listOf(10, 3), before: () -> Unit = {}) {
         score = part(staves)
+        before()
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(window)) {
                 nav = rememberNavController()
@@ -152,6 +173,36 @@ class LinesViewTest {
         assertEquals("Line 1 of page 1", lines().first())
         pedal(KeyEvent.KEYCODE_PAGE_DOWN)
         assertEquals((1..3).map { "Line $it of page 2" }, lines().takeLast(3))
+    }
+
+    private fun assertScreen(first: String, last: String) =
+        assertEquals(first to last, lines().first() to lines().last())
+
+    @Test
+    fun aJumpCutsTheScreenAtItsLineAndLandsOnTheTargetLine() {
+        open(DpSize(1000.dp, 600.dp)) { jump(from = 0 to 2, to = 1 to 1) }
+        showLines()
+        compose.waitUntil(10_000) { lines().last() == "Line 3 of page 1" } // The jumps load after the part.
+
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        assertScreen("Line 2 of page 2", "Line 3 of page 2")
+        pedal(KeyEvent.KEYCODE_PAGE_UP) // Back right after the jump.
+        assertScreen("Line 1 of page 1", "Line 3 of page 1")
+    }
+
+    @Test
+    fun aJumpBackOnThePageIsTakenOnce() {
+        open(DpSize(1000.dp, 600.dp)) { jump(from = 0 to 5, to = 0 to 1) }
+        showLines()
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        compose.waitUntil(10_000) { lines().last() == "Line 6 of page 1" }
+
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        assertScreen("Line 2 of page 1", "Line 4 of page 1")
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN)
+        assertScreen("Line 4 of page 1", "Line 6 of page 1")
+        pedal(KeyEvent.KEYCODE_PAGE_DOWN) // The second time through, I play on.
+        assertScreen("Line 6 of page 1", "Line 8 of page 1")
     }
 
     @Test

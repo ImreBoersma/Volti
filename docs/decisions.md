@@ -353,3 +353,8 @@ Marks in the view ([#145](https://github.com/ImreBoersma/Volti/issues/145)):
 - The toolbar can cover the lowest line. The lines do not move when annotation starts. To reach that line, the musician turns a screenful (the line comes back at the top) or puts the toolbar at a side.
 - A mark outside every line shows too. The first line of a page stretches up, and the last one down, to hold the marks there. It can then show smaller. The lines do not change while the musician annotates, only at `Done`.
 - A stroke or symbol in the view stays on the lines of its page: it stops at the edge of the first and the last line on screen. Else it can land where I do not see it, or below the music of the page before.
+
+Jumps in the view ([#146](https://github.com/ImreBoersma/Volti/issues/146)):
+
+- A screen ends at a line with a jump that the next turn takes, with empty space below it. The next screen starts at the target line. Not a full screen: the musician then reads past the jump.
+- A jump to another line of the same page counts too: the view can show it. A jump is taken once, as on a page, and Back right after it returns.

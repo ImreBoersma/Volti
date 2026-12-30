@@ -25,11 +25,13 @@ fun holding(areas: List<PageArea>, shape: Float, reach: ClosedFloatingPointRange
  * Which lines of a score make a screen in the system-by-system view. A screen holds the lines that fit, and always at
  * least one. The next screen starts with the last line of this one, so that I keep my place. [room] is how high the
  * screen is and [height] how high a line shows, both in the same unit. [count] is the lines of a page, at least one.
+ * A screen ends at a line that [cut]s it: one with a jump that the next turn takes.
  */
 class LinePaging(
     private val pageCount: () -> Int,
     private val room: Float,
     private val count: (page: Int) -> Int,
+    private val cut: (LineAt) -> Boolean = { false },
     private val height: (LineAt) -> Float,
 ) {
     fun next(at: LineAt): LineAt? = when {
@@ -49,7 +51,7 @@ class LinePaging(
         val lines = mutableListOf(start)
         var used = height(start)
         var line = next(start)
-        while (line != null) {
+        while (line != null && !cut(lines.last())) {
             // To ask for its height can show that its page is not there, and then the count is lower.
             val high = height(line)
             if (used + high > room || line.page >= pageCount()) break
@@ -61,8 +63,10 @@ class LinePaging(
     }
 
     /** Where the next screen starts, or null when the screen at [start] shows the end of the score. */
-    fun forward(start: LineAt): LineAt? {
-        val last = screen(start).last()
+    fun forward(start: LineAt) = after(screen(start).last())
+
+    /** Where the screen after one that ends with [last] starts, or null at the end of the score. */
+    fun after(last: LineAt): LineAt? {
         val unseen = next(last) ?: return null
         // With the last line again, when a new line then fits below it. Else a page turn would show nothing new.
         return if (unseen in screen(last)) last else unseen
@@ -79,7 +83,8 @@ class LinePaging(
         var first = last
         var used = height(last)
         while (true) {
-            val line = previous(first) ?: return first
+            val line = previous(first)
+            if (line == null || cut(line)) return first
             used += height(line)
             if (used > room) return first
             first = line

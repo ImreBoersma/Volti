@@ -53,8 +53,12 @@ class ReaderViewModelLinesTest {
         override fun close() = Unit
     }
 
-    private fun open(document: Document, lines: Boolean, fromEnd: Boolean): ReaderViewModel {
-        val settings = ReaderSettings(cropMargins = false, linesViewScores = if (lines) setOf(URI) else emptySet())
+    private fun open(document: Document, lines: Boolean, fromEnd: Boolean, halves: Boolean = false): ReaderViewModel {
+        val settings = ReaderSettings(
+            cropMargins = false,
+            halfPageTurns = halves,
+            linesViewScores = if (lines) setOf(URI) else emptySet(),
+        )
         val factory = viewModelFactory {
             initializer {
                 ReaderViewModel(
@@ -94,6 +98,36 @@ class ReaderViewModelLinesTest {
             vm.step(true)
             assertEquals(1, withTimeout(5.seconds) { edge.await() })
         }
+    }
+
+    @Test
+    fun backAfterATurnPastEveryJumpDoesNotReturnAlongTheJump() {
+        val vm = open(Document(pageCount = 5), lines = true, fromEnd = false)
+        vm.setJumps(listOf(PageJump("ds", 0, 2)))
+        vm.awaitLinesOf(0)
+        vm.step(true)
+        vm.awaitLinesOf(2)
+        vm.turnPlain(1)
+        vm.awaitLinesOf(3)
+
+        vm.step(false)
+
+        vm.awaitLinesOf(2)
+    }
+
+    @Test
+    fun aViewSwitchInAHalfTurnKeepsTheJump() {
+        val vm = open(Document(pageCount = 5), lines = false, fromEnd = false, halves = true)
+        vm.setJumps(listOf(PageJump("coda", 0, 3)))
+        vm.await { it is ReaderState.Page }
+        vm.step(true) // Half a turn: the top of the target, and I still read the first page.
+        vm.await { it is ReaderState.Page && it.half }
+
+        vm.setLinesView(true)
+        vm.awaitLinesOf(0)
+        vm.step(true)
+
+        vm.awaitLinesOf(3)
     }
 
     @Test

@@ -1,7 +1,10 @@
 package nl.imreboersma.volti.ui
 
-/** A jump as a turn takes it: from page [from] to page [to], 0-based. */
-data class PageJump(val id: String, val from: Int, val to: Int)
+/**
+ * A jump as a turn takes it: from page [from] to page [to], 0-based. [fromAt] and [toAt] are how far down the page each
+ * end is, in widths of the page: the view of the lines needs the line.
+ */
+data class PageJump(val id: String, val from: Int, val to: Int, val fromAt: Float = 0f, val toAt: Float = 0f)
 
 /**
  * Where I am in a score, and where a turn takes me: a page forward, or along a jump that I set. A turn takes a jump
@@ -75,6 +78,17 @@ class PageTurns(
         undoJump()
         startAt(page)
     }
+
+    /** The view of the lines takes its jumps itself (by line), and keeps which are taken here, for both views. */
+    fun spend(id: String) {
+        spent += id
+    }
+
+    fun unspend(id: String) {
+        spent -= id
+    }
+
+    fun unspendAll() = spent.clear()
 
     /** Every jump as taken. When I return here from the next score, a turn forward goes there, not round again. */
     fun spendAll() {
