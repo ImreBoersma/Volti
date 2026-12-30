@@ -138,6 +138,43 @@ class DisplayNameTest {
         assertEquals("back to the file name", null, runBlocking { db.files().all(ensemble).single().displayName })
     }
 
+    /** A tap beside Rename closes it, but not after I typed. Then only Cancel or Back does. */
+    @Test
+    fun aTapOutsideKeepsWhatITypedInRename() {
+        val ensemble = runBlocking {
+            val id = db.ensembles().add(
+                Ensemble(name = "Name test", instrument = "Horn", folderId = "f" + UUID.randomUUID()),
+            )
+            db.files().save(
+                listOf(EnsembleFile(id, "f" + UUID.randomUUID(), null, "Gigue.pdf", emptyList(), "0".repeat(32), 1)),
+            )
+            id
+        }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
+        waitFor("Gigue")
+        fun rename() {
+            compose.onNodeWithContentDescription("More for Gigue").performClick()
+            compose.onNodeWithText("Rename").performClick()
+            compose.waitUntil(10_000) { runCatching { nameField("Title", "Gigue").assertExists() }.isSuccess }
+        }
+        rename()
+        tapBesideTheDialogue()
+        compose.waitUntil(5_000) { !shows("Cancel") }
+
+        rename()
+        nameField("Composer").performTextReplacement("Bach")
+        compose.waitForIdle() // The dialogue knows that I typed.
+        tapBesideTheDialogue()
+        compose.waitForIdle()
+        nameField("Composer", "Bach").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitUntil(5_000) { !shows("Cancel") }
+    }
+
     /** When I save the suggested name as it is, it is the name I chose. The list shows it, not the file name. */
     @Test
     fun theSuggestedNameSavedAsItIsIsKept() {

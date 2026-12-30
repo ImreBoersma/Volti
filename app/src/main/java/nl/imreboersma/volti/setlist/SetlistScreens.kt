@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -719,6 +720,8 @@ private fun AddPieces(candidates: List<PartIn>, onAdd: (List<PieceKey>) -> Unit,
     fun PartIn.id() = "${file.ensembleId}:${file.fileId}"
     AlertDialog(
         onDismissRequest = onCancel,
+        // A tap beside the dialogue does not throw away my ticks or my search (#142).
+        properties = DialogProperties(dismissOnClickOutside = ticked.isEmpty() && query.isEmpty()),
         title = { Text(stringResource(R.string.add_pieces)) },
         text = {
             Column {
@@ -777,6 +780,8 @@ private fun NameDialog(
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onCancel,
+        // A tap beside the dialogue does not throw away what I typed (#142).
+        properties = DialogProperties(dismissOnClickOutside = name == initial),
         title = { Text(title) },
         text = {
             OutlinedTextField(

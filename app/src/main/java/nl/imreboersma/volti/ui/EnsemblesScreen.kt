@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -868,6 +869,8 @@ private fun ReviewSuggestions(suggestions: List<EnsembleFile>, onDone: (Set<Stri
     val chosen = ticked intersect suggestions.map { it.fileId }.toSet() // I cannot choose a file that went meanwhile.
     AlertDialog(
         onDismissRequest = onCancel,
+        // A tap beside the dialogue does not throw away what I unticked (#142).
+        properties = DialogProperties(dismissOnClickOutside = chosen.size == suggestions.size),
         title = { Text(stringResource(R.string.review_title)) },
         text = {
             LazyColumn {

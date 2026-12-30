@@ -113,6 +113,19 @@ class RotationTest {
         compose.onNode(inDialog("Farandole - Horn 1")).assertIsOn()
     }
 
+    /** A tap beside the dialogue does not tick the part again that I unticked. */
+    @Test
+    fun aTapOutsideKeepsWhatIUnticked() {
+        openEnsemble()
+        compose.onNodeWithText("Review").performClick()
+        compose.waitUntil(5_000) { shows("Bolero - Horn 1") }
+        compose.onNode(inDialog("Bolero - Horn 1")).performClick()
+        compose.waitForIdle()
+        tapBesideTheDialogue()
+        compose.waitForIdle()
+        compose.onNode(inDialog("Bolero - Horn 1")).assertIsOff()
+    }
+
     @Test
     fun aNameHalfTypedInPortraitStaysInLandscape() {
         val tester = openEnsemble(landscape = false)

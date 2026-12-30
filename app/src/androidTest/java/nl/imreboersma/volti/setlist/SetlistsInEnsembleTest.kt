@@ -24,6 +24,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.ui.tapBesideTheDialogue
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +104,31 @@ class SetlistsInEnsembleTest {
             opened.id,
             nav.currentBackStackEntry!!.toRoute<SetlistPieces>().setlistId,
         )
+    }
+
+    /** A tap beside the dialogue closes it, but not after I typed. Then only Cancel or Back does. */
+    @Test
+    fun aTapOutsideKeepsTheNameITyped() {
+        val ensemble = runBlocking { db.ensembles().add(Ensemble(name = "Setlists in ensemble", instrument = "Horn")) }
+        compose.setContent {
+            nav = rememberNavController()
+            VoltiTheme { VoltiApp(nav) }
+        }
+        compose.runOnUiThread { nav.navigate(EnsembleFiles(ensemble)) }
+        compose.waitUntil(10_000) { shows("New setlist") }
+        compose.onNodeWithText("New setlist").performClick()
+        compose.waitUntil(5_000) { shows("Make setlist") }
+        tapBesideTheDialogue()
+        compose.waitUntil(5_000) { !shows("Make setlist") }
+
+        compose.onNodeWithText("New setlist").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Kerstconcert")
+        compose.waitForIdle() // The dialogue knows that I typed.
+        tapBesideTheDialogue()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("Kerstconcert")).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitUntil(5_000) { !shows("Make setlist") }
     }
 
     @Test

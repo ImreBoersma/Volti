@@ -328,3 +328,8 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 
 - The line under the row of Back and the title showed in the music. The musician wants it at the very top of the screen, still centred, with a margin of 4 dp. A cutout or a status bar that shows moves it down.
 - Accepted: at a large font, or without a top inset, the line and the row can overlap, and a long title in a narrow window then covers part of the line.
+
+## A tap beside a name dialogue (2026-12-30)
+
+- A tap outside does not close a dialogue after the musician changed something in it (#142): Rename and the name of a setlist (typed text), Add pieces (ticks and search) and the suggested parts (unticked parts). On a music stand such a tap happens easily, and it threw the change away. Before a change, a tap outside closes the dialogue, as before.
+- Back and Cancel still close it, with no question (android.md: Back never asks "are you sure?"). What is in a dialogue and not yet saved is not yet the work that quality.md keeps: Back may discard it.

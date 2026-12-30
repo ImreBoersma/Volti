@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import nl.imreboersma.volti.R
@@ -84,6 +85,8 @@ fun RenameFile(
     }
     AlertDialog(
         onDismissRequest = onCancel,
+        // A tap beside the dialogue does not throw away what I typed (#142).
+        properties = DialogProperties(dismissOnClickOutside = !typed),
         title = { Text(stringResource(R.string.rename)) },
         text = {
             // Scrolls, because a file name of thousands of characters must not push the buttons below out of reach.

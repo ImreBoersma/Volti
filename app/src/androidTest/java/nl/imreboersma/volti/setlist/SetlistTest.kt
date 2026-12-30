@@ -24,6 +24,7 @@ import nl.imreboersma.volti.VoltiApp
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.VoltiDatabase
+import nl.imreboersma.volti.ui.tapBesideTheDialogue
 import nl.imreboersma.volti.ui.theme.VoltiTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -462,6 +463,8 @@ class SetlistTest {
         compose.onNodeWithText("Add pieces").performClick()
         // Find it by its name. On a device with ensembles of its own, it can be far down the list.
         compose.onNode(hasSetTextAction()).performTextInput("Bigband")
+        compose.waitForIdle() // The dialogue knows that I typed: a tap beside it does not close it.
+        tapBesideTheDialogue()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Bigband-solo").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Bigband-solo").performClick()
         compose.onNodeWithText("Add 1").performClick()
