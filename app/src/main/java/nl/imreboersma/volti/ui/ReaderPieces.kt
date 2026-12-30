@@ -175,7 +175,8 @@ fun BoxScope.PieceTitle(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeContent)
             // Between Back and the button that starts the annotation, each in its corner.
-            .padding(start = CORNER, end = CORNER, top = Space.s3),
+            // On the right are two buttons: the view of the lines, and Annotate.
+            .padding(start = CORNER, end = CORNER + TouchTarget + Space.s2, top = Space.s3),
     ) {
         TitleButton(open.nameParts(format).title, onClick = if (others) ({ expanded = true }) else null)
         DropdownMenu(
@@ -290,7 +291,7 @@ private val TITLE_WIDTH = 360.dp
 private val CHECK = 18.dp
 
 /** The room of a corner button of the reader, and the gap after it. */
-private val CORNER = Space.s3 + TouchTarget + Space.s2
+internal val CORNER = Space.s3 + TouchTarget + Space.s2
 
 /** The title at the top of the reader, short and long, on the surround of the reader. */
 @ComponentPreviews

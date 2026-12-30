@@ -343,3 +343,6 @@ The answers to the questions at the start of the milestone:
 - One press of the pedal shows the next screenful. The last line of the screen before is at the top again, so the musician keeps the place. Not one line per press (many presses), and not half a screen. The change is instant, with no scrolling movement (android.md).
 - Volti finds the lines on the device, and the musician can correct them. Not without a correction (a scan can be poor), and not only by hand (work for each new piece).
 - A page where Volti finds no lines shows whole, as without the view.
+- A button in the reader, next to Annotate, turns the view on and off. Volti remembers it for each part. Not a setting under Reading for all parts: some parts have small notes and others do not.
+- DataStore keeps which parts show in the view. It is not in the backup, as the other reader settings. After a restore, the musician turns the view on again.
+- Until [#145](https://github.com/ImreBoersma/Volti/issues/145), the view shows no marks and no `Annotate`. Until [#146](https://github.com/ImreBoersma/Volti/issues/146), a turn in the view does not follow a jump. The view does not use half-page turns or two pages: it already moves on by part of a page.

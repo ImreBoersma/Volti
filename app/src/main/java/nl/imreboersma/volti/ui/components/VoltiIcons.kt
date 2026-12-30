@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Volti's icons: Google's Material Symbols (Outlined), with their paths copied in, one each. Seventeen icons do not
+ * Volti's icons: Google's Material Symbols (Outlined), with their paths copied in, one each. Eighteen icons do not
  * need an icon library. The app's screens use weight 400, Material's own. The reader's buttons use weight 600,
  * because I read them at arm's length on a stand. The tint comes where they are used. The musical symbols are not
  * here. Material has none, so Volti draws them (SymbolDrawing).
@@ -125,6 +125,19 @@ object VoltiIcons {
             "3h233.35q100.39 0 171.87 68.37t71.48 167.46q0 99.08-71.48 167.74-71.48 68.65-171.87 68.65H286.7" +
             "8Z",
         autoMirror = true,
+    )
+
+    /** "view agenda": the part line by line, large. */
+    val Lines: ImageVector = symbol(
+        "Lines",
+        "M120-520v-320h720v320H120Zm80-80h560v-160H200v160Zm-80 480v-320h720v320H120Zm80-80h560v-160H200v160Z",
+    )
+
+    /** "article": whole pages again. */
+    val WholePage: ImageVector = symbol(
+        "WholePage",
+        "M200-80q-33 0-56.5-23.5T120-160v-640q0-33 23.5-56.5T200-880h560q33 0 56.5 23.5T840-800v640q0 33-23.5 " +
+            "56.5T760-80H200Zm0-80h560v-640H200v640Zm80-120h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Z",
     )
 
     /** "check": I am done with the marks. */

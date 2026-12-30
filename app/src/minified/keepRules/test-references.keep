@@ -2075,6 +2075,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.util.List listOfNotNull(java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
+    java.util.List mutableListOf(java.lang.Object[]);
+    #noinspection ShrinkerUnresolvedReference
     java.util.List plus(java.util.Collection, java.lang.Iterable);
     #noinspection ShrinkerUnresolvedReference
     java.util.List plus(java.util.Collection, java.lang.Object);
@@ -2100,6 +2102,8 @@
     java.util.List toList(java.lang.Iterable);
     #noinspection ShrinkerUnresolvedReference
     java.util.Set toSet(java.lang.Iterable);
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List zipWithNext(java.lang.Iterable);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class kotlin.collections.IntIterator {
@@ -3203,6 +3207,8 @@
     java.lang.String getScoreKey();
     #noinspection ShrinkerUnresolvedReference
     java.lang.Long getSetlistId();
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.String getUri();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.SetlistPieces {
@@ -3726,9 +3732,9 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.data.ReaderSettings {
     #noinspection ShrinkerUnresolvedReference
-    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, java.util.Set, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
-    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, int, java.lang.Object);
+    nl.imreboersma.volti.data.ReaderSettings copy$default(nl.imreboersma.volti.data.ReaderSettings, boolean, boolean, boolean, nl.imreboersma.volti.data.NameFormat, boolean, nl.imreboersma.volti.data.ToolbarPlace, java.util.List, boolean, nl.imreboersma.volti.data.TapTurns, boolean, java.util.Set, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     boolean getCropMargins();
     #noinspection ShrinkerUnresolvedReference
@@ -3772,6 +3778,8 @@
     androidx.datastore.preferences.core.Preferences$Key getWIFI_ONLY();
     #noinspection ShrinkerUnresolvedReference
     java.util.List inOrder(java.util.List, java.util.List);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setLinesView(nl.imreboersma.volti.data.ReaderSettingsStore, java.lang.String, boolean, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.util.List shownItems(java.util.List);
     #noinspection ShrinkerUnresolvedReference
@@ -4428,6 +4436,11 @@
     void LeftEffect(kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int);
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.LineAt {
+    #noinspection ShrinkerUnresolvedReference
+    int getPage();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.MinuteClockKt {
     #noinspection ShrinkerUnresolvedReference
     long minuteClock(java.lang.Long, androidx.compose.runtime.Composer, int);
@@ -4460,6 +4473,11 @@
     <init>(nl.imreboersma.volti.ui.ReaderState$Problem);
     #noinspection ShrinkerUnresolvedReference
     <init>(nl.imreboersma.volti.ui.ReaderState$Problem, int, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderState$Lines {
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getStrips();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState$Loading
@@ -4502,6 +4520,11 @@
     nl.imreboersma.volti.ui.ReaderState$Problem[] values();
 }
 #noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.ui.ReaderState$Strip {
+    #noinspection ShrinkerUnresolvedReference
+    nl.imreboersma.volti.ui.LineAt getAt();
+}
+#noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderState
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderTextsKt {
@@ -4513,9 +4536,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.ReaderViewModel {
     #noinspection ShrinkerUnresolvedReference
-    <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1);
-    #noinspection ShrinkerUnresolvedReference
-    <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(android.app.Application, androidx.lifecycle.SavedStateHandle, kotlin.jvm.functions.Function1, long, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function3, int, kotlin.jvm.internal.DefaultConstructorMarker);
     #noinspection ShrinkerUnresolvedReference
     kotlinx.coroutines.flow.SharedFlow getEdge();
     #noinspection ShrinkerUnresolvedReference
@@ -4531,11 +4552,13 @@
     #noinspection ShrinkerUnresolvedReference
     void previous();
     #noinspection ShrinkerUnresolvedReference
-    void render(nl.imreboersma.volti.data.PixelSize, boolean);
-    #noinspection ShrinkerUnresolvedReference
-    void render$default(nl.imreboersma.volti.ui.ReaderViewModel, nl.imreboersma.volti.data.PixelSize, boolean, int, java.lang.Object);
+    void render$default(nl.imreboersma.volti.ui.ReaderViewModel, nl.imreboersma.volti.data.PixelSize, boolean, int, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     void setJumps(java.util.List);
+    #noinspection ShrinkerUnresolvedReference
+    void setLinesView(boolean);
+    #noinspection ShrinkerUnresolvedReference
+    void step(boolean);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.RemoveTextsKt {

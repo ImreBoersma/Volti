@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -27,6 +28,8 @@ data class ReaderSettings(
     val tapTurns: TapTurns = TapTurns.HALVES,
     /** The time and the battery, small at the top of the reader: the system bars are hidden on stage (#107). */
     val timeAndBattery: Boolean = true,
+    /** The parts that I read line by line, by their score key (M19). */
+    val linesViewScores: Set<String> = emptySet(),
 )
 
 /** Where a tap of a finger on the score turns the page. A swipe and the pedal always turn. */
@@ -114,6 +117,7 @@ enum class ToolbarPlace {
     }
 }
 
+internal val LINES_VIEW_SCORES = stringSetPreferencesKey("lines_view_scores")
 internal val CROP_MARGINS = booleanPreferencesKey("crop_margins")
 internal val HALF_PAGE_TURNS = booleanPreferencesKey("half_page_turns")
 internal val TWO_PAGES = booleanPreferencesKey("two_pages")
@@ -127,7 +131,7 @@ internal val TIME_AND_BATTERY = booleanPreferencesKey("time_and_battery")
 
 /** How the reader shows a score. Stored next to the folder, in the same DataStore. */
 class ReaderSettingsStore(context: Context) {
-    private val store = context.applicationContext.dataStore
+    internal val store = context.applicationContext.dataStore
 
     val settings: Flow<ReaderSettings> = store.data.map {
         ReaderSettings(
@@ -141,6 +145,7 @@ class ReaderSettingsStore(context: Context) {
             tapTurns = TapTurns.of(it[TAP_TURNS]),
             wifiOnly = it[WIFI_ONLY] ?: ReaderSettings().wifiOnly,
             timeAndBattery = it[TIME_AND_BATTERY] ?: ReaderSettings().timeAndBattery,
+            linesViewScores = it[LINES_VIEW_SCORES].orEmpty(),
         )
     }
 
@@ -185,5 +190,13 @@ class ReaderSettingsStore(context: Context) {
 
     suspend fun setNameFormat(format: NameFormat) {
         store.edit { it[NAME_FORMAT] = format.name }
+    }
+}
+
+/** Whether this part shows line by line. */
+suspend fun ReaderSettingsStore.setLinesView(scoreKey: String, on: Boolean) {
+    store.edit {
+        val keys = it[LINES_VIEW_SCORES].orEmpty()
+        it[LINES_VIEW_SCORES] = if (on) keys + scoreKey else keys - scoreKey
     }
 }

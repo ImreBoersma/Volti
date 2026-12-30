@@ -29,6 +29,7 @@ import nl.imreboersma.volti.BuildConfig
 import nl.imreboersma.volti.Diagnostics
 import nl.imreboersma.volti.Reader
 import nl.imreboersma.volti.ReaderTypes
+import nl.imreboersma.volti.data.MIN_RENDER_AREA
 import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.data.PageNotThereException
 import nl.imreboersma.volti.data.PasswordProtectedException
@@ -41,6 +42,8 @@ import nl.imreboersma.volti.data.blue
 import nl.imreboersma.volti.data.green
 import nl.imreboersma.volti.data.red
 import nl.imreboersma.volti.data.samplePages
+import nl.imreboersma.volti.data.setLinesView
+import nl.imreboersma.volti.data.staffLines
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.render.openIsolated
 import kotlin.time.Duration.Companion.milliseconds
@@ -76,6 +79,12 @@ sealed interface ReaderState {
         /** Everything this state puts on screen. */
         val bitmaps get() = listOfNotNull(bitmap, top, right)
     }
+
+    /** The system-by-system view: the lines of music on screen, top to bottom, each as wide as the screen. */
+    data class Lines(val strips: List<Strip>, val pageCount: Int) : ReaderState
+
+    /** Line [at] of the score. [bitmap] is null when Volti could not render it. */
+    data class Strip(val at: LineAt, val bitmap: Bitmap?)
 }
 
 /**
@@ -87,7 +96,17 @@ internal const val REUSE_DELAY_MS = 50L
 /** The sample for the crop can use this share of the time for a first page. The share is a third. */
 private const val SAMPLE_SHARE_OF_OPEN = 3
 
+/** The long side of the render of a page in which Volti looks for its lines. */
+private const val LINES_DETECT_SIZE = 1200
+
+/** The shape of a page in portrait, A4: for a page that does not render. */
+private const val BROKEN_PAGE_SHAPE = 210f / 297f
+
+/** The lines of a page, and the shape of the page (width over height). */
+private class PageLines(val areas: List<PageArea>, val shape: Float)
+
 private const val SAVED_PAGE = "readerPage"
+private const val SAVED_LINE = "readerLine"
 private const val SAVED_HALF = "readerHalf"
 private const val SAVED_TOP = "readerTop"
 private const val SAVED_SPENT = "readerSpentJumps"
@@ -100,6 +119,7 @@ class ReaderViewModel @JvmOverloads constructor(
     private val open: (Uri) -> ScoreDocument = { openIsolated(app, it) },
     private val openTimeoutMs: Long = 10_000,
     private val loadSettings: suspend () -> ReaderSettings = { ReaderSettingsStore(app).settings.first() },
+    private val saveLinesView: suspend (String, Boolean) -> Unit = ReaderSettingsStore(app)::setLinesView,
 ) : AndroidViewModel(app) {
     private val route = handle.toRoute<Reader>(ReaderTypes)
 
@@ -121,6 +141,19 @@ class ReaderViewModel @JvmOverloads constructor(
     private var document: ScoreDocument? = null
     private var size: PixelSize? = null
     private var settings: ReaderSettings? = null
+
+    /** What Volti remembers the view by: the score, or where it came from when Volti does not know the score. */
+    private val scoreId = route.scoreKey ?: route.uri
+
+    /** I read this part line by line. Then [lineAt] is the line at the top, and [linesTop] where the lines start. */
+    private var linesView = false
+    private var lineAt = LineAt(handle.get<Int>(SAVED_PAGE) ?: 0, handle.get<Int>(SAVED_LINE) ?: 0)
+    private var linesTop = 0
+    private val pageLines = mutableMapOf<Int, PageLines>()
+
+    /** Rendered lines: those on screen, on the screen before, and on the next one, so that a turn is at once. */
+    private val strips = mutableMapOf<LineAt, Bitmap>()
+    private val brokenLines = mutableSetOf<LineAt>()
 
     /** The window has room for two pages side by side (wide, and high enough to read two). */
     private var wide = false
@@ -228,6 +261,7 @@ class ReaderViewModel @JvmOverloads constructor(
     /** Main thread only. */
     private var lastSize: PixelSize? = null
     private var lastWide = false
+    private var lastTop = 0
     private var resizeJob: Job? = null
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading)
@@ -265,23 +299,31 @@ class ReaderViewModel @JvmOverloads constructor(
      * stays open. In a [wide] window, two pages show side by side. Skips empty and unchanged sizes. After the file
      * failed, it stops permanently.
      */
-    fun render(size: PixelSize, wide: Boolean = false) {
+    fun render(size: PixelSize, wide: Boolean = false, linesTop: Int = 0) {
         val empty = size.width <= 0 || size.height <= 0
-        val unchanged = size == lastSize && wide == lastWide
+        val unchanged = size == lastSize && wide == lastWide && linesTop == lastTop
         if (empty || unchanged || _state.value is ReaderState.Failed) return
         if (lastSize == null) watchFirstPage()
         val resized = size != lastSize
         lastSize = size
         lastWide = wide
+        lastTop = linesTop
         resizeJob?.cancel()
         sharpJob?.cancel()
-        resizeJob = onPdfThread { renderAt(size, wide, resized) }
+        resizeJob = onPdfThread {
+            this.linesTop = linesTop
+            renderAt(size, wide, resized)
+        }
     }
 
     /** On the PDF thread: [render], once the file is open. */
     private suspend fun renderAt(size: PixelSize, wide: Boolean, resized: Boolean) {
         this.wide = wide
-        if (settings == null) settings = loadSettings() // Before the start page: with two pages, it is a pair.
+        if (settings == null) {
+            settings = loadSettings() // Before the start page: with two pages, it is a pair.
+            // The previous version is there to compare marks, which the view does not show.
+            linesView = !route.previous && scoreId in settings?.linesViewScores.orEmpty()
+        }
         val doc = document ?: openDocument() ?: return
         // The tablet turned (also while Android stopped Volti). A half view on one page is not a half view on two.
         val turned = pairs != shownPairs
@@ -289,6 +331,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (scoreArea == null) scanScore(doc)
         this.size = size
         if (resized || turned) window.clear() // Each page renders at a new size.
+        strips.clear()
         showCurrent(doc, since = SystemClock.uptimeMillis())
     }
 
@@ -470,12 +513,13 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private fun turn(delta: Int) {
         if (findingTarget) return turnPlain(delta)
-        if (_state.value !is ReaderState.Page) return
+        if (_state.value !is ReaderState.Page && _state.value !is ReaderState.Lines) return
         sharpJob?.cancel() // A turn does not wait for a sharp area of the page that it leaves.
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
+            if (linesView) return@onPdfThread turnLines(doc, delta)
             // Half a page on: first the top half of the next page over this one, then the next page whole. Back too.
             val moved = if (delta > 0) {
                 turns.forward(pageCount, halfTurns, pairs)
@@ -501,9 +545,138 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
+    /** The system-by-system view for this part, on or off. Volti remembers it for the part (M19). */
+    fun setLinesView(on: Boolean) {
+        viewModelScope.launch { saveLinesView(scoreId, on) }
+        sharpJob?.cancel()
+        onPdfThread {
+            val doc = document ?: return@onPdfThread
+            if (size == null) return@onPdfThread
+            linesView = on
+            // Where I am stays: the page of the top line, or the top of the page that shows.
+            if (on) lineAt = LineAt(current, 0) else turns.startAt(if (pairs) current - current % 2 else current)
+            window.clear()
+            strips.clear()
+            showCurrent(doc, since = SystemClock.uptimeMillis())
+        }
+    }
+
+    private suspend fun turnLines(doc: ScoreDocument, delta: Int) {
+        val paging = paging(doc) ?: return
+        val to = if (delta > 0) paging.forward(lineAt) else paging.back(lineAt)
+        if (to == null) {
+            _edge.tryEmit(delta)
+            return
+        }
+        lineAt = to
+        showLines(doc)
+    }
+
+    /** The width and the height that the lines can use. Null before the first size. */
+    private fun linesSize() = size?.let { PixelSize(it.width, (it.height - linesTop).coerceAtLeast(1)) }
+
+    private fun paging(doc: ScoreDocument): LinePaging? {
+        val room = linesSize()?.let { it.height.toFloat() / it.width } ?: return null
+        return LinePaging({ pageCount }, room, { linesOf(doc, it).areas.size }) { at ->
+            val page = linesOf(doc, at.page)
+            val area = page.areas[at.line.coerceAtMost(page.areas.lastIndex)]
+            // A line, or a whole page without lines, is never higher than the screen: it renders smaller to fit.
+            minOf(room, (area.bottom - area.top) / ((area.right - area.left) * page.shape))
+        }
+    }
+
+    /**
+     * The lines of page [index], found once while the score is open, each as wide as the crop of the score. A page
+     * without lines, or one that does not render, is one line: the whole page.
+     */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the page shows as it is.
+    private fun linesOf(doc: ScoreDocument, index: Int): PageLines = pageLines.getOrPut(index) {
+        val crop = scoreArea ?: PageArea.WHOLE
+        try {
+            val bitmap = doc.renderPage(index, PixelSize(LINES_DETECT_SIZE, LINES_DETECT_SIZE))
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            val lines = staffLines(pixels, bitmap.width, bitmap.height)
+                .filter { it.bottom - it.top >= MIN_RENDER_AREA }
+                .map { it.copy(left = crop.left, right = crop.right) }
+            PageLines(lines.ifEmpty { listOf(crop) }, bitmap.width.toFloat() / bitmap.height)
+                .also { bitmap.recycle() }
+        } catch (e: PageNotThereException) {
+            notThere(doc, index, e)
+            PageLines(listOf(crop), BROKEN_PAGE_SHAPE)
+        } catch (e: Exception) {
+            Diagnostics.w("Can't render page ${index + 1} of $uri", e)
+            brokenPages += index
+            PageLines(listOf(crop), BROKEN_PAGE_SHAPE)
+        }
+    }
+
+    /** Line [at] as wide as the screen. Null when it does not render. */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, Volti omits that line.
+    private fun strip(doc: ScoreDocument, at: LineAt): Bitmap? {
+        val size = linesSize() ?: return null
+        val page = linesOf(doc, at.page)
+        if (at.page in brokenPages || at in brokenLines) return null
+        // shortcut: a new bitmap for each line, no reuse as for pages. Reuse them if turns or memory suffer.
+        return strips[at] ?: try {
+            doc.renderPage(at.page, size, area = page.areas[at.line]).also { strips[at] = it }
+        } catch (e: Exception) {
+            Diagnostics.w("Can't render page ${at.page + 1} of $uri", e)
+            brokenLines += at
+            null
+        }
+    }
+
+    /**
+     * [lineAt], or the last screen when I came back from the next score, or when its page is not there (a file that
+     * changed, or that counts more pages than it has).
+     */
+    private fun goToALineThatIsThere(doc: ScoreDocument, paging: LinePaging) {
+        val page = if (fromEnd) pageCount - 1 else lineAt.page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        linesOf(doc, page)
+        if (page >= pageCount) {
+            findEnd(doc)
+            window.clear() // findEnd renders whole pages, which the view does not use.
+        }
+        if (pageCount == 0) return
+        if (fromEnd || lineAt.page >= pageCount) {
+            fromEnd = false
+            lineAt = paging.endingAt(LineAt(pageCount - 1, linesOf(doc, pageCount - 1).areas.lastIndex))
+        }
+        lineAt = lineAt.copy(line = lineAt.line.coerceIn(0, linesOf(doc, lineAt.page).areas.lastIndex))
+    }
+
+    /** Shows the screen of lines that starts at [lineAt], then renders the next one. */
+    private suspend fun showLines(doc: ScoreDocument) {
+        val paging = paging(doc) ?: return
+        goToALineThatIsThere(doc, paging)
+        if (pageCount == 0) return run { _state.value = ReaderState.Failed() } // Not even a first page.
+        val screen = paging.screen(lineAt)
+        val shown = screen.map { ReaderState.Strip(it, strip(doc, it)) }
+        _state.update { it as? ReaderState.Failed ?: ReaderState.Lines(shown, pageCount) }
+        turns.startAt(lineAt.page) // The page that shows when I go back to whole pages, also after Android stops me.
+        val place = lineAt
+        viewModelScope.launch(Dispatchers.Main) {
+            handle[SAVED_PAGE] = place.page
+            handle[SAVED_LINE] = place.line
+        }
+        val next = paging.forward(lineAt)?.let(paging::screen).orEmpty()
+        val before = paging.back(lineAt)?.let(paging::screen).orEmpty()
+        strips.keys.retainAll((screen + next + before).toSet())
+        for (at in next) {
+            currentCoroutineContext().ensureActive()
+            strip(doc, at)
+        }
+    }
+
+    /** I came back from the next score: the view opens at the last screen of this one. */
+    private var fromEnd = false
+
     /** The page a newly opened score starts on. */
     private fun startAt(pageCount: Int) {
         val last = (pageCount - 1).coerceAtLeast(0)
+        // In the view, the end of the score is its last line: showLines moves to the screen that ends there.
+        if (linesView && route.fromEnd && SAVED_PAGE !in handle) fromEnd = true
         when {
             // I returned from the score after it. Start at its end, where I stopped: with two pages, its last pair.
             route.fromEnd && SAVED_PAGE !in handle -> turns.startAt(if (pairs) last - last % 2 else last)
@@ -516,11 +689,16 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Shows where I am, as pages or as lines. */
+    private suspend fun showCurrent(doc: ScoreDocument, since: Long) {
+        if (linesView) showLines(doc) else showPages(doc, since)
+    }
+
     /**
      * Shows [current], from the window if it is there, then fills the surrounding window.
      * Stops before each neighbour when a newer size arrives.
      */
-    private suspend fun showCurrent(doc: ScoreDocument, since: Long) {
+    private suspend fun showPages(doc: ScoreDocument, since: Long) {
         val topIndex = turns.top
         val shown = if (half) listOf(current, topIndex) else listOf(current)
         val ready = (shown + listOfNotNull(rightIndex())).all { it in window || it in brokenPages }

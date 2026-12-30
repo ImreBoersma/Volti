@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -229,6 +230,8 @@ private fun Pages(
             modifier = Modifier.widthIn(max = MaxContentWidth).padding(horizontal = Space.s6),
         )
 
+        is ReaderState.Lines -> LinesView(s)
+
         is ReaderState.Page -> if (s.pairs) {
             TwoPagesView(s, viewModel, overlay, enlarged)
         } else {
@@ -254,11 +257,73 @@ private val TWO_PAGES_MIN_HEIGHT = 480.dp
 @Composable
 private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel): Modifier {
     val minHeight = with(LocalDensity.current) { TWO_PAGES_MIN_HEIGHT.roundToPx() }
+    val linesTop = linesTop()
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    fun render(it: IntSize) = viewModel.render(
+        PixelSize(it.width, it.height),
+        wide = it.width > it.height && it.height >= minHeight,
+        linesTop = linesTop,
+    )
+    // The system bars can come and go with the size as it is.
+    LaunchedEffect(linesTop) { render(size) }
     return onSizeChanged {
+        size = it
         // In this frame: the first page does not wait for the next one.
-        viewModel.render(PixelSize(it.width, it.height), wide = it.width > it.height && it.height >= minHeight)
+        render(it)
     }
 }
+
+/** Where the lines of the system-by-system view start: under the corner buttons, so that they cover no clef. */
+@Composable
+private fun linesTop() = with(LocalDensity.current) { CORNER.roundToPx() } +
+    WindowInsets.safeContent.getTop(LocalDensity.current)
+
+/**
+ * The lines on screen, from the top, each as Volti rendered it: as wide as the screen, or smaller when it is a whole
+ * page.
+ */
+@Composable
+private fun LinesView(state: ReaderState.Lines) {
+    val res = LocalResources.current
+    val density = LocalDensity.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = with(density) { linesTop().toDp() }),
+    ) {
+        state.strips.forEach { strip ->
+            val bitmap = strip.bitmap
+            val line = stringResource(
+                R.string.line_of_page,
+                count(res, strip.at.line + 1),
+                count(res, strip.at.page + 1),
+            )
+            if (bitmap == null) {
+                Text(
+                    stringResource(R.string.cant_show_page, count(res, strip.at.page + 1)),
+                    color = LocalReaderColors.current.message,
+                )
+            } else {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = line,
+                    contentScale = ContentScale.Fit,
+                    modifier = with(density) { Modifier.size(bitmap.width.toDp(), bitmap.height.toDp()) },
+                )
+            }
+        }
+    }
+}
+
+/** The corner button next to Annotate that shows this part line by line, or whole pages again. */
+@Composable
+fun LinesButton(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) = CornerButton(
+    stringResource(if (on) R.string.show_whole_pages else R.string.show_lines),
+    { onChange(!on) },
+    modifier.padding(end = TouchTarget + Space.s2),
+    glyph = iconGlyph(if (on) VoltiIcons.WholePage else VoltiIcons.Lines),
+)
 
 /**
  * A page-turn pedal is a keyboard. It goes forward on Page Down, right, down and space, and back on Page Up, left and

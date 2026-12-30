@@ -16,6 +16,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 **DataStore (`settings`)** holds only settings and small preferences:
 
 - switches, for example `Crop margins` and `Half-page turns`
+- the parts that show line by line (`lines_view_scores`)
 - the words that I told part learning to forget
 - the pen colour that I picked last (`pen_color`)
 - the format of the names that Rename suggests (`name_format`)

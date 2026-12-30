@@ -17,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -51,9 +53,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -78,6 +80,7 @@ import nl.imreboersma.volti.ui.Enlarged
 import nl.imreboersma.volti.ui.EnsembleScreen
 import nl.imreboersma.volti.ui.HomeScreen
 import nl.imreboersma.volti.ui.ImportIntoScreen
+import nl.imreboersma.volti.ui.LinesButton
 import nl.imreboersma.volti.ui.PageJump
 import nl.imreboersma.volti.ui.PartsScreen
 import nl.imreboersma.volti.ui.PieceTitle
@@ -87,6 +90,7 @@ import nl.imreboersma.volti.ui.ReaderViewModel
 import nl.imreboersma.volti.ui.SettingsScreen
 import nl.imreboersma.volti.ui.StageMode
 import nl.imreboersma.volti.ui.theme.VoltiTheme
+import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
@@ -462,6 +466,38 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
     }
 }
 
+/** Only once the score shows, and not on the [previous] version, which is there to compare marks. */
+@Composable
+private fun BoxScope.LinesSwitch(view: KClass<out ReaderState>, previous: Boolean, onChange: (Boolean) -> Unit) {
+    val lines = view == ReaderState.Lines::class
+    if (!previous && (lines || view == ReaderState.Page::class)) {
+        LinesButton(lines, onChange, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** A turn of the reader goes to the setlist and the annotations. A screen of lines that moves on is a turn too. */
+@Composable
+private fun HearTurns(reader: ReaderViewModel, setlist: SetlistPlayerViewModel?, annotations: AnnotationViewModel) {
+    LaunchedEffect(reader, setlist, annotations) {
+        var before: Any? = null
+        reader.state.mapNotNull { state ->
+            when (state) {
+                is ReaderState.Page -> state.index to state.half
+                is ReaderState.Lines -> state.strips.first().at
+                else -> null
+            }
+        }.distinctUntilChanged()
+            .collect { now ->
+                // To switch between pages and lines is not a turn.
+                if (before?.let { it::class } == now::class) {
+                    setlist?.turned()
+                    annotations.notice.turned()
+                }
+                before = now
+            }
+    }
+}
+
 /**
  * The jumps that I set go to the reader's turns when I set or erase them. Not on the [previous] version, which is only
  * to look at, because the jumps belong to the new version. While I set the target of a jump, turns pass them.
@@ -497,17 +533,16 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
     // The reader's own ViewModel, for its turns. The setlist and the annotations hear them here, not the reader.
     // A notice over the music goes at the first turn, because I continue to play.
     val reader: ReaderViewModel = viewModel()
-    LaunchedEffect(reader, setlist, annotations) {
-        reader.state.filterIsInstance<ReaderState.Page>().map { it.index to it.half }.distinctUntilChanged()
-            .drop(1).collect {
-                setlist?.turned()
-                annotations.notice.turned()
-            }
-    }
+    HearTurns(reader, setlist, annotations)
     FollowJumps(reader, annotations, previous = entry.toRoute<Reader>().previous)
     val annotating by annotations.annotating.collectAsStateWithLifecycle()
     val splits by annotations.splits.collectAsStateWithLifecycle()
     val marksReady by annotations.ready.collectAsStateWithLifecycle()
+    // Only which view shows, so that a turn does not compose all of this again.
+    val view by remember(reader) { reader.state.map { it::class } }.collectAsStateWithLifecycle(
+        ReaderState.Loading::class,
+    )
+    val lines = view == ReaderState.Lines::class
     // Two fingers zoom in when I annotate. The reader only shows its page image enlarged.
     val zoom = remember { PageZoom() }
     ReaderScreen(
@@ -524,6 +559,8 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         controls = {
             AnnotationControls(
                 annotations,
+                // Marks do not show in the view of the lines yet (#145).
+                canStart = !lines && view != ReaderState.Loading::class,
                 onTurn = reader::turnPlain,
                 onOpenPrevious = { uri ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -540,6 +577,7 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
                     }
                 },
             )
+            if (!annotating) LinesSwitch(view, entry.toRoute<Reader>().previous, reader::setLinesView)
             // Not over the annotation toolbar, which is at the bottom too.
             if (!annotating) setlist?.let { SetlistLine(it) }
             if (!annotating) PieceTitle(reader::step, onOpen = navController::replaceReader)

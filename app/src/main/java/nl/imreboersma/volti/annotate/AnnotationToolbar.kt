@@ -124,6 +124,7 @@ fun BoxScope.AnnotationControls(
     viewModel: AnnotationViewModel,
     onTurn: (Int) -> Unit,
     onOpenPrevious: (uri: String) -> Unit,
+    canStart: Boolean = true,
 ) {
     val annotating by viewModel.annotating.collectAsStateWithLifecycle()
     val change by viewModel.change.collectAsStateWithLifecycle()
@@ -132,7 +133,12 @@ fun BoxScope.AnnotationControls(
     if (!annotating) TopNotices(change, notSaved, onOpenPrevious, notice::marksChecked, notice::later)
     if (!annotating) {
         // Nothing to annotate on the previous version. It is there to look at, and Back goes to the new one.
-        if (change != ScoreChange.ShowingPrevious) AnnotateButton(viewModel::start, Modifier.align(Alignment.TopEnd))
+        if (canStart && change != ScoreChange.ShowingPrevious) {
+            AnnotateButton(
+                viewModel::start,
+                Modifier.align(Alignment.TopEnd),
+            )
+        }
         return
     }
     val tool by viewModel.tool.collectAsStateWithLifecycle()

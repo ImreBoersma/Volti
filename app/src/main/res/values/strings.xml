@@ -518,4 +518,7 @@
     <string name="voice_bass">Bass</string>
     <!-- A voice and an instrument: %1$s the voice, %2$s the instrument. -->
     <string name="voiced_instrument">%1$s %2$s</string>
+    <string name="show_lines">Show the lines large</string>
+    <string name="show_whole_pages">Show whole pages</string>
+    <string name="line_of_page">Line %1$s of page %2$s</string>
 </resources>

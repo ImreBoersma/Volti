@@ -479,4 +479,7 @@
     <string name="voice_bass">Bas</string>
     <!-- A voice and an instrument as one word: Altsaxofoon. -->
     <string name="voiced_instrument">%1$s%2$s</string>
+    <string name="show_lines">Regels groot tonen</string>
+    <string name="show_whole_pages">Hele pagina’s tonen</string>
+    <string name="line_of_page">Regel %1$s van pagina %2$s</string>
 </resources>
