@@ -312,3 +312,9 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 - Music for a flexible band says the number of the part ("PART 2 Bb"). The line under it lists the instruments that can play it (#113). Rename takes a short line "Part", "Partie" or "Stimme" with a number at the side of the page as the part. This line comes before a line that names an instrument. A "Part I" in the middle, under the title, is a part of the work and does not count.
 - OCR reads the 1 of "PART 1" as a small i or l. Rename makes it a 1.
 - Measured with `scripts/ocr-bench.sh --parse` on the musician's scans: 114 of 124 fields exact before, 116 after, no scan worse.
+
+## A lifted stroke that ink does not hand over (2026-12-30)
+
+- On the reference tablet in portrait, ink can keep a lifted stroke until something draws the screen again (#5). Then the mark is not there. Volti draws ink's view again when the pen lifts.
+- When ink still has the stroke 1 s after the pen lifts, and I do not write another stroke, Volti saves the stroke itself. Then the stroke is not only in memory.
+- There is no automated test: the fault shows only on that tablet.

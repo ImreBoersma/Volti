@@ -638,6 +638,9 @@ private class PenGesture(
                     keep(last)
                     // Only kept. It is a stroke only if ink never delivers it, not in the frame that must not flicker.
                     brush?.let { lifted[s] = it to drawn }
+                    // Ink can stall while the screen stands still, and then my mark stays away (#5). A redraw frees it.
+                    ink.invalidate()
+                    ink.postDelayed({ keepIfHeld(s, ink) }, KEEP_HELD_MS)
                 } else {
                     cancel(ink, s)
                 }
@@ -645,6 +648,18 @@ private class PenGesture(
         }
         change?.consume()
         end()
+    }
+
+    /** Ink still holds the stroke: I keep it without ink, so that it is not only in memory. */
+    private fun keepIfHeld(id: InProgressStrokeId, ink: InProgressStrokesView) {
+        // While I write on, ink holds every stroke of the group back. That is not a stall: look again later.
+        if (stroke != null) {
+            ink.postDelayed({ keepIfHeld(id, ink) }, KEEP_HELD_MS)
+            return
+        }
+        val (brush, points) = lifted.remove(id) ?: return
+        Diagnostics.trace("Stroke ${traceId(id)} held by ink, kept")
+        startedOn.remove(id)?.let { viewModel.finished(it, Stroke(brush, points)) }
     }
 
     /** A stroke that is no mark: ink never hands it on, so nothing else takes it out of [startedOn]. */
@@ -777,6 +792,9 @@ private fun MutableMap<Int, Int>.trace(page: Int, strokes: List<*>?, annotating:
 private fun traceKept(count: Int) {
     if (count > 0) Diagnostics.trace("Ink view goes; Volti keeps $count strokes that ink did not hand over")
 }
+
+/** How long after I stop writing a stroke may stay with ink before Volti keeps it itself. */
+private const val KEEP_HELD_MS = 1_000L
 
 /** A short name for a stroke in the trace (#5): the same stroke has the same name from start to hand-over. */
 private fun traceId(stroke: InProgressStrokeId) = Integer.toHexString(System.identityHashCode(stroke))
