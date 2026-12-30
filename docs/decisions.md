@@ -292,6 +292,7 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 - It is on by default, with a switch in Settings > Reading. The switch is in the backup. TalkBack reads it as text, as it reads any text; no work for it (2026-12-21).
 - A device that gives no battery value shows only the time.
 - No new permission and no background work: the reader reads the time and the battery again at each full minute, only while it shows. The battery is the capacity that `BatteryManager` gives, not a receiver for each change.
+- The place under the row of Back and the title is replaced: see "The time and the battery at the very top" (2026-12-30).
 
 ## The capitals of a name from a scan (2026-12-22)
 
@@ -322,3 +323,8 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 ## No Save button for an ensemble (2026-12-30)
 
 - The name and the instrument of an ensemble save when I leave the field, leave Settings or go to another app. There is no Save button: it said that nothing was saved before a tap, and that was not true (#141). An emptied field gets its old text back.
+
+## The time and the battery at the very top (2026-12-30)
+
+- The line under the row of Back and the title showed in the music. The musician wants it at the very top of the screen, still centred, with a margin of 4 dp. A cutout or a status bar that shows moves it down.
+- Accepted: at a large font, or without a top inset, the line and the row can overlap, and a long title in a narrow window then covers part of the line.

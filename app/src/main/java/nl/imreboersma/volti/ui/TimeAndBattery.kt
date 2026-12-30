@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +22,6 @@ import nl.imreboersma.volti.R
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
-import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.theme.LocalReaderColors
 import java.util.Date
 
@@ -48,9 +47,10 @@ internal fun TimeAndBatteryText(time: String, battery: Int, modifier: Modifier =
         color = LocalReaderColors.current.message,
         style = MaterialTheme.typography.labelSmall,
         modifier = modifier
-            // Under the row of Back and the title, so that it never covers them, also in a narrow window.
-            .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
-            .padding(top = Space.s3 + TouchTarget + Space.s1)
+            // At the very top, out of the way of the music. safeDrawing: only a cutout or a bar that shows moves it
+            // down, not the gesture edge of the hidden status bar.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .padding(top = Space.s1)
             .alpha(FAINT),
     )
 }

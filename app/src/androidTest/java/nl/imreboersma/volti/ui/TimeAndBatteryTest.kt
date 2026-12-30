@@ -3,6 +3,7 @@ package nl.imreboersma.volti.ui
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.text.format.DateFormat
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -12,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,6 +81,19 @@ class TimeAndBatteryTest {
         runBlocking { settings.setTimeAndBattery(true) }
         openReader()
         compose.onNode(line).assertExists()
+    }
+
+    /** On stage the bars are hidden: the line is at the very top. Only a cutout or a bar that shows moves it down. */
+    @Test
+    fun theLineIsAtTheTop() {
+        runBlocking { settings.setTimeAndBattery(true) }
+        openReader()
+        val margin = with(compose.density) { 4.dp.roundToPx() }.toFloat()
+        val taken = WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
+        compose.waitUntil(5_000) {
+            val inset = compose.activity.window.decorView.rootWindowInsets.getInsets(taken).top
+            compose.onNode(line).fetchSemanticsNode().boundsInRoot.top == inset + margin
+        }
     }
 
     @Test
