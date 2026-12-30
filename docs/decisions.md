@@ -318,3 +318,7 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 - On the reference tablet in portrait, ink can keep a lifted stroke until something draws the screen again (#5). Then the mark is not there. Volti draws ink's view again when the pen lifts.
 - When ink still has the stroke 1 s after the pen lifts, and I do not write another stroke, Volti saves the stroke itself. Then the stroke is not only in memory.
 - There is no automated test: the fault shows only on that tablet.
+
+## No Save button for an ensemble (2026-12-30)
+
+- The name and the instrument of an ensemble save when I leave the field, leave Settings or go to another app. There is no Save button: it said that nothing was saved before a tap, and that was not true (#141). An emptied field gets its old text back.

@@ -1,6 +1,5 @@
 package nl.imreboersma.volti.ui
 
-import nl.imreboersma.volti.ui.components.oneLine
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -63,10 +62,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -81,6 +82,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,7 +120,6 @@ import nl.imreboersma.volti.ui.components.ChoiceRow
 import nl.imreboersma.volti.ui.components.ListCard
 import nl.imreboersma.volti.ui.components.ListItemRow
 import nl.imreboersma.volti.ui.components.NAME_LINES
-import nl.imreboersma.volti.ui.components.PrimaryButton
 import nl.imreboersma.volti.ui.components.SecondaryButton
 import nl.imreboersma.volti.ui.components.SectionHeading
 import nl.imreboersma.volti.ui.components.Space
@@ -125,6 +127,7 @@ import nl.imreboersma.volti.ui.components.SwitchRow
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.components.fieldColors
+import nl.imreboersma.volti.ui.components.oneLine
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 import nl.imreboersma.volti.ui.theme.fill
 import nl.imreboersma.volti.ui.theme.onEnsembleFill
@@ -666,9 +669,22 @@ private fun EnsembleSettings(
     var name by nameDraft
     var instrument by instrumentDraft
     var confirming by rememberSaveable { mutableStateOf(false) }
-    val changed = name.trim() != ensemble.name || instrument.trim() != ensemble.instrument
-    val canSave = changed && name.isNotBlank() && instrument.isNotBlank()
+    val focus = LocalFocusManager.current
+    fun save() {
+        val changed = name.trim() != ensemble.name || instrument.trim() != ensemble.instrument
+        if (changed && name.isNotBlank() && instrument.isNotBlank()) onSave(ensemble, name, instrument)
+    }
+
+    // There is no Save button: a field saves as I leave it, and an emptied one gets its old text back.
+    fun savedOnLeaving(draft: MutableState<String>, saved: String) = Modifier.onFocusChanged {
+        if (!it.isFocused) {
+            if (draft.value.isBlank()) draft.value = saved
+            save()
+        }
+    }
     SaveDraftOnLeave(ensemble, nameDraft, instrumentDraft, onSave)
+    // A field can keep the focus while I go to another app, and Android can end Volti there.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
 
     Column(verticalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(vertical = Space.s3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
@@ -678,9 +694,9 @@ private fun EnsembleSettings(
                 onValueChange = { name = it.oneLine() },
                 label = { Text(stringResource(R.string.ensemble_label)) },
                 singleLine = true,
-                // Enter goes to the next field. On the last field, it saves when there is something to save.
+                // Enter goes to the next field. On the last field, it leaves the field, which saves.
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.weight(1f),
+                modifier = savedOnLeaving(nameDraft, ensemble.name).weight(1f),
             )
             OutlinedTextField(
                 colors = fieldColors(),
@@ -689,18 +705,12 @@ private fun EnsembleSettings(
                 label = { Text(stringResource(R.string.what_you_play)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(ensemble, name, instrument) }),
-                modifier = Modifier.weight(1f),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = savedOnLeaving(instrumentDraft, ensemble.instrument).weight(1f),
             )
         }
         EnsembleColorChoice(ensemble.shownColor) { onColor(ensemble, it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-            PrimaryButton(
-                onClick = { onSave(ensemble, name, instrument) },
-                enabled = canSave,
-            ) { Text(stringResource(R.string.save)) }
-            SecondaryButton(onClick = { confirming = true }) { Text(stringResource(R.string.remove)) }
-        }
+        SecondaryButton(onClick = { confirming = true }) { Text(stringResource(R.string.remove)) }
     }
     if (confirming) {
         RemoveEnsembleDialog(

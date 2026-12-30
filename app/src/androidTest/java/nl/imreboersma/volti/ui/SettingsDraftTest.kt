@@ -13,8 +13,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -77,6 +80,44 @@ class SettingsDraftTest {
             "Draft test restored",
             runBlocking { db.ensembles().all().first().single { it.id == id }.name },
         )
+    }
+
+    /** There is no Save button: what I typed is saved as I go to the next field, and an emptied name comes back. */
+    @Test
+    fun aFieldSavesAsILeaveIt() {
+        val id = runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
+        compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Ensembles")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasSetTextAction() and hasText("Draft test"))
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        fun saved() = runBlocking { db.ensembles().all().first().single { it.id == id } }
+
+        compose.onNode(hasSetTextAction() and hasText("Draft test")).performTextReplacement("Draft test renamed")
+        compose.onNode(hasSetTextAction() and hasText("Horn")).performClick()
+        compose.waitUntil(5_000) { saved().name == "Draft test renamed" }
+
+        compose.onNode(hasSetTextAction() and hasText("Horn")).performTextReplacement("")
+        compose.onNode(hasSetTextAction() and hasText("Draft test renamed")).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasSetTextAction() and hasText("Horn")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("the empty field saved nothing", "Horn", saved().instrument)
+    }
+
+    /** The field keeps the focus when I go to another app, where Android can end Volti. */
+    @Test
+    fun aNameTypedIsSavedAsVoltiGoesToTheBackground() {
+        val id = runBlocking { db.ensembles().add(Ensemble(name = "Draft test", instrument = "Horn", folderId = null)) }
+        compose.setContent { VoltiTheme { SettingsScreen(onBack = {}) } }
+        compose.openSettingsSection("Ensembles")
+        val field = hasSetTextAction() and hasText("Draft test")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(field)
+        compose.onNode(field).performTextReplacement("Draft test stopped")
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitUntil(5_000) {
+            runBlocking { db.ensembles().all().first().single { it.id == id }.name } == "Draft test stopped"
+        }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
     }
 
     /** One colour of several: TalkBack says it as a choice of one, not a checkbox. */
