@@ -83,6 +83,7 @@ class AnnotationInputTest {
     private val wasPlace = runBlocking { readerSettings.settings.first().toolbarPlace }
     private val wasTools = runBlocking { readerSettings.settings.first().toolbarTools }
     private val wasCropped = runBlocking { readerSettings.settings.first().cropMargins }
+    private val wasHalf = runBlocking { readerSettings.settings.first().halfPageTurns }
 
     @Before
     fun openAScore() {
@@ -93,6 +94,7 @@ class AnnotationInputTest {
             // The whole page, with its paper around the block, also where the page fills the width of a portrait
             // window. A crop leaves only about 3% of the width as paper left of the block (#124).
             readerSettings.setCropMargins(false)
+            readerSettings.setHalfPageTurns(false) // One turn is one page (#123).
         }
         val file = File(tmp.root, "score.pdf")
         val doc = PdfDocument()
@@ -126,6 +128,7 @@ class AnnotationInputTest {
             readerSettings.setToolbarPlace(wasPlace)
             readerSettings.setToolbarTools(wasTools)
             readerSettings.setCropMargins(wasCropped)
+            readerSettings.setHalfPageTurns(wasHalf)
         }
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_stroke WHERE scoreKey = ?", arrayOf(scoreKey))
         db.openHelper.writableDatabase.execSQL("DELETE FROM annotation_symbol WHERE scoreKey = ?", arrayOf(scoreKey))
