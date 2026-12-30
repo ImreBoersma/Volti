@@ -89,6 +89,7 @@ import nl.imreboersma.volti.ui.components.UpRow
 import nl.imreboersma.volti.ui.components.cardRow
 import nl.imreboersma.volti.ui.components.downloadOf
 import nl.imreboersma.volti.ui.components.fieldColors
+import nl.imreboersma.volti.ui.components.oneLine
 import nl.imreboersma.volti.ui.theme.MaxContentWidth
 
 /** A form to add an ensemble from a shared folder's link. */
@@ -117,7 +118,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
             OutlinedTextField(
                 colors = fieldColors(),
                 value = link,
-                onValueChange = { link = it },
+                onValueChange = { link = it.oneLine() },
                 label = { Text(stringResource(R.string.add_ensemble_link)) },
                 singleLine = true,
                 // Enter moves to the next field, and on the last field it adds. A keyboard on the stand also works.
@@ -128,7 +129,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 OutlinedTextField(
                     colors = fieldColors(),
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.oneLine() },
                     label = { Text(stringResource(R.string.ensemble_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -137,7 +138,7 @@ fun AddEnsembleScreen(onAdded: (Long) -> Unit, onBack: () -> Unit, viewModel: En
                 OutlinedTextField(
                     colors = fieldColors(),
                     value = instrument,
-                    onValueChange = { instrument = it },
+                    onValueChange = { instrument = it.oneLine() },
                     label = { Text(stringResource(R.string.instrument_example)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

@@ -91,6 +91,7 @@ import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
 import nl.imreboersma.volti.ui.components.VoltiIcons
 import nl.imreboersma.volti.ui.components.fieldColors
+import nl.imreboersma.volti.ui.components.oneLine
 import nl.imreboersma.volti.ui.count
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.skippedText
@@ -781,7 +782,7 @@ private fun NameDialog(
             OutlinedTextField(
                 colors = fieldColors(),
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.oneLine() },
                 label = { Text(stringResource(R.string.setlist_name_label)) },
                 singleLine = true,
                 // Enter does what the button does (android.md).

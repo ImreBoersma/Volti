@@ -33,6 +33,7 @@ import nl.imreboersma.volti.db.NameParts
 import nl.imreboersma.volti.ui.components.Status
 import nl.imreboersma.volti.ui.components.StatusLabel
 import nl.imreboersma.volti.ui.components.fieldColors
+import nl.imreboersma.volti.ui.components.oneLine
 
 /**
  * My name for [file], in its pieces, and on one line in my own convention. It starts from the name the file has, or its
@@ -93,7 +94,7 @@ fun RenameFile(
                         colors = fieldColors(),
                         value = fields[i].value,
                         onValueChange = {
-                            fields[i].value = it
+                            fields[i].value = it.oneLine()
                             typed = true
                         },
                         label = { Text(stringResource(field.label)) },

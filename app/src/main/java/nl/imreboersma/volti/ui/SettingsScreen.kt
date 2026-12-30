@@ -1,5 +1,6 @@
 package nl.imreboersma.volti.ui
 
+import nl.imreboersma.volti.ui.components.oneLine
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -674,7 +675,7 @@ private fun EnsembleSettings(
             OutlinedTextField(
                 colors = fieldColors(),
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.oneLine() },
                 label = { Text(stringResource(R.string.ensemble_label)) },
                 singleLine = true,
                 // Enter goes to the next field. On the last field, it saves when there is something to save.
@@ -684,7 +685,7 @@ private fun EnsembleSettings(
             OutlinedTextField(
                 colors = fieldColors(),
                 value = instrument,
-                onValueChange = { instrument = it },
+                onValueChange = { instrument = it.oneLine() },
                 label = { Text(stringResource(R.string.what_you_play)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

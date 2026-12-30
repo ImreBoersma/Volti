@@ -131,6 +131,7 @@ import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.PreviewSurface
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
+import nl.imreboersma.volti.ui.components.oneLine
 import nl.imreboersma.volti.ui.device
 import nl.imreboersma.volti.ui.invertedArgb
 import nl.imreboersma.volti.ui.markProblemText
@@ -228,8 +229,8 @@ private fun TextEditor(edit: TextEdit, geometry: PageGeometry, box: IntSize, vie
     BasicTextField(
         value = value,
         onValueChange = {
-            value = it
-            viewModel.texts.type(it.text)
+            value = it.copy(text = it.text.oneLine())
+            viewModel.texts.type(value.text)
         },
         singleLine = true,
         textStyle = TextStyle(

@@ -59,7 +59,7 @@ fun StatusLabel(text: String, modifier: Modifier = Modifier, status: Status = St
 fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = query,
-        onValueChange = onQuery,
+        onValueChange = { onQuery(it.oneLine()) },
         placeholder = { Text(placeholder) },
         singleLine = true,
         trailingIcon = {
@@ -69,6 +69,11 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** `singleLine` is only the layout: a return that I paste, or that a keyboard sends, stays in the text without this. */
+fun String.oneLine() = replace(RETURNS, " ")
+
+private val RETURNS = Regex("\\R+") // Also the line and paragraph separators that pasted text can have.
 
 /** My parts, or every part: the same two chips wherever parts are listed. */
 @Composable
