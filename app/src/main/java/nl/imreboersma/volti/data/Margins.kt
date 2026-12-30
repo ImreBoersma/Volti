@@ -29,22 +29,12 @@ fun contentArea(
     padding: Float = 0.02f,
     maxCropPerSide: Float = 0.15f,
 ): PageArea {
-    val luminance = IntArray(pixels.size) { i ->
-        val c = pixels[i]
-        (((c shr 16) and 0xff) * 299 + ((c shr 8) and 0xff) * 587 + (c and 0xff) * 114) / 1000
-    }
-    val histogram = IntArray(256).also { h -> luminance.forEach { h[it]++ } }
-    var seen = 0
-    val paper = histogram.indices.first {
-        seen += histogram[it]
-        seen * 10 >= luminance.size * 9
-    }
-    val darkBelow = paper - contrast
+    val dark = darkPixels(pixels, contrast)
     val rows = IntArray(height)
     val columns = IntArray(width)
     for (y in 0 until height) {
         for (x in 0 until width) {
-            if (luminance[y * width + x] < darkBelow) {
+            if (dark[y * width + x]) {
                 rows[y]++
                 columns[x]++
             }
@@ -63,6 +53,21 @@ fun contentArea(
         right = (right.toFloat() / width + padding).coerceIn(1f - maxCropPerSide, 1f),
         bottom = (bottom.toFloat() / height + padding).coerceIn(1f - maxCropPerSide, 1f),
     )
+}
+
+/** Which [pixels] (ARGB) are music: at least [contrast] darker than the paper, as [contentArea] says. */
+internal fun darkPixels(pixels: IntArray, contrast: Int): BooleanArray {
+    val luminance = IntArray(pixels.size) { i ->
+        val c = pixels[i]
+        (red(c) * LUMA_RED + green(c) * LUMA_GREEN + blue(c) * LUMA_BLUE) / LUMA_SCALE
+    }
+    val histogram = IntArray(LEVELS).also { h -> luminance.forEach { h[it]++ } }
+    var seen = 0
+    val paper = histogram.indices.first {
+        seen += histogram[it]
+        seen * TENTHS >= luminance.size * PAPER_TENTHS
+    }
+    return BooleanArray(pixels.size) { luminance[it] < paper - contrast }
 }
 
 /**

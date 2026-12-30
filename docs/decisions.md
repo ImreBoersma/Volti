@@ -333,3 +333,13 @@ Decided on 2026-12-22, for opening a shared setlist (#137, #138):
 
 - A tap outside does not close a dialogue after the musician changed something in it (#142): Rename and the name of a setlist (typed text), Add pieces (ticks and search) and the suggested parts (unticked parts). On a music stand such a tap happens easily, and it threw the change away. Before a change, a tap outside closes the dialogue, as before.
 - Back and Cancel still close it, with no question (android.md: Back never asks "are you sure?"). What is in a dialogue and not yet saved is not yet the work that quality.md keeps: Back may discard it.
+
+## M19: the system-by-system view (2026-12-30)
+
+The answers to the questions at the start of the milestone:
+
+- The view solves two things: the notes are too small, and a page turn comes at a bad moment. It shows fewer lines of music at a time, larger, across the width of the screen, and it moves on by lines. In a part for one instrument, a system is one staff with what is written around it.
+- It works in landscape and in portrait.
+- One press of the pedal shows the next screenful. The last line of the screen before is at the top again, so the musician keeps the place. Not one line per press (many presses), and not half a screen. The change is instant, with no scrolling movement (android.md).
+- Volti finds the lines on the device, and the musician can correct them. Not without a correction (a scan can be poor), and not only by hand (work for each new piece).
+- A page where Volti finds no lines shows whole, as without the view.
