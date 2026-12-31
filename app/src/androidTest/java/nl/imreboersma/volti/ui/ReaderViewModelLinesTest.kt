@@ -53,7 +53,13 @@ class ReaderViewModelLinesTest {
         override fun close() = Unit
     }
 
-    private fun open(document: Document, lines: Boolean, fromEnd: Boolean, halves: Boolean = false): ReaderViewModel {
+    private fun open(
+        document: Document,
+        lines: Boolean,
+        fromEnd: Boolean,
+        halves: Boolean = false,
+        saved: Map<String, Any> = emptyMap(),
+    ): ReaderViewModel {
         val settings = ReaderSettings(
             cropMargins = false,
             halfPageTurns = halves,
@@ -63,7 +69,7 @@ class ReaderViewModelLinesTest {
             initializer {
                 ReaderViewModel(
                     app,
-                    SavedStateHandle(mapOf("uri" to URI, "fromEnd" to fromEnd)),
+                    SavedStateHandle(mapOf("uri" to URI, "fromEnd" to fromEnd) + saved),
                     open = { document },
                     loadSettings = { settings },
                     saveLinesView = { _, _ -> },
@@ -128,6 +134,18 @@ class ReaderViewModelLinesTest {
         vm.step(true)
 
         vm.awaitLinesOf(3)
+    }
+
+    /** Android stopped Volti at the second line that I made on a page. The borders load after the first screen. */
+    @Test
+    fun myPlaceOnACorrectedPageComesBack() {
+        val saved = mapOf("readerPage" to 1, "readerLine" to 1)
+        val vm = open(Document(pageCount = 3), lines = true, fromEnd = false, saved = saved)
+        vm.awaitLinesOf(1)
+
+        vm.lineBorders = mapOf(1 to listOf(0f, 0.5f, 1f))
+
+        vm.await { it is ReaderState.Lines && it.strips.first().at == LineAt(1, 1) }
     }
 
     @Test

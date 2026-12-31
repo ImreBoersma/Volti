@@ -144,6 +144,7 @@ fun ReaderScreen(
     splits: Map<Pair<Int, Int>, Float> = emptyMap(),
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)? = null,
     typing: Boolean = false,
+    onBorders: (page: Int, borders: List<Float>?) -> Unit = { _, _ -> },
     viewModel: ReaderViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -206,11 +207,13 @@ fun ReaderScreen(
                         if (effect != null) Modifier.graphicsLayer { renderEffect = effect } else Modifier,
                     ),
                     contentAlignment = Alignment.Center,
-                ) { Pages(state, viewModel, overlay, enlarged, splits, onSplit) }
+                ) { Pages(state, viewModel, overlay, enlarged, splits, onSplit, onBorders) }
             }
             if (timeAndBattery) TimeAndBattery(Modifier.align(Alignment.TopCenter))
             controls()
-            BackButton(onBack, Modifier.align(Alignment.TopStart))
+            // While I correct the lines, Back is Done.
+            val back = { if (state is ReaderState.Correcting) viewModel.correctingLines = false else onBack() }
+            BackButton(back, Modifier.align(Alignment.TopStart))
         }
     }
 }
@@ -223,6 +226,7 @@ private fun Pages(
     enlarged: () -> Enlarged,
     splits: Map<Pair<Int, Int>, Float>,
     onSplit: ((page: Int, top: Int, y: Float) -> Unit)?,
+    onBorders: (page: Int, borders: List<Float>?) -> Unit,
 ) {
     when (val s = state) {
         ReaderState.Loading -> Opening()
@@ -234,6 +238,8 @@ private fun Pages(
         )
 
         is ReaderState.Lines -> LinesView(s, viewModel, overlay, enlarged)
+
+        is ReaderState.Correcting -> LineCorrection(s, { onBorders(s.page, it) }) { viewModel.correctingLines = false }
 
         is ReaderState.Page -> if (s.pairs) {
             TwoPagesView(s, viewModel, overlay, enlarged)
@@ -278,7 +284,7 @@ private fun Modifier.rendersAtItsSize(viewModel: ReaderViewModel): Modifier {
 
 /** Where the lines of the system-by-system view start: under the corner buttons, so that they cover no clef. */
 @Composable
-private fun linesTop() = with(LocalDensity.current) { CORNER.roundToPx() } +
+internal fun linesTop() = with(LocalDensity.current) { CORNER.roundToPx() } +
     WindowInsets.safeContent.getTop(LocalDensity.current)
 
 /**
@@ -693,7 +699,7 @@ private fun PointerInputScope.inEdges(at: Offset, edges: WindowInsets) =
         at.y > size.height - edges.getBottom(this)
 
 /** A finger that moves further than this swipes. Less is a tap that slid. */
-private val SWIPE = 48.dp
+internal val SWIPE = 48.dp
 
 /** Enlarged. At once, the image as it is, stretched (read in the draw phase). At rest, the visible area, sharp. */
 private fun Modifier.enlargedPage(enlarged: () -> Enlarged) = graphicsLayer {

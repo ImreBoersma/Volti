@@ -10,6 +10,7 @@ This document tells what Volti keeps on the tablet, and how Volti keeps it throu
 - which files are mine
 - my names for files, in one line and in their pieces (title, composer, arranger, instrument)
 - marks (strokes, symbols, and jumps)
+- where I corrected the borders between lines (`line_borders`)
 - setlists, with their pieces: my parts, and the names of pieces from a shared setlist that I have no part for (`setlist_entry.name_*`, no ensemble, a file id `title:<uuid>` that no file has)
 - which version I last saw.
 
@@ -74,6 +75,8 @@ When I delete an imported file, it is different. There is no folder to add again
 **Where the line of a half turn falls is one row per page and the page above it** (`annotation_half_turn`). The row gives how far down the bottom page the line is, from zero to one of the whole height of that page. It is not a position on the screen. So the line stays between the same systems after a rotation or a crop. The row uses both pages because, when I come from a page with a jump, the page above can be different in each 'play-through'.
 
 The row goes with its score like the marks. When Volti moves it onto a score that has its own row for those pages, the row of that score stays.
+
+**Corrected lines are one row per page and version of the file** (`line_borders`). Unlike a mark, a border holds only for the version with its md5: the lines of a new scan lie elsewhere. The row goes with its score like the marks.
 
 **Strokes are `androidx.ink`'s own bytes.** That format belongs to the library. So a bump of `ink` in the version catalogue is a data change, not only a dependency update. The repository keeps strokes that the current version saved as test fixtures, and an instrumented test decodes them. Merge an `ink` bump only when that test passes.
 

@@ -6,15 +6,21 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -57,7 +63,10 @@ class LinesViewTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ReaderSettingsStore(context).setLinesView(score.uri, false)
         VoltiDatabase.get(context).openHelper.writableDatabase
-            .execSQL("DELETE FROM annotation_jump WHERE id = 'lines-test'")
+            .run {
+                execSQL("DELETE FROM annotation_jump WHERE id = 'lines-test'")
+                execSQL("DELETE FROM line_borders")
+            }
     }
 
     /** Pages in portrait, with [staves] on each. */
@@ -203,6 +212,68 @@ class LinesViewTest {
         assertScreen("Line 4 of page 1", "Line 6 of page 1")
         pedal(KeyEvent.KEYCODE_PAGE_DOWN) // The second time through, I play on.
         assertScreen("Line 6 of page 1", "Line 8 of page 1")
+    }
+
+    private fun exists(label: String) =
+        compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+
+    /** How many borders the correction shows. */
+    private fun borders(): Int {
+        compose.waitUntil(10_000) { exists("Border 1") }
+        return (1..20).count { exists("Border $it") }
+    }
+
+    private fun correct() {
+        compose.waitUntil(10_000) { exists("Correct the lines") }
+        compose.onNodeWithContentDescription("Correct the lines").performClick()
+    }
+
+    private fun reopen() {
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.waitUntil(10_000) { lines().isEmpty() }
+        compose.runOnUiThread { nav.navigate(score) }
+        compose.waitUntil(10_000) { lines().isNotEmpty() }
+    }
+
+    @Test
+    fun iRemoveAddAndMoveABorderAndItStays() {
+        open(DpSize(500.dp, 800.dp), listOf(10))
+        showLines()
+        correct()
+        assertEquals("a top, a bottom and 9 between 10 lines", 11, borders())
+
+        compose.onNodeWithContentDescription("Remove border 2").performClick()
+        compose.waitUntil(10_000) { !exists("Border 11") }
+        compose.onNodeWithText("Done").performClick()
+        compose.waitUntil(10_000) { lines().isNotEmpty() }
+        reopen()
+        correct()
+        assertEquals(10, borders())
+
+        // Below the last border is no line yet: a tap there makes one.
+        val last = compose.onNodeWithContentDescription("Border 10").fetchSemanticsNode().boundsInRoot
+        compose.onRoot().performTouchInput { click(Offset(width / 2f, last.center.y + 40.dp.toPx())) }
+        compose.waitUntil(10_000) { exists("Border 11") }
+
+        fun top() = compose.onNodeWithContentDescription("Border 1").fetchSemanticsNode().boundsInRoot.center.y
+        val before = top()
+        compose.onNodeWithContentDescription("Border 1").performTouchInput { swipeUp(centerY, centerY - 30.dp.toPx()) }
+        compose.waitUntil(10_000) { top() < before }
+
+        compose.onNodeWithText("Find the lines again").performClick()
+        compose.waitUntil(10_000) { kotlin.math.abs(top() - before) < 2f }
+        assertEquals(11, borders())
+    }
+
+    @Test
+    fun bordersOfAnotherVersionOfTheFileDoNotCount() {
+        open(DpSize(500.dp, 800.dp), listOf(10)) {
+            VoltiDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext).openHelper.writableDatabase
+                .execSQL("INSERT INTO line_borders VALUES (?, 'old', 0, '0.1,0.9')", arrayOf<Any>(scoreKey))
+        }
+        showLines()
+        correct()
+        assertEquals(11, borders())
     }
 
     @Test

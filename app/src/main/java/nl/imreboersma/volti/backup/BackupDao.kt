@@ -9,6 +9,7 @@ import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.annotate.LineBorders
 import nl.imreboersma.volti.db.Ensemble
 import nl.imreboersma.volti.db.EnsembleFile
 import nl.imreboersma.volti.db.FileName
@@ -39,6 +40,9 @@ interface BackupDao {
     @Query("SELECT * FROM annotation_half_turn")
     suspend fun splits(): List<AnnotationSplit>
 
+    @Query("SELECT * FROM line_borders")
+    suspend fun lines(): List<LineBorders>
+
     @Query("SELECT * FROM setlist")
     suspend fun setlists(): List<Setlist>
 
@@ -68,6 +72,9 @@ interface BackupDao {
 
     @Upsert
     suspend fun upsertSplits(splits: List<AnnotationSplit>)
+
+    @Upsert
+    suspend fun upsertLines(lines: List<LineBorders>)
 
     @Insert
     suspend fun insert(setlist: Setlist): Long

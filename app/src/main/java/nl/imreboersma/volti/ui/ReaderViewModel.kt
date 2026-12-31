@@ -43,7 +43,6 @@ import nl.imreboersma.volti.data.green
 import nl.imreboersma.volti.data.red
 import nl.imreboersma.volti.data.samplePages
 import nl.imreboersma.volti.data.setLinesView
-import nl.imreboersma.volti.data.staffLines
 import nl.imreboersma.volti.drive.Syncer
 import nl.imreboersma.volti.render.openIsolated
 import kotlin.time.Duration.Companion.milliseconds
@@ -83,6 +82,13 @@ sealed interface ReaderState {
     /** The system-by-system view: the lines of music on screen, top to bottom, each as wide as the screen. */
     data class Lines(val strips: List<Strip>, val pageCount: Int) : ReaderState
 
+    /**
+     * I correct the borders between the lines of page [page], which shows whole. [borders]: how far down it each is,
+     * 0 to 1, top to bottom. [bitmap] is null when Volti could not render the page.
+     */
+    data class Correcting(val page: Int, val pageCount: Int, val bitmap: Bitmap?, val borders: List<Float>) :
+        ReaderState
+
     /** Line [at] of the score. [bitmap] is null when Volti could not render it. */
     data class Strip(val at: LineAt, val bitmap: Bitmap?, val area: PageArea, val pageShape: Float)
 }
@@ -95,15 +101,6 @@ internal const val REUSE_DELAY_MS = 50L
 
 /** The sample for the crop can use this share of the time for a first page. The share is a third. */
 private const val SAMPLE_SHARE_OF_OPEN = 3
-
-/** The long side of the render of a page in which Volti looks for its lines. */
-private const val LINES_DETECT_SIZE = 1200
-
-/** The shape of a page in portrait, A4: for a page that does not render. */
-private const val BROKEN_PAGE_SHAPE = 210f / 297f
-
-/** The lines of a page, and the shape of the page (width over height). */
-private class PageLines(val areas: List<PageArea>, val shape: Float)
 
 private const val SAVED_PAGE = "readerPage"
 private const val SAVED_LINE = "readerLine"
@@ -149,10 +146,21 @@ class ReaderViewModel @JvmOverloads constructor(
     private var linesView = false
     private var lineAt = LineAt(handle.get<Int>(SAVED_PAGE) ?: 0, handle.get<Int>(SAVED_LINE) ?: 0)
     private var linesTop = 0
-    private val pageLines = mutableMapOf<Int, PageLines>()
 
-    /** [markReach], on the PDF thread. */
-    private var reach = emptyMap<Int, ClosedFloatingPointRange<Float>>()
+    /** Pages that threw in the render. Volti does not try them again, because a broken page stays broken. */
+    private val brokenPages = mutableSetOf<Int>()
+
+    private val lines = ScoreLines(route.uri, { scoreArea ?: PageArea.WHOLE }, brokenPages, ::notThere)
+
+    /**
+     * Where the score opened (the line, and whether at its end), until I move. The borders that I put can come after the
+     * first screen, and then my place counts in the corrected lines.
+     */
+    private var opened: Pair<LineAt, Boolean>? = null
+
+    /** The page whose lines I correct, else null. Its render is kept while I drag its borders. */
+    private var correcting: Int? = null
+    private var correctingBitmap: Pair<Pair<Int, PixelSize>, Bitmap?>? = null
 
     /** Rendered lines: those on screen, on the screen before, and on the next one, so that a turn is at once. */
     private val strips = mutableMapOf<LineAt, Bitmap>()
@@ -164,7 +172,7 @@ class ReaderViewModel @JvmOverloads constructor(
     /** The jumps came in once. Later changes come while I annotate, and then the lines do not move. */
     private var jumpsLoaded = false
 
-    private val lineJumps by lazy { LineJumps(turns) { page, at -> lineOf(checkNotNull(document), page, at) } }
+    private val lineJumps by lazy { LineJumps(turns) { page, at -> lines.lineOf(checkNotNull(document), page, at) } }
 
     /** The window has room for two pages side by side (wide, and high enough to read two). */
     private var wide = false
@@ -245,33 +253,14 @@ class ReaderViewModel @JvmOverloads constructor(
             val doc = document ?: return@launch
             if (size == null) return@launch
             if (_state.value is ReaderState.Page) fillWindow(doc)
-            if (first && linesView && jumps.isNotEmpty()) showLines(doc)
+            if (first && linesView && jumps.isNotEmpty()) showCurrent(doc, since = SystemClock.uptimeMillis())
         }
     }
-
-    /** Pages that threw in the render. Volti does not try them again, because a broken page stays broken. */
-    private val brokenPages = mutableSetOf<Int>()
 
     /** The pages of the score. These are fewer than the file says when a page that the file counts is not there. */
     private var pageCount = 0
 
-    /** The bitmaps that Volti published last, and the bitmaps that they replaced, with the time of the replacement. */
-    private var onScreen: List<Bitmap> = emptyList()
-    private val leftScreen = ArrayDeque<Pair<Bitmap, Long>>()
-
-    /**
-     * What the UI really put on screen, from [onDrawn] and [onPresented]. The state alone is not sufficient.
-     * A busy main thread or render thread can keep an older page on screen long after Volti published a newer
-     * page. The main thread writes it and the PDF thread reads it, so [drawnLock] guards it.
-     */
-    private val drawnLock = Any()
-
-    /**
-     * Recorded frames that can still be on screen, oldest first, each with the bitmaps that it draws (two in a half
-     * turn). These are the frame presented last and all frames drawn after it. Frames reach the screen in that order.
-     */
-    private val drawn = ArrayDeque<List<Bitmap>>()
-    private val stoppedDrawing = ArrayDeque<Pair<Bitmap, Long>>()
+    private val screen = ShownBitmaps()
 
     /** Main thread only. */
     private var lastSize: PixelSize? = null
@@ -358,6 +347,7 @@ class ReaderViewModel @JvmOverloads constructor(
             document = it
             pageCount = it.pageCount
             startAt(pageCount)
+            opened = lineAt to fromEnd
         }
     } catch (e: CancellationException) {
         throw e
@@ -426,33 +416,10 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
-    /**
-     * The UI calls this when it records a frame that draws [bitmaps]. From now on, they can be on screen. Also for a
-     * frame without a page (empty), so a late [onPresented] for it cannot release the pages drawn after it.
-     */
-    fun onDrawn(bitmaps: List<Bitmap>) = synchronized(drawnLock) {
-        if (!sameBitmaps(drawn.lastOrNull(), bitmaps)) drawn.addLast(bitmaps)
-    }
+    /** See [ShownBitmaps.onDrawn] and [ShownBitmaps.onPresented]. */
+    fun onDrawn(bitmaps: List<Bitmap>) = screen.onDrawn(bitmaps)
 
-    /**
-     * The UI calls this after it committed the frame that draws [bitmaps] (empty: no page) to the screen. Then the
-     * bitmaps that are only in older frames are off the screen. Bitmaps from newer frames are still on their way.
-     * An unknown frame releases nothing. To keep a bitmap too long is safe, but to release it too early is not.
-     */
-    fun onPresented(bitmaps: List<Bitmap>) = synchronized(drawnLock) {
-        val now = SystemClock.uptimeMillis()
-        val older = drawn.indexOfFirst { sameBitmaps(it, bitmaps) }.coerceAtLeast(0)
-        repeat(older) {
-            drawn.removeFirst().filter { gone -> bitmaps.none { it === gone } }.forEach {
-                stoppedDrawing.addLast(
-                    it to now,
-                )
-            }
-        }
-    }
-
-    private fun sameBitmaps(a: List<Bitmap>?, b: List<Bitmap>) =
-        a != null && a.size == b.size && a.indices.all { a[it] === b[it] }
+    fun onPresented(bitmaps: List<Bitmap>) = screen.onPresented(bitmaps)
 
     /** An area of page [index], rendered sharp where it shows enlarged ([part]). */
     class Sharp(val index: Int, val part: SharpPart, val bitmap: Bitmap)
@@ -469,7 +436,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /**
      * The bitmaps for the sharp areas, the newest last. Volti draws into one again only when it is off screen (as
-     * for pages, [safeToDrawInto]). Volti keeps no more than two for each page on screen. Together, the areas on
+     * for pages, [ShownBitmaps.safeToDrawInto]). Volti keeps no more than two for each page on screen. Together, the areas on
      * screen are no larger than the screen.
      */
     private val sharpBitmaps = ArrayDeque<Bitmap>()
@@ -502,7 +469,7 @@ class ReaderViewModel @JvmOverloads constructor(
     @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the page stays softer.
     private fun renderSharp(doc: ScoreDocument, index: Int, part: SharpPart, taken: MutableList<Bitmap>) =
         try {
-            val reuse = safeToDrawInto(
+            val reuse = screen.safeToDrawInto(
                 sharpBitmaps.filter { b ->
                     taken.none { it === b } && b.width == part.width && b.height == part.height
                 },
@@ -528,12 +495,19 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private fun turn(delta: Int) {
         if (findingTarget) return turnPlain(delta)
-        if (_state.value !is ReaderState.Page && _state.value !is ReaderState.Lines) return
+        val state = _state.value
+        if (state is ReaderState.Loading || state is ReaderState.Failed) return
         sharpJob?.cancel() // A turn does not wait for a sharp area of the page that it leaves.
         val tapped = SystemClock.uptimeMillis()
         onPdfThread {
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
+            correcting?.let { page ->
+                // A page at a time, and never out of the score.
+                correcting = (page + delta).coerceIn(0, pageCount - 1)
+                if (correcting != page) showCurrent(doc, since = tapped)
+                return@onPdfThread
+            }
             if (linesView) return@onPdfThread turnLines(doc, delta)
             // Half a page on: first the top half of the next page over this one, then the next page whole. Back too.
             val moved = if (delta > 0) {
@@ -569,6 +543,7 @@ class ReaderViewModel @JvmOverloads constructor(
             val doc = document ?: return@onPdfThread
             if (size == null) return@onPdfThread
             linesView = on
+            opened = null
             // A half turn that took a jump gives it back: the view of the lines takes it at its line.
             if (on) turns.whole()
             lineJumps.forget()
@@ -588,27 +563,82 @@ class ReaderViewModel @JvmOverloads constructor(
         set(value) {
             field = value
             onPdfThread {
-                val before = strips.keys.associateWith { areaOf(it) }
-                reach = value
+                val before = strips.keys.associateWith { lines.areaOf(it) }
+                lines.reach = value
                 val doc = document ?: return@onPdfThread
                 if (!linesView || size == null) return@onPdfThread
                 // A line that holds a mark now, or a jump that I set or erased: it shows now, not at the next turn.
-                val grown = before.any { (at, area) -> areaOf(at) != area }
+                val grown = before.any { (at, area) -> lines.areaOf(at) != area }
                 if (grown) strips.clear()
-                if (grown || paging(doc)?.screen(lineAt) != shownLines) showLines(doc)
+                val moved = grown || paging(doc)?.screen(lineAt) != shownLines
+                if (moved && correcting == null) showLines(doc)
             }
         }
 
-    /** What line [at] of a page that Volti already examined shows. */
-    private fun areaOf(at: LineAt): PageArea? {
-        val page = pageLines[at.page] ?: return null
-        return holding(page.areas, page.shape, reach[at.page]).getOrNull(at.line)
+    /** Where I put the borders between the lines, per page (the annotations keep them). */
+    var lineBorders: Map<Int, List<Float>> = emptyMap()
+        set(value) {
+            field = value
+            onPdfThread {
+                if (lines.borders == value) return@onPdfThread
+                lines.borders = value
+                opened?.let { (at, end) ->
+                    lineAt = at
+                    fromEnd = end
+                }
+                strips.clear()
+                brokenLines.clear()
+                val doc = document ?: return@onPdfThread
+                if (linesView && size != null) showCurrent(doc, since = SystemClock.uptimeMillis())
+            }
+        }
+
+    /** From the line view: the whole page of the top line, with its borders to correct. Off: the lines again. */
+    var correctingLines = false
+        set(on) {
+            field = on
+            sharpJob?.cancel()
+            onPdfThread {
+                val doc = document ?: return@onPdfThread
+                if (size == null || !linesView) return@onPdfThread
+                opened = null
+                val page = correcting
+                correcting = if (on) lineAt.page else null
+                if (!on) leaveCorrection(page)
+                strips.clear()
+                showCurrent(doc, since = SystemClock.uptimeMillis())
+            }
+        }
+
+    /** Done on another page than I came from: its lines show from the top. */
+    private fun leaveCorrection(page: Int?) {
+        correctingBitmap = null
+        if (page != null && page != lineAt.page) {
+            lineAt = LineAt(page, 0)
+            lineJumps.forget()
+        }
+    }
+
+    /** The page to correct, whole: the crop could hide where a border has to go. */
+    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the borders still show.
+    private fun showCorrecting(doc: ScoreDocument, page: Int) {
+        val size = size ?: return
+        val found = lines.of(doc, page)
+        val bitmap = correctingBitmap?.takeIf { it.first == page to size }?.second ?: try {
+            doc.renderPage(page, size).takeIf { page !in brokenPages }
+        } catch (e: Exception) {
+            Diagnostics.w("Can't render page ${page + 1} of $uri", e)
+            null
+        }
+        correctingBitmap = (page to size) to bitmap
+        _state.update { it as? ReaderState.Failed ?: ReaderState.Correcting(page, pageCount, bitmap, found.edges) }
     }
 
     /** A screenful on, along a jump, or back. [plain]: past every jump and not out of the score. */
     private suspend fun turnLines(doc: ScoreDocument, delta: Int, plain: Boolean = false) {
         val paging = paging(doc) ?: return
         if (shownLines.isEmpty()) return
+        opened = null
         if (plain) lineJumps.forget()
         val to = when {
             !plain -> lineJumps.turn(paging, shownLines, delta > 0, pageCount)
@@ -623,14 +653,6 @@ class ReaderViewModel @JvmOverloads constructor(
         showLines(doc)
     }
 
-    /** The line of page [page] that is [at] widths of the page down. */
-    private fun lineOf(doc: ScoreDocument, page: Int, at: Float): LineAt {
-        val lines = linesOf(doc, page)
-        val down = at * lines.shape
-        val line = lines.areas.indices.firstOrNull { down < checkNotNull(areaOf(LineAt(page, it))).bottom }
-        return LineAt(page, line ?: lines.areas.lastIndex)
-    }
-
     /** The width and the height that the lines can use. Null before the first size. */
     private fun linesSize() = size?.let { PixelSize(it.width, (it.height - linesTop).coerceAtLeast(1)) }
 
@@ -639,53 +661,27 @@ class ReaderViewModel @JvmOverloads constructor(
         return LinePaging(
             { pageCount },
             room,
-            { linesOf(doc, it).areas.size },
+            { lines.of(doc, it).areas.size },
             // While I look for the target of a jump, every line shows.
             cut = { !findingTarget && lineJumps.at(it, pageCount) != null },
             height = { at ->
-                val page = linesOf(doc, at.page)
-                val area = checkNotNull(areaOf(at.copy(line = at.line.coerceAtMost(page.areas.lastIndex))))
+                val page = lines.of(doc, at.page)
+                val area = checkNotNull(lines.areaOf(at.copy(line = at.line.coerceAtMost(page.areas.lastIndex))))
                 // A line, or a whole page without lines, is never higher than the screen: it renders smaller to fit.
                 minOf(room, (area.bottom - area.top) / ((area.right - area.left) * page.shape))
             },
         )
     }
 
-    /**
-     * The lines of page [index], found once while the score is open, each as wide as the crop of the score. A page
-     * without lines, or one that does not render, is one line: the whole page.
-     */
-    @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, the page shows as it is.
-    private fun linesOf(doc: ScoreDocument, index: Int): PageLines = pageLines.getOrPut(index) {
-        val crop = scoreArea ?: PageArea.WHOLE
-        try {
-            val bitmap = doc.renderPage(index, PixelSize(LINES_DETECT_SIZE, LINES_DETECT_SIZE))
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            val lines = staffLines(pixels, bitmap.width, bitmap.height)
-                .filter { it.bottom - it.top >= MIN_RENDER_AREA }
-                .map { it.copy(left = crop.left, right = crop.right) }
-            PageLines(lines.ifEmpty { listOf(crop) }, bitmap.width.toFloat() / bitmap.height)
-                .also { bitmap.recycle() }
-        } catch (e: PageNotThereException) {
-            notThere(doc, index, e)
-            PageLines(listOf(crop), BROKEN_PAGE_SHAPE)
-        } catch (e: Exception) {
-            Diagnostics.w("Can't render page ${index + 1} of $uri", e)
-            brokenPages += index
-            PageLines(listOf(crop), BROKEN_PAGE_SHAPE)
-        }
-    }
-
     /** Line [at] as wide as the screen. Null when it does not render. */
     @Suppress("TooGenericExceptionCaught") // Untrusted PDFs. Whatever the renderer throws, Volti omits that line.
     private fun strip(doc: ScoreDocument, at: LineAt): Bitmap? {
         val size = linesSize() ?: return null
-        val page = linesOf(doc, at.page)
+        val page = lines.of(doc, at.page)
         if (at.page in brokenPages || at in brokenLines) return null
         // shortcut: a new bitmap for each line, no reuse as for pages. Reuse them if turns or memory suffer.
         return strips[at] ?: try {
-            doc.renderPage(at.page, size, area = checkNotNull(areaOf(at))).also { strips[at] = it }
+            doc.renderPage(at.page, size, area = checkNotNull(lines.areaOf(at))).also { strips[at] = it }
         } catch (e: Exception) {
             Diagnostics.w("Can't render page ${at.page + 1} of $uri", e)
             brokenLines += at
@@ -699,7 +695,7 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     private fun goToALineThatIsThere(doc: ScoreDocument, paging: LinePaging) {
         val page = if (fromEnd) pageCount - 1 else lineAt.page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-        linesOf(doc, page)
+        lines.of(doc, page)
         if (page >= pageCount) {
             findEnd(doc)
             window.clear() // findEnd renders whole pages, which the view does not use.
@@ -707,9 +703,9 @@ class ReaderViewModel @JvmOverloads constructor(
         if (pageCount == 0) return
         if (fromEnd || lineAt.page >= pageCount) {
             fromEnd = false
-            lineAt = paging.endingAt(LineAt(pageCount - 1, linesOf(doc, pageCount - 1).areas.lastIndex))
+            lineAt = paging.endingAt(LineAt(pageCount - 1, lines.of(doc, pageCount - 1).areas.lastIndex))
         }
-        lineAt = lineAt.copy(line = lineAt.line.coerceIn(0, linesOf(doc, lineAt.page).areas.lastIndex))
+        lineAt = lineAt.copy(line = lineAt.line.coerceIn(0, lines.of(doc, lineAt.page).areas.lastIndex))
     }
 
     /** Shows the screen of lines that starts at [lineAt], then renders the next one. */
@@ -720,7 +716,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val screen = paging.screen(lineAt)
         val shown = screen.map {
             val bitmap = strip(doc, it) // First: it examines the page.
-            ReaderState.Strip(it, bitmap, checkNotNull(areaOf(it)), linesOf(doc, it.page).shape)
+            ReaderState.Strip(it, bitmap, checkNotNull(lines.areaOf(it)), lines.of(doc, it.page).shape)
         }
         _state.update { it as? ReaderState.Failed ?: ReaderState.Lines(shown, pageCount) }
         shownLines = screen
@@ -765,7 +761,12 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /** Shows where I am, as pages or as lines. */
     private suspend fun showCurrent(doc: ScoreDocument, since: Long) {
-        if (linesView) showLines(doc) else showPages(doc, since)
+        val page = correcting
+        when {
+            page != null -> showCorrecting(doc, page)
+            linesView -> showLines(doc)
+            else -> showPages(doc, since)
+        }
     }
 
     /**
@@ -911,9 +912,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     private fun publish(page: ReaderState.Page) {
-        val now = SystemClock.uptimeMillis()
-        onScreen.filter { old -> page.bitmaps.none { it === old } }.forEach { leftScreen.addLast(it to now) }
-        onScreen = page.bitmaps
+        screen.publish(page.bitmaps)
         // Not over a Failed. The time limit possibly abandoned this file while the render ran.
         _state.update { it as? ReaderState.Failed ?: page }
     }
@@ -928,7 +927,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (index in brokenPages || size == null) return null
         val keep = windowPages(pageCount)
         val dropped = window.keys.filter { it !in keep }.mapNotNull { window.remove(it) }
-        val reuse = if (dropped.isEmpty()) null else safeToDrawInto(dropped)
+        val reuse = if (dropped.isEmpty()) null else screen.safeToDrawInto(dropped)
         return try {
             doc.renderPage(index, size, reuse, area = scoreArea ?: PageArea.WHOLE).also { window[index] = it }
         } catch (e: PageNotThereException) {
@@ -938,28 +937,6 @@ class ReaderViewModel @JvmOverloads constructor(
             Diagnostics.w("Can't render page ${index + 1} of $uri", e)
             brokenPages += index
             null
-        }
-    }
-
-    /**
-     * The first of [candidates] that is not the published page and not possibly on screen, and was replaced
-     * in both at least [REUSE_DELAY_MS] ago. To draw into a different bitmap can show a half-rendered page.
-     */
-    private fun safeToDrawInto(candidates: List<Bitmap>): Bitmap? {
-        val now = SystemClock.uptimeMillis()
-        while (leftScreen.isNotEmpty() && now - leftScreen.first().second >= REUSE_DELAY_MS) leftScreen.removeFirst()
-        return synchronized(drawnLock) {
-            while (stoppedDrawing.isNotEmpty() &&
-                now - stoppedDrawing.first().second >= REUSE_DELAY_MS
-            ) {
-                stoppedDrawing.removeFirst()
-            }
-            candidates.firstOrNull { bitmap ->
-                onScreen.none { it === bitmap } &&
-                    leftScreen.none { it.first === bitmap } &&
-                    drawn.none { frame -> frame.any { it === bitmap } } &&
-                    stoppedDrawing.none { it.first === bitmap }
-            }
         }
     }
 

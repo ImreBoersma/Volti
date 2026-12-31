@@ -140,6 +140,14 @@ object VoltiIcons {
             "56.5T760-80H200Zm0-80h560v-640H200v640Zm80-120h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Z",
     )
 
+    /** "border_horizontal": I correct where the lines are cut. */
+    val Borders: ImageVector = symbol(
+        "Borders",
+        "M120-120v-80h80v80h-80Zm0-640v-80h80v80h-80Zm160 640v-80h80v80h-80Zm0-640v-80h80v80h-80Z" +
+            "m160 640v-80h80v80h-80Zm0-640v-80h80v80h-80Zm160 640v-80h80v80h-80Zm0-640v-80h80v80h-80Z" +
+            "m160 640v-80h80v80h-80Zm0-640v-80h80v80h-80ZM120-440v-80h720v80H120Z",
+    )
+
     /** "check": I am done with the marks. */
     val Done: ImageVector = symbol(
         "Done",

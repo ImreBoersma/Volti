@@ -15,6 +15,7 @@ class BackupFormatTest {
             ensembles = listOf(BackupEnsemble(1, "Harmonie", "Horn 1", folderId = "folderAAAAAA", color = "Ochre")),
             files = listOf(BackupFile(1, "f", name = "Bolero.pdf", md5 = "a".repeat(32), size = 9, mine = true)),
             jumps = listOf(BackupJump("j", "file:f", 4, 1f, 2f, 1, 3f, 4f, 0)),
+            lines = listOf(BackupLines("file:f", "a".repeat(32), 2, listOf(0.1f, 0.5f, 0.9f))),
             settings = BackupSettings(cropMargins = false, forgotten = setOf("horn\u0000concert")),
         )
         assertEquals(content, decodeBackup(encodeBackup(content)))
@@ -89,6 +90,27 @@ class BackupFormatTest {
             try {
                 content(piece).check()
                 fail("took $piece")
+            } catch (e: BackupRejected) {
+                assertEquals(BackupProblem.NotABackup, e.problem)
+            }
+        }
+    }
+
+    /** Borders go down the page, within it, of a version that is an md5. */
+    @Test
+    fun bordersThatDoNotFitAreNoBackup() {
+        val fits = BackupLines("file:f", "a".repeat(32), 0, listOf(0.1f, 0.9f))
+        fun content(lines: BackupLines) = BackupContent(BACKUP_FORMAT, 0, lines = listOf(lines))
+        content(fits).check()
+        listOf(
+            fits.copy(borders = listOf(0.9f, 0.1f)),
+            fits.copy(borders = listOf(0.1f, 2f)),
+            fits.copy(version = "../x"),
+            fits.copy(page = -1),
+        ).forEach { lines ->
+            try {
+                content(lines).check()
+                fail("took $lines")
             } catch (e: BackupRejected) {
                 assertEquals(BackupProblem.NotABackup, e.problem)
             }

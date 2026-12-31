@@ -481,5 +481,9 @@
     <string name="voiced_instrument">%1$s%2$s</string>
     <string name="show_lines">Regels groot tonen</string>
     <string name="show_whole_pages">Hele pagina’s tonen</string>
+    <string name="correct_lines">Regels verbeteren</string>
+    <string name="find_lines_again">Regels opnieuw zoeken</string>
+    <string name="line_border">Grens %1$s</string>
+    <string name="remove_border">Grens %1$s verwijderen</string>
     <string name="line_of_page">Regel %1$s van pagina %2$s</string>
 </resources>

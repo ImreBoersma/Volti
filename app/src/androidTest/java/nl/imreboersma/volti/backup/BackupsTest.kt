@@ -18,6 +18,7 @@ import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.annotate.LineBorders
 import nl.imreboersma.volti.annotate.PEN_COLOR
 import nl.imreboersma.volti.annotate.PEN_COLORS
 import nl.imreboersma.volti.annotate.PenColor
@@ -121,6 +122,7 @@ class BackupsTest {
             listOf(AnnotationJump("j1", drive.scoreKey, 4, 0.8f, 0.9f, 1, 0.1f, 0.2f, PenColor.Blue.argb)),
         )
         db.annotations().setSplit(AnnotationSplit(drive.scoreKey, 3, 4, 0.4f))
+        db.annotations().setLines(LineBorders(drive.scoreKey, "a".repeat(32), 2, "0.1,0.5,0.9"))
         val setlist = db.setlists().add(Setlist(ensembleId = harmonie, name = "Concert", createdAt = 42))
         db.setlists().addPieces(setlist, listOf(PieceKey(imports, imported.fileId), PieceKey(harmonie, drive.fileId)))
         db.setlists().addEntries(
@@ -193,11 +195,7 @@ class BackupsTest {
             AnnotationJump("j1", bolero.scoreKey, 4, 0.8f, 0.9f, 1, 0.1f, 0.2f, PenColor.Blue.argb),
             fresh.db.annotations().jumpsForScore(bolero.scoreKey).single(),
         )
-        assertEquals(
-            "where I put the line of a half turn",
-            AnnotationSplit(bolero.scoreKey, 3, 4, 0.4f),
-            fresh.db.annotations().splitsForScore(bolero.scoreKey).single(),
-        )
+        assertPlaces(fresh, bolero.scoreKey)
         val setlist = fresh.db.backups().setlists().single()
         assertEquals("the setlist, with its ensemble", "Concert" to harmonie.id, setlist.name to setlist.ensembleId)
         assertEquals(
@@ -211,6 +209,20 @@ class BackupsTest {
             fresh.db.backups().entries().last().name,
         )
         assertSettings(fresh.prefs.data.first())
+    }
+
+    /** Where I put lines on the page: of a half turn, and between the lines of music. */
+    private suspend fun assertPlaces(tablet: Tablet, score: String) {
+        assertEquals(
+            "where I put the line of a half turn",
+            AnnotationSplit(score, 3, 4, 0.4f),
+            tablet.db.annotations().splitsForScore(score).single(),
+        )
+        assertEquals(
+            "where I corrected the lines",
+            LineBorders(score, "a".repeat(32), 2, "0.1,0.5,0.9"),
+            tablet.db.annotations().linesForScore(score, "a".repeat(32)).single(),
+        )
     }
 
     private fun assertSettings(prefs: Preferences) {

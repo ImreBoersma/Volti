@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import nl.imreboersma.volti.annotate.LineBorders
 import nl.imreboersma.volti.setlist.PieceKey
 import nl.imreboersma.volti.setlist.Setlist
 import org.junit.After
@@ -573,6 +574,31 @@ class EnsembleFileDaoTest {
                 )
             }
         } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /** My marks come through, and the table for corrected lines works, also when its score moves. */
+    @Test
+    fun correctedLinesCanBeKeptFromVersion19() {
+        val name = "migration-lines"
+        migrations.createDatabase(name, 18).use {
+            it.execSQL("INSERT INTO annotation_symbol VALUES ('sy', 'local:a', 1, 'Fermata', 0.5, 0.25, 0, NULL)")
+        }
+        migrations.runMigrationsAndValidate(name, LATEST, true).close()
+        val migrated = Room.databaseBuilder(context, VoltiDatabase::class.java, name).build()
+        try {
+            runBlocking {
+                val marks = migrated.annotations()
+                assertEquals("Fermata", marks.symbolsForScore("local:a").single().symbol)
+                marks.setLines(LineBorders("local:a", "v", 0, "0.1,0.9"))
+                marks.moveScore("local:a", "file:b")
+                assertEquals(listOf(0.1f, 0.9f), marks.linesForScore("file:b", "v").single().borders)
+                marks.removeScore("file:b")
+                assertEquals(emptyList<LineBorders>(), marks.linesForScore("file:b", "v"))
+            }
+        } finally {
+            migrated.close()
             context.deleteDatabase(name)
         }
     }

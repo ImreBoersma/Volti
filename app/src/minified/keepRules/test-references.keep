@@ -3237,6 +3237,8 @@
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object jumpsForScore(java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
+    java.lang.Object linesForScore(java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
     java.lang.Object moveScore(java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object remove(java.util.List, kotlin.coroutines.Continuation);
@@ -3244,6 +3246,8 @@
     java.lang.Object removeScore(java.lang.String, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object removeSymbols(java.util.List, kotlin.coroutines.Continuation);
+    #noinspection ShrinkerUnresolvedReference
+    java.lang.Object setLines(nl.imreboersma.volti.annotate.LineBorders, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
     java.lang.Object setSplit(nl.imreboersma.volti.annotate.AnnotationSplit, kotlin.coroutines.Continuation);
     #noinspection ShrinkerUnresolvedReference
@@ -3381,6 +3385,13 @@
     nl.imreboersma.volti.annotate.AnnotationStroke getRow();
     #noinspection ShrinkerUnresolvedReference
     androidx.ink.strokes.Stroke getStroke();
+}
+#noinspection ShrinkerUnresolvedReference
+-keep class nl.imreboersma.volti.annotate.LineBorders {
+    #noinspection ShrinkerUnresolvedReference
+    <init>(java.lang.String, java.lang.String, int, java.lang.String);
+    #noinspection ShrinkerUnresolvedReference
+    java.util.List getBorders();
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.annotate.MarkChoices {
@@ -3528,7 +3539,7 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupContent {
     #noinspection ShrinkerUnresolvedReference
-    <init>(int, long, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, nl.imreboersma.volti.backup.BackupSettings, int, kotlin.jvm.internal.DefaultConstructorMarker);
+    <init>(int, long, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, nl.imreboersma.volti.backup.BackupSettings, int, kotlin.jvm.internal.DefaultConstructorMarker);
 }
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.backup.BackupDao {
@@ -4440,6 +4451,8 @@
 #noinspection ShrinkerUnresolvedReference
 -keep class nl.imreboersma.volti.ui.LineAt {
     #noinspection ShrinkerUnresolvedReference
+    <init>(int, int);
+    #noinspection ShrinkerUnresolvedReference
     int getPage();
 }
 #noinspection ShrinkerUnresolvedReference
@@ -4557,6 +4570,8 @@
     void render$default(nl.imreboersma.volti.ui.ReaderViewModel, nl.imreboersma.volti.data.PixelSize, boolean, int, int, java.lang.Object);
     #noinspection ShrinkerUnresolvedReference
     void setJumps(java.util.List);
+    #noinspection ShrinkerUnresolvedReference
+    void setLineBorders(java.util.Map);
     #noinspection ShrinkerUnresolvedReference
     void setLinesView(boolean);
     #noinspection ShrinkerUnresolvedReference

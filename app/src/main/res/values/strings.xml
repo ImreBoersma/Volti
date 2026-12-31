@@ -520,5 +520,9 @@
     <string name="voiced_instrument">%1$s %2$s</string>
     <string name="show_lines">Show the lines large</string>
     <string name="show_whole_pages">Show whole pages</string>
+    <string name="correct_lines">Correct the lines</string>
+    <string name="find_lines_again">Find the lines again</string>
+    <string name="line_border">Border %1$s</string>
+    <string name="remove_border">Remove border %1$s</string>
     <string name="line_of_page">Line %1$s of page %2$s</string>
 </resources>

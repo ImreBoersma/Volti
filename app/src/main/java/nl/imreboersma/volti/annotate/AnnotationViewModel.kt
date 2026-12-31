@@ -216,6 +216,8 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
     /** Per page and the page above it: where the line of that half turn falls on the page (see [AnnotationSplit]). */
     val splits: StateFlow<Map<Pair<Int, Int>, Float>> = _splits.asStateFlow()
 
+    val lineBorders = LineBorderMarks(dao)
+
     private val _jumpStart = MutableStateFlow<JumpStart?>(null)
 
     /** A jump that I placed. It waits for where it goes. */
@@ -317,6 +319,7 @@ class AnnotationViewModel(app: Application, handle: SavedStateHandle) : AndroidV
             ).filter { Symbol.named(it.symbol) != null || it.isText }.groupBy { it.page }
             _jumps.value = inReadingOrder(dao.jumpsForScore(key))
             _splits.value = dao.splitsForScore(key).associate { (it.page to it.top) to it.y }
+            lineBorders.load(key, route.uri)
             // I can only look at the previous version. The marks belong to the new version. A mark written on the old
             // layout would land on the new layout in the wrong place.
             _ready.value = !route.previous

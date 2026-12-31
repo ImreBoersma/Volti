@@ -30,6 +30,7 @@ import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.annotate.LineBorders
 import nl.imreboersma.volti.backup.BackupDao
 import nl.imreboersma.volti.data.EnsembleColors
 import nl.imreboersma.volti.data.VoltiColor
@@ -367,8 +368,9 @@ interface EnsembleFileDao {
     entities = [
         Ensemble::class, EnsembleFile::class, FileName::class, AnnotationStroke::class, AnnotationSymbol::class,
         Setlist::class, SetlistEntry::class, AnnotationJump::class, AnnotationSplit::class,
+        LineBorders::class,
     ],
-    version = 18,
+    version = 19,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -387,6 +389,7 @@ interface EnsembleFileDao {
         AutoMigration(from = 15, to = 16),
         AutoMigration(from = 16, to = 17),
         AutoMigration(from = 17, to = 18),
+        AutoMigration(from = 18, to = 19),
     ],
 )
 @TypeConverters(Converters::class)

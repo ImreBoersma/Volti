@@ -358,3 +358,10 @@ Jumps in the view ([#146](https://github.com/ImreBoersma/Volti/issues/146)):
 
 - A screen ends at a line with a jump that the next turn takes, with empty space below it. The next screen starts at the target line. Not a full screen: the musician then reads past the jump.
 - A jump to another line of the same page counts too: the view can show it. A jump is taken once, as on a page, and Back right after it returns.
+
+Correcting the lines ([#147](https://github.com/ImreBoersma/Volti/issues/147), 2026-12-30):
+
+- On the whole page, not in the line view: I see each border between its staves, also one that is off screen there. The page shows without the crop.
+- A button of its own next to `Annotate`, only in the line view.
+- Drag a border to move it, tap the page to add one, tap the cross to remove it. `Find the lines again` drops my borders for that page.
+- A border holds for one version of the file (its md5). A new version shows the lines as Volti finds them, because a new scan lies elsewhere. The rows of the old version stay and are only ignored, so the borders come back when the file goes back to that version.

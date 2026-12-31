@@ -12,9 +12,10 @@ import nl.imreboersma.volti.setlist.TITLE_PREFIX
  * Volti reads an older file as it is. It refuses a newer file whole, and never reads half of it. 2: jumps (2026-12-03),
  * which a Volti of format 1 would ignore without a word. 3: where the line of a half turn falls on each page
  * (2026-12-03), the same. 4: texts on the page (2026-12-08), which a Volti of format 3 would keep as a mark without its
- * text. 5: a setlist piece that is only a name (2026-12-22), which a Volti of format 4 would keep without its name.
+ * text. 5: a setlist piece that is only a name (2026-12-22), which a Volti of format 4 would keep without its name. 6: the
+ * borders between lines that I corrected (2026-12-30), which a Volti of format 5 would ignore.
  */
-const val BACKUP_FORMAT = 5
+const val BACKUP_FORMAT = 6
 
 /** In the .volti zip: everything I made, as JSON. */
 const val BACKUP_JSON = "backup.json"
@@ -43,6 +44,7 @@ data class BackupContent(
     val jumps: List<BackupJump> = emptyList(),
     val splits: List<BackupSplit> = emptyList(),
     val setlists: List<BackupSetlist> = emptyList(),
+    val lines: List<BackupLines> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
 )
 
@@ -121,6 +123,10 @@ data class BackupJump(
 /** Where I dragged the line of a half turn from [page], [top] above it: [y] down [page], 0 to 1. */
 @Serializable
 data class BackupSplit(val scoreKey: String, val page: Int, val top: Int, val y: Float)
+
+/** Where I put the borders between the lines of [page] of one [version] of a file (its md5), 0 to 1 down it. */
+@Serializable
+data class BackupLines(val scoreKey: String, val version: String, val page: Int, val borders: List<Float>)
 
 /** A setlist and its pieces, in order. */
 @Serializable
@@ -211,6 +217,9 @@ private fun formatOf(text: String): Int {
 private const val MAX_TEXT = 4096
 private const val MAX_FOLDERS = 64
 
+/** The most borders on one page: far more lines than a page of music has. */
+private const val MAX_BORDERS = 128
+
 /**
  * Every field is within bounds before Volti writes anything. Md5s name files, so they must look like one. Texts and
  * lists stay short enough for a database row. A Drive folder is one ensemble. Volti restores nothing from a file that
@@ -223,10 +232,14 @@ internal fun BackupContent.check() {
         ensembles.map { it.key }.let { it.size == it.toSet().size } &&
         names.all { text(it.fileKey, it.name, it.title, it.composer, it.arranger, it.instrument) } &&
         marksFit() &&
+        lines.all { it.fits() } &&
         setlists.all { s -> text(s.name) && s.pieces.all { it.fits() } } &&
         (settings.forgotten + settings.nameStamps + settings.nameCorrections).all { text(it) }
     if (!ok) throw BackupRejected(BackupProblem.NotABackup, "A field out of bounds")
 }
+
+private fun BackupLines.fits() = text(scoreKey) && MD5.matches(version) && page >= 0 &&
+    borders.size <= MAX_BORDERS && borders.all { it in 0f..1f } && borders.zipWithNext().all { (a, b) -> a < b }
 
 /** A name only on a piece that is only a name: a real part with a name would say that I have no part for it. */
 private fun BackupPiece.fits() =

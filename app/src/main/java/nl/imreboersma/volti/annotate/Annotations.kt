@@ -91,6 +91,16 @@ data class AnnotationJump(
 @Entity(tableName = "annotation_half_turn", primaryKeys = ["scoreKey", "page", "top"])
 data class AnnotationSplit(val scoreKey: String, val page: Int, val top: Int, val y: Float)
 
+/**
+ * Where I put the borders between the lines of page [page], when Volti cut them wrongly. [edges]: how far down the
+ * page each is, 0 to 1, top to bottom, with commas; empty for one whole page. For one [version] of the file (its md5):
+ * the lines of a new version lie elsewhere.
+ */
+@Entity(tableName = "line_borders", primaryKeys = ["scoreKey", "version", "page"])
+data class LineBorders(val scoreKey: String, val version: String, val page: Int, val edges: String) {
+    val borders get() = edges.split(',').mapNotNull { it.toFloatOrNull() }
+}
+
 /** The jumps in the order I read them, by where they start. This gives their numbers on the page and the turn order. */
 fun inReadingOrder(jumps: Collection<AnnotationJump>): List<AnnotationJump> =
     jumps.sortedWith(compareBy({ it.fromPage }, { it.fromY }, { it.fromX }, { it.id }))
@@ -155,6 +165,21 @@ interface AnnotationDao {
     @Query("UPDATE annotation_symbol SET scoreKey = :to WHERE scoreKey = :from")
     suspend fun moveSymbols(from: String, to: String)
 
+    @Query("SELECT * FROM line_borders WHERE scoreKey = :scoreKey AND version = :version")
+    suspend fun linesForScore(scoreKey: String, version: String): List<LineBorders>
+
+    @Upsert
+    suspend fun setLines(lines: LineBorders)
+
+    @Query("DELETE FROM line_borders WHERE scoreKey = :scoreKey AND version = :version AND page = :page")
+    suspend fun removeLines(scoreKey: String, version: String, page: Int)
+
+    @Query("DELETE FROM line_borders WHERE scoreKey = :scoreKey")
+    suspend fun removeLinesOf(scoreKey: String)
+
+    @Query("UPDATE OR IGNORE line_borders SET scoreKey = :to WHERE scoreKey = :from")
+    suspend fun moveLines(from: String, to: String)
+
     /** Every mark on score [from] onto score [to]. A local file that I import keeps what I wrote on it. */
     @Transaction
     suspend fun moveScore(from: String, to: String) {
@@ -163,6 +188,8 @@ interface AnnotationDao {
         moveJumps(from, to)
         moveSplits(from, to)
         removeSplitsOf(from) // Those [to] had already.
+        moveLines(from, to)
+        removeLinesOf(from)
     }
 
     /** Every mark on a score. */
@@ -172,6 +199,7 @@ interface AnnotationDao {
         removeSymbolsOf(scoreKey)
         removeJumpsOf(scoreKey)
         removeSplitsOf(scoreKey)
+        removeLinesOf(scoreKey)
     }
 }
 

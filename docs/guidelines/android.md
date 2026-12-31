@@ -132,6 +132,7 @@ Check new screens with the Accessibility Scanner on the emulator.
 
 - The reader draws its corner buttons (Back, Annotate) at 40%, the ring and the icon too. On paper, their contrast is less than 3:1, and they are on top of the notes. The musician asked for faint buttons that are always there, not buttons that hide after 3 seconds (2026-12-03).
 - Zoom for annotation is only a gesture with two fingers. With a keyboard or a switch, it is not possible to enlarge the page. We removed the Zoom in and Whole page buttons on 2026-12-03, because the musician asked for it. The buttons used toolbar space on top of the music for an action that two fingers can do.
+- To add or move a border between two lines of music needs touch or a pen. With a keyboard or a switch, it is only possible to remove one and to find the lines again.
 
 Still to check by hand:
 

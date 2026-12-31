@@ -15,6 +15,7 @@ import nl.imreboersma.volti.annotate.AnnotationJump
 import nl.imreboersma.volti.annotate.AnnotationSplit
 import nl.imreboersma.volti.annotate.AnnotationStroke
 import nl.imreboersma.volti.annotate.AnnotationSymbol
+import nl.imreboersma.volti.annotate.LineBorders
 import nl.imreboersma.volti.annotate.MarkWrites
 import nl.imreboersma.volti.annotate.PEN_COLOR
 import nl.imreboersma.volti.annotate.PEN_COLORS
@@ -221,6 +222,7 @@ class Backups(
                     BackupJump(it.id, it.scoreKey, it.fromPage, it.fromX, it.fromY, it.toPage, it.toX, it.toY, it.color)
                 },
                 splits = dao.splits().map { BackupSplit(it.scoreKey, it.page, it.top, it.y) },
+                lines = dao.lines().map { BackupLines(it.scoreKey, it.version, it.page, it.borders) },
                 setlists = dao.setlists().map { setlist ->
                     BackupSetlist(
                         setlist.name,
@@ -307,6 +309,9 @@ class Backups(
             },
         )
         dao.upsertSplits(content.splits.map { AnnotationSplit(it.scoreKey, it.page, it.top, it.y) })
+        dao.upsertLines(
+            content.lines.map { LineBorders(it.scoreKey, it.version, it.page, it.borders.joinToString(",")) },
+        )
         mergeSetlists(content.setlists, ids)
     }
 

@@ -78,6 +78,7 @@ import nl.imreboersma.volti.setlist.SetlistScreen
 import nl.imreboersma.volti.setlist.SetlistsSection
 import nl.imreboersma.volti.setlist.Skip
 import nl.imreboersma.volti.ui.AddEnsembleScreen
+import nl.imreboersma.volti.ui.CorrectLinesButton
 import nl.imreboersma.volti.ui.Enlarged
 import nl.imreboersma.volti.ui.EnsembleScreen
 import nl.imreboersma.volti.ui.HomeScreen
@@ -468,12 +469,57 @@ private fun NavGraphBuilder.ensembleFiles(navController: NavHostController) {
     }
 }
 
+/** What I can do in the reader: annotate, the line view, the setlist and the title. */
+@Composable
+private fun BoxScope.ReaderControls(
+    entry: NavBackStackEntry,
+    navController: NavHostController,
+    reader: ReaderViewModel,
+    setlist: SetlistPlayerViewModel?,
+    view: KClass<out ReaderState>,
+) {
+    val annotations: AnnotationViewModel = viewModel()
+    val annotating by annotations.annotating.collectAsStateWithLifecycle()
+    val marksReady by annotations.ready.collectAsStateWithLifecycle()
+    val previous = entry.toRoute<Reader>().previous
+    AnnotationControls(
+        annotations,
+        onTurn = reader::turnPlain,
+        onOpenPrevious = { uri ->
+            if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                // To look at only: not as a piece of a setlist, and from its start.
+                navController.navigate(
+                    entry.toRoute<Reader>().copy(
+                        uri = uri,
+                        previous = true,
+                        fromEnd = false,
+                        setlistId = null,
+                        skipped = emptyList(),
+                    ),
+                )
+            }
+        },
+    )
+    if (annotating) return
+    // Only when Volti can keep a correction: not while the marks load.
+    LinesSwitch(view, previous, reader::setLinesView, { reader.correctingLines = true }.takeIf { marksReady })
+    // Not over the annotation toolbar, which is at the bottom too.
+    setlist?.let { SetlistLine(it) }
+    PieceTitle(reader::step, onOpen = navController::replaceReader)
+}
+
 /** Only once the score shows, and not on the [previous] version, which is there to compare marks. */
 @Composable
-private fun BoxScope.LinesSwitch(view: KClass<out ReaderState>, previous: Boolean, onChange: (Boolean) -> Unit) {
+private fun BoxScope.LinesSwitch(
+    view: KClass<out ReaderState>,
+    previous: Boolean,
+    onChange: (Boolean) -> Unit,
+    onCorrect: (() -> Unit)?,
+) {
     val lines = view == ReaderState.Lines::class
     if (!previous && (lines || view == ReaderState.Page::class)) {
         LinesButton(lines, onChange, Modifier.align(Alignment.TopEnd))
+        if (lines && onCorrect != null) CorrectLinesButton(onCorrect, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -528,6 +574,9 @@ private fun FollowJumps(reader: ReaderViewModel, annotations: AnnotationViewMode
             if (!writing) annotations.reach.collect { reader.markReach = it }
         }
     }
+    LaunchedEffect(reader, annotations) {
+        if (!previous) annotations.lineBorders.borders.collect { reader.lineBorders = it }
+    }
     LaunchedEffect(reader, annotations) { annotations.jumpStart.collect { reader.findingTarget = it != null } }
 }
 
@@ -568,29 +617,14 @@ private fun ReaderDestination(entry: NavBackStackEntry, navController: NavHostCo
         onBack = dropUnlessSettled { navController.popBackStack() },
         overlay = { pages -> PageAnnotations(pages, annotations, zoom) },
         typing = annotations.editing.collectAsStateWithLifecycle().value != null,
+        onBorders = annotations.lineBorders::set,
         controls = {
-            AnnotationControls(
-                annotations,
-                onTurn = reader::turnPlain,
-                onOpenPrevious = { uri ->
-                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        // To look at only: not as a piece of a setlist, and from its start.
-                        navController.navigate(
-                            entry.toRoute<Reader>().copy(
-                                uri = uri,
-                                previous = true,
-                                fromEnd = false,
-                                setlistId = null,
-                                skipped = emptyList(),
-                            ),
-                        )
-                    }
-                },
-            )
-            if (!annotating) LinesSwitch(view, entry.toRoute<Reader>().previous, reader::setLinesView)
-            // Not over the annotation toolbar, which is at the bottom too.
-            if (!annotating) setlist?.let { SetlistLine(it) }
-            if (!annotating) PieceTitle(reader::step, onOpen = navController::replaceReader)
+            // While I correct the lines, the reader shows only that. Back is Done.
+            if (view == ReaderState.Correcting::class) {
+                BackHandler { reader.correctingLines = false }
+            } else {
+                ReaderControls(entry, navController, reader, setlist, view)
+            }
         },
         onEdge = setlist?.let { player ->
             { step ->
