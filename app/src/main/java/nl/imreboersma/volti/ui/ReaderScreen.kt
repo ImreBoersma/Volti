@@ -121,6 +121,8 @@ data class PageOverlay(
     val slot: Rect? = null,
     /** For a line of a page: width over height of the whole page. My marks are cut to the line. */
     val lineShape: Float? = null,
+    /** While I correct the lines, my marks show and the pen does not write. */
+    val onlyToSee: Boolean = false,
 )
 
 /**
@@ -239,7 +241,10 @@ private fun Pages(
 
         is ReaderState.Lines -> LinesView(s, viewModel, overlay, enlarged)
 
-        is ReaderState.Correcting -> LineCorrection(s, { onBorders(s.page, it) }) { viewModel.correctingLines = false }
+        is ReaderState.Correcting -> {
+            val done = { viewModel.correctingLines = false }
+            LineCorrection(s, overlay, { onBorders(s.page, it) }, done)
+        }
 
         is ReaderState.Page -> if (s.pairs) {
             TwoPagesView(s, viewModel, overlay, enlarged)

@@ -215,6 +215,16 @@ class LinesMarksTest {
         val whole = screenWithMarks(3)
         assertOn(SECOND_STAFF, whole.redMarks()[1], whole)
         assertOn(THIRD_STAFF, whole.redMarks()[2], whole)
+
+        // Where I correct the lines, the page shows smaller, with the marks at the same places on it.
+        compose.onNodeWithContentDescription("Show the lines large").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(line(1)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Correct the lines").performClick()
+        val border = hasContentDescription("Border 1")
+        compose.waitUntil(10_000) { compose.onAllNodes(border).fetchSemanticsNodes().isNotEmpty() }
+        val (top, middle, bottom) = screenWithMarks(3).redMarks()
+        val (a, b, c) = whole.redMarks()
+        assertEquals((b - a).toFloat() / (c - a), (middle - top).toFloat() / (bottom - top), 0.02f)
     }
 
     @Test

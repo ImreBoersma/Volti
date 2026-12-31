@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import nl.imreboersma.volti.R
+import nl.imreboersma.volti.data.PageArea
 import nl.imreboersma.volti.ui.components.ComponentPreviews
 import nl.imreboersma.volti.ui.components.Space
 import nl.imreboersma.volti.ui.components.TouchTarget
@@ -67,10 +69,16 @@ fun CorrectLinesButton(onClick: () -> Unit, modifier: Modifier = Modifier) = Cor
 
 /**
  * The whole page with the borders between its lines across it. I drag a border to move it, tap the page to add one,
- * and tap the cross at its end to remove it. [onChange] gets the borders to keep, or null to find them again.
+ * and tap the cross at its end to remove it. [overlay] draws my marks on the
+ * page. [onChange] gets the borders to keep, or null to find them again.
  */
 @Composable
-fun LineCorrection(state: ReaderState.Correcting, onChange: (List<Float>?) -> Unit, onDone: () -> Unit) {
+fun LineCorrection(
+    state: ReaderState.Correcting,
+    overlay: @Composable (List<PageOverlay>) -> Unit,
+    onChange: (List<Float>?) -> Unit,
+    onDone: () -> Unit,
+) {
     // While I drag, the border moves here. Volti keeps it when I let go.
     var borders by remember(state.page, state.borders) { mutableStateOf(state.borders) }
     val change by rememberUpdatedState(onChange)
@@ -96,6 +104,7 @@ fun LineCorrection(state: ReaderState.Correcting, onChange: (List<Float>?) -> Un
         ) {
             state.bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize()) }
         }
+        MarksOnPage(state, Rect(x.toFloat(), y.toFloat(), x + width, y + height), overlay) // Under the borders.
         val res = LocalResources.current
         borders.indices.forEach { i ->
             key(i) {
@@ -189,8 +198,16 @@ private fun CornerCross(label: String, onClick: () -> Unit, modifier: Modifier) 
     }
 }
 
+/** My marks on the page at [slot], only to see, so that I put a border where it cuts none. */
+@Composable
+private fun MarksOnPage(state: ReaderState.Correcting, slot: Rect, overlay: @Composable (List<PageOverlay>) -> Unit) {
+    val bitmap = state.bitmap ?: return
+    val whole = Region.Whole
+    overlay(listOf(PageOverlay(state.page, PageArea.WHOLE, bitmap.width, bitmap.height, whole, slot, onlyToSee = true)))
+}
+
 @ComponentPreviews
 @Composable
 private fun LineCorrectionPreview() = VoltiTheme {
-    LineCorrection(ReaderState.Correcting(0, 1, null, listOf(0.1f, 0.4f, 0.7f, 0.95f)), {}, {})
+    LineCorrection(ReaderState.Correcting(0, 1, null, listOf(0.1f, 0.4f, 0.7f, 0.95f)), {}, {}, {})
 }

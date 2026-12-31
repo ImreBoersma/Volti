@@ -200,7 +200,7 @@ fun PageAnnotations(pages: List<PageOverlay>, viewModel: AnnotationViewModel, zo
         }
         // Input only after the score's identity and its stored strokes are here. Volti would lose a stroke before then.
         val ready by viewModel.ready.collectAsStateWithLifecycle()
-        val input = geometries.filterIndexed { i, _ -> pages[i].region == Region.Whole }
+        val input = geometries.filterIndexed { i, _ -> pages[i].region == Region.Whole && !pages[i].onlyToSee }
         if (input.isNotEmpty() && ready) InkInput(input, pages.any { it.slot != null }, viewModel, stamping)
         editing?.let { edit ->
             val geometry = input.holding(edit.page, edit.at) ?: return@let

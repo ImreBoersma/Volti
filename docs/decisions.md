@@ -365,3 +365,7 @@ Correcting the lines ([#147](https://github.com/ImreBoersma/Volti/issues/147), 2
 - A button of its own next to `Annotate`, only in the line view.
 - Drag a border to move it, tap the page to add one, tap the cross to remove it. `Find the lines again` drops my borders for that page.
 - A border holds for one version of the file (its md5). A new version shows the lines as Volti finds them, because a new scan lies elsewhere. The rows of the old version stay and are only ignored, so the borders come back when the file goes back to that version.
+
+## Marks while I correct the lines (#148, 2026-12-31)
+
+The page where I correct the lines shows my marks, so that I can put a border where it cuts none. They are only to look at: the pen writes nothing there, and a tap still adds a border.
